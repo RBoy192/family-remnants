@@ -28,6 +28,9 @@ jobs:
     runs-on: windows-latest
     timeout-minutes: 60
     steps:
+      - name: Build number (continues after the old numbering so installed apps see updates)
+        shell: bash
+        run: echo "BUILD_NO=$((1000 + ${{ github.run_number }}))" >> "$GITHUB_ENV"
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with: { node-version: 22 }
@@ -36,7 +39,7 @@ jobs:
         with: { workspaces: "app/desktop/src-tauri" }
       - name: Build the page
         env:
-          APP_BUILD: ${{ github.run_number }}
+          APP_BUILD: ${{ env.BUILD_NO }}
         run: node app/tools/build-www.mjs
       - name: Install Tauri
         working-directory: app/desktop
@@ -60,6 +63,9 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 40
     steps:
+      - name: Build number (continues after the old numbering so installed apps see updates)
+        shell: bash
+        run: echo "BUILD_NO=$((1000 + ${{ github.run_number }}))" >> "$GITHUB_ENV"
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with: { node-version: 22 }
@@ -80,9 +86,9 @@ jobs:
           ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
           ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
           ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
-          VERSION_CODE: ${{ github.run_number }}
-          VERSION_NAME: 1.0.${{ github.run_number }}
-          APP_BUILD: ${{ github.run_number }}
+          VERSION_CODE: ${{ env.BUILD_NO }}
+          VERSION_NAME: 1.0.${{ env.BUILD_NO }}
+          APP_BUILD: ${{ env.BUILD_NO }}
         run: ./build.sh
       - uses: actions/upload-artifact@v4
         with:
@@ -154,12 +160,15 @@ jobs:
     runs-on: ubuntu-latest
     permissions: { contents: write, id-token: write }
     steps:
+      - name: Build number (continues after the old numbering so installed apps see updates)
+        shell: bash
+        run: echo "BUILD_NO=$((1000 + ${{ github.run_number }}))" >> "$GITHUB_ENV"
       - uses: actions/download-artifact@v4
         with: { pattern: "FamilyRemnants-*", path: dl, merge-multiple: true }
       - name: Name each file for its device and write the note
         run: |
           mkdir -p out
-          V="v1.0.${{ github.run_number }}"
+          V="v1.0.${{ env.BUILD_NO }}"
           cp dl/*setup.exe "out/Family-Remnants-Windows-recommended-$V.exe"
           cp dl/*.msi "out/Family-Remnants-Windows-MSI-$V.msi"
           cp dl/FamilyRemnants.apk "out/Family-Remnants-Android-$V.apk"
@@ -167,8 +176,8 @@ jobs:
           ## Which file do I need?
           | Your device | File |
           | --- | --- |
-          | Windows PC | **Family-Remnants-Windows-recommended-v1.0.${{ github.run_number }}.exe** (double-click it). The .msi is the same program for IT-managed PCs. |
-          | Android phone or tablet | **Family-Remnants-Android-v1.0.${{ github.run_number }}.apk** (allow installs from this source when asked) |
+          | Windows PC | **Family-Remnants-Windows-recommended-v1.0.${{ env.BUILD_NO }}.exe** (double-click it). The .msi is the same program for IT-managed PCs. |
+          | Android phone or tablet | **Family-Remnants-Android-v1.0.${{ env.BUILD_NO }}.apk** (allow installs from this source when asked) |
           | iPhone or iPad | No app yet. Open familyremnants.com in Safari and use Share, Add to Home Screen. |
 
           Works fully offline. Log in from the account menu to sync with familyremnants.com.
@@ -186,9 +195,9 @@ jobs:
       - uses: softprops/action-gh-release@v2
         with:
           files: out/*
-          tag_name: app-build-${{ github.run_number }}
+          tag_name: app-build-${{ env.BUILD_NO }}
           target_commitish: ${{ github.sha }}
-          name: Family Remnants v1.0.${{ github.run_number }}
+          name: Family Remnants v1.0.${{ env.BUILD_NO }}
           body_path: notes.md
           make_latest: true
 
@@ -198,11 +207,14 @@ jobs:
     needs: [release]
     runs-on: ubuntu-latest
     steps:
+      - name: Build number (continues after the old numbering so installed apps see updates)
+        shell: bash
+        run: echo "BUILD_NO=$((1000 + ${{ github.run_number }}))" >> "$GITHUB_ENV"
       - uses: actions/checkout@v4
         with: { ref: main }
       - name: Write public/app-version.json and push it to main
         env:
-          BUILD: ${{ github.run_number }}
+          BUILD: ${{ env.BUILD_NO }}
           REPO: ${{ github.repository }}
           SHA: ${{ github.sha }}
         run: |
