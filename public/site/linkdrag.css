@@ -1,0 +1,23 @@
+/* press-and-hold, then drag between cards to link relatives (linkdrag.js) */
+.ld-armed { box-shadow: 0 0 0 3px var(--fern, #3f6b4f), 0 6px 18px rgb(0 0 0 / .22) !important; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; cursor: crosshair; }
+.ld-target { box-shadow: 0 0 0 4px var(--fern, #3f6b4f), 0 0 0 9px color-mix(in srgb, var(--fern, #3f6b4f) 30%, transparent) !important; }
+.ld-bad { opacity: .45; cursor: not-allowed; }
+html.ld-on, html.ld-on * { cursor: crosshair !important; user-select: none !important; -webkit-user-select: none !important; }
+.ld-svg { position: fixed; inset: 0; width: 100vw; height: 100vh; pointer-events: none; z-index: 1500; overflow: visible; }
+.ld-svg path { fill: none; stroke: var(--fern, #3f6b4f); stroke-width: 3; stroke-linecap: round; stroke-dasharray: 2 7; }
+.ld-svg circle { fill: var(--fern, #3f6b4f); }
+.ld-pop { position: fixed; z-index: 1600; width: min(340px, calc(100vw - 16px)); background: var(--card, #fff); color: var(--ink, #222); border: 1px solid var(--line, #ccc); border-radius: 14px; box-shadow: 0 14px 44px rgb(16 24 40 / .3); padding: 16px 16px 14px; font-family: Inter, system-ui, sans-serif; font-size: 14px; }
+.ld-pop h4 { margin: 0 0 10px; font: 600 17px "Source Serif 4", Georgia, serif; }
+.ld-opts { display: grid; gap: 6px; }
+.ld-opts label { display: flex; align-items: center; gap: 10px; padding: 9px 10px; border: 1px solid var(--line, #ccc); border-radius: 10px; cursor: pointer; }
+.ld-opts label:has(input:checked) { border-color: var(--fern, #3f6b4f); background: color-mix(in srgb, var(--fern, #3f6b4f) 10%, transparent); }
+.ld-more { display: grid; gap: 8px; margin-top: 10px; }
+.ld-more:empty { display: none; }
+.ld-more label { display: grid; gap: 4px; font-size: 12.5px; color: var(--mute, #666); }
+.ld-more select { font: inherit; padding: 8px; border-radius: 8px; border: 1px solid var(--line, #ccc); background: var(--paper, #fff); color: var(--ink, #222); }
+.ld-err { color: #b3423a; font-size: 13px; margin-top: 8px; min-height: 0; }
+.ld-acts { display: flex; gap: 8px; margin-top: 12px; }
+@media (max-width: 900px) {
+  .ld-pop { left: 8px !important; right: 8px; top: auto !important; bottom: calc(8px + env(safe-area-inset-bottom)); width: auto; border-radius: 18px; }
+  .ld-opts label { padding: 13px 12px; }
+}

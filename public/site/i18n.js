@@ -1,0 +1,448 @@
+/* Language for every page of familyremnants.com (tree pages, Settings, menus, dialogs, add-ons, account pages).
+ *
+ * The site's code stays in English. This file swaps the words people see for the chosen language, as the page
+ * draws them: text between tags, and the placeholder, title, aria-label and alt of elements. Only exact matches
+ * from the dictionary change, so names, places, notes and stories the family typed are never translated
+ * (anything inside inputs, text boxes, editable areas, scripts and [data-i18n-skip] is left alone too).
+ *
+ * Dictionaries: /site/i18n/<code>.json = { "s": { "English": "translation" }, "p": { "Pattern {0} with {1}": "..." } }.
+ * In a pattern, {0} {1}... stand for parts that change (names, numbers); a part that is itself in the dictionary is
+ * translated as well. New words in the site: add the English text as a key to each file (missing keys show English).
+ *
+ * The choice is kept in localStorage "family-archive-lang"; the chosen dictionary is kept there too, so the page
+ * shows in that language from the first paint. Bump V when a dictionary changes.
+ * Code that needs the English text of a node it reads back can use __i18n.src(node).
+ */
+(function () {
+  "use strict";
+  var V = "50";
+  var KEY = "family-archive-lang", DKEY = "family-archive-i18n";
+  // [code, name in its own language, name in English, right to left]
+  var LANGS = [
+    ["en", "English", "English"],
+    ["zh-Hans", "简体中文", "Chinese (Mandarin, Simplified)"],
+    ["hi", "हिन्दी", "Hindi"],
+    ["es", "Español", "Spanish"],
+    ["ar", "العربية", "Arabic", 1],
+    ["fr", "Français", "French"],
+    ["bn", "বাংলা", "Bengali"],
+    ["pt", "Português", "Portuguese"],
+    ["id", "Bahasa Indonesia", "Indonesian"],
+    ["ur", "اردو", "Urdu", 1],
+    ["ru", "Русский", "Russian"],
+    ["de", "Deutsch", "German"],
+    ["ja", "日本語", "Japanese"],
+    ["pcm", "Naijá", "Nigerian Pidgin"],
+    ["mr", "मराठी", "Marathi"],
+    ["vi", "Tiếng Việt", "Vietnamese"],
+    ["te", "తెలుగు", "Telugu"],
+    ["sw", "Kiswahili", "Swahili"],
+    ["ha", "Hausa", "Hausa"],
+    ["tr", "Türkçe", "Turkish"],
+    ["pa-Arab", "پنجابی", "Punjabi (Shahmukhi)", 1],
+    ["tl", "Tagalog", "Tagalog"],
+    ["ta", "தமிழ்", "Tamil"],
+    ["zh-Hant-HK", "粵語（繁體）", "Cantonese (Traditional)"],
+    ["fa", "فارسی", "Persian", 1],
+    ["ko", "한국어", "Korean"],
+    ["am", "አማርኛ", "Amharic"],
+    ["th", "ไทย", "Thai"]
+  ];
+  var byCode = {};
+  LANGS.forEach(function (l) { byCode[l[0]] = l; });
+  var MONTHS = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
+  var ATTRS = ["placeholder", "title", "aria-label", "alt"];
+  // text inside these is never touched (a text box's placeholder and title still are)
+  var SKIP = { SCRIPT: 1, STYLE: 1, TEXTAREA: 1, NOSCRIPT: 1, CODE: 1, PRE: 1, TEMPLATE: 1 };
+  var de = document.documentElement;
+
+  var lang = "en";
+  try { lang = localStorage.getItem(KEY) || ""; } catch (e) {}
+  if (!byCode[lang]) lang = "en";
+
+  var S = null, P = [], memo = new Map();
+  var texts = new WeakMap(), attrs = new WeakMap(), seenText = [], seenEl = [];
+  var obs = null, busy = false;
+
+  function setDir() {
+    var l = byCode[lang];
+    de.lang = lang === "pa-Arab" ? "pa-Arab" : lang;
+    // account pages turn right to left as a whole; tree pages keep their frame (menu left, details right,
+    // the tree itself) and turn the writing inside each pane right to left (see CSS below)
+    de.dir = l[3] && !window.__SITE ? "rtl" : "ltr";
+    de.classList.toggle("i18n-rtl", !!l[3]);
+    LANGS.forEach(function (x) { de.classList.remove("lang-" + x[0]); });
+    de.classList.add("lang-" + lang);
+  }
+
+  function load(dict) {
+    S = new Map(); P = []; memo = new Map();
+    if (!dict) return;
+    var s = dict.s || {};
+    for (var k in s) if (s[k]) S.set(k, s[k]);
+    var p = dict.p || {}, list = [];
+    for (var q in p) if (p[q]) list.push([q, p[q]]);
+    // longer fixed text first, so the most specific pattern wins
+    list.sort(function (a, b) { return fixedLen(b[0]) - fixedLen(a[0]); });
+    list.forEach(function (x) {
+      var parts = x[0].split(/\{\d+\}/), idx = (x[0].match(/\{(\d+)\}/g) || []).map(function (m) { return +m.slice(1, -1); });
+      var re = "^" + parts.map(function (t) { return t.replace(/[.*+?^${}()|[\]\\]/g, "\\$&"); }).join("(.+?)") + "$";
+      var longest = parts.reduce(function (a, b) { return b.length > a.length ? b : a; }, "");
+      try { P.push({ re: new RegExp(re), idx: idx, out: x[1], key: longest }); } catch (e) {}
+    });
+  }
+  function fixedLen(s) { return s.replace(/\{\d+\}/g, "").length; }
+
+  // "8 November 1987", "November 1987"
+  var DATE = /^(\d{1,2}) (January|February|March|April|May|June|July|August|September|October|November|December) (\d{3,4})$/;
+  var MONTHYEAR = /^(January|February|March|April|May|June|July|August|September|October|November|December) (\d{3,4})$/;
+  var fmtD = null, fmtM = null;
+  /* approximate dates ("About 1920", "Between 1910 and 1920", "Spring 1950", "Early 1950s"): the wording comes from the
+     dictionary keys "~About {0}", "~Between {0} and {1}" ... (the ~ keeps them from matching other text) */
+  var QW = /^(About|Before|After|Spring|Summer|Autumn|Fall|Winter|Early|Mid|Late) (.+)$/, QB = /^Between (.+) and (.+)$/;
+  function dateOrYear(x) { return /^\d{3,4}s?$/.test(x) ? x : localDate(x, 1); }
+  function localDate(s, inner) {
+    var q, a, b, t;
+    if (!inner && S) {
+      if ((q = QB.exec(s)) && (t = S.get("~Between {0} and {1}")) && (a = dateOrYear(q[1])) && (b = dateOrYear(q[2]))) return t.replace("{0}", a).replace("{1}", b);
+      if ((q = QW.exec(s)) && (t = S.get("~" + q[1] + " {0}")) && (a = dateOrYear(q[2]))) return t.replace("{0}", a);
+    }
+    var m = DATE.exec(s), d;
+    try {
+      if (m) {
+        d = new Date(Date.UTC(+m[3], MONTHS.indexOf(m[2]), +m[1], 12));
+        if (+m[3] < 100) return null;
+        fmtD = fmtD || new Intl.DateTimeFormat(intlCode(), { day: "numeric", month: "long", year: "numeric", timeZone: "UTC" });
+        return fmtD.format(d);
+      }
+      m = MONTHYEAR.exec(s);
+      if (m) {
+        fmtM = fmtM || new Intl.DateTimeFormat(intlCode(), { month: "long", year: "numeric", timeZone: "UTC" });
+        return fmtM.format(new Date(Date.UTC(+m[2], MONTHS.indexOf(m[1]), 15, 12)));
+      }
+    } catch (e) {}
+    return null;
+  }
+  function intlCode() { return { "zh-Hant-HK": "zh-Hant-HK", "pa-Arab": "pa-Arab-PK", pcm: "en-NG", tl: "fil" }[lang] || lang; }
+
+  // the translation of one whole piece of text, or null
+  function tr(s, deep) {
+    if (!S || !s) return null;
+    var v = S.get(s);
+    if (v !== undefined) return v;
+    if (memo.has(s)) return memo.get(s);
+    var out = localDate(s);
+    if (out === null && deep < 3) {
+      for (var i = 0; i < P.length; i++) {
+        var p = P[i];
+        if (p.key && s.indexOf(p.key) < 0) continue;
+        var m = p.re.exec(s);
+        if (!m) continue;
+        out = p.out.replace(/\{(\d+)\}/g, function (all, n) {
+          var at = p.idx.indexOf(+n);
+          if (at < 0) return "";
+          var part = m[at + 1], t = tr(part.trim(), deep + 1);
+          return t === null ? part : part.replace(part.trim(), t);
+        });
+        break;
+      }
+    }
+    if (memo.size > 5000) memo.clear();
+    memo.set(s, out);
+    return out;
+  }
+  // keep the spaces around the text; trims, then puts them back
+  function trText(raw) {
+    var t = raw.trim();
+    if (!t || t.length > 600 || !/[A-Za-z]/.test(t)) return null;
+    var x = tr(t.replace(/\s+/g, " "), 0);
+    if (x === null) return null;
+    var a = raw.indexOf(t);
+    return raw.slice(0, a) + x + raw.slice(a + t.length);
+  }
+
+  function skipped(el) {
+    for (var n = el; n && n.nodeType === 1; n = n.parentNode) {
+      if (SKIP[n.nodeName] || n.isContentEditable || (n.hasAttribute && n.hasAttribute("data-i18n-skip"))) return true;
+      if (n === document.body) break;
+    }
+    return false;
+  }
+
+  function doText(n) {
+    var rec = texts.get(n), cur = n.data;
+    if (rec && cur === rec.out) return;
+    if (rec && cur !== rec.out) rec = null; // the page changed it: what is there now is the new English
+    if (!S) return;
+    var x = trText(cur);
+    if (x === null || x === cur) { if (rec === null) texts.delete(n); return; }
+    if (n.parentNode && skipped(n.parentNode)) return;
+    texts.set(n, { src: cur, out: x });
+    seenText.push(new WeakRef(n));
+    n.data = x;
+  }
+  function doAttrs(el) {
+    if (!S || !el.getAttribute) return;
+    var r = attrs.get(el);
+    for (var i = 0; i < ATTRS.length; i++) {
+      var a = ATTRS[i], cur = el.getAttribute(a);
+      if (cur === null) continue;
+      if (a === "placeholder" || a === "alt") { if (el.nodeName === "INPUT" && el.type === "hidden") continue; }
+      var rec = r && r[a];
+      if (rec && cur === rec.out) continue;
+      var x = trText(cur);
+      if (x === null || x === cur) { if (r) delete r[a]; continue; }
+      if (!r) { r = {}; attrs.set(el, r); seenEl.push(new WeakRef(el)); }
+      r[a] = { src: cur, out: x };
+      el.setAttribute(a, x);
+    }
+  }
+  function walk(root) {
+    if (!S || !root) return;
+    if (root.nodeType === 3) { doText(root); return; }
+    if (root.nodeType !== 1 && root.nodeType !== 9 && root.nodeType !== 11) return;
+    if (root.nodeType === 1) { if (root.nodeName === "TEXTAREA" && !skipped(root.parentNode)) doAttrs(root); if (skipped(root)) return; doAttrs(root); }
+    var w = document.createTreeWalker(root, 5, {
+      acceptNode: function (n) {
+        if (n.nodeType === 1) {
+          if (n.nodeName === "TEXTAREA" && !n.hasAttribute("data-i18n-skip")) doAttrs(n);
+          return SKIP[n.nodeName] || n.isContentEditable || n.hasAttribute("data-i18n-skip") ? 2 : 1;
+        }
+        return 1;
+      }
+    }), n;
+    while ((n = w.nextNode())) { if (n.nodeType === 3) doText(n); else doAttrs(n); }
+  }
+
+  // put every translated piece back to English (before switching language)
+  function restore() {
+    seenText.forEach(function (r) { var n = r.deref(), rec = n && texts.get(n); if (rec && n.data === rec.out) n.data = rec.src; if (n) texts.delete(n); });
+    seenEl.forEach(function (r) {
+      var el = r.deref(), rr = el && attrs.get(el);
+      if (rr) for (var a in rr) if (el.getAttribute(a) === rr[a].out) el.setAttribute(a, rr[a].src);
+      if (el) attrs.delete(el);
+    });
+    seenText = []; seenEl = [];
+  }
+
+  function onMut(list) {
+    if (busy || !S) return;
+    busy = true;
+    try {
+      for (var i = 0; i < list.length; i++) {
+        var m = list[i];
+        if (m.type === "childList") { for (var j = 0; j < m.addedNodes.length; j++) { var a = m.addedNodes[j]; if (a.nodeType === 3) { if (!skipped(a.parentNode)) doText(a); } else walk(a); } }
+        else if (m.type === "characterData") { if (m.target.parentNode && !skipped(m.target.parentNode)) doText(m.target); }
+        else if (m.type === "attributes") { var tg = m.target; if (!skipped(tg.nodeName === "TEXTAREA" ? tg.parentNode : tg)) doAttrs(tg); }
+      }
+    } finally { busy = false; obs && obs.takeRecords(); }
+    if (seenText.length > 20000) seenText = seenText.filter(function (r) { return r.deref(); });
+    if (seenEl.length > 20000) seenEl = seenEl.filter(function (r) { return r.deref(); });
+  }
+  function watch() {
+    if (obs || !window.MutationObserver) return;
+    obs = new MutationObserver(onMut);
+    obs.observe(de, { childList: true, subtree: true, characterData: true, attributes: true, attributeFilter: ATTRS });
+  }
+  function unwatch() { if (obs) { obs.disconnect(); obs = null; } }
+
+  // dialogs the page opens with alert/confirm/prompt
+  ["alert", "confirm", "prompt"].forEach(function (f) {
+    var orig = window[f];
+    if (!orig) return;
+    window[f] = function (msg) {
+      var a = Array.prototype.slice.call(arguments);
+      if (typeof msg === "string" && S) { var x = trText(msg); if (x !== null) a[0] = x; }
+      return orig.apply(window, a);
+    };
+  });
+
+  function cached() {
+    try { var c = JSON.parse(localStorage.getItem(DKEY) || "null"); if (c && c.lang === lang && c.v === V && c.d) return c.d; } catch (e) {}
+    return null;
+  }
+  function fetchDict(code) {
+    return fetch("/site/i18n/" + code + ".json?v=" + V).then(function (r) { if (!r.ok) throw new Error(r.status); return r.json(); }).then(function (d) {
+      try { localStorage.setItem(DKEY, JSON.stringify({ lang: code, v: V, d: d })); } catch (e) { try { localStorage.removeItem(DKEY); } catch (x) {} }
+      return d;
+    });
+  }
+
+  function apply(dict) {
+    load(dict);
+    fmtD = fmtM = null;
+    walk(document.documentElement);
+    watch();
+  }
+
+  function start() {
+    setDir();
+    if (lang === "en") return;
+    var d = cached();
+    if (d) { apply(d); return; }
+    // first visit in this language: hide the page for a moment rather than flash English
+    de.classList.add("i18n-wait");
+    var show = function () { de.classList.remove("i18n-wait"); };
+    var t = setTimeout(show, 2500);
+    fetchDict(lang).then(function (d) {
+      var go = function () { apply(d); clearTimeout(t); show(); };
+      if (document.readyState === "loading") { apply(d); document.addEventListener("DOMContentLoaded", go); } else go();
+    }).catch(show);
+  }
+
+  function setLang(code) {
+    if (!byCode[code] || code === lang) return Promise.resolve();
+    var go = function (d) {
+      unwatch(); restore(); S = null;
+      lang = code;
+      try { if (code === "en") { localStorage.removeItem(KEY); localStorage.removeItem(DKEY); } else localStorage.setItem(KEY, code); } catch (e) {}
+      setDir();
+      if (d) apply(d);
+      paintPickers();
+      try { window.dispatchEvent(new CustomEvent("fr-lang", { detail: code })); } catch (e) {}
+    };
+    if (code === "en") { go(null); return Promise.resolve(); }
+    return fetchDict(code).then(go);
+  }
+
+  // ---- picker: a globe button beside light/dark, and a list of languages ----
+  var ICON = '<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c2.5 2.6 3.8 5.6 3.8 9s-1.3 6.4-3.8 9M12 3C9.5 5.6 8.2 8.6 8.2 12s1.3 6.4 3.8 9"/></svg>';
+  var CSS = "html.i18n-wait body{visibility:hidden}" +
+    ".fr-langb{display:inline-flex;align-items:center;justify-content:center;cursor:pointer}" +
+    ".fr-langpop{position:fixed;z-index:10050;width:300px;max-width:calc(100vw - 16px);max-height:min(72vh,560px);overflow:auto;background:var(--card,#fff);color:var(--ink,#1f2328);border:1px solid var(--line,#ddd);border-radius:12px;box-shadow:0 12px 40px rgba(0,0,0,.22);padding:6px;font:14px/1.35 Inter,system-ui,sans-serif}" +
+    ".fr-langpop h3{margin:6px 10px 6px;font-size:12px;font-weight:600;letter-spacing:.04em;text-transform:uppercase;color:var(--mute,var(--muted,#6b6f76))}" +
+    ".fr-langpop button{display:flex;width:100%;align-items:baseline;justify-content:space-between;gap:10px;padding:8px 10px;border:0;border-radius:8px;background:none;color:inherit;font:inherit;text-align:start;cursor:pointer}" +
+    ".fr-langpop button:hover,.fr-langpop button:focus-visible{background:var(--hover,rgba(127,127,127,.12));outline:none}" +
+    ".fr-langpop button[aria-checked=true]{background:var(--fern,#2f5d3a);color:var(--fernink,var(--fern-ink,#fff))}" +
+    ".fr-langpop button small{font-size:12px;opacity:.7;white-space:nowrap}" +
+    ".fr-langpop button[aria-checked=true] small{opacity:.9}" +
+    ".fr-langsel{display:block;width:100%;height:40px;padding:0 10px;border:1px solid var(--line,#ccc);border-radius:10px;background:var(--card,#fff);color:var(--ink,#222);font:inherit;font-size:14px;cursor:pointer}" +
+    // tree pages: the globe sits just left of the light/dark button (desktop top right, phone top bar)
+    ".modeg.fr-langg{right:80px}" +
+    // the tree/chart page pushes the light/dark button to the edge (right:12px): keep the globe just left of it, not under it
+    "@media(min-width:901px){.main:has(.view.tpg) .modeg.fr-langg{right:60px}html.i18n-rtl .main:has(.view.tpg) .modeg{right:auto;left:12px}html.i18n-rtl .main:has(.view.tpg) .modeg.fr-langg{left:60px}}" +
+    "html:has(#langG) .modesp{width:88px}" +
+    // longer words in other languages: the "drag to move" hint never runs under the key
+    "html:not(.lang-en) .stage .hint{max-width:max(0px,calc(100% - 480px));white-space:nowrap;overflow:hidden;text-overflow:ellipsis}" +
+    // phones: the extra globe in the top bar still leaves room for the site's name
+    "@media(max-width:440px){.mbar:has(#langM){gap:0;padding:0 4px 0 2px}.mbar:has(#langM) .mb{width:38px}}" +
+    "@media(min-width:901px){html:has(#langG) .view .head:not(:has(.modesp)){padding-right:100px}}" +
+    // account pages: left of the round light/dark button in the corner
+    ".theme.fr-langt{right:64px}" +
+    // right-to-left languages: the tree and its pictures keep their left-to-right geometry
+    "html.i18n-rtl .side,html.i18n-rtl .drawer,html.i18n-rtl .modal,html.i18n-rtl .ctx,html.i18n-rtl .toast,html.i18n-rtl .tourc,html.i18n-rtl .mbar,html.i18n-rtl .fr-langpop,html.i18n-rtl .fr-modal,html.i18n-rtl .fr-box,html.i18n-rtl #view>:not(.stage),html.i18n-rtl .stage>:not(.world){direction:rtl}" +
+    "@media(min-width:901px){html.i18n-rtl .modeg{right:auto;left:32px}html.i18n-rtl .modeg.fr-langg{left:80px}html.i18n-rtl .view .head:not(:has(.modesp)){padding-right:0;padding-left:52px}html.i18n-rtl:has(#langG) .view .head:not(:has(.modesp)){padding-left:100px}}" +
+    "html.i18n-rtl .stage,html.i18n-rtl .world,html.i18n-rtl .fr-langpop small{direction:ltr}" +
+    "html.i18n-rtl .world .box,html.i18n-rtl input,html.i18n-rtl textarea,html.i18n-rtl [contenteditable]{unicode-bidi:plaintext}";
+  function css() {
+    if (document.getElementById("fr-i18n-css")) return;
+    var st = document.createElement("style");
+    st.id = "fr-i18n-css"; st.setAttribute("data-keep", "");
+    st.textContent = CSS;
+    (document.head || de).appendChild(st);
+  }
+  css();
+
+  var pop = null, popFor = null;
+  function closePop() { if (pop) { pop.remove(); pop = null; if (popFor) { popFor.setAttribute("aria-expanded", "false"); try { popFor.focus(); } catch (e) {} } popFor = null; } }
+  function openPop(btn) {
+    if (pop) { var same = popFor === btn; closePop(); if (same) return; }
+    pop = document.createElement("div");
+    pop.className = "fr-langpop"; pop.setAttribute("role", "dialog"); pop.setAttribute("aria-label", "Language");
+    var h = document.createElement("h3"); h.textContent = "Language"; pop.appendChild(h);
+    var list = document.createElement("div"); list.setAttribute("role", "radiogroup"); list.setAttribute("aria-label", "Language");
+    LANGS.forEach(function (l) {
+      var b = document.createElement("button");
+      b.type = "button"; b.setAttribute("role", "radio"); b.setAttribute("aria-checked", String(l[0] === lang));
+      b.setAttribute("lang", l[0]); b.dataset.lang = l[0];
+      var n = document.createElement("span"); n.textContent = l[1]; n.dir = "auto";
+      var e = document.createElement("small"); e.textContent = l[2]; e.setAttribute("data-i18n-skip", ""); e.lang = "en";
+      b.appendChild(n); if (l[1] !== l[2]) b.appendChild(e);
+      b.onclick = function () { var c = l[0]; b.disabled = true; setLang(c).then(closePop, function () { b.disabled = false; }); };
+      list.appendChild(b);
+    });
+    pop.appendChild(list);
+    // keep the names of languages as they are
+    pop.setAttribute("data-i18n-skip", "");
+    h.textContent = tr("Language", 0) || "Language";
+    document.body.appendChild(pop);
+    popFor = btn; btn.setAttribute("aria-expanded", "true");
+    var r = btn.getBoundingClientRect(), w = pop.offsetWidth, ph = pop.offsetHeight;
+    var left = Math.min(Math.max(8, r.right - w), innerWidth - w - 8), top = r.bottom + 6;
+    if (top + ph > innerHeight - 8) top = Math.max(8, r.top - ph - 6);
+    pop.style.left = left + "px"; pop.style.top = top + "px";
+    var on = pop.querySelector("[aria-checked=true]") || pop.querySelector("button[data-lang]");
+    on.focus(); on.scrollIntoView({ block: "nearest" });
+  }
+  document.addEventListener("pointerdown", function (e) { if (pop && !pop.contains(e.target) && e.target.closest && !e.target.closest(".fr-langb")) closePop(); }, true);
+  document.addEventListener("keydown", function (e) {
+    if (!pop) return;
+    if (e.key === "Escape") { e.preventDefault(); e.stopPropagation(); closePop(); return; }
+    if (e.key === "ArrowDown" || e.key === "ArrowUp") {
+      var bs = [].slice.call(pop.querySelectorAll("button[data-lang]")), i = bs.indexOf(document.activeElement);
+      e.preventDefault(); bs[(i + (e.key === "ArrowDown" ? 1 : bs.length - 1)) % bs.length].focus();
+    }
+  }, true);
+  addEventListener("resize", closePop);
+
+  // a button that opens the list; cls = the classes of the light/dark button beside it
+  function button(cls, id) {
+    var b = document.createElement("button");
+    b.type = "button"; b.className = (cls || "") + " fr-langb"; if (id) b.id = id;
+    b.setAttribute("aria-label", "Language"); b.title = "Language";
+    b.setAttribute("aria-haspopup", "dialog"); b.setAttribute("aria-expanded", "false");
+    b.innerHTML = ICON;
+    b.addEventListener("click", function (e) { e.preventDefault(); e.stopPropagation(); openPop(b); });
+    return b;
+  }
+  // a <select> for Settings
+  var sels = [];
+  function select(id) {
+    var s = document.createElement("select");
+    s.className = "fr-langsel"; if (id) s.id = id;
+    s.setAttribute("aria-label", "Language"); s.setAttribute("data-i18n-skip", "");
+    LANGS.forEach(function (l) {
+      var o = document.createElement("option");
+      o.value = l[0]; o.textContent = l[1] === l[2] ? l[1] : l[1] + " · " + l[2];
+      s.appendChild(o);
+    });
+    s.value = lang;
+    s.addEventListener("change", function () { var c = s.value; setLang(c).catch(function () { s.value = lang; }); });
+    sels.push(s);
+    return s;
+  }
+  function paintPickers() {
+    sels.forEach(function (s) { s.value = lang; s.setAttribute("aria-label", tr("Language", 0) || "Language"); });
+  }
+
+  window.__i18n = {
+    langs: LANGS, get lang() { return lang; }, set: setLang,
+    t: function (s) { if (typeof s !== "string") return s; var x = trText(s); return x === null ? s : x; },
+    src: function (n) { var r = n && texts.get(n); return r && n.data === r.out ? r.src : n ? n.textContent : ""; },
+    button: button, select: select, scan: function (root) { walk(root || de); }
+  };
+
+  // put the pickers on the page once it is there
+  function mount() {
+    var g = document.getElementById("modeG");
+    if (g && !document.getElementById("langG")) g.parentNode.insertBefore(button("btn ico modeg fr-langg", "langG"), g);
+    var m = document.getElementById("mMode");
+    if (m && !document.getElementById("langM")) m.parentNode.insertBefore(button("mb", "langM"), m);
+    var t = document.getElementById("themeB");
+    if (t && !document.getElementById("langT") && t.classList.contains("theme") && getComputedStyle(t).position === "fixed") t.parentNode.insertBefore(button("theme fr-langt", "langT"), t);
+    else if (t && !document.getElementById("langT")) t.parentNode.insertBefore(button(t.className.replace(/\btheme\b/, "") + " theme", "langT"), t);
+    var look = document.getElementById("setp-look");
+    if (look && !document.getElementById("langS")) {
+      var sec = document.createElement("section"), hd = document.createElement("div");
+      hd.className = "sth"; hd.style.marginTop = "0"; hd.textContent = "Language";
+      var lab = document.createElement("label"); lab.appendChild(hd); lab.appendChild(select("langS"));
+      lab.style.display = "block";
+      sec.appendChild(lab);
+      look.insertBefore(sec, look.firstElementChild);
+      if (S) walk(sec);
+    }
+  }
+  if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", mount); else mount();
+
+  start();
+})();

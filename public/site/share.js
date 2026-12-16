@@ -1,0 +1,1884 @@
+// Website helpers for the tree pages (see src/worker.js):
+// 1. Stands in for the claude.ai artifact helpers the page already calls, so
+//    "Save for everyone" and the download buttons work on the website.
+// 2. Reworks the side menu for the website: "Tools" (with Share, which opens a
+//    pop-up) and an account button holding Tools, Settings, My trees and Log out.
+(function () {
+  // the English of a piece of text, even when the page is shown in another language (site/i18n.js)
+  function enText(n) {
+    var t = n && n.nodeType === 1 && n.childNodes.length === 1 ? n.firstChild : n;
+    return window.__i18n && t && t.nodeType === 3 ? window.__i18n.src(t) : (n ? n.textContent : "");
+  }
+  var S = window.__SITE || { mode: "local", version: 0, base: "" };
+  // signed-out visitors get a plain page: the tree, Log in, and just the name in the details pane
+  // (on an edit link they keep every field, so they can edit once they've given their name)
+  if (!S.user) document.documentElement.classList.add("fr-guest");
+  // view links always get the plain page, signed in or not: the site sends them only names and family links
+  if (S.mode === "view" || (!S.user && S.mode !== "edit" && S.mode !== "own")) document.documentElement.classList.add("fr-lite");
+  // the owner chose to show full details of people who have passed away (the site sends those details only for them)
+  if (S.mode === "view" && S.pp) document.documentElement.classList.add("fr-pp");
+
+  function err(code) { var e = new Error(code); e.code = code; return e; }
+
+  async function post(path, body, method) {
+    var r = await fetch(path, { method: method || "POST", headers: { "content-type": "application/json" }, credentials: "same-origin", body: JSON.stringify(body) });
+    var j = {}; try { j = await r.json(); } catch (e) {}
+    if (!r.ok) throw err(j.error || "http_" + r.status);
+    return j;
+  }
+
+  // the family page and the starter page (every other tree) keep their working copy under different keys
+  var DRAFT_KEYS = ["family-archive-draft-v1", "family-remnants-blank-draft-v1"];
+  function pageData() {
+    var el = document.getElementById("family-data"), text = el ? el.textContent : "{}";
+    var h = 0; for (var i = 0; i < text.length; i++) h = (h * 31 + text.charCodeAt(i)) | 0;
+    for (var n = 0; n < DRAFT_KEYS.length; n++) { try { var d = JSON.parse(localStorage.getItem(DRAFT_KEYS[n]) || "null"); if (d && d.base === String(h) && d.data) return d.data; } catch (e) {} }
+    return JSON.parse(text);
+  }
+
+  // "Make this mine" (blank starter tree at /start): the tree a visitor builds before they have an account.
+  // The page already keeps its working copy in localStorage after every edit. Going to sign up or log in, we
+  // also put a copy under MINE (not tied to this build of the page), and once they're signed in /start?save=1
+  // saves that copy as a new tree in their account and opens it. The copies are cleared only after it's saved.
+  var SAVE_NEXT = "/start?save=1", MINE = "family-remnants-mine-v1";
+  var starter = S.mode === "local" && !S.base;
+  function stash() {
+    var st = window.__tree && window.__tree.state;
+    try { localStorage.setItem(MINE, JSON.stringify({ t: Date.now(), data: st || pageData() })); } catch (e) {}
+  }
+  function stashed() { try { var d = JSON.parse(localStorage.getItem(MINE) || "null"); return d && d.data && Array.isArray(d.data.people) ? d.data : null; } catch (e) { return null; } }
+  function hasWork() { // anything added to the blank tree yet?
+    var st = window.__tree && window.__tree.state;
+    return !!(st && ((st.people || []).length > 1 || (st.fams || []).length || (st.people && st.people[0] && st.people[0].n && st.people[0].n !== "Your name")));
+  }
+  function toAccount(kind) { stash(); location.href = "/" + kind + "?next=" + encodeURIComponent(SAVE_NEXT); }
+  async function saveOnline(data) {
+    if (!S.user) { toAccount("signup"); return; }
+    var j = await post("/api/trees", { data: data });
+    // saved: the blank tree starts fresh next time
+    try { localStorage.removeItem(MINE); DRAFT_KEYS.forEach(function (k) { if (k !== DRAFT_KEYS[0]) localStorage.removeItem(k); }); } catch (e) {}
+    location.href = j.url;
+  }
+
+  // ---- 1. stand-ins for the artifact helpers ----
+  function downloads() {
+    return { save: async function (o) {
+      var type = /\.html?$/.test(o.filename) ? "text/html" : /\.json$/.test(o.filename) ? "application/json" : "text/plain";
+      var a = document.createElement("a"); a.href = URL.createObjectURL(new Blob([o.data], { type: type })); a.download = o.filename;
+      document.body.appendChild(a); a.click(); setTimeout(function () { URL.revokeObjectURL(a.href); a.remove(); }, 1000);
+    } };
+  }
+  function artifact() {
+    return { publish: async function (html) {
+      var m = html.match(/<script type="application\/json" id="family-data">([\s\S]*?)<\/script>/);
+      if (!m) throw err("no_data");
+      var data = JSON.parse(m[1]);
+      if (S.mode === "local") return saveOnline(data);
+      if (S.mode === "view") throw err("not_writer");
+      try {
+        var j = await post(S.base + "/api/save", { base: S.version, data: data });
+        S.version = j.version; location.reload();
+      } catch (e) {
+        if (e.code === "conflict") setTimeout(function () { location.reload(); }, 2500);
+        if (e.code === "http_401" || e.code === "http_403") throw err("not_writer");
+        throw e;
+      }
+    } };
+  }
+  window.claude = window.claude || {};
+  window.claude.use = async function (name) { return name === "downloads" ? downloads() : name === "artifact" ? artifact() : null; };
+
+  // ---- 2. side menu: Tools, Share pop-up, account button ----
+  function h(tag, attrs, kids) {
+    var el = document.createElement(tag);
+    for (var k in attrs || {}) { if (k === "text") el.textContent = attrs[k]; else if (k === "html") el.innerHTML = attrs[k]; else if (k.slice(0, 2) === "on") el.addEventListener(k.slice(2), attrs[k]); else el.setAttribute(k, attrs[k]); }
+    (kids || []).forEach(function (c) { if (c) el.appendChild(typeof c === "string" ? document.createTextNode(c) : c); });
+    return el;
+  }
+  function btn(label, fn, cls) { return h("button", { type: "button", class: "btn" + (cls ? " " + cls : ""), text: label, onclick: fn }); }
+  function copyBtn(input) {
+    return btn("Copy link", async function (e) {
+      try { await navigator.clipboard.writeText(input.value); } catch (x) { input.select(); document.execCommand("copy"); }
+      e.target.textContent = "Copied!"; setTimeout(function () { e.target.textContent = "Copy link"; }, 1600);
+    }, "pri");
+  }
+  // a "QR code" button beside a link (public/site/qr.js), when that script has loaded
+  function qrBtn(url, kind, title, sub) { return window.__qr ? window.__qr.button(url, kind, title, sub) : null; }
+  function linkBox(url) { return h("input", { type: "text", readonly: "", value: url, "aria-label": "Link", onfocus: function (e) { e.target.select(); } }); }
+  var ICON = {
+    star: '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3.5l2.6 5.3 5.9.9-4.3 4.1 1 5.8-5.2-2.7-5.2 2.7 1-5.8-4.3-4.1 5.9-.9z"/></svg>',
+    share: '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><path d="M8.6 13.5l6.8 4M15.4 6.5l-6.8 4"/></svg>',
+    eye: '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg>',
+    pin: '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 21s-7-6.2-7-11.5A7 7 0 0 1 19 9.5C19 14.8 12 21 12 21z"/><circle cx="12" cy="9.5" r="2.5"/></svg>',
+    pen: '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20h4L19 9l-4-4L4 16z"/><path d="M13.5 6.5l4 4"/></svg>',
+    trees: '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 21v-7M12 14l-4-3M12 12l4-3M12 3v9"/><circle cx="12" cy="3" r="1.5"/><circle cx="7" cy="10" r="1.5"/><circle cx="17" cy="8" r="1.5"/></svg>',
+    install: '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="6" y="2.5" width="12" height="19" rx="2.5"/><path d="M12 7v7M9 11l3 3 3-3M10.5 18.5h3"/></svg>',
+    out: '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 4h3a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2h-3M10 17l-5-5 5-5M5 12h11"/></svg>',
+    keep: '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 3h12v18l-6-4-6 4z"/></svg>',
+    backup: '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7c0-1.7 3.6-3 8-3s8 1.3 8 3-3.6 3-8 3-8-1.3-8-3z"/><path d="M4 7v10c0 1.7 3.6 3 8 3s8-1.3 8-3V7"/><path d="M4 12c0 1.7 3.6 3 8 3s8-1.3 8-3"/></svg>',
+    login: '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 4H6a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h3M14 17l5-5-5-5M19 12H8"/></svg>',
+  };
+
+  // ---- the Share pop-up ----
+  var modal, body, errBox, lastFocus;
+  function fail(e) { errBox.textContent = (e.code === "not_saved_yet") ? "That person isn't saved online yet. Wait until the tree says Synced, then try again." : "That didn't work (" + (e.code || e.message) + "). Please try again."; }
+
+  // "Share from here" (card right-click menu): links that open the tree at one person
+  var fromId = null;
+  function personName(id) {
+    var st = window.__tree && window.__tree.state, ps = st && st.people || [];
+    for (var i = 0; i < ps.length; i++) if (ps[i].id === id) return ps[i].n || (ps[i].k || "this person");
+    return "someone no longer in the tree";
+  }
+  // opens the main Share and Collaborate page with "Invite someone" ready: type who it's for, and the link
+  // opens the tree at the card it was started from (members.start)
+  window.__shareFrom = function (id) {
+    invitePick = { role: "view", start: id, from: true };
+    openShare(null);
+    setTimeout(function () {
+      var f = body && body.querySelector(".fr-invite"); if (!f) return;
+      f.scrollIntoView({ block: "center" }); f.classList.add("fr-flash");
+      setTimeout(function () { f.classList.remove("fr-flash"); }, 1800);
+      var n = f.querySelector(".fr-iname"); if (n) n.focus();
+    }, 60);
+  };
+  // "Ask them to fill in": a link for one person that opens a form with only their own details (worker askRoute)
+  var askId = null;
+  window.__askFill = function (id) { openShare(id, true); };
+
+  var panel = null; // "backups": the same pop-up shows the Backups page
+  var lockOpen = false;
+  function openBackups() { openShare(null, false, "backups"); }
+  function openShare(from, ask, which) {
+    lockOpen = which === true;
+    panel = typeof which === "string" ? which : null;
+    fromId = typeof from === "string" ? from : null;
+    askId = ask && fromId ? fromId : null;
+    if (!modal) {
+      errBox = h("p", { class: "fr-err", role: "status" });
+      body = h("div", { class: "fr-mbody" });
+      var box = h("div", { class: "fr-box", role: "dialog", "aria-modal": "true", "aria-labelledby": "frShareH" }, [
+        h("button", { type: "button", class: "fr-x", "aria-label": "Close", text: "✕", onclick: closeShare }),
+        body, errBox,
+      ]);
+      modal = h("div", { class: "fr-modal", onclick: function (e) { if (e.target === modal) closeShare(); } }, [box]);
+      document.body.appendChild(modal);
+      document.addEventListener("keydown", function (e) { if (e.key === "Escape" && modal.classList.contains("open")) closeShare(); });
+    }
+    lastFocus = document.activeElement;
+    errBox.textContent = "";
+    fillShare();
+    modal.classList.add("open");
+    setTimeout(function () { var f = modal.querySelector(".fr-x"); f && f.focus(); }, 30);
+  }
+  function closeShare() { modal.classList.remove("open"); if (lastFocus && lastFocus.focus) lastFocus.focus(); }
+
+  function heading(title, intro) {
+    body.appendChild(h("h2", { id: "frShareH", text: title }));
+    if (intro) body.appendChild(h("p", { class: "fr-intro", text: intro }));
+  }
+
+  function fillShare() {
+    body.textContent = "";
+    body.parentNode.classList.remove("fr-wide");
+    if (lockOpen) {
+      heading("Log in to use this", "These pages and tools come with a free account. Log in or create one to use them.");
+      if (starter && hasWork()) body.appendChild(h("p", { class: "fr-note", text: "Your tree comes with you, so nothing you've added is lost." }));
+      body.appendChild(h("div", { class: "fr-acts" }, [
+        btn("Create a free account", function () { account("signup"); }, "pri"),
+        btn("Log in", function () { account("login"); }),
+      ]));
+      return;
+    }
+    if (panel === "backups" && S.mode === "owner") return fillBackups();
+    if (S.mode === "owner" && askId) {
+      var nm = personName(askId), first = nm.split(" ")[0];
+      heading("Ask " + first + " to fill in their details", "Send this link to " + first + ". It opens a short form with only their own details and some questions about their life, not the rest of the tree. What they fill in or record goes straight into the tree and shows in History.");
+      var ac = h("div", { class: "fr-cards" }, [h("p", { class: "fr-note", text: "Loading…" })]);
+      body.appendChild(ac);
+      loadAsk(ac);
+      return;
+    }
+    if (S.mode === "owner") {
+      heading("Share and Collaborate", "Pick who you want to share with, then send them the link. Nobody else can find your tree.");
+      var cards = h("div", { class: "fr-cards" }, [h("p", { class: "fr-note", text: "Loading your links…" })]);
+      body.appendChild(cards);
+      body.appendChild(h("ol", { class: "fr-steps" }, [
+        h("li", { text: "Press Create link for the kind of access you want." }),
+        h("li", { text: "Press Copy link, then paste it into a text, email or Message." }),
+        h("li", { text: "Changed your mind? Turn off stops that link straight away. New link replaces it with a fresh one." }),
+      ]));
+      body.appendChild(invites());
+      body.appendChild(privacyCard());
+      if (S.user && /^\/t\//.test(S.base)) body.appendChild(owners());
+      if (S.legacyOwner) {
+        var own = linkBox(location.origin + S.base);
+        body.appendChild(h("div", { class: "fr-card" }, [h("b", { text: "Your owner link" }),
+          h("p", { text: "This tree was saved before accounts existed. Keep this link: it's how you get back here." }), own, h("div", { class: "fr-acts" }, [copyBtn(own)])]));
+      }
+      loadLinks(cards);
+      // two columns: sharing on the left, every invite sent (searchable) on the right; stacked on phones
+      var left = h("div", { class: "fr-col" }), split = h("div", { class: "fr-split" }, [left, sentPanel()]);
+      while (body.firstChild) left.appendChild(body.firstChild);
+      body.appendChild(split);
+      body.parentNode.classList.add("fr-wide");
+      return;
+    }
+    if (S.role) {
+      heading("Shared with you", S.role === "edit" ? "You were invited to this tree, and you can edit all of it. Your changes are saved for everyone, under your name."
+        : S.role === "own" ? "You were invited to this tree. You can change your own details, your husband or wife, and your children. Everyone else is view only for you."
+        : "You were invited to look at this tree. You can explore it, but you can't change anything.");
+      if (S.limited) body.appendChild(h("p", { class: "fr-note", text: "This invite shows only part of the family tree: the people the owner chose to include." }));
+      body.appendChild(h("p", { class: "fr-note", text: "Only the tree's owner can invite people or change what they can do. To leave this tree, go to My trees." }));
+      return;
+    }
+    if (S.mode === "edit" || S.mode === "view") {
+      heading("Shared with you", S.mode === "edit"
+        ? "Someone shared this tree with you, and you can edit it. Your changes are saved for everyone who has a link."
+        : "Someone shared this tree with you to look at. You can explore it, but changes you make stay on this device.");
+      if (S.limited) body.appendChild(h("p", { class: "fr-note", text: "This link shows only part of the family tree: the people the owner chose to include." }));
+      body.appendChild(h("p", { class: "fr-note", text: "Only the tree's owner can make or turn off share links." }));
+      return;
+    }
+    heading("Save and share your tree", "To share your tree, first save it online. Then you can send a view-only link or an edit link.");
+    if (S.user) {
+      var go = btn("Save to my account", function () {
+        go.disabled = true; go.textContent = "Saving…";
+        saveOnline(pageData()).catch(function (x) { go.disabled = false; go.textContent = "Save to my account"; fail(x); });
+      }, "pri");
+      body.appendChild(h("div", { class: "fr-acts" }, [go]));
+    } else {
+      body.appendChild(h("p", { class: "fr-note", text: "Create a free account to keep your tree safe online. Your tree stays here while you sign up." }));
+      body.appendChild(h("div", { class: "fr-acts" }, [
+        btn("Create account", function () { toAccount("signup"); }, "pri"),
+        btn("Log in", function () { toAccount("login"); }),
+      ]));
+    }
+  }
+
+  function card(kind, link, cards, start) {
+    var view = kind === "view";
+    var title = view ? "Can view" : "Can edit";
+    var hint = view ? "They can look at the tree, but can't change anything. Good for most family." : "They can add people and change details. Changes save for everyone.";
+    var redo = function () { cards.textContent = ""; cards.appendChild(h("p", { class: "fr-note", text: "Working…" })); };
+    var top = h("div", { class: "fr-ctop" }, [h("span", { class: "fr-ic", html: view ? ICON.eye : ICON.pen }), h("div", {}, [h("b", { text: title }), h("p", { text: hint })])]);
+    var withScope = function (extra) { return Object.assign(start ? { mode: kind, start: start } : { mode: kind }, extra || {}); };
+    // plain links (not the older "from a person" ones) can be limited to some people
+    var sc = null;
+    if (!start) sc = scopeRow(link ? link.scope : linkScope[kind], link ? function (ids) { return post(S.base + "/api/links", withScope({ setScope: true, scope: ids })); } : null);
+    var scopeOf = function () { if (!sc) return {}; if (sc.bad()) { errBox.textContent = "Tick at least one person, or choose Everyone."; return null; } return { scope: sc.get() }; };
+    var off = function () { redo(); post(S.base + "/api/links", withScope(), "DELETE").then(function () { loadLinks(cards); }, function (e) { fail(e); loadLinks(cards); }); };
+    // "New link" keeps who is included; "Create link" uses what was just picked
+    var create = function () { var ex = scopeOf(); if (!ex) return; linkScope[kind] = null; redo(); post(S.base + "/api/links", withScope(ex)).then(function () { loadLinks(cards); }, function (e) { fail(e); loadLinks(cards); }); };
+    var renew = function () { redo(); post(S.base + "/api/links", withScope(link && link.scope ? { scope: link.scope } : {})).then(function () { loadLinks(cards); }, function (e) { fail(e); loadLinks(cards); }); };
+    if (!link) return h("div", { class: "fr-card" }, [top, sc ? sc.el : null, h("div", { class: "fr-acts" }, [btn("Create link", create, "pri")])]);
+    var box = linkBox(link.url);
+    return h("div", { class: "fr-card on" }, [top, box, sc ? sc.el : null, h("div", { class: "fr-acts" }, [copyBtn(box), qrBtn(link.url, kind, start ? personName(start) : null), btn("New link", renew), btn("Turn off", off, "ghost")])]);
+  }
+
+  function oldFromLinks(from, cards) {
+    var wrap = h("div", { class: "fr-card fr-oldfrom" }, [h("b", { text: "Older links from a person" }),
+      h("p", { text: "Made from a card before invites could start at a person. They still work. New ones go under Invite someone." })]);
+    from.forEach(function (l) {
+      var box = linkBox(l.url), body0 = { mode: l.mode, start: l.start };
+      var off = btn("Turn off", function () { off.disabled = true; post(S.base + "/api/links", body0, "DELETE").then(function () { loadLinks(cards); }, function (e) { fail(e); loadLinks(cards); }); }, "ghost");
+      wrap.appendChild(h("div", { class: "fr-oldl" }, [
+        h("p", { class: "fr-start" }, [h("span", { text: l.mode === "edit" ? "Can edit" : "Can view" }), document.createTextNode(" · "), h("span", { text: "Starts at " + personName(l.start) })]),
+        box, h("div", { class: "fr-acts" }, [copyBtn(box), off])]));
+    });
+    return wrap;
+  }
+
+  async function loadAsk(cards) {
+    var id = askId, body0 = { mode: "ask", start: id }, nm0 = personName(id);
+    var redo = function () { cards.textContent = ""; cards.appendChild(h("p", { class: "fr-note", text: "Working…" })); };
+    var make = function () { redo(); post(S.base + "/api/links", body0).then(function () { loadAsk(cards); }, function (e) { fail(e); loadAsk(cards); }); };
+    var off = function () { redo(); post(S.base + "/api/links", body0, "DELETE").then(function () { loadAsk(cards); }, function (e) { fail(e); loadAsk(cards); }); };
+    try {
+      var r = await fetch(S.base + "/api/links", { credentials: "same-origin" }); if (!r.ok) throw err("http_" + r.status);
+      var j = await r.json(), link = null;
+      (j.ask || []).forEach(function (l) { if (l.start === id && !link) link = l; });
+      if (askId !== id) return;
+      cards.textContent = "";
+      var top = h("div", { class: "fr-ctop" }, [h("span", { class: "fr-ic", html: ICON.pen }), h("div", {}, [h("b", { text: "Fill-in link" }), h("p", { text: link ? "Works until " + new Date(link.expires).toLocaleDateString(undefined, { day: "numeric", month: "long" }) + ", or until you turn it off." : "The link works for 30 days. You can turn it off any time." })])]);
+      if (!link) { cards.appendChild(h("div", { class: "fr-card" }, [top, h("div", { class: "fr-acts" }, [btn("Create link", make, "pri")])])); return; }
+      var box = linkBox(link.url), acts = [copyBtn(box)];
+      if (navigator.share) acts.push(btn("Send…", function () { navigator.share({ title: "Your details for our family tree", text: "Could you check your details for our family tree, and answer a few questions about your life?", url: link.url }).catch(function () {}); }));
+      var qa = qrBtn(link.url, "ask", nm0); if (qa) acts.push(qa);
+      acts.push(btn("New link", make), btn("Turn off", off, "ghost"));
+      cards.appendChild(h("div", { class: "fr-card on" }, [top, box, h("div", { class: "fr-acts" }, acts)]));
+    } catch (e) { cards.textContent = ""; fail(e); }
+  }
+
+  async function loadLinks(cards) {
+    try {
+      var r = await fetch(S.base + "/api/links", { credentials: "same-origin" }); if (!r.ok) throw err("http_" + r.status);
+      var j = await r.json(); cards.textContent = "";
+      var from = j.from || [];
+      cards.appendChild(card("view", j.view, cards)); cards.appendChild(card("edit", j.edit, cards));
+      // links made with the old "Share from here" pop-up (links.start): still working, so they can be copied or turned off
+      if (from.length) cards.appendChild(oldFromLinks(from, cards));
+    } catch (e) { cards.textContent = ""; fail(e); }
+  }
+
+  // ---- "Who is included": limit a link or invite to some people (worker: src/scope.js) ----
+  // scopePicker(ids) -> { el, get() }. ids = list of people, or null for everyone. get() returns null (everyone) or a list.
+  // The site does the limiting: people left out are never sent to that link, and when someone with edit access saves,
+  // their changes are merged into the full tree so nobody outside the list is lost or changed.
+  function scopePicker(init, onChange) {
+    var st = (window.__tree && window.__tree.state) || {}, all = (st.people || []).filter(function (p) { return p && p.id && !p.c; });
+    var P = {}, kids = {}, mates = {};
+    all.forEach(function (p) { P[p.id] = p; });
+    var add = function (m, a, b) { (m[a] = m[a] || []).indexOf(b) < 0 && m[a].push(b); };
+    all.forEach(function (p) { ["f", "m"].forEach(function (k) { if (p[k] && P[p[k]]) add(kids, p[k], p.id); }); });
+    (st.fams || []).forEach(function (f) { var ps = (f.p || []).filter(function (x) { return P[x]; }); ps.forEach(function (a) { ps.forEach(function (b) { if (a !== b) add(mates, a, b); }); }); (f.k || []).forEach(function (c) { if (P[c]) ps.forEach(function (a) { add(kids, a, c); }); }); });
+    var par = function (id) { var p = P[id]; return p ? [p.f, p.m].filter(function (x) { return x && P[x]; }) : []; };
+    var withMates = function (set) { Object.keys(set).forEach(function (id) { (mates[id] || []).forEach(function (m) { set[m] = 1; }); }); return set; };
+    var walk = function (id, next) { var seen = {}, stack = [id]; while (stack.length) { var x = stack.pop(); if (seen[x]) continue; seen[x] = 1; next(x).forEach(function (y) { stack.push(y); }); } return seen; };
+    var on = {}, boxes = {}, base = selectedPerson() || st.start || (all[0] && all[0].id) || "";
+    if (init) init.forEach(function (id) { if (P[id]) on[id] = 1; }); else all.forEach(function (p) { on[p.id] = 1; });
+    var nm = function (p) { return p.u ? "Name not recorded" : (p.n || p.k || "No name yet"); };
+    var count = h("span", { class: "fr-count", "aria-live": "polite" });
+    var grow = h("input", { type: "checkbox", id: "frScAdd" + Math.random().toString(36).slice(2, 7) });
+    var sync = function () {
+      var n = 0; all.forEach(function (p) { if (on[p.id]) n++; if (boxes[p.id]) boxes[p.id].checked = !!on[p.id]; });
+      count.textContent = n === all.length ? "Everyone" : n + " of " + all.length + " people";
+      if (onChange) onChange();
+    };
+    var set = function (ids) { if (!grow.checked) on = {}; Object.keys(ids).forEach(function (id) { if (P[id]) on[id] = 1; }); sync(); };
+    var basePick = h("select", { class: "fr-sel", "aria-label": "Quick picks start from" });
+    all.slice().sort(function (a, b) { return nm(a).localeCompare(nm(b)); }).forEach(function (p) { var o = h("option", { value: p.id, text: nm(p) }); if (p.id === base) o.selected = true; basePick.appendChild(o); });
+    basePick.onchange = function () { base = basePick.value; };
+    var side = function (keys) { var o = {}; all.forEach(function (p) { if (keys.indexOf(p.sd || "s") >= 0) o[p.id] = 1; }); return withMates(o); };
+    var presets = h("div", { class: "fr-presets", role: "group", "aria-label": "Quick picks" }, [
+      btn("Everyone", function () { grow.checked = false; var o = {}; all.forEach(function (p) { o[p.id] = 1; }); set(o); }),
+      btn("This person's ancestors", function () { var o = walk(base, par); set(withMates(o)); }),
+      btn("This person's descendants", function () { var o = walk(base, function (x) { return kids[x] || []; }); set(withMates(o)); }),
+      btn("Your side", function () { set(side(["s", "b"])); }),
+      btn("Partner's side", function () { set(side(["z", "b"])); }),
+      btn("Close family", function () { var o = {}; o[base] = 1; par(base).forEach(function (x) { o[x] = 1; }); (kids[base] || []).forEach(function (x) { o[x] = 1; }); (mates[base] || []).forEach(function (x) { o[x] = 1; }); par(base).forEach(function (q) { (kids[q] || []).forEach(function (x) { o[x] = 1; }); }); set(o); }),
+      btn("No one", function () { on = {}; sync(); }),
+    ]);
+    var find = h("input", { type: "search", class: "fr-find", placeholder: "Find a name", "aria-label": "Find a name" });
+    var list = h("div", { class: "fr-picks fr-scopelist" });
+    all.slice().sort(function (a, b) { return nm(a).localeCompare(nm(b)); }).forEach(function (p) {
+      var cb = h("input", { type: "checkbox", value: p.id, onchange: function () { if (cb.checked) on[p.id] = 1; else delete on[p.id]; sync(); } });
+      boxes[p.id] = cb;
+      list.appendChild(h("label", { class: "fr-pick", "data-n": nm(p).toLowerCase() }, [cb, h("span", { text: nm(p) })]));
+    });
+    find.oninput = function () { var q = find.value.trim().toLowerCase(); list.querySelectorAll("label[data-n]").forEach(function (l) { l.hidden = !!q && l.dataset.n.indexOf(q) < 0; }); };
+    var shownAll = h("button", { type: "button", class: "fr-all", text: "Tick all shown", onclick: function () { list.querySelectorAll("label[data-n]:not([hidden]) input").forEach(function (c) { on[c.value] = 1; }); sync(); } });
+    var shownNone = h("button", { type: "button", class: "fr-all", text: "Untick all shown", onclick: function () { list.querySelectorAll("label[data-n]:not([hidden]) input").forEach(function (c) { delete on[c.value]; }); sync(); } });
+    var el = h("div", { class: "fr-scope" }, [
+      h("label", { class: "fr-who" }, [h("span", { text: "Quick picks start from" }), basePick]),
+      presets,
+      h("label", { class: "fr-pick fr-addpick", for: grow.id }, [grow, h("span", { text: "Add to the people already ticked" })]),
+      find, h("div", { class: "fr-gh" }, [count, shownAll, shownNone]), list,
+    ]);
+    sync();
+    return { el: el, count: function () { var n = 0; all.forEach(function (p) { if (on[p.id]) n++; }); return n; }, total: all.length,
+      get: function () { var ids = all.filter(function (p) { return on[p.id]; }).map(function (p) { return p.id; }); return ids.length >= all.length ? null : ids; } };
+  }
+  // a collapsed "Who is included" row: summary + Change. ids = current list (null = everyone). onSave(ids) is optional: with it the
+  // picker shows a Save button (changing something that exists already); without it the choice is read later with get().
+  function scopeRow(ids, onSave) {
+    var total = ((window.__tree && window.__tree.state && window.__tree.state.people) || []).filter(function (p) { return p && !p.c; }).length;
+    var cur = ids ? ids.slice() : null, pk = null, box = h("div", { class: "fr-scopebox" });
+    var summary = h("span", { class: "fr-scopesum" });
+    var note = h("p", { class: "fr-ppnote", role: "status" });
+    var label = function () { summary.textContent = cur ? cur.length + " of " + total + " people" : "Everyone"; };
+    var change = h("button", { type: "button", class: "fr-all", text: "Change" });
+    var row = h("div", { class: "fr-scoperow" }, [h("b", { text: "Who is included" }), summary, change]);
+    var hint = h("p", { class: "fr-scopehint", text: "People left out are never sent to this link. Not in the page, not hidden, not at all." });
+    change.onclick = function () {
+      if (pk) { pk = null; box.textContent = ""; change.textContent = "Change"; return; }
+      pk = scopePicker(cur, function () { if (!onSave && pk) { var g = pk.get(); cur = g; label(); } });
+      box.textContent = ""; box.appendChild(pk.el); change.textContent = "Close";
+      if (onSave) {
+        var save = btn("Save who's included", function () {
+          if (!pk.count()) { note.textContent = "Tick at least one person."; return; }
+          save.disabled = true; note.textContent = "";
+          Promise.resolve(onSave(pk.get())).then(function () { cur = pk.get(); label(); pk = null; box.textContent = ""; change.textContent = "Change"; note.textContent = "Saved. It takes effect the next time they open or refresh the tree."; },
+            function (e) { fail(e); }).then(function () { save.disabled = false; });
+        }, "pri");
+        box.appendChild(h("div", { class: "fr-acts" }, [save]));
+      }
+    };
+    label();
+    var wrap = h("div", { class: "fr-scopewrap" }, [row, hint, box, note]);
+    return { el: wrap, get: function () { return pk ? pk.get() : cur; }, bad: function () { var g = pk ? pk.get() : cur; return !!(pk && !pk.count()) || (g && !g.length); } };
+  }
+  var linkScope = { view: null, edit: null };
+
+  // ---- "People you invited": one invite per relative, each with a role the owner can change or take away ----
+  // Stored by the site (GET/POST <base>/api/members, POST/DELETE <base>/api/members/<id>). Relatives open
+  // /i/<key>, sign in, press Join, and the tree then opens for them at /t/<id> with their role.
+  var ROLES = [
+    ["view", "Can view", "Looks at the tree. Sees names and who is related to whom, like a view link."],
+    ["own", "Own details", "Changes their own details, plus their husband or wife and their children. Everyone else stays view only."],
+    ["edit", "Can edit", "Changes anything in the tree, like an edit link. Their name goes in History."],
+  ];
+  var ROLE_NAME = { view: "Can view", own: "Own details", edit: "Can edit" };
+  var invitePick = null;
+  function peopleChoices() {
+    var st = window.__tree && window.__tree.state, ps = (st && st.people) || [];
+    return ps.filter(function (p) { return p && p.id && !p.c && !p.u && (p.n || p.k); })
+      .map(function (p) { return { id: p.id, n: p.n || p.k }; })
+      .sort(function (a, b) { return a.n.localeCompare(b.n); });
+  }
+  function personSelect(cur) {
+    var sel = h("select", { class: "fr-sel", "aria-label": "Who they are in the tree" });
+    sel.appendChild(h("option", { value: "", text: "Who are they in the tree?" }));
+    peopleChoices().forEach(function (p) { var o = h("option", { value: p.id, text: p.n }); if (p.id === cur) o.selected = true; sel.appendChild(o); });
+    return sel;
+  }
+  function startSelect(cur) {
+    var sel = h("select", { class: "fr-sel", "aria-label": "Opens the tree at" });
+    sel.appendChild(h("option", { value: "", text: "Where the tree usually starts" }));
+    peopleChoices().forEach(function (p) { var o = h("option", { value: p.id, text: p.n }); if (p.id === cur) o.selected = true; sel.appendChild(o); });
+    return sel;
+  }
+  function selectedPerson() { var f = window.__fr; var id = f && f.ui && f.ui.sel; return id && f.P && f.P.has(id) ? id : ""; }
+  function invites() {
+    var wrap = h("section", { class: "fr-inv" });
+    wrap.appendChild(h("h3", { text: "Invite relatives" }));
+    wrap.appendChild(h("p", { class: "fr-intro", text: "Give each person their own invite and choose what they can do. You can change it or take it away at any time." }));
+    memList = h("div", { class: "fr-mems" }, [h("p", { class: "fr-note", text: "Loading…" })]);
+    wrap.appendChild(inviteForm(memList));
+    loadMembers(memList);
+    return wrap;
+  }
+  // ---- "Sent invites": every invite, filtered as you type ----
+  var memList = null, memCount = null, memCache = [], memNew = null, memF = { q: "", role: "all", st: "all", sort: "new" };
+  function chips(opts, key, label) {
+    var row = h("div", { class: "fr-chips", role: "group", "aria-label": label });
+    opts.forEach(function (o) {
+      var b = h("button", { type: "button", class: "fr-chip" + (memF[key] === o[0] ? " on" : ""), text: o[1], "aria-pressed": String(memF[key] === o[0]) });
+      b.onclick = function () { memF[key] = o[0]; row.querySelectorAll(".fr-chip").forEach(function (x) { x.classList.toggle("on", x === b); x.setAttribute("aria-pressed", String(x === b)); }); renderMembers(); };
+      row.appendChild(b);
+    });
+    return row;
+  }
+  function sentPanel() {
+    var q = h("input", { type: "search", class: "fr-q", placeholder: "Search by name, email or person", "aria-label": "Search invites" });
+    q.value = memF.q;
+    q.oninput = function () { memF.q = q.value; renderMembers(); };
+    var sort = h("select", { class: "fr-sel", "aria-label": "Sort invites" });
+    [["new", "Newest first"], ["name", "Name A to Z"], ["used", "Last opened"]].forEach(function (o) { var op = h("option", { value: o[0], text: o[1] }); if (memF.sort === o[0]) op.selected = true; sort.appendChild(op); });
+    sort.onchange = function () { memF.sort = sort.value; renderMembers(); };
+    memCount = h("span", { class: "fr-count" });
+    return h("aside", { class: "fr-col fr-sent", "aria-label": "Sent invites" }, [
+      h("div", { class: "fr-senth" }, [h("h3", { text: "Sent invites" }), memCount]),
+      q,
+      chips([["all", "All"], ["view", "Can view"], ["own", "Own details"], ["edit", "Can edit"]], "role", "Filter by role"),
+      h("div", { class: "fr-sentrow" }, [chips([["all", "Any"], ["on", "Link on"], ["off", "Link off"], ["acct", "Has account"]], "st", "Filter by link"), sort]),
+      memList || h("div", { class: "fr-mems" }),
+    ]);
+  }
+  function memTitle(m) { return m.label || m.name || (m.email ? m.email.split("@")[0] : "Invite " + new Date(m.created).toLocaleDateString(undefined, { day: "numeric", month: "short" })); }
+  function renderMembers() {
+    var list = memList; if (!list) return;
+    var q = memF.q.trim().toLowerCase();
+    var shown = memCache.filter(function (m) {
+      if (m.role === "owner") return false;
+      if (memF.role !== "all" && m.role !== memF.role) return false;
+      if (memF.st === "on" && !m.url) return false;
+      if (memF.st === "off" && m.url) return false;
+      if (memF.st === "acct" && !m.joined) return false;
+      if (!q) return true;
+      return [memTitle(m), m.email || "", m.name || "", m.person ? personName(m.person) : "", m.start ? personName(m.start) : ""].join(" ").toLowerCase().indexOf(q) >= 0;
+    });
+    shown.sort(function (a, b) {
+      if (memF.sort === "name") return memTitle(a).localeCompare(memTitle(b));
+      if (memF.sort === "used") return String(b.used || "").localeCompare(String(a.used || ""));
+      return String(b.created).localeCompare(String(a.created));
+    });
+    var all = memCache.filter(function (m) { return m.role !== "owner"; });
+    if (memCount) memCount.textContent = all.length ? (shown.length === all.length ? all.length + (all.length === 1 ? " invite" : " invites") : shown.length + " of " + all.length) : "";
+    list.textContent = "";
+    if (!all.length) { list.appendChild(h("p", { class: "fr-note", text: "Nobody invited yet. Invites you create show up here." })); return; }
+    if (!shown.length) { list.appendChild(h("p", { class: "fr-note", text: "No invites match." })); return; }
+    shown.forEach(function (m) { list.appendChild(memberRow(m, list, m.id === memNew)); });
+  }
+  function roleRadios(name, cur, onPick) {
+    var box = h("div", { class: "fr-roles", role: "radiogroup", "aria-label": "What they can do" });
+    ROLES.forEach(function (r) {
+      var inp = h("input", { type: "radio", name: name, value: r[0] }); if (r[0] === cur) inp.checked = true;
+      inp.onchange = function () { if (inp.checked) onPick(r[0]); };
+      box.appendChild(h("label", { class: "fr-role" }, [inp, h("span", {}, [h("b", { text: r[1] }), h("small", { text: r[2] })])]));
+    });
+    return box;
+  }
+  function inviteForm(list) {
+    var pick = invitePick || { role: "view", person: "" }; invitePick = null;
+    var role = pick.role, name = h("input", { type: "text", class: "fr-iname", maxlength: "60", placeholder: "Their name (shows on their invite)", "aria-label": "Their name" });
+    // where the link opens the tree: filled in from the card when opened with "Share from here"
+    var start = startSelect(pick.start || ""), startRow = h("label", { class: "fr-who" }, [h("span", { text: "Opens the tree at" }), start]);
+    var who = personSelect(pick.person || selectedPerson()), whoRow = h("label", { class: "fr-who" }, [h("span", { text: "Who are they in the tree?" }), who]);
+    var sync = function () { whoRow.hidden = role !== "own"; };
+    if (pick.person && !pick.from) { var pn = personName(pick.person); if (pn) name.value = pn; }
+    // typing a name that matches someone in the tree picks them, until the owner picks someone by hand
+    var handPicked = !!pick.person;
+    who.addEventListener("change", function () { handPicked = true; if (!name.value.trim() && who.value) name.value = personName(who.value); });
+    name.addEventListener("input", function () {
+      if (handPicked) return;
+      var t = name.value.trim().toLowerCase(); if (t.length < 2) return;
+      var all = peopleChoices(), hit = all.filter(function (p) { return p.n.toLowerCase() === t; });
+      if (!hit.length) hit = all.filter(function (p) { return p.n.toLowerCase().indexOf(t + " ") === 0; });
+      if (hit.length === 1) who.value = hit[0].id;
+    });
+    var sc = scopeRow(null);
+    var go = btn("Create invite", async function () {
+      errBox.textContent = "";
+      if (sc.bad()) { errBox.textContent = "Tick at least one person, or choose Everyone."; return; }
+      if (role === "own" && !who.value) { errBox.textContent = "Pick who they are in the tree, so the site knows which details are theirs."; who.focus(); return; }
+      go.disabled = true; go.textContent = "Creating…";
+      try {
+        await post(S.base + "/api/members", { label: name.value, role: role, person: role === "own" ? who.value : null, start: start.value || null, scope: sc.get() });
+        name.value = ""; await loadMembers(list, true);
+      } catch (e) { fail(e); }
+      go.disabled = false; go.textContent = "Create invite";
+    }, "pri");
+    var f = h("div", { class: "fr-card fr-invite" }, [h("b", { text: pick.start ? "Share from " + personName(pick.start) : "Invite someone" }), h("p", { text: "The link opens the tree straight away, no account needed. Anyone you pass it to gets the same access, so send it only to them. Remove stops it at once." }), name, startRow, roleRadios("frRole", role, function (r) { role = r; sync(); if (r === "own" && !who.value) who.focus(); }), whoRow, sc.el, h("div", { class: "fr-acts" }, [go])]);
+    sync();
+    return f;
+  }
+  async function loadMembers(list, newest) {
+    try {
+      var r = await fetch(S.base + "/api/members", { credentials: "same-origin", cache: "no-store" }); if (!r.ok) throw err("http_" + r.status);
+      var j = await r.json(), ms = j.members || [];
+      memCache = ms; ownInfo = j; renderOwners();
+      if (newest && ms.length) memNew = ms.reduce(function (a, b) { return String(b.created) > String(a.created) ? b : a; }).id;
+      renderMembers();
+    } catch (e) { list.textContent = ""; fail(e); }
+  }
+  function memberRow(m, list, open) {
+    var title = memTitle(m);
+    var day = function (t) { return new Date(t).toLocaleDateString(undefined, { day: "numeric", month: "short" }); };
+    var sub = (m.url ? "Link on" + (m.used ? " · last opened " + day(m.used) : " · not opened yet") : "Link off")
+      + (m.joined ? " · account " + (m.email || "") + (m.label && m.name && m.label !== m.name ? " (" + m.name + ")" : "") : "");
+    if (m.role === "own") sub += " · as " + (m.person ? personName(m.person) : "nobody");
+    if (m.scope && m.role !== "owner") sub += " · sees " + m.scope.length + " people";
+    var change = async function (patch) {
+      errBox.textContent = "";
+      try { await post(S.base + "/api/members/" + m.id, patch); await loadMembers(list); } catch (e) { fail(e); loadMembers(list); }
+    };
+    var roleSel = h("select", { class: "fr-sel", "aria-label": "What " + title + " can do" });
+    ROLES.forEach(function (r) { var o = h("option", { value: r[0], text: r[1] }); if (r[0] === m.role) o.selected = true; roleSel.appendChild(o); });
+    var who = null;
+    roleSel.onchange = function () {
+      if (roleSel.value !== "own") { change({ role: roleSel.value }); return; }
+      if (m.person) { change({ role: "own", person: m.person }); return; }
+      // "Own details" needs to know who they are: ask, then save
+      who = personSelect(selectedPerson());
+      who.onchange = function () { if (who.value) change({ role: "own", person: who.value }); };
+      row.insertBefore(h("label", { class: "fr-who" }, [h("span", { text: "Who are they in the tree?" }), who]), acts);
+      who.focus();
+    };
+    var acts = h("div", { class: "fr-acts" }), box = m.url ? linkBox(m.url) : null;
+    var linkAct = function (patch, b) { b.disabled = true; change(patch); };
+    if (box) {
+      acts.appendChild(copyBtn(box));
+      if (navigator.share) acts.appendChild(btn("Send…", function () { navigator.share({ title: "Join our family tree", text: "Here's your invite to our family tree.", url: m.url }).catch(function () {}); }));
+      var qm = qrBtn(m.url, "invite", null, title); if (qm) acts.appendChild(qm);
+      var nl = btn("New link", function () { linkAct({ newLink: true }, nl); }); nl.title = "Make a fresh link for this person. The old one stops working.";
+      var st = btn("Stop link", function () { linkAct({ stopLink: true }, st); }); st.title = "The link stops working." + (m.joined ? " Their account keeps access until you press Remove." : "");
+      acts.appendChild(nl); acts.appendChild(st);
+    } else {
+      var on = btn("Make a new link", function () { linkAct({ newLink: true }, on); }, "pri");
+      acts.appendChild(on);
+    }
+    var rm = btn("Remove", function () {
+      if (rm.dataset.sure !== "1") { rm.dataset.sure = "1"; rm.textContent = "Remove? Press again"; setTimeout(function () { rm.dataset.sure = ""; rm.textContent = "Remove"; }, 4000); return; }
+      rm.disabled = true;
+      post(S.base + "/api/members/" + m.id, {}, "DELETE").then(function () { loadMembers(list); }, function (e) { fail(e); rm.disabled = false; });
+    }, "ghost");
+    acts.appendChild(rm);
+    var whoBox = h("div", { class: "fr-mwho" }, [h("b", { text: title }), h("p", { text: sub })]);
+    if (m.start) whoBox.appendChild(h("p", { class: "fr-start" }, [h("span", { class: "fr-pin", html: ICON.pin }), h("span", { text: "Starts at " + personName(m.start) })]));
+    var head = h("div", { class: "fr-mtop" }, [whoBox, roleSel]);
+    var row = h("div", { class: "fr-card fr-mem" + (m.joined ? "" : " wait") + (open ? " on" : "") }, [head]);
+    if (box) row.appendChild(box);
+    if (m.role !== "owner") {
+      // change where the invite link opens the tree
+      var st0 = startSelect(m.start || ""); st0.setAttribute("aria-label", "Where " + title + "'s link opens the tree");
+      st0.onchange = function () { change({ start: st0.value || null }); };
+      row.appendChild(h("label", { class: "fr-who fr-mstart" }, [h("span", { text: "Opens the tree at" }), st0]));
+      row.appendChild(scopeRow(m.scope, function (ids) { return post(S.base + "/api/members/" + m.id, { scope: ids }).then(function () { m.scope = ids; }); }).el);
+    }
+    row.appendChild(acts);
+    return row;
+  }
+
+  // ---- privacy: what view links and view-only invites see (POST <base>/api/privacy, worker viewData) ----
+  function privacyCard() {
+    var box = h("input", { type: "checkbox", id: "frPP" }); box.checked = !!S.pp;
+    var note = h("p", { class: "fr-ppnote", role: "status" });
+    box.addEventListener("change", function () {
+      var on = box.checked; box.disabled = true; note.textContent = "";
+      post(S.base + "/api/privacy", { dead: on }).then(function () { S.pp = on ? 1 : 0; note.textContent = "Saved. People with a link see this the next time they open the tree."; },
+        function (e) { box.checked = !on; fail(e); }).then(function () { box.disabled = false; });
+    });
+    return h("div", { class: "fr-card fr-pp" }, [
+      h("b", { text: "Privacy" }),
+      h("label", { class: "fr-ppl", for: "frPP" }, [box, h("span", { text: "Always show full details of people who have passed away" })]),
+      h("p", { text: "View links and view-only invites then see their dates, places, notes and stories. Living people still show only their names." }),
+      note]);
+  }
+
+  // ---- Backups: a copy of the tree every week, kept online (worker runBackups; GET/POST <base>/api/backups) ----
+  function fmtWhen(iso) { return new Date(iso).toLocaleDateString(document.documentElement.lang || undefined, { weekday: "short", day: "numeric", month: "long", year: "numeric" }); }
+  function fmtSize(n) { return n >= 1048576 ? (n / 1048576).toFixed(1) + " MB" : Math.max(1, Math.round(n / 1024)) + " KB"; }
+  function fillBackups() {
+    heading("Backups", "Every week the site saves a copy of this tree on its own, kept apart from the tree itself. The newest 8 are kept. Download one to keep on your computer, or load it back with Import or export.");
+    var list = h("div", { class: "fr-cards fr-bks" }, [h("p", { class: "fr-note", text: "Loading backups…" })]);
+    var now = btn("Back up now", function () {
+      now.disabled = true; now.textContent = "Backing up…"; errBox.textContent = "";
+      post(S.base + "/api/backups", {}).then(function () { loadBackups(list); },
+        function (e) { errBox.textContent = e.code === "too_soon" ? "You just made a backup. Try again in a few minutes." : e.code === "no_storage" ? "Backups aren't switched on for this site yet." : ""; if (!errBox.textContent) fail(e); })
+        .then(function () { now.disabled = false; now.textContent = "Back up now"; });
+    }, "pri");
+    body.appendChild(h("div", { class: "fr-acts" }, [now]));
+    body.appendChild(list);
+    body.appendChild(h("p", { class: "fr-note", text: "Photos and files stay stored with the tree, so a backup holds everything else: people, details, stories and links between them." }));
+    if (S.user) {
+      var clouds = h("div", { class: "fr-cards fr-clouds" }, [h("p", { class: "fr-note", text: "Loading…" })]);
+      body.appendChild(h("section", { class: "fr-inv fr-cloud-sec" }, [h("h3", { text: "Also copy to Google Drive" }),
+        h("p", { class: "fr-intro", text: "Optional. Each backup of this tree is also saved in your Google Drive. The site can only see the files it puts there." }), clouds]));
+      loadClouds(clouds);
+    }
+    loadBackups(list);
+  }
+  // Google Drive (worker cloudStatus, /cloud/<p>/connect, /api/cloud, /api/cloud/<p>/disconnect)
+  var CLOUD_ERR = { reconnect: "Access was taken back or ran out. Press Connect again.", not_ready: "This service isn't set up on the site right now." };
+  async function loadClouds(box) {
+    try {
+      var r = await fetch(S.base + "/api/cloud", { credentials: "same-origin" }); if (!r.ok) throw err("http_" + r.status);
+      var j = await r.json(); box.textContent = "";
+      j.clouds.forEach(function (c) {
+        var info = h("div", { class: "fr-cl-info" }, [h("b", { text: c.name })]), acts = h("div", { class: "fr-acts" });
+        if (!c.ready) info.appendChild(h("p", { text: "Not set up on this site yet." }));
+        else if (!c.linked) {
+          info.appendChild(h("p", { text: "Not connected." }));
+          acts.appendChild(btn("Connect", function () { location.href = S.base + "/cloud/" + c.id + "/connect"; }, "pri"));
+        } else {
+          info.appendChild(h("p", { text: c.label ? "Connected as " + c.label : "Connected" }));
+          var chk = h("input", { type: "checkbox", id: "frCl-" + c.id }); chk.checked = c.on;
+          chk.addEventListener("change", function () {
+            chk.disabled = true;
+            post(S.base + "/api/cloud", { provider: c.id, on: chk.checked }).then(function () { loadClouds(box); }, function (e) { chk.checked = !chk.checked; chk.disabled = false; fail(e); });
+          });
+          info.appendChild(h("label", { class: "fr-ppl", for: "frCl-" + c.id }, [chk, h("span", { text: "Copy this tree's backups here" })]));
+          if (c.on && c.error) info.appendChild(h("p", { class: "fr-cl-err", text: CLOUD_ERR[c.error] || "The last copy didn't work. It will try again with the next backup." }));
+          else if (c.on && c.last) info.appendChild(h("p", { text: "Last copy: " + fmtWhen(c.last) }));
+          var dis = btn("Disconnect", function () {
+            if (dis.dataset.sure !== "1") { dis.dataset.sure = "1"; dis.textContent = "Disconnect? Press again"; setTimeout(function () { dis.dataset.sure = ""; dis.textContent = "Disconnect"; }, 4000); return; }
+            dis.disabled = true;
+            post(S.base + "/api/cloud/" + c.id + "/disconnect", {}).then(function () { loadClouds(box); }, function (e) { dis.disabled = false; fail(e); });
+          }, "ghost");
+          acts.appendChild(dis);
+        }
+        box.appendChild(h("div", { class: "fr-card fr-bk fr-cl" + (c.linked && c.on ? " on" : "") }, [info, acts]));
+      });
+    } catch (e) { box.textContent = ""; fail(e); }
+  }
+  // back from Google: open Backups and say how it went
+  function cloudReturn() {
+    var m = /[?&]cloud=(google)-(connected|cancelled|failed)/.exec(location.search);
+    if (!m || S.mode !== "owner") return;
+    history.replaceState(history.state, "", location.pathname + location.search.replace(/[?&]cloud=[\w-]+/, "").replace(/^&/, "?") + location.hash);
+    openBackups();
+    var nm = "Google Drive";
+    var msg = m[2] === "connected" ? "Connected to " + nm + ". A first copy is there now." : m[2] === "cancelled" ? "Not connected. Nothing was changed." : "Connecting to " + nm + " didn't work. Please try again.";
+    var hd = body.querySelector("h2");
+    if (hd) hd.parentNode.insertBefore(h("p", { class: "fr-cl-msg" + (m[2] === "connected" ? " ok" : ""), role: "status", text: msg }), hd.nextSibling);
+  }
+  async function loadBackups(list) {
+    try {
+      var r = await fetch(S.base + "/api/backups", { credentials: "same-origin" }); if (!r.ok) throw err("http_" + r.status);
+      var j = await r.json(); list.textContent = "";
+      if (!j.on) { list.appendChild(h("p", { class: "fr-note", text: "Backups aren't switched on for this site yet." })); return; }
+      if (!j.backups.length) { list.appendChild(h("p", { class: "fr-note", text: "No backups yet. The first one is made within a day, or press Back up now." })); return; }
+      if (j.next) list.appendChild(h("p", { class: "fr-note", text: "Next automatic backup: " + fmtWhen(j.next) + " (only if the tree has changed)." }));
+      j.backups.forEach(function (b) {
+        var a = h("a", { class: "btn", href: S.base + "/api/backups/" + b.id, download: "", text: "Download" });
+        list.appendChild(h("div", { class: "fr-card fr-bk" }, [
+          h("div", {}, [h("b", { text: fmtWhen(b.at) }), h("p", { text: (b.kind === "now" ? "Made by you · " : "Weekly · ") + (b.people || 0) + " people · " + fmtSize(b.size) })]),
+          h("div", { class: "fr-acts" }, [a])]));
+      });
+    } catch (e) { list.textContent = ""; fail(e); }
+  }
+
+  // ---- Owners: co-owners, and handing the tree to someone else ----
+  // A co-owner (members role "owner") can do everything the owner can, except delete the tree, hand it over, or
+  // add and remove co-owners. Their invite needs an account and a yes, and then is used up. Handing over makes
+  // someone who already has the tree in their account its main owner, once they accept (src/worker.js).
+  var ownBox = null, ownInfo = null, ownForm = "";
+  function sayErr(e) { var m = (e && (e.code || e.message)) || ""; if (/\s/.test(m)) errBox.textContent = m; else fail(e); }
+  function owners() {
+    ownBox = h("div", { class: "fr-owners" }, [h("p", { class: "fr-note", text: "Loading…" })]);
+    var wrap = h("section", { class: "fr-inv fr-own-sec" }, [h("h3", { text: "Owners" }), ownBox]);
+    if (ownInfo) renderOwners();
+    return wrap;
+  }
+  function who(m) { return m.label || m.name || (m.email ? m.email.split("@")[0] : ""); }
+  function renderOwners() {
+    if (!ownBox || !ownInfo) return;
+    var box = ownBox, j = ownInfo, primary = !!j.primary, refresh = function () { loadMembers(memList || h("div")); };
+    box.textContent = "";
+    var co = memCache.filter(function (m) { return m.role === "owner" && m.joined; });
+    var waiting = memCache.filter(function (m) { return m.role === "owner" && !m.joined; });
+    var joined = memCache.filter(function (m) { return m.joined && m.role !== "owner"; });
+    box.appendChild(h("p", { class: "fr-intro", text: primary
+      ? "Co-owners can change everything and invite relatives. Only you, the main owner, can delete the tree, hand it over, or change co-owners."
+      : "You're a co-owner. Only the main owner can delete the tree, hand it over, or change co-owners." }));
+    // the main owner and each co-owner
+    var list = h("div", { class: "fr-olist" });
+    var o = j.owner || {};
+    list.appendChild(h("div", { class: "fr-orow" }, [h("div", { class: "fr-mwho" }, [h("b", { text: (o.name || (o.email || "").split("@")[0] || "Owner") + (primary ? " (you)" : "") }), h("p", { text: "Main owner" + (o.email ? " · " + o.email : "") })])]));
+    co.forEach(function (m) {
+      var mine = S.user && m.email === S.user.email;
+      var acts = [];
+      if (primary) {
+        var rm = btn("Remove", function () {
+          if (rm.dataset.sure !== "1") { rm.dataset.sure = "1"; rm.textContent = "Remove? Press again"; setTimeout(function () { rm.dataset.sure = ""; rm.textContent = "Remove"; }, 4000); return; }
+          rm.disabled = true; post(S.base + "/api/members/" + m.id, {}, "DELETE").then(refresh, function (e) { sayErr(e); rm.disabled = false; });
+        }, "ghost");
+        acts.push(rm);
+      }
+      list.appendChild(h("div", { class: "fr-orow" }, [h("div", { class: "fr-mwho" }, [h("b", { text: who(m) + (mine ? " (you)" : "") }), h("p", { text: "Co-owner" + (m.email ? " · " + m.email : "") })]), h("div", { class: "fr-acts" }, acts)]));
+    });
+    box.appendChild(list);
+    // co-owner invites not yet used: one use, needs an account
+    waiting.forEach(function (m) {
+      var lb = m.url ? linkBox(m.url) : null, acts = [];
+      if (lb) { acts.push(copyBtn(lb)); if (navigator.share) acts.push(btn("Send…", function () { navigator.share({ title: "Co-own our family tree", text: "Here's your invite to co-own our family tree.", url: m.url }).catch(function () {}); })); }
+      if (primary) acts.push(btn("Stop link", function (e) { e.target.disabled = true; post(S.base + "/api/members/" + m.id, {}, "DELETE").then(refresh, function (x) { sayErr(x); e.target.disabled = false; }); }, "ghost"));
+      box.appendChild(h("div", { class: "fr-card fr-mem wait" }, [h("div", { class: "fr-mwho" }, [h("b", { text: (who(m) || "Co-owner invite") }), h("p", { text: "Co-owner invite · works once · they log in and say yes" })]), lb || h("span"), h("div", { class: "fr-acts" }, acts)]));
+    });
+    if (!primary) return;
+    // add a co-owner: a one-use invite link, or someone who already has the tree in their account
+    if (ownForm === "add") box.appendChild(addCoOwner(joined, refresh));
+    else if (ownForm === "hand") box.appendChild(handForm(co.concat(joined), refresh));
+    var ho = j.handover;
+    if (ho) {
+      var until = new Date(ho.until).toLocaleDateString(undefined, { day: "numeric", month: "long" });
+      box.appendChild(h("div", { class: "fr-card on fr-hand" }, [h("b", { text: "Handing over to " + (ho.name || ho.email.split("@")[0]) }),
+        h("p", { text: "Waiting for them to accept, until " + until + ". Nothing changes until they do." + (ho.keep ? " You'll stay on as a co-owner." : " You'll lose access to the tree.") }),
+        h("div", { class: "fr-acts" }, [btn("Cancel handover", function (e) { e.target.disabled = true; post(S.base + "/api/handover", {}, "DELETE").then(refresh, function (x) { sayErr(x); e.target.disabled = false; }); }, "ghost")])]));
+    }
+    if (!ownForm) box.appendChild(h("div", { class: "fr-acts" }, [
+      btn("Add a co-owner", function () { ownForm = "add"; errBox.textContent = ""; renderOwners(); }),
+      ho ? null : btn("Hand over this tree", function () { ownForm = "hand"; errBox.textContent = ""; renderOwners(); }, "ghost"),
+    ].filter(Boolean)));
+  }
+  function addCoOwner(joined, refresh) {
+    var close = function () { ownForm = ""; renderOwners(); };
+    var label = h("input", { type: "text", maxlength: "60", placeholder: "Their name", "aria-label": "Their name" });
+    var mk = btn("Make co-owner invite", function () {
+      if (mk.dataset.sure !== "1") { mk.dataset.sure = "1"; mk.textContent = "Sure? Press again"; setTimeout(function () { mk.dataset.sure = ""; mk.textContent = "Make co-owner invite"; }, 4000); return; }
+      mk.disabled = true; errBox.textContent = "";
+      post(S.base + "/api/members", { label: label.value, role: "owner" }).then(function () { ownForm = ""; refresh(); }, function (e) { sayErr(e); mk.disabled = false; });
+    }, "pri");
+    var kids = [h("b", { text: "Add a co-owner" }),
+      h("p", { text: "They'll be able to change everything in the tree, make share links, and invite or remove relatives. Only add someone you trust with the whole tree." }),
+      label,
+      h("p", { class: "fr-note", text: "The invite link works once. They log in (or make a free account) and say yes." }),
+      h("div", { class: "fr-acts" }, [mk, btn("Cancel", close, "ghost")])];
+    if (joined.length) {
+      var sel = h("select", { class: "fr-sel", "aria-label": "Someone who already joined" });
+      sel.appendChild(h("option", { value: "", text: "Or pick someone who already joined" }));
+      joined.forEach(function (m) { sel.appendChild(h("option", { value: m.id, text: who(m) + (m.email ? " (" + m.email + ")" : "") })); });
+      var up = btn("Make co-owner", function () {
+        if (!sel.value) { sel.focus(); return; }
+        if (up.dataset.sure !== "1") { up.dataset.sure = "1"; up.textContent = "Sure? Press again"; setTimeout(function () { up.dataset.sure = ""; up.textContent = "Make co-owner"; }, 4000); return; }
+        up.disabled = true; errBox.textContent = "";
+        post(S.base + "/api/members/" + sel.value, { role: "owner" }).then(function () { ownForm = ""; refresh(); }, function (e) { sayErr(e); up.disabled = false; });
+      });
+      kids.splice(4, 0, h("div", { class: "fr-orow2" }, [sel, up]));
+    }
+    return h("div", { class: "fr-card fr-invite" }, kids);
+  }
+  function handForm(people, refresh) {
+    var close = function () { ownForm = ""; renderOwners(); };
+    if (!people.length) return h("div", { class: "fr-card" }, [h("b", { text: "Hand over this tree" }),
+      h("p", { text: "You can hand the tree only to someone who has it in their account. Invite them first (any role), and once they press Add to My trees, come back here." }),
+      h("div", { class: "fr-acts" }, [btn("OK", close)])]);
+    var sel = h("select", { class: "fr-sel", "aria-label": "New owner" });
+    sel.appendChild(h("option", { value: "", text: "Who should own it?" }));
+    people.forEach(function (m) { sel.appendChild(h("option", { value: m.id, text: who(m) + (m.email ? " (" + m.email + ")" : "") })); });
+    var keep = h("input", { type: "checkbox", checked: "" });
+    var pw = h("input", { type: "password", autocomplete: "current-password", placeholder: "Your password", "aria-label": "Your password" });
+    var code = S.user && S.user.two ? h("input", { type: "text", inputmode: "numeric", autocomplete: "one-time-code", maxlength: "7", placeholder: "6-digit code from your app", "aria-label": "6-digit code from your app" }) : null;
+    var go = btn("Hand over", function () {
+      errBox.textContent = "";
+      if (!sel.value) { errBox.textContent = "Pick who should own the tree."; sel.focus(); return; }
+      if (!pw.value) { errBox.textContent = "Type your password to confirm."; pw.focus(); return; }
+      go.disabled = true;
+      post(S.base + "/api/handover", { to: sel.value, password: pw.value, code: code ? code.value : "", keep: keep.checked }).then(function () { ownForm = ""; refresh(); }, function (e) { sayErr(e); go.disabled = false; });
+    }, "danger solid");
+    var kids = [h("b", { text: "Hand over this tree" }),
+      h("p", { text: "The person you pick becomes the main owner: they can delete the tree, change co-owners, or hand it on. They have 14 days to accept. Until then nothing changes, and you can cancel." }),
+      sel,
+      h("label", { class: "fr-check" }, [keep, h("span", { text: "Keep me on as a co-owner" })])];
+    if (ownInfo && ownInfo.siteTools) kids.push(h("p", { class: "fr-note fr-warnline", text: "This is the site's main family tree. Its owner also gets the site owner's page for password reset links." }));
+    kids.push(pw); if (code) kids.push(code);
+    kids.push(h("div", { class: "fr-acts" }, [go, btn("Cancel", close, "ghost")]));
+    return h("div", { class: "fr-card fr-hand" }, kids);
+  }
+  // offered this tree: say yes or no from the tree itself (also on My trees)
+  if (S.handover && S.user) (function () {
+    var ho = S.handover;
+    var bar = h("div", { class: "fr-invbar fr-handbar", role: "status" });
+    var close = function () { bar.remove(); };
+    var yes = btn("Accept", function () {
+      if (yes.dataset.sure !== "1") { yes.dataset.sure = "1"; yes.textContent = "Accept? Press again"; setTimeout(function () { yes.dataset.sure = ""; yes.textContent = "Accept"; }, 4000); return; }
+      yes.disabled = true; post("/api/handover/accept", { tree: ho.tree }).then(function (j) { location.href = j.url; }, function (e) { yes.disabled = false; msg.textContent = /\s/.test(e.code || "") ? e.code : "That didn't work. Try again from My trees."; });
+    }, "pri");
+    var no = btn("Decline", function () { no.disabled = true; post("/api/handover/decline", { tree: ho.tree }).then(close, function () { no.disabled = false; }); }, "ghost");
+    var msg = h("p", { text: ho.from + " wants to hand this tree to you. You'd become its main owner." });
+    [h("button", { type: "button", class: "fr-x", "aria-label": "Close", text: "✕", onclick: close }), h("b", { text: "Take over this tree?" }), msg, h("div", { class: "fr-acts" }, [yes, no])].forEach(function (k) { bar.appendChild(k); });
+    bar.addEventListener("pointerdown", function (e) { e.stopPropagation(); });
+    function place() { var st = document.getElementById("stage"); if (st && !st.contains(bar)) st.appendChild(bar); }
+    if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", function () { setTimeout(place, 300); }); else setTimeout(place, 300);
+  })();
+
+  // ---- side menu ----
+  function navBtn(id, icon, label, fn) {
+    var b = h("button", { class: "nav", id: id, type: "button", onclick: fn });
+    b.innerHTML = icon; b.appendChild(document.createTextNode(label));
+    return b;
+  }
+  function logOut() { forgetOffline(); post("/api/logout", {}).catch(function () {}).then(function () { location.href = "/"; }); }
+  function displayName() { return S.user.name || S.user.email.split("@")[0]; }
+
+  // signed out: go to sign up or log in, bringing the starter tree along when something was added to it
+  function account(kind) {
+    if (S.invite) return inviteAccount(kind);
+    if (starter && hasWork()) return toAccount(kind);
+    location.href = "/" + kind + "?next=" + encodeURIComponent(location.pathname);
+  }
+  // signed out: every side-menu page except Family tree, and Tools, are shown but locked
+  var LOCKED = '.side .grp.pages .nav:not([data-page="tree"]), #moreD > summary, #extrasD > summary';
+  function locked(el) { return !S.user && !!(el && el.closest && el.closest(LOCKED + ", #moreD, #extrasD")); }
+  window.__frLocked = locked;
+  function openLocked() { openShare(null, false, true); }
+  if (!S.user) window.addEventListener("click", function (e) {
+    var t = e.target && e.target.closest && e.target.closest(LOCKED);
+    if (!t) return;
+    e.preventDefault(); e.stopImmediatePropagation();
+    openLocked();
+  }, true);
+  function markLocked() {
+    if (S.user) return;
+    var d = document.getElementById("moreD"); if (d) d.open = false;
+    var x = document.getElementById("extrasD"); if (x) x.open = false;
+    document.querySelectorAll(LOCKED).forEach(function (b) { b.setAttribute("aria-disabled", "true"); b.setAttribute("title", "Log in or sign up to use this"); });
+  }
+
+  var EXTRAS = ["map", "interview", "all", "#relB"];
+  function fillExtras() {
+    var ex = document.getElementById("extrasD"); if (!ex) return;
+    var box = ex.querySelector(":scope > .fr-slide") || ex;
+    EXTRAS.forEach(function (pg) { var b = pg.charAt(0) === "#" ? document.getElementById(pg.slice(1)) : document.querySelector('.side .nav[data-page="' + pg + '"]'); if (b) box.appendChild(b); });
+    ex.hidden = !ex.querySelector(".nav[data-page]");
+    if (!S.user) markLocked();
+  }
+
+  function build() {
+    var save = document.getElementById("save"), tools = document.getElementById("moreD");
+    if (!save || !tools || document.getElementById("shareB")) return;
+    var sp = document.getElementById("saveP");
+    if (sp && S.mode !== "local" && /this browser/.test(enText(sp))) sp.textContent = S.mode === "view" ? "This shared tree is view only. Changes you make stay on this device." : "Changes you save here are kept online for everyone who opens this tree.";
+
+    // "Tools and settings" becomes "Tools"
+    var sum = tools.querySelector("summary");
+    sum.childNodes.forEach(function (n) { if (n.nodeType === 3 && /Tools and settings/.test(enText(n))) n.textContent = "Tools"; });
+
+    // Tools holds: Share, light/dark, import/export, history, versions, find duplicates
+    var share = navBtn("shareB", ICON.share, "Share and Collaborate", openShare);
+    if (S.offline) share.classList.add("fr-hide"); // the offline apps have no accounts or links to share
+    var order = [share].concat(["xB", "histB", "verB", "dupB"].map(function (id) { return document.getElementById(id); }));
+    if (S.mode === "owner" && !S.offline) order.splice(2, 0, navBtn("bkB", ICON.backup, "Backups", openBackups));
+    order.forEach(function (el) { if (el) tools.appendChild(el); });
+    // light/dark lives in Settings (Appearance); birthdays live on the Statistics page
+    ["bookB", "newB"].forEach(function (id) { var el = document.getElementById(id); if (el) el.remove(); });
+    var mb = document.getElementById("modeB"); if (mb) mb.classList.add("fr-hide");
+
+    // Tools (slide-out) sits in the side menu right below the pages list (under Files).
+    // Signed in: Settings lives inside the account menu (name at the bottom left), with My trees and Log out.
+    // Edit-link visitors (no account) keep Settings as its own side item at the bottom.
+    var pages = document.querySelector(".side .grp.pages");
+    if (pages) pages.parentNode.insertBefore(tools, pages.nextSibling);
+    tools.classList.add("fr-tools");
+    // Extras (slide-out, star) sits just above Tools: Kids view, Map, Interviews and All families
+    if (pages) {
+      var ex = h("details", { class: "more fr-tools fr-extras", id: "extrasD" }, [h("summary", { class: "nav", html: ICON.star + "Extras" + '<span class="chev" aria-hidden="true">›</span>' })]);
+      try { ex.open = localStorage.getItem("family-archive-extras") !== "shut"; } catch (e) { ex.open = true; }
+      ex.addEventListener("toggle", function () { try { localStorage.setItem("family-archive-extras", ex.open ? "open" : "shut"); } catch (e) {} });
+      pages.parentNode.insertBefore(ex, tools);
+      fillExtras();
+      // add-on scripts (map, interviews, kids view) put their buttons in the pages list later; move them in as they arrive
+      new MutationObserver(fillExtras).observe(pages, { childList: true });
+    }
+    var setB = document.getElementById("setB");
+    if (setB) setB.classList.add("fr-set");
+    var acct = h("details", { class: "more fr-acct", id: "acctD" });
+    if (S.user) {
+      var s = h("summary", { class: "nav" }, [h("span", { class: "fr-av", "aria-hidden": "true", text: displayName().charAt(0).toUpperCase() }), h("span", { class: "fr-uname", text: displayName() }), h("span", { class: "chev", "aria-hidden": "true", text: "›" })]);
+      s.setAttribute("title", S.user.email);
+      save.parentNode.insertBefore(acct, save);
+      acct.appendChild(s);
+      if (!S.offline) acct.appendChild(h("div", { class: "fr-email", text: S.user.email }));
+      if (setB) acct.appendChild(setB);
+      if (!S.offline) acct.appendChild(navBtn("treesB", ICON.trees, "My trees", function () { location.href = "/account"; }));
+      // "Install app" shows only where this browser can install the site (install.js handles the click)
+      if (!S.offline) {
+      var inst = navBtn("instB", ICON.install, "Install app", function () {}); inst.setAttribute("data-install", ""); acct.appendChild(inst);
+      acct.appendChild(navBtn("dlB", ICON.install, "Get the apps", function () { window.open("/download", "_blank", "noopener"); }));
+      acct.appendChild(navBtn("outB", ICON.out, "Log out", logOut));
+      }
+      // Settings > General: deleting the account (the page explains what goes and asks to confirm)
+      var gen = document.getElementById("setp-gen");
+      if (gen && !S.offline && !document.getElementById("delAcctB")) gen.appendChild(h("section", {}, [
+        h("div", { style: "font-size:12.5px;color:var(--mute);margin:18px 0 4px", text: "Account" }),
+        h("p", { style: "font-size:12.5px;margin:0 0 8px", text: "Delete your account and the trees you own. You'll see exactly what goes before anything is deleted." }),
+        h("div", { class: "acts", style: "margin:0" }, [h("a", { class: "btn danger", id: "delAcctB", href: "/account/delete", style: "text-decoration:none", text: "Delete account" })])
+      ]));
+    } else {
+      if (setB) save.parentNode.insertBefore(setB, save);
+      var login = navBtn("loginB", ICON.login, S.invite ? "Create a free account" : "Log in or sign up", function () {
+        if (S.invite) return inviteAccount("signup");
+        if (starter && hasWork()) return toAccount("login"); // their tree comes with them
+        location.href = "/login?next=" + encodeURIComponent(location.pathname);
+      });
+      login.classList.add("fr-login");
+      save.parentNode.insertBefore(login, save);
+      // the other pages and Tools stay in the menu, faded with a padlock (share.css); this note sits right under them
+      var hint = h("button", { type: "button", class: "fr-more", onclick: function () { openLocked(); } }, [
+        h("b", { text: "Free with an account" }),
+        h("span", { text: "Log in or create a free account to use these features." }),
+        h("u", { text: "Log in or sign up" })]);
+      tools.parentNode.insertBefore(hint, tools.nextSibling);
+    }
+
+    // "Family archive" becomes "Family Remnants" with the logo
+    var brand = document.querySelector(".side .brand");
+    // the logo and name open the front page (not in the offline apps, which have no site to open)
+    var home = S.offline ? "span" : "a", hl = S.offline ? {} : { href: "/", title: "Family Remnants front page" };
+    if (brand && !brand.querySelector(".fr-logo")) {
+      brand.childNodes.forEach(function (n) { if (n.nodeType === 3 && /Family archive/i.test(enText(n))) n.replaceWith(h(home, Object.assign({ class: "fr-bname", text: "Family Remnants" }, hl))); });
+      brand.insertBefore(h(home, Object.assign({ class: "fr-logo", "aria-label": "Family Remnants front page" }, hl), [h("img", { src: "/logo.svg", alt: "" })]), brand.firstChild);
+      brand.classList.add("fr-brand");
+    }
+    var mt = document.querySelector(".mbar .mt");
+    if (mt) { mt.textContent = "Family Remnants"; mt.insertBefore(h("span", { class: "fr-mlogo", "aria-hidden": "true" }, [h("img", { src: "/logo.svg", alt: "" })]), mt.firstChild); if (!S.offline) { var ma = h("a", { href: "/", class: "fr-mhome", title: "Family Remnants front page" }); while (mt.firstChild) ma.appendChild(mt.firstChild); mt.appendChild(ma); } }
+    if (/^Family archive/i.test(document.title)) document.title = "Family Remnants";
+
+    var days = document.querySelector(".side .grp.days");
+    if (days) days.classList.add("fr-hide");
+    var view = document.getElementById("view");
+    if (view) {
+      var addDays = function () {
+        var st = view.querySelector(".stats2"), src = document.getElementById("bdays");
+        if (!st || !src || view.querySelector(".fr-bdays")) return;
+        var month = new Date().toLocaleString("en-GB", { month: "long" });
+        var c = h("div", { class: "scard fr-bdays" }, [h("h3", { text: "Birthdays in " + month })]);
+        var list = h("div", { class: "fr-blist" }); list.innerHTML = src.innerHTML; c.appendChild(list);
+        st.insertBefore(c, st.firstChild);
+      };
+      new MutationObserver(addDays).observe(view, { childList: true });
+      addDays();
+    }
+
+    if (starter && !S.offline) makeMine();
+  }
+
+  // ---- "Make this mine": a button by Reset view on the blank tree ----
+  function makeMine() {
+    var label = "Make this mine";
+    var place = function () {
+      var bar = document.querySelector("#view .head .chips.tcol");
+      if (!bar || bar.querySelector(".fr-mine")) return;
+      var b = h("button", { type: "button", class: "btn pri fr-mine", title: S.user ? "Save this tree to your account" : "Create a free account and keep this tree in it" }, [h("span", { html: ICON.keep }), label]);
+      b.addEventListener("click", go);
+      // side by side with Reset view (the column above them keeps room for the light/dark button)
+      var reset = bar.querySelector("[data-reset]"), row = h("div", { class: "fr-row" }, [b]);
+      bar.insertBefore(row, reset || null);
+      if (reset) row.appendChild(reset);
+    };
+    var view = document.getElementById("view");
+    if (view) new MutationObserver(place).observe(view, { childList: true, subtree: true });
+    place();
+    document.documentElement.classList.add("fr-starter");
+
+    function go() {
+      if (!S.user) return toAccount("signup");
+      saving(window.__tree && window.__tree.state || pageData());
+    }
+    // just signed up or logged in from "Make this mine": save their tree straight away
+    if (S.user && /[?&]save=1/.test(location.search)) {
+      history.replaceState(null, "", "/start");
+      var data = stashed() || (window.__tree && window.__tree.state) || pageData();
+      setTimeout(function () { saving(data); }, 50);
+    }
+  }
+  var veil;
+  function saving(data) {
+    if (!veil) { veil = h("div", { class: "fr-modal fr-saving", role: "alertdialog", "aria-modal": "true", "aria-live": "polite" }, [h("div", { class: "fr-box" })]); document.body.appendChild(veil); }
+    var box = veil.firstChild; box.textContent = "";
+    box.appendChild(h("h2", { text: "Saving your tree" }));
+    box.appendChild(h("p", { class: "fr-intro", text: "Putting everything you've added into your account. This takes a moment." }));
+    box.appendChild(h("div", { class: "fr-bar", "aria-hidden": "true" }, [h("span")]));
+    void veil.offsetWidth; veil.classList.add("open");
+    saveOnline(data).catch(function (e) {
+      box.textContent = "";
+      box.appendChild(h("h2", { text: "Your tree isn't saved yet" }));
+      box.appendChild(h("p", { class: "fr-intro", text: e.code === "too_many_trees" ? "Your account already has 50 trees. Delete one in My trees, then come back here: this tree is still kept on this device." : "Something went wrong (" + (e.code || e.message) + "). Your tree is still kept on this device, so nothing is lost." }));
+      box.appendChild(h("div", { class: "fr-acts" }, [
+        e.code === "too_many_trees" ? h("a", { class: "btn pri", href: "/account", text: "My trees" }) : btn("Try again", function () { saving(data); }, "pri"),
+        btn("Not now", function () { veil.classList.remove("open"); }, "ghost"),
+      ]));
+    });
+  }
+
+  // redraw any "Space used" bar on screen (spaceBar comes from the tree page)
+  function spaceRefresh() {
+    if (typeof window.spaceBar !== "function") return;
+    document.querySelectorAll(".spc").forEach(function (el) { var t = document.createElement("div"); t.innerHTML = window.spaceBar(); if (t.firstChild) el.replaceWith(t.firstChild); });
+  }
+
+  // ---- view-only links: no editing at all ----
+  var EDIT = "[data-ivopen],[data-ivpq],[data-edit],[data-addfor],[data-qpick],.qa,[data-fill],[data-cfedit],[data-story],[data-deldoc],[data-fdel],[data-fyes],[data-merge],[data-dupskip],[data-remove],[data-confirmremove],[data-redo],[data-undoto],[data-verto],[data-verask],[data-verdel],#xB,#histB,#verB,#dupB,#saveB,#toastU,[data-qjx],[data-ctx]:not([data-ctx=details]):not([data-ctx=relate]):not([data-ctx=root])";
+  if (S.mode === "view") {
+    document.documentElement.classList.add("fr-ro");
+    var stop = function (e) {
+      var t = e.target;
+      if (t && t.closest && t.closest(EDIT)) { e.preventDefault(); e.stopImmediatePropagation(); }
+    };
+    ["click", "dblclick", "pointerdown", "keydown"].forEach(function (k) {
+      window.addEventListener(k, function (e) {
+        if (k === "keydown") {
+          // no undo/redo shortcuts on a view-only tree
+          if ((e.ctrlKey || e.metaKey) && /^[zy]$/i.test(e.key)) { e.preventDefault(); e.stopImmediatePropagation(); }
+          return;
+        }
+        stop(e);
+      }, true);
+    });
+    window.addEventListener("submit", function (e) {
+      if (e.target && e.target.matches && e.target.matches("form[data-form]")) { e.preventDefault(); e.stopImmediatePropagation(); }
+    }, true);
+    var ro = function () {
+      var t = document.getElementById("saveT"), sp = document.getElementById("saveP");
+      if (t) t.textContent = "View only";
+      if (sp) sp.textContent = "You can look around this tree, but you can't change anything.";
+    };
+    if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", ro); else ro();
+  }
+
+
+  // ---- opened from an invite link: who they are, and an optional free account to keep the tree in My trees ----
+  function inviteAccount(kind) {
+    var q = "?next=" + encodeURIComponent(S.base + "?join=1") + (kind === "signup" && S.invite && S.invite.name ? "&name=" + encodeURIComponent(S.invite.name) : "");
+    location.href = "/" + kind + q;
+  }
+  if (S.invite && S.base) (function () {
+    var KEY = "family-remnants-invite-bar:" + S.base;
+    // back from making an account (or logging in) for this invite: add the tree to it straight away
+    if (S.user && /[?&]join=1(&|$)/.test(location.search)) { post(S.base + "/accept", {}).then(function (j) { location.replace(j.url); }, function () { history.replaceState(null, "", S.base); }); return; }
+    try { if (localStorage.getItem(KEY)) return; } catch (e) {}
+    var first = (S.invite.name || "").split(" ")[0];
+    var can = S.role === "edit" ? "You can edit the whole tree." : S.role === "own" ? "You can edit your own details, your husband or wife, and your children." : "You can look around the tree.";
+    var close = function () { try { localStorage.setItem(KEY, "1"); } catch (e) {} bar.remove(); };
+    var acts = S.user
+      ? [btn("Add to My trees", function (e) { e.target.disabled = true; post(S.base + "/accept", {}).then(function (j) { location.href = j.url; }, function () { e.target.disabled = false; e.target.textContent = "Couldn't add it. Try again"; }); }, "pri")]
+      : [btn("Create a free account", function () { inviteAccount("signup"); }, "pri"), btn("Log in", function () { inviteAccount("login"); })];
+    acts.push(btn("Not now", close, "ghost"));
+    var bar = h("div", { class: "fr-invbar", role: "status" }, [
+      h("button", { type: "button", class: "fr-x", "aria-label": "Close", text: "✕", onclick: close }),
+      h("b", { text: first ? "Welcome, " + first : "Welcome" }),
+      h("p", { text: can + (S.user ? " Add it to your account to find it again in My trees." : " No account needed. Make a free one to find this tree again in My trees, on any device.") }),
+      h("div", { class: "fr-acts" }, acts),
+    ]);
+    bar.addEventListener("pointerdown", function (e) { e.stopPropagation(); });
+    function place() { var st = document.getElementById("stage"); if (st && !st.contains(bar)) st.appendChild(bar); }
+    if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", function () { setTimeout(place, 300); }); else setTimeout(place, 300);
+  })();
+
+  // ---- invited with "own details": only their own corner of the tree can be changed ----
+  // The page hides what they can't change (OWN/roFor in the page) and the site refuses it on save
+  // (src/own-merge.js). This stops tools that change the whole tree, and any edit button for someone else.
+  if (S.mode === "own") {
+    document.documentElement.classList.add("fr-own");
+    var NOPE = "#xB,#verB,#dupB,[data-merge],[data-dupskip],[data-verto],[data-verask],[data-verdel],[data-undoto],[data-qjx]";
+    var ownStop = function (e) {
+      var t = e.target; if (!t || !t.closest) return;
+      var el = t.closest(EDIT); if (!el) return;
+      var bad = !!t.closest(NOPE);
+      if (!bad) {
+        var d = t.closest("#dbody"), id = el.getAttribute("data-addfor") || el.getAttribute("data-cid") || el.getAttribute("data-remove") || el.getAttribute("data-confirmremove") || el.getAttribute("data-qpick") || (d && d.getAttribute("data-pid"));
+        bad = !!(id && window.__fr && window.__fr.ownOK && !window.__fr.ownOK(id));
+      }
+      if (bad) { e.preventDefault(); e.stopImmediatePropagation(); }
+    };
+    ["click", "dblclick", "pointerdown"].forEach(function (k) { window.addEventListener(k, ownStop, true); });
+  }
+
+  // ---- "Start my tree from here" (right-click a card on a view, edit or owner link) ----
+  // 1. a message explains what happens, 2. the visitor ticks which people to bring, 3. not signed in: they create an
+  // account (or log in) and come back here, 4. the site makes the new tree from the people picked, starting at that card.
+  // The site does the copying (POST <base>/api/fork), so a view link can only ever copy what it already shows.
+  if (S.base && !S.offline && (S.mode === "view" || S.mode === "edit" || S.mode === "own" || S.mode === "owner")) (function () {
+    var KEY = "family-remnants-fork", DAY = 864e5;
+    var fm, fbody, ferr, lastF;
+    function st() { return (window.__tree && window.__tree.state) || pageData(); }
+    function nameOf(p) { return !p ? "" : p.u ? "Name not recorded" : (p.n || p.k || "No name yet"); }
+    function firstOf(p) { return nameOf(p).split(" ")[0]; }
+
+    // who is who, as seen from the card picked
+    function groups(data, start) {
+      var P = {}, kids = {}, mates = {};
+      (data.people || []).forEach(function (p) { if (p && p.id && !p.c) P[p.id] = p; });
+      var add = function (m, a, b) { (m[a] = m[a] || []).indexOf(b) < 0 && m[a].push(b); };
+      Object.keys(P).forEach(function (id) { ["f", "m"].forEach(function (k) { var q = P[id][k]; if (q && P[q]) add(kids, q, id); }); });
+      (data.fams || []).forEach(function (f) { var ps = (f.p || []).filter(function (x) { return P[x]; }); ps.forEach(function (a) { ps.forEach(function (b) { if (a !== b) add(mates, a, b); }); }); });
+      var par = function (id) { var p = P[id]; return p ? [p.f, p.m].filter(function (x) { return x && P[x]; }) : []; };
+      var ch = function (id) { return kids[id] || []; };
+      var sp = function (id) { return mates[id] || []; };
+      var sib = function (id) { var o = []; par(id).forEach(function (q) { ch(q).forEach(function (c) { if (c !== id && o.indexOf(c) < 0) o.push(c); }); }); return o; };
+      var flat = function (ids, fn) { var o = []; ids.forEach(function (x) { fn(x).forEach(function (y) { if (o.indexOf(y) < 0) o.push(y); }); }); return o; };
+      var seen = {}, out = [];
+      var put = function (key, label, ids) { ids = ids.filter(function (x, i) { return P[x] && !seen[x] && ids.indexOf(x) === i; }); ids.forEach(function (x) { seen[x] = key; }); if (ids.length) out.push({ key: key, label: label, ids: ids }); };
+      var me = [start], spouse = sp(start), parents = par(start), sibs = sib(start), children = ch(start);
+      var gp = flat(parents, par), gk = flat(children, ch);
+      put("me", "Starting card", me);
+      put("sp", "Husband or wife", spouse);
+      put("par", "Parents", parents.concat(flat(parents, sp)));
+      put("sib", "Brothers and sisters", sibs);
+      put("kid", "Children", children);
+      put("gp", "Grandparents", gp.concat(flat(gp, sp)));
+      put("gk", "Grandchildren", gk);
+      var up = [], st2 = parents.slice(); while (st2.length) { var x = st2.pop(); if (up.indexOf(x) >= 0) continue; up.push(x); st2 = st2.concat(par(x)); }
+      var down = [], st3 = children.slice(); while (st3.length) { var y = st3.pop(); if (down.indexOf(y) >= 0) continue; down.push(y); st3 = st3.concat(ch(y)); }
+      put("anc", "Earlier generations", up);
+      put("des", "Later generations", down);
+      var au = flat(parents, sib);
+      put("au", "Aunts and uncles", au);
+      put("nn", "Nieces and nephews", flat(sibs, ch));
+      put("cou", "Cousins", flat(au, ch));
+      put("law", "In-laws", flat(spouse, par).concat(flat(spouse, sib), flat(sibs, sp), flat(children, sp), flat(au, sp)));
+      // everyone else who is linked to the card somehow, nearest first
+      var rest = [], dist = {}, fr = [start]; dist[start] = 0;
+      while (fr.length) { var nx = []; fr.forEach(function (a) { par(a).concat(ch(a), sp(a)).forEach(function (b) { if (dist[b] == null) { dist[b] = dist[a] + 1; nx.push(b); rest.push(b); } }); }); fr = nx; }
+      put("more", "Further family", rest);
+      put("other", "Not linked to this card", Object.keys(P));
+      return { P: P, list: out, up: up, down: down };
+    }
+
+    function save(o) { try { localStorage.setItem(KEY, JSON.stringify(o)); } catch (e) {} }
+    function load() { try { var o = JSON.parse(localStorage.getItem(KEY) || "null"); return o && o.base === S.base && Date.now() - o.at < DAY ? o : null; } catch (e) { return null; } }
+    function drop() { try { localStorage.removeItem(KEY); } catch (e) {} }
+
+    function ensure() {
+      if (!fm) {
+        ferr = h("p", { class: "fr-err", role: "status" });
+        fbody = h("div", { class: "fr-mbody" });
+        var box = h("div", { class: "fr-box fr-forkbox", role: "dialog", "aria-modal": "true", "aria-labelledby": "frForkH" }, [
+          h("button", { type: "button", class: "fr-x", "aria-label": "Close", text: "✕", onclick: close }), fbody, ferr,
+        ]);
+        fm = h("div", { class: "fr-modal", onclick: function (e) { if (e.target === fm) close(); } }, [box]);
+        document.body.appendChild(fm);
+        document.addEventListener("keydown", function (e) { if (e.key === "Escape" && fm.classList.contains("open")) close(); });
+      }
+    }
+    function open() {
+      ensure();
+      if (!fm.classList.contains("open")) lastF = document.activeElement;
+      fm.classList.add("open");
+      setTimeout(function () { var b = fm.querySelector(".fr-acts .btn.pri"); (b || fm.querySelector(".fr-x")).focus(); }, 30);
+    }
+    function close() { fm && fm.classList.remove("open"); if (lastF && lastF.focus) lastF.focus(); }
+
+    // step 1: what happens
+    function intro(id) {
+      var data = st(), p = (data.people || []).filter(function (q) { return q.id === id; })[0];
+      if (!p) return;
+      var who = nameOf(p);
+      ensure(); fbody.innerHTML = ""; ferr.textContent = "";
+      fbody.appendChild(h("h2", { id: "frForkH", text: "Start your own tree from " + who }));
+      fbody.appendChild(h("p", { class: "fr-intro", text: S.mode === "owner" ? "You'll get a separate new tree to build on. This tree stays exactly as it is." : "You'll get your own copy to build on. This tree stays exactly as it is, and its owner won't see your changes." }));
+      fbody.appendChild(h("ol", { class: "fr-steps" }, [
+        h("li", { text: "Pick which people to bring with you." }),
+        h("li", { text: S.user ? "Your new tree opens in your account, starting from " + who + "." : "Create a free account (or log in)." }),
+        S.user ? null : h("li", { text: "Your new tree opens straight away, starting from " + who + "." }),
+      ]));
+      fbody.appendChild(h("p", { class: "fr-note", text: S.mode === "view"
+        ? "From a view-only link, only names and how people are related are copied."
+        : "Names, dates, places and notes are copied for the people you pick. Files, the change history and saved versions are never copied." }));
+      fbody.appendChild(h("div", { class: "fr-acts" }, [btn("Choose people", function () { chooser(id); }, "pri"), btn("Cancel", close, "ghost")]));
+      open();
+    }
+
+    // step 2: tick who to keep
+    function chooser(id) {
+      var data = st(), g = groups(data, id), on = {}, boxes = {};
+      fbody.innerHTML = ""; ferr.textContent = "";
+      fbody.appendChild(h("h2", { id: "frForkH", text: "Who should come with you?" }));
+      fbody.appendChild(h("p", { class: "fr-intro", text: "Tick the people to keep. You can add more people to your tree later." }));
+      var count = h("span", { class: "fr-count", "aria-live": "polite" });
+      var setAll = function (ids, v) { ids.forEach(function (x) { if (x === id) return; on[x] = v; if (boxes[x]) boxes[x].checked = v; }); sync(); };
+      var only = function (ids) { setAll(Object.keys(g.P), false); setAll(ids, true); };
+      var shown = function () { var o = []; document.querySelectorAll("#world .box[data-id]").forEach(function (b) { o.push(b.dataset.id); }); return o; };
+      var close1 = function () { var o = []; g.list.forEach(function (gr) { if (/^(me|sp|par|sib|kid)$/.test(gr.key)) o = o.concat(gr.ids); }); return o; };
+      var line = function () { var o = []; g.list.forEach(function (gr) { if (/^(me|sp|par|kid|gp|gk|anc|des)$/.test(gr.key)) o = o.concat(gr.ids); }); return o; };
+      fbody.appendChild(h("div", { class: "fr-presets", role: "group", "aria-label": "Quick picks" }, [
+        btn("Close family", function () { only(close1()); }),
+        btn("Straight up and down", function () { only(line()); }),
+        shown().length ? btn("Everyone on screen", function () { only(shown()); }) : null,
+        btn("Everyone", function () { setAll(Object.keys(g.P), true); }),
+        btn("Just this card", function () { only([]); }),
+      ]));
+      var filt = h("input", { type: "search", class: "fr-find", placeholder: "Find a name", "aria-label": "Find a name", oninput: function () {
+        var q = filt.value.trim().toLowerCase();
+        list.querySelectorAll("label[data-n]").forEach(function (l) { l.hidden = !!q && l.dataset.n.indexOf(q) < 0; });
+        list.querySelectorAll(".fr-grp").forEach(function (gr) { gr.hidden = !gr.querySelector("label[data-n]:not([hidden])"); });
+      } });
+      fbody.appendChild(filt);
+      var list = h("div", { class: "fr-picks" });
+      g.list.forEach(function (gr) {
+        var all = h("button", { type: "button", class: "fr-all", text: gr.key === "me" ? "" : "All", onclick: function () { var v = !gr.ids.every(function (x) { return on[x]; }); setAll(gr.ids, v); } });
+        var sec = h("div", { class: "fr-grp" }, [h("div", { class: "fr-gh" }, [h("b", { text: gr.label + " (" + gr.ids.length + ")" }), gr.key === "me" ? null : all])]);
+        gr.ids.forEach(function (x) {
+          var p = g.P[x], cb = h("input", { type: "checkbox", value: x, onchange: function () { on[x] = cb.checked; sync(); } });
+          if (x === id) { cb.checked = true; cb.disabled = true; }
+          boxes[x] = cb;
+          sec.appendChild(h("label", { class: "fr-pick", "data-n": nameOf(p).toLowerCase() }, [cb, h("span", { text: nameOf(p) })]));
+        });
+        list.appendChild(sec);
+      });
+      fbody.appendChild(list);
+      var go = btn(S.user ? "Make my tree" : "Next: create account", function () { finish(id, on, go); }, "pri");
+      fbody.appendChild(h("div", { class: "fr-acts fr-forkacts" }, [go, btn("Back", function () { intro(id); }, "ghost"), count]));
+      function sync() { var n = 1; for (var k in on) if (on[k] && k !== id) n++; count.textContent = n + (n === 1 ? " person" : " people"); }
+      only(close1());
+    }
+
+    function finish(id, on, go) {
+      var ids = Object.keys(on).filter(function (k) { return on[k]; });
+      var job = { base: S.base, start: id, ids: ids, at: Date.now() };
+      if (!S.user) {
+        job.go = true; save(job);
+        location.href = "/signup?next=" + encodeURIComponent(S.base + "?fork=1");
+        return;
+      }
+      go.disabled = true; go.textContent = "Making your tree…";
+      make(job).catch(function (e) { go.disabled = false; go.textContent = "Make my tree"; ferr.textContent = why(e); });
+    }
+    function why(e) {
+      return e.code === "too_many_trees" ? "Your account already has 50 trees. Delete one from My trees, then try again."
+        : e.code === "bad_start" ? "That card isn't in this tree any more. Close this and pick another."
+        : "That didn't work (" + (e.code || e.message) + "). Please try again.";
+    }
+    async function make(job) {
+      var j = await post(S.base + "/api/fork", { start: job.start, ids: job.ids });
+      drop();
+      location.href = j.url;
+    }
+
+    // back from signing up: carry on making the tree
+    if (S.user) { var job = load(); if (job && job.go) {
+      var run = function () {
+        ensure(); fbody.innerHTML = ""; open();
+        fbody.appendChild(h("h2", { id: "frForkH", text: "Making your tree…" }));
+        fbody.appendChild(h("p", { class: "fr-intro", text: "Copying the people you picked into your account. This only takes a moment." }));
+        make(job).catch(function (e) {
+          drop(); fbody.innerHTML = "";
+          fbody.appendChild(h("h2", { id: "frForkH", text: "Your tree wasn't made" }));
+          ferr.textContent = why(e);
+          fbody.appendChild(h("div", { class: "fr-acts" }, [btn("Try again", function () { save(job); location.reload(); }, "pri"), btn("Close", close, "ghost")]));
+        });
+      };
+      if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", run); else run();
+    } }
+    if (/[?&]fork=1/.test(location.search)) try { history.replaceState(history.state, "", location.pathname); } catch (e) {}
+
+    // the same thing as a button in the details pane, for phones and tablets that have no right-click
+    var addBtn = function () {
+      var r = document.querySelector("#dbody .acts [data-relate]"), acts = r && r.parentNode;
+      if (!acts || acts.querySelector(".fr-forkd")) return;
+      var id = r.dataset.relate, p = (st().people || []).filter(function (q) { return q.id === id; })[0];
+      if (!p || p.c) return;
+      acts.appendChild(h("button", { type: "button", class: "btn fr-forkd", text: "Start my tree from here", onclick: function () { intro(id); } }));
+    };
+    var watchD = function () { var d = document.getElementById("dbody"); if (!d) return; new MutationObserver(addBtn).observe(d, { childList: true, subtree: true }); addBtn(); };
+    if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", watchD); else watchD();
+
+    // add the item to a card's right-click menu (the menu that starts with "Open details")
+    new MutationObserver(function (ms) {
+      ms.forEach(function (m) { m.addedNodes.forEach(function (n) {
+        if (n.id !== "ctx" || !n.querySelector) return;
+        var id = n.dataset.pid; if (!id || n.querySelector(".fr-fork")) return;
+        var p = (st().people || []).filter(function (q) { return q.id === id; })[0];
+        if (!p || p.c) return;
+        n.appendChild(h("button", { type: "button", role: "menuitem", class: "fr-fork", text: "Start my tree from here", onclick: function (e) { e.stopPropagation(); n.remove(); intro(id); } }));
+        var r = n.getBoundingClientRect(); if (r.bottom > innerHeight - 8) n.style.top = Math.max(8, innerHeight - r.height - 8) / ((window.__uiz && window.__uiz()) || 1) + "px";
+      }); });
+    }).observe(document.body || document.documentElement, { childList: true });
+  })();
+
+  // ---- owners: "Ask them to fill in" on a card's right-click menu and in the details pane ----
+  if (S.mode === "owner" && S.base && !S.offline) (function () {
+    var person = function (id) { var ps = (window.__tree && window.__tree.state && window.__tree.state.people) || []; for (var i = 0; i < ps.length; i++) if (ps[i].id === id) return ps[i]; return null; };
+    var askable = function (p) { return !!p && !p.c && !p.d && !p.dd; }; // only living people can fill in their own details
+    var addBtn = function () {
+      var r = document.querySelector("#dbody .acts [data-relate]"), acts = r && r.parentNode;
+      if (!acts || acts.querySelector(".fr-askd")) return;
+      var id = r.dataset.relate; if (!askable(person(id))) return;
+      acts.appendChild(h("button", { type: "button", class: "btn fr-askd", text: "Ask them to fill in", title: "Send a link where they fill in their own details", onclick: function () { window.__askFill(id); } }));
+    };
+    var watchD = function () { var d = document.getElementById("dbody"); if (!d) return; new MutationObserver(addBtn).observe(d, { childList: true, subtree: true }); addBtn(); };
+    if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", watchD); else watchD();
+    new MutationObserver(function (ms) {
+      ms.forEach(function (m) { m.addedNodes.forEach(function (n) {
+        if (n.id !== "ctx" || !n.querySelector) return;
+        var id = n.dataset.pid; if (!id || n.querySelector(".fr-ask")) return;
+        if (!askable(person(id))) return;
+        n.appendChild(h("button", { type: "button", role: "menuitem", class: "fr-ask", text: "Ask them to fill in", onclick: function (e) { e.stopPropagation(); n.remove(); window.__askFill(id); } }));
+        var r = n.getBoundingClientRect(); if (r.bottom > innerHeight - 8) n.style.top = Math.max(8, innerHeight - r.height - 8) / ((window.__uiz && window.__uiz()) || 1) + "px";
+      }); });
+    }).observe(document.body || document.documentElement, { childList: true });
+  })();
+
+  // ---- remember where you were in the tree, so any device opens it the same way ----
+  if (S.user && S.base) (function () {
+    var sent = JSON.stringify(S.view || null), t = 0;
+    var push = function (keep) {
+      if (!window.__tree) return;
+      var v = window.__tree.view, j = JSON.stringify(v);
+      if (j === sent) return; sent = j;
+      fetch("/api/me/view", { method: "POST", headers: { "content-type": "application/json" }, credentials: "same-origin", keepalive: !!keep, body: JSON.stringify({ base: S.base, view: v }) }).catch(function () {});
+    };
+    var later = function () { clearTimeout(t); t = setTimeout(push, 1200); };
+    ["click", "keyup", "popstate"].forEach(function (k) { window.addEventListener(k, later); });
+    window.addEventListener("pagehide", function () { clearTimeout(t); push(true); });
+  })();
+
+  // ---- edit links: ask the visitor's name before they can change anything ----
+  var NAME_KEY = "family-archive-name";
+  function myName() { try { return localStorage.getItem(NAME_KEY) || ""; } catch (e) { return ""; } }
+  if (S.user && S.user.name && !myName()) { try { localStorage.setItem(NAME_KEY, S.user.name); } catch (e) {} }
+  // the site asks for the name before the tree opens (a cookie for this link); keep the page's copy in step with it
+  if (S.mode === "edit" && !S.user) (function () {
+    var m = document.cookie.match(/(?:^|;\s*)fr_name=([^;]*)/), v = "";
+    try { v = m ? decodeURIComponent(m[1]) : ""; } catch (e) {}
+    if (v && !myName()) { try { localStorage.setItem(NAME_KEY, v); } catch (e) {} }
+  })();
+
+  // ---- offline mode (public/sw.js): tree pages keep a copy in this browser and open with no signal ----
+  // After each sync, and each change that comes in from someone else, the tree goes to the service
+  // worker, so the kept page opens with the newest copy this browser has seen. Logging out clears it.
+  var OFFLINE_CACHES = ["fr-pages-v1", "fr-static-v1"];
+  function keepOffline(version, text) {
+    try { var c = navigator.serviceWorker && navigator.serviceWorker.controller; if (c && S.base) c.postMessage({ type: "tree", base: S.base, version: version, data: text }); } catch (e) {}
+  }
+  function forgetOffline() {
+    try { var c = navigator.serviceWorker && navigator.serviceWorker.controller; if (c) c.postMessage({ type: "clear" }); } catch (e) {}
+    try { if (window.caches) OFFLINE_CACHES.forEach(function (k) { caches.delete(k); }); } catch (e) {}
+  }
+  if (S.base && !S.offline && "serviceWorker" in navigator && window.isSecureContext) {
+    window.addEventListener("load", function () { navigator.serviceWorker.register("/sw.js").catch(function () {}); });
+  }
+
+  // ---- live updates: edits saved from any other open copy appear here without a reload ----
+  // Every few seconds (while the tab is visible) the page asks the site for the
+  // tree's version. When someone else has saved, it folds their tree into this
+  // one with a three-way merge against the copy this page last had from the
+  // site: their changes come in, changes made here that haven't synced yet are
+  // kept (and then sync on top), and where you're looking stays put.
+  var same = function (a, b) { return a === b || JSON.stringify(a) === JSON.stringify(b); };
+  var isObj = function (x) { return !!x && typeof x === "object" && !Array.isArray(x); };
+  // people match by id, families by their pair of partners, change-log lines by time + text
+  function keyOf(x) {
+    if (!isObj(x)) return null;
+    if (typeof x.id === "string" && x.id) return "i" + x.id;
+    if (Array.isArray(x.p)) return "p" + x.p.slice().sort().join(",");
+    if (typeof x.t === "string" && typeof x.m === "string") return "l" + x.t + "|" + x.m;
+    return null;
+  }
+  function keyMap(a) {
+    var out = {};
+    for (var i = 0; i < a.length; i++) { var k = keyOf(a[i]); if (k === null || Object.prototype.hasOwnProperty.call(out, k)) return null; out[k] = a[i]; }
+    return out;
+  }
+  function has(o, k) { return Object.prototype.hasOwnProperty.call(o, k); }
+  function merge3(b, m, t) {
+    if (same(m, b)) return t;
+    if (same(t, b) || same(m, t)) return m;
+    if (isObj(m) && isObj(t)) {
+      var bb = isObj(b) ? b : {}, out = {}, k;
+      for (k in t) if (has(t, k)) { var r = merge3(bb[k], m[k], t[k]); if (r !== undefined) out[k] = r; }
+      for (k in m) if (has(m, k) && !has(t, k)) { var r2 = merge3(bb[k], m[k], undefined); if (r2 !== undefined) out[k] = r2; }
+      return out;
+    }
+    if (Array.isArray(m) && Array.isArray(t)) {
+      var B = keyMap(Array.isArray(b) ? b : []), M = keyMap(m), T = keyMap(t);
+      if (B && M && T) {
+        var list = [], seen = {};
+        t.forEach(function (x) {
+          var k = keyOf(x); seen[k] = 1;
+          if (has(M, k)) list.push(merge3(B[k], M[k], x));
+          else if (!(has(B, k) && same(B[k], x))) list.push(x); // new there, or changed there after being removed here: keep it
+        });
+        m.forEach(function (x) {
+          var k = keyOf(x); if (seen[k]) return;
+          if (has(B, k) && same(B[k], x)) return; // removed there, untouched here
+          list.push(x);
+        });
+        return list;
+      }
+    }
+    return m; // both changed the very same thing: the change made on this page wins
+  }
+  var copy = function (x) { return JSON.parse(JSON.stringify(x)); };
+
+  var live = null;
+  if (S.base && (S.mode === "owner" || S.mode === "edit" || S.mode === "view" || S.mode === "own")) live = (function () {
+    var el = document.getElementById("family-data"), server = null;
+    try { server = JSON.parse(el ? el.textContent : "null"); } catch (e) {}
+    var EVERY = 4000, timer = 0, asking = false, stopped = false, incoming = null, typedAt = 0, down = false;
+    var me = {
+      busy: function () { return false; },       // the auto-sync below fills these in
+      applied: function () {},
+      saved: function (data) { server = copy(data); },
+      // "own details" members: the site kept only the changes their role allows; take its copy, keep any newer edits
+      take: function (j, sent) { server = copy(sent); incoming = { version: j.version, data: j.data, by: "", force: true }; apply(); },
+      now: function () { clearTimeout(timer); ask(); },
+    };
+    window.addEventListener("input", function () { typedAt = Date.now(); }, true);
+    window.addEventListener("pointerdown", function () { down = true; }, true);
+    ["pointerup", "pointercancel"].forEach(function (k) { window.addEventListener(k, function () { down = false; }, true); });
+    // don't pull the page out from under someone mid-drag or mid-word
+    function hold() {
+      if (down || Date.now() - typedAt < 1500 || me.busy()) return true;
+      var a = document.activeElement, v = document.getElementById("view");
+      return !!(a && v && v.contains(a) && a.matches && a.matches("input,textarea,select,[contenteditable]"));
+    }
+    function later(ms) { clearTimeout(timer); if (!stopped) timer = setTimeout(ask, ms || EVERY); }
+    async function ask() {
+      if (stopped) return;
+      if (document.hidden) return; // picks up again when the tab is shown
+      if (asking || me.busy()) return later(1500);
+      asking = true;
+      var wait = EVERY;
+      try {
+        var r = await fetch(S.base + "/api/latest?v=" + encodeURIComponent(S.version), { credentials: "same-origin", cache: "no-store" });
+        if (r.status === 401 || r.status === 403 || r.status === 404) { stopped = true; return; }
+        if (!r.ok) throw err("http_" + r.status);
+        var j = await r.json();
+        if (j.data && j.version > S.version) { incoming = j; apply(); }
+      } catch (e) { wait = 15000; }
+      finally { asking = false; later(wait); }
+    }
+    function apply() {
+      if (!incoming || !window.__tree || !window.__tree.replace || !server) return;
+      if (hold()) { setTimeout(apply, 700); return; }
+      var j = incoming; incoming = null;
+      if (j.version <= S.version && !j.force) return;
+      var theirs; try { theirs = JSON.parse(j.data); } catch (e) { return; }
+      var base = server;
+      var merged = copy(merge3(base, window.__tree.state, theirs));
+      var fix = function (snap) { try { return JSON.stringify(merge3(base, JSON.parse(snap), theirs)); } catch (e) { return snap; } };
+      server = theirs; S.version = j.version;
+      keepOffline(j.version, String(j.data));
+      try { window.__tree.replace(merged, fix); }
+      finally { me.applied(j); } // keep syncing even if the page trips while redrawing
+      var msg = j.force ? "You can change only your own details, your husband or wife, and your children. That change was put back." : whatChanged(base, theirs, j.by);
+      setTimeout(function () { tell(msg); }, 60); // after the redraw has put the Synced pill back
+    }
+    document.addEventListener("visibilitychange", function () { if (!document.hidden) me.now(); });
+    window.addEventListener("focus", function () { me.now(); });
+    window.addEventListener("online", function () { me.now(); }); // back from offline: catch up straight away
+    // ---- a small note above the Synced pill: who changed what ----
+    function nameOf(p) { return p && !p.u && !p.c && p.n ? p.n : "someone"; }
+    function whatChanged(b, t, by) {
+      var who = by || "Someone", B = {}, T = {}, add = [], chg = [], del = [];
+      ((b && b.people) || []).forEach(function (p) { if (p && p.id) B[p.id] = p; });
+      ((t && t.people) || []).forEach(function (p) { if (p && p.id) { T[p.id] = p; if (!B[p.id]) add.push(p); else if (!same(B[p.id], p)) chg.push(p); } });
+      for (var id in B) if (has(B, id) && !T[id]) del.push(B[id]);
+      var n = add.length + chg.length + del.length;
+      if (!n) return same(b, t) ? "" : who + " updated the tree";
+      if (n > 1) {
+        var bits = [];
+        if (add.length) bits.push("added " + (add.length === 1 ? nameOf(add[0]) : add.length + " people"));
+        if (chg.length) bits.push("changed " + (chg.length === 1 ? nameOf(chg[0]) : chg.length + " people"));
+        if (del.length) bits.push("removed " + (del.length === 1 ? nameOf(del[0]) : del.length + " people"));
+        return who + " " + bits.join(", ");
+      }
+      if (add.length) return who + " added " + nameOf(add[0]);
+      if (del.length) return who + " removed " + nameOf(del[0]);
+      return who + " changed " + nameOf(chg[0]);
+    }
+    var note = null, noteT = 0;
+    function tell(text) {
+      if (!text) return;
+      var st = document.getElementById("stage"); if (!st) return;
+      if (!note || !st.contains(note)) {
+        note = h("div", { class: "fr-live", role: "status", "aria-live": "polite" });
+        note.addEventListener("pointerdown", function (e) { e.stopPropagation(); });
+        st.appendChild(note);
+      }
+      // sit just above the Synced pill (view links have no pill: take its place)
+      var pl = st.querySelector(".fr-sync");
+      if (pl && pl.offsetParent === st) { note.style.left = pl.offsetLeft + "px"; note.style.bottom = (st.clientHeight - pl.offsetTop + 6) + "px"; }
+      else { note.style.left = ""; note.style.bottom = ""; note.classList.add("solo"); }
+      note.textContent = text; note.title = text;
+      void note.offsetWidth; note.classList.add("show");
+      clearTimeout(noteT); noteT = setTimeout(function () { note.classList.remove("show"); }, 5000);
+    }
+    function start() { later(EVERY); }
+    if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", start); else start();
+    return me;
+  })();
+
+  // ---- auto-sync: every edit is saved to the website a moment later ----
+  // The page writes its working copy to localStorage on each edit; we watch
+  // those writes, post the tree, and show a small "Synced" pill above the zoom
+  // buttons. The draft is re-keyed to the copy the site now holds, so edits
+  // that hadn't synced yet come back after a reload and sync then.
+  if (S.mode === "owner" || S.mode === "edit" || S.mode === "own") (function () {
+    var LS = DRAFT_KEYS[0], ls = window.localStorage;
+    var hashOf = function (t) { var x = 0; for (var i = 0; i < t.length; i++) x = (x * 31 + t.charCodeAt(i)) | 0; return String(x); };
+    var el = document.getElementById("family-data");
+    var curBase = el ? hashOf(el.textContent) : "";
+    var timer = 0, busy = false, again = false, stuck = false, pending = false, pill = null, label = "Synced", tone = "ok", canReload = false, conflicts = 0;
+    if (live) {
+      live.busy = function () { return busy; };
+      // someone else's save just came in: carry on syncing anything made here that isn't saved yet
+      live.applied = function (j) {
+        curBase = hashOf(String(j.data).replace(/</g, "\\u003c"));
+        if (pending || again) { draft(); schedule(); return; }
+        try { removeItem(LS); } catch (e) {}
+        if (window.__tree) window.__tree.saved();
+        if (stuck) return;
+        show("Synced", "ok");
+      };
+    }
+    document.documentElement.classList.add("fr-auto");
+
+    var setItem = ls.setItem.bind(ls), removeItem = ls.removeItem.bind(ls), setItemAny = Storage.prototype.setItem, removeItemAny = Storage.prototype.removeItem; // the bound pair writes to localStorage only: sessionStorage must go through the originals
+    var getState = function () { return window.__tree ? window.__tree.state : null; }; // the page's tree
+    var draft = function () { try { setItem(LS, JSON.stringify({ base: curBase, data: getState(), dirty: 1 })); } catch (e) {} };
+    Storage.prototype.setItem = function (k, v) {
+      if (this === ls && DRAFT_KEYS.indexOf(k) >= 0) { LS = k; pending = true; draft(); schedule(); return; }
+      return setItemAny.call(this, k, v);
+    };
+    Storage.prototype.removeItem = function (k) {
+      if (this === ls && DRAFT_KEYS.indexOf(k) >= 0) { LS = k; pending = true; draft(); schedule(); return; } // undo back to the start is still a change
+      return removeItemAny.call(this, k);
+    };
+    function schedule() { if (stuck) return; show(navigator.onLine === false ? "Offline. Changes kept on this device" : "Saving…", navigator.onLine === false ? "off" : "busy"); clearTimeout(timer); timer = setTimeout(sync, 700); }
+    // offline mode: say so on the pill, and sync the moment the connection comes back
+    window.addEventListener("offline", function () { if (!stuck) show(pending || busy ? "Offline. Changes kept on this device" : "Offline", "off"); });
+    window.addEventListener("online", function () {
+      if (stuck) return;
+      if (pending || again) { clearTimeout(timer); show("Saving…", "busy"); timer = setTimeout(sync, 300); }
+      else if (!busy) show("Synced", "ok");
+    });
+
+    async function sync() {
+      if (busy) { again = true; return; }
+      var data = getState(); if (!data) return;
+      busy = true; again = false; pending = false;
+      var text = JSON.stringify(data);
+      try {
+        var j = await post(S.base + "/api/save", { base: S.version, data: data, who: myName() });
+        S.version = j.version; curBase = hashOf(text.replace(/</g, "\\u003c")); conflicts = 0;
+        keepOffline(j.version, text);
+        if (j.files && S.files) { S.files.used = j.files.used; spaceRefresh(); } // the space bar follows deletes, undos and restores
+        if (live) live.saved(data);
+        if (window.__tree) window.__tree.saved();
+        if (pending || again) draft(); else { try { removeItem(LS); } catch (e) {} }
+        show("Synced", "ok");
+        if (j.trimmed && j.data && live && live.take) live.take(j, data);
+      } catch (e) {
+        pending = true;
+        if (e.code === "need_name") { stuck = true; draft(); location.reload(); return; } // asks for the name, then the unsynced edits come back
+        if (e.code === "conflict" && live && ++conflicts < 5) { show("Saving…", "busy"); busy = false; live.now(); return; } // fold their changes in, then save on top
+        if (e.code === "conflict") { stuck = true; show("Someone else changed this tree", "bad", true); }
+        else if (e.code === "http_401" || e.code === "http_403" || e.code === "not_writer") { stuck = true; show("You can't save to this tree", "bad"); }
+        else if (navigator.onLine === false) { show("Offline. Changes kept on this device", "off"); clearTimeout(timer); timer = setTimeout(sync, 30000); } // the "online" event below syncs as soon as signal is back
+        else { show("Not synced. Retrying…", "bad"); clearTimeout(timer); timer = setTimeout(sync, 5000); }
+      }
+      busy = false;
+      if (again && !stuck) { clearTimeout(timer); timer = setTimeout(sync, 300); }
+    }
+
+    function show(text, kind, reload) {
+      label = text; tone = kind; canReload = !!reload;
+      if (!pill) return;
+      pill.className = "fr-sync " + kind;
+      pill.innerHTML = "";
+      pill.appendChild(h("span", { class: "fr-dot", "aria-hidden": "true" }));
+      pill.appendChild(document.createTextNode(text));
+      if (reload) pill.appendChild(h("button", { type: "button", text: "Reload", onclick: function () { location.reload(); } }));
+    }
+    function place() {
+      var st = document.getElementById("stage");
+      if (!st || st.querySelector(".fr-sync")) return;
+      pill = h("div", { class: "fr-sync", role: "status", "aria-live": "polite" });
+      pill.addEventListener("pointerdown", function (e) { e.stopPropagation(); });
+      if (navigator.onLine === false && tone === "ok") { label = "Offline"; tone = "off"; }
+      st.appendChild(pill); show(label, tone, canReload);
+    }
+    function start() {
+      var view = document.getElementById("view");
+      if (view) new MutationObserver(place).observe(view, { childList: true, subtree: true });
+      place();
+      // edits left over from last time (or from before this page synced) go up now
+      // (the family page and every other tree keep their draft under different keys: look under both)
+      DRAFT_KEYS.forEach(function (k) {
+        var d = null; try { d = JSON.parse(ls.getItem(k) || "null"); } catch (e) {}
+        if (d && d.base === curBase && d.data && !pending) { LS = k; pending = true; schedule(); }
+      });
+    }
+    window.addEventListener("beforeunload", function (e) {
+      if (!pending && !busy && !again) return;
+      clearTimeout(timer); sync(); e.preventDefault(); e.returnValue = "";
+    });
+    if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", start); else start();
+  })();
+
+  // ---- comments on a person: relatives leave a note or a correction without changing the record ----
+  // Owners and edit links see every comment (details pane, plus "Comments" in the side menu with a count of open ones)
+  // and can mark one done. View links can leave comments and see only their own (the site sends them nothing else).
+  // Stored by the site (GET/POST <base>/api/comments, POST <base>/api/comments/<id> {action: done|open|delete}).
+  if (S.base && (S.mode === "owner" || S.mode === "edit" || S.mode === "view" || S.mode === "own")) (function () {
+    var TK = "family-remnants-comment-key", NK = "family-archive-name";
+    var manage = S.mode === "owner" || S.mode === "edit", owner = S.mode === "owner";
+    var list = [], loaded = false, showDone = {}, drafts = {};
+    function key() {
+      var k = ""; try { k = localStorage.getItem(TK) || ""; } catch (e) {}
+      if (!/^[A-Za-z0-9_-]{20,80}$/.test(k)) { var b = crypto.getRandomValues(new Uint8Array(24)); k = btoa(String.fromCharCode.apply(null, b)).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, ""); try { localStorage.setItem(TK, k); } catch (e) {} }
+      return k;
+    }
+    async function call(path, body) {
+      var r = await fetch(S.base + path, { method: body ? "POST" : "GET", headers: Object.assign({ "x-fr-token": key() }, body ? { "content-type": "application/json" } : {}), credentials: "same-origin", body: body ? JSON.stringify(body) : undefined });
+      var j = {}; try { j = await r.json(); } catch (e) {}
+      if (!r.ok) throw err(j.error || "http_" + r.status);
+      return j;
+    }
+    function st() { return (window.__tree && window.__tree.state) || pageData(); }
+    /* an entry merged into another (state.mg {oldId: keptId}) keeps its comments on the person it was merged into */
+    function alias(id) { var m = st().mg || {}, n = 0; while (id && m[id] && !person(id) && n++ < 50) id = m[id]; return id; }
+    function person(id) { return (st().people || []).filter(function (q) { return q.id === id; })[0]; }
+    function nameOf(id) { var p = person(id); return !p ? "Someone no longer in the tree" : p.u ? "Name not recorded" : (p.n || p.k || "No name yet"); }
+    function myName() { if (S.user) return S.user.name || S.user.email.split("@")[0]; try { return localStorage.getItem(NK) || ""; } catch (e) { return ""; } }
+    function when(iso) {
+      var d = new Date(iso), s = (Date.now() - d.getTime()) / 1000;
+      if (s < 60) return "just now"; if (s < 3600) return Math.floor(s / 60) + " min ago"; if (s < 86400) return Math.floor(s / 3600) + " h ago";
+      return d.toLocaleDateString("en-GB", { day: "numeric", month: "short", year: d.getFullYear() === new Date().getFullYear() ? undefined : "numeric" });
+    }
+    function forPerson(id) { return list.filter(function (c) { return c.person === id; }); }
+    function openCount() { return list.filter(function (c) { return !c.done && person(c.person); }).length; }
+    async function refresh() {
+      try { var j = await call("/api/comments"), next = (j.comments || []).map(function (c) { c.person = alias(c.person); return c; }), same = loaded && JSON.stringify(next) === JSON.stringify(list); list = next; loaded = true; if (!same) paint(); else if (modal && modal.classList.contains("open")) fillAll(); } catch (e) {}
+    }
+    function act(c, action, b) {
+      if (b) b.disabled = true;
+      call("/api/comments/" + c.id, { action: action }).then(function () {
+        if (action === "delete") list = list.filter(function (x) { return x.id !== c.id; });
+        else { c.done = action === "done" ? new Date().toISOString() : null; c.doneBy = action === "done" ? myName() : null; }
+        paint();
+      }, function () { if (b) { b.disabled = false; b.textContent = "Try again"; } });
+    }
+    function item(c) {
+      var acts = h("div", { class: "fr-cma" });
+      if (manage) acts.appendChild(h("button", { type: "button", class: "fr-cmb", text: c.done ? "Reopen" : "Mark done", onclick: function (e) { act(c, c.done ? "open" : "done", e.target); } }));
+      if (owner || c.mine) {
+        var del = h("button", { type: "button", class: "fr-cmb fr-cmdel", text: "Delete", onclick: function (e) {
+          if (!del.dataset.sure) { del.dataset.sure = "1"; del.textContent = "Delete for good?"; setTimeout(function () { if (del.isConnected) { delete del.dataset.sure; del.textContent = "Delete"; } }, 4000); return; }
+          act(c, "delete", e.target);
+        } });
+        acts.appendChild(del);
+      }
+      return h("div", { class: "fr-cmi" + (c.done ? " done" : "") + (c.kind === "fix" ? " fix" : "") }, [
+        h("div", { class: "fr-cmh" }, [
+          h("b", { text: c.by }),
+          c.kind === "fix" ? h("span", { class: "fr-cmt", text: "Correction" }) : null,
+          c.done ? h("span", { class: "fr-cmt ok", text: "Done" }) : null,
+          h("time", { datetime: c.at, title: new Date(c.at).toLocaleString("en-GB"), text: when(c.at) }),
+        ]),
+        h("p", { class: "fr-cmx", text: c.body }),
+        acts.childNodes.length ? acts : null,
+      ]);
+    }
+    function form(id) {
+      var ta = h("textarea", { rows: "3", maxlength: "2000", placeholder: manage ? "Add a note for the family" : "Leave a note, or say what needs fixing", "aria-label": "Your comment" });
+      ta.value = drafts[id] || "";
+      ta.addEventListener("input", function () { drafts[id] = ta.value; });
+      var fix = h("input", { type: "checkbox" });
+      var nm = !S.user && S.mode === "view" ? h("input", { type: "text", class: "fr-cmname", maxlength: "60", placeholder: "Your name", "aria-label": "Your name", value: myName(), autocomplete: "name" }) : null;
+      var msg = h("p", { class: "fr-cmmsg", "aria-live": "polite" });
+      var go = h("button", { type: "submit", class: "btn pri", text: "Post" });
+      var f = h("form", { class: "fr-cmf", novalidate: "" }, [ta, nm, h("div", { class: "fr-cmrow" }, [h("label", { class: "fr-cmfix" }, [fix, h("span", { text: "This is a correction" })]), go]), msg]);
+      f.addEventListener("submit", function (e) {
+        e.preventDefault(); e.stopPropagation();
+        var text = ta.value.trim(); if (!text) { ta.focus(); return; }
+        var name = nm ? nm.value.trim() : "";
+        if (nm && name.length < 2) { msg.textContent = "Add your name, so the family knows who wrote it."; nm.focus(); return; }
+        if (nm) try { localStorage.setItem(NK, name); } catch (x) {}
+        go.disabled = true; msg.textContent = "";
+        call("/api/comments", { person: id, body: text, kind: fix.checked ? "fix" : "note", name: name }).then(function (j) {
+          drafts[id] = ""; list.push(j.comment); paint();
+          var m = document.querySelector("#dbody .fr-cm .fr-cmmsg");
+          if (m && !manage) m.textContent = "Thanks. The people who look after this tree will see it.";
+        }, function (x) {
+          go.disabled = false;
+          msg.textContent = x.code === "need_name" ? "Add your name first." : x.code === "too_many" ? "That's a lot of comments in a short time. Try again in a few minutes." : x.code === "not_saved_yet" ? "This person isn't saved online yet. Wait until the tree says Synced, then try again." : x.code === "too_long" ? "That's too long. Keep it under 2,000 characters." : "That didn't post. Please try again.";
+        });
+      });
+      return f;
+    }
+    function section(id) {
+      var mine = forPerson(id), open = mine.filter(function (c) { return !c.done; }), done = mine.filter(function (c) { return c.done; });
+      var box = h("section", { class: "fr-cm", "data-cmfor": id, "aria-label": "Comments" });
+      box.appendChild(h("h3", {}, ["Comments", open.length ? h("span", { class: "fr-cmn", text: String(open.length) }) : null]));
+      if (!mine.length) box.appendChild(h("p", { class: "fr-cmnone", text: manage ? "No comments yet. Relatives with a share link can leave notes and corrections here without changing the record." : "Spotted something wrong or missing? Leave a note for the people who look after this tree. Only they, and you, will see it." }));
+      open.forEach(function (c) { box.appendChild(item(c)); });
+      if (done.length) {
+        var t = h("button", { type: "button", class: "fr-cmtog", text: (showDone[id] ? "Hide " : "Show ") + done.length + " done", onclick: function () { showDone[id] = !showDone[id]; paint(); } });
+        box.appendChild(t);
+        if (showDone[id]) done.forEach(function (c) { box.appendChild(item(c)); });
+      }
+      box.appendChild(form(id));
+      return box;
+    }
+    // the details pane: a Comments section right below its buttons
+    var painting = false;
+    function place(force) {
+      if (painting) return;
+      var r = document.querySelector("#dbody .acts [data-relate]"), acts = r && r.parentNode;
+      if (!acts) return;
+      var id = r.dataset.relate, p = person(id), cur = document.querySelector("#dbody .fr-cm");
+      if (!p || p.c) { if (cur) cur.remove(); return; }
+      if (cur && cur.dataset.cmfor === id && !force) return;
+      painting = true;
+      try {
+        var ae = document.activeElement, keepFocus = cur && ae && cur.contains(ae) && ae.tagName === "TEXTAREA";
+        var s = section(id);
+        if (cur) cur.replaceWith(s); else acts.parentNode.insertBefore(s, acts.nextSibling);
+        if (keepFocus) { var ta = s.querySelector("textarea"); if (ta) { ta.focus(); ta.selectionStart = ta.selectionEnd = ta.value.length; } }
+      } finally { painting = false; }
+    }
+    // the side menu: "Comments" with the number still open (owners and edit links)
+    var nav = null, navN = null, modal = null, mbody = null, lastF = null;
+    function addNav() {
+      if (!manage || nav) return;
+      var pages = document.querySelector(".side .grp.pages"); if (!pages) return;
+      navN = h("span", { class: "ct fr-cmct" });
+      nav = h("button", { type: "button", class: "nav", id: "cmB", onclick: openAll }, []);
+      nav.innerHTML = '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12a8 8 0 0 1-11.6 7.1L4 20l1-4.6A8 8 0 1 1 21 12z"/></svg>Comments';
+      nav.appendChild(navN);
+      var rel = document.getElementById("relB");
+      pages.insertBefore(nav, rel && rel.parentNode === pages ? rel.nextSibling : null);
+    }
+    function openAll() {
+      if (!modal) {
+        mbody = h("div");
+        var box = h("div", { class: "fr-box fr-cmbox", role: "dialog", "aria-modal": "true", "aria-label": "Comments" }, [h("button", { type: "button", class: "fr-x", "aria-label": "Close", text: "×", onclick: closeAll }), mbody]);
+        modal = h("div", { class: "fr-modal", onclick: function (e) { if (e.target === modal) closeAll(); } }, [box]);
+        document.body.appendChild(modal);
+        document.addEventListener("keydown", function (e) { if (e.key === "Escape" && modal.classList.contains("open")) closeAll(); });
+      }
+      lastF = document.activeElement; fillAll(); modal.classList.add("open");
+      var app = document.querySelector(".app"); if (app) app.classList.remove("mopen");
+      refresh();
+      setTimeout(function () { var x = modal.querySelector(".fr-x"); x && x.focus(); }, 30);
+    }
+    function closeAll() { if (modal) modal.classList.remove("open"); if (lastF && lastF.focus) lastF.focus(); }
+    var allDone = false;
+    function fillAll() {
+      if (!mbody) return;
+      mbody.textContent = "";
+      mbody.appendChild(h("h2", { text: "Comments" }));
+      var shown = list.filter(function (c) { return person(c.person) && (allDone || !c.done); });
+      var nDone = list.filter(function (c) { return c.done && person(c.person); }).length;
+      mbody.appendChild(h("p", { class: "fr-sub", text: shown.length ? "Notes and corrections relatives left on people in this tree. Newest first." : loaded ? (nDone ? "Nothing open. Every comment has been marked done." : "No comments yet. Relatives with a share link can leave notes and corrections on anyone's details.") : "Loading…" }));
+      var by = {}, order = [];
+      shown.slice().reverse().forEach(function (c) { if (!by[c.person]) { by[c.person] = []; order.push(c.person); } by[c.person].push(c); });
+      order.forEach(function (id) {
+        var g = h("div", { class: "fr-cmg" }, [h("div", { class: "fr-cmgh" }, [h("b", { text: nameOf(id) }), h("button", { type: "button", class: "fr-cmb", text: "Go to person", onclick: function () { closeAll(); if (window.__tree && window.__tree.go) window.__tree.go(id); } })])]);
+        by[id].forEach(function (c) { g.appendChild(item(c)); });
+        mbody.appendChild(g);
+      });
+      if (nDone) mbody.appendChild(h("div", { class: "fr-acts", style: "margin-top:12px" }, [btn(allDone ? "Hide done comments" : "Show " + nDone + " done", function () { allDone = !allDone; fillAll(); }, "ghost")]));
+    }
+    function paint() {
+      if (navN) { var n = openCount(); navN.textContent = n ? String(n) : ""; nav.setAttribute("aria-label", "Comments" + (n ? ", " + n + " open" : "")); }
+      place(true);
+      if (modal && modal.classList.contains("open")) fillAll();
+    }
+    function start() {
+      addNav();
+      var d = document.getElementById("dbody");
+      if (d) new MutationObserver(function () { place(false); }).observe(d, { childList: true, subtree: true });
+      refresh();
+      // pick up comments others leave: every minute while the page is open and visible
+      setInterval(function () { if (document.visibilityState === "visible") refresh(); }, 60000);
+      document.addEventListener("visibilitychange", function () { if (document.visibilityState === "visible") refresh(); });
+    }
+    if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", start); else start();
+  })();
+
+  // ---- slide-out menus: the account menu shuts itself after a pick or a click elsewhere; Tools stays open until closed ----
+  // keep = true: stays open until its own heading is clicked again (Tools); the open state is remembered by the page
+  function slideMenu(d, keep) {
+    if (!d || d.dataset.slide) return; d.dataset.slide = "1";
+    var sum = d.querySelector("summary"), wrap = h("div", { class: "fr-slide" });
+    Array.prototype.slice.call(d.children).forEach(function (c) { if (c !== sum) wrap.appendChild(c); });
+    d.appendChild(wrap);
+    if (!keep) d.open = false;
+    var anim = null, still = function () { return matchMedia("(prefers-reduced-motion: reduce)").matches || document.documentElement.classList.contains("a11yrm"); };
+    var run = function (from, to, done) {
+      if (anim) anim.cancel();
+      if (still()) { done && done(); return; }
+      anim = wrap.animate([{ height: from + "px", opacity: from ? 1 : 0 }, { height: to + "px", opacity: to ? 1 : 0 }], { duration: 240, easing: "cubic-bezier(.2,.7,.2,1)" });
+      anim.onfinish = function () { anim = null; done && done(); };
+    };
+    var open = function () { if (d.open) return; d.open = true; d.classList.add("fr-opening"); run(0, wrap.scrollHeight, function () { d.classList.remove("fr-opening"); }); };
+    var shut = function () { if (!d.open || d.classList.contains("fr-closing")) return; d.classList.add("fr-closing"); run(wrap.offsetHeight, 0, function () { d.open = false; d.classList.remove("fr-closing"); }); };
+    sum.addEventListener("click", function (e) { e.preventDefault(); if (d.open && !d.classList.contains("fr-closing")) shut(); else { d.classList.remove("fr-closing"); open(); } });
+    if (keep) return;
+    wrap.addEventListener("click", function (e) { if (e.target.closest && e.target.closest("button,a")) setTimeout(shut, 60); });
+    document.addEventListener("pointerdown", function (e) { if (d.open && !d.contains(e.target)) shut(); }, true);
+    document.addEventListener("keydown", function (e) { if (e.key === "Escape" && d.open && d.contains(document.activeElement)) { shut(); sum.focus(); } });
+  }
+  function slideTools() { slideMenu(document.getElementById("acctD")); slideMenu(document.getElementById("extrasD"), true); slideMenu(document.getElementById("moreD"), true); }
+
+  // view links with "show full details of people who have passed away": the details pane shows dates, places,
+  // notes and stories for the selected person when the site sent them (it sends them only for people who have passed away)
+  function ppWatch() {
+    if (S.mode !== "view" || !S.pp) return;
+    var ppT = 0, BASIC = { id: 1, n: 1, s: 1, sd: 1, f: 1, m: 1, u: 1, c: 1, tw: 1, fr: 1 };
+    var upd = function () {
+      var t = window.__tree, v = t && t.view, id = v && v.sel, ps = (t && t.state && t.state.people) || [], full = false;
+      for (var i = 0; i < ps.length; i++) if (ps[i].id === id) { for (var k in ps[i]) if (!BASIC[k]) { full = true; break; } break; }
+      document.documentElement.classList.toggle("fr-ppsel", full);
+      // cards: dates show only on the cards of people the site sent in full (living people's cards stay names only)
+      var css = "";
+      for (var j = 0; j < ps.length; j++) for (var q in ps[j]) if (!BASIC[q]) { if (/^[\w-]+$/.test(ps[j].id)) css += 'html.fr-lite #world .box[data-id="' + ps[j].id + '"] .ln,'; break; }
+      css = css ? css.slice(0, -1) + "{display:block!important}" : "";
+      var st = document.getElementById("frPPcss") || document.head.appendChild(h("style", { id: "frPPcss" }));
+      if (st.textContent !== css) st.textContent = css;
+    };
+    var d = document.getElementById("dbody");
+    if (d) new MutationObserver(upd).observe(d, { childList: true, subtree: true });
+    var w = document.getElementById("world");
+    if (w) new MutationObserver(function () { clearTimeout(ppT); ppT = setTimeout(upd, 120); }).observe(w, { childList: true });
+    upd();
+  }
+
+  if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", function () { build(); slideTools(); markLocked(); ppWatch(); cloudReturn(); }); else { build(); slideTools(); markLocked(); ppWatch(); cloudReturn(); }
+  window.addEventListener("load", function () { fillExtras(); markLocked(); }); // add-on pages (the map) put their buttons in later
+})();

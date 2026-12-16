@@ -1,0 +1,79 @@
+/* Phone extras, part 2 (phone-media.js): photo swiper, snap an old photo, share into the app, data saver. */
+.pm-sel { min-height: 44px; border: 1px solid var(--line); border-radius: 8px; background: var(--bg); color: var(--ink); font-size: 15px; padding: 0 8px; max-width: 46%; }
+html.pm-swo, html.pm-swo body { overflow: hidden; overscroll-behavior: none; }
+
+/* ---- data saver tile ---- */
+.pm-hold { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; min-height: 96px; width: 100%; box-sizing: border-box; padding: 10px; border: 1px dashed var(--line); border-radius: 8px; background: var(--panel); color: var(--mute); font: 600 13px/1.2 Inter, system-ui, sans-serif; cursor: pointer; text-align: center; }
+.pm-hold small { font-weight: 500; font-size: 12px; opacity: .85; }
+.pm-hold svg { color: var(--fern); }
+
+/* ---- shared overlay chrome ---- */
+.pm-ib { width: 44px; height: 44px; border: 0; border-radius: 50%; background: rgb(255 255 255 / .12); color: inherit; display: grid; place-items: center; cursor: pointer; flex: none; -webkit-tap-highlight-color: transparent; }
+.pm-ib:active { background: rgb(255 255 255 / .24); }
+.pm-ib:focus-visible, .pm-fb:focus-visible, .pm-b:focus-visible, .pm-h:focus-visible { outline: 2px solid #fff; outline-offset: 2px; }
+
+/* ---- full-screen photo swiper (always dark, like a photo viewer) ---- */
+.pm-sw { position: fixed; inset: 0; z-index: 2000; background: transparent; color: #f2efe8; touch-action: none; user-select: none; -webkit-user-select: none; overflow: hidden; font-family: Inter, system-ui, sans-serif; }
+.pm-sw::before { content: ""; position: absolute; inset: 0; background: #08090c; opacity: var(--pm-fade, 1); }
+.pm-sw-bar { position: absolute; z-index: 3; left: 0; right: 0; top: 0; display: flex; align-items: center; gap: 8px; padding: calc(8px + env(safe-area-inset-top)) 8px 24px; background: linear-gradient(rgb(0 0 0 / .55), transparent); pointer-events: none; }
+.pm-sw-bar > * { pointer-events: auto; }
+.pm-sw-t { flex: 1; min-width: 0; display: flex; flex-direction: column; pointer-events: none; }
+.pm-sw-t b { font: 600 17px/1.25 "Source Serif 4", Georgia, serif; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.pm-sw-t small { font-size: 12.5px; opacity: .75; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.pm-sw-n { font-size: 13px; opacity: .8; padding: 0 8px; font-variant-numeric: tabular-nums; }
+.pm-sw.pm-one .pm-sw-n { display: none; }
+.pm-sw-track { position: absolute; inset: 0; display: flex; will-change: transform; }
+.pm-sl { flex: 0 0 100%; width: 100%; height: 100%; display: flex; align-items: center; justify-content: center; overflow: hidden; }
+.pm-sl img { max-width: 100%; max-height: 100%; object-fit: contain; will-change: transform; touch-action: none; -webkit-user-drag: none; transform-origin: 50% 50%; }
+.pm-sw-foot { position: absolute; z-index: 3; left: 0; right: 0; bottom: 0; display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 24px 12px calc(12px + env(safe-area-inset-bottom)); background: linear-gradient(transparent, rgb(0 0 0 / .55)); pointer-events: none; }
+.pm-sw-foot > * { pointer-events: auto; }
+.pm-fb { min-height: 44px; padding: 0 18px; border-radius: 999px; border: 1px solid rgb(255 255 255 / .35); background: rgb(255 255 255 / .12); color: #fff; font: 600 14.5px Inter, system-ui, sans-serif; cursor: pointer; }
+.pm-sw-hint { font-size: 12.5px; opacity: .75; }
+
+/* ---- snap an old photo ---- */
+.pm-snap { position: fixed; inset: 0; z-index: 2000; display: flex; flex-direction: column; background: var(--bg); color: var(--ink); font-family: Inter, system-ui, sans-serif; touch-action: none; }
+.pm-snap .pm-ib { background: var(--panel); border: 1px solid var(--line); }
+.pm-sn-bar { display: flex; align-items: center; gap: 10px; padding: calc(8px + env(safe-area-inset-top)) 10px 8px; border-bottom: 1px solid var(--line); }
+.pm-sn-bar b { font: 600 18px/1.2 "Source Serif 4", Georgia, serif; }
+.pm-sn-stage { position: relative; flex: 1; min-height: 0; background: var(--paper); overflow: hidden; }
+.pm-sn-stage canvas { position: absolute; box-shadow: 0 2px 14px rgb(16 24 40 / .25); }
+.pm-quad { position: absolute; left: 0; top: 0; pointer-events: none; }
+.pm-quad polygon { fill: rgb(47 90 70 / .18); stroke: var(--fern); stroke-width: 2.5; stroke-linejoin: round; }
+.pm-h { position: absolute; width: 44px; height: 44px; margin: -22px 0 0 -22px; border: 0; border-radius: 50%; background: transparent; padding: 0; touch-action: none; cursor: grab; }
+.pm-h::after { content: ""; position: absolute; left: 11px; top: 11px; width: 22px; height: 22px; border-radius: 50%; background: var(--fern); border: 3px solid #fff; box-shadow: 0 1px 6px rgb(0 0 0 / .4); box-sizing: border-box; }
+.pm-h.on::after { transform: scale(1.35); }
+.pm-sn-help { padding: 8px 14px 0; font-size: 13.5px; color: var(--mute); min-height: 18px; text-align: center; }
+.pm-sn-ctl { padding: 8px 12px calc(12px + env(safe-area-inset-bottom)); display: flex; flex-direction: column; gap: 8px; }
+.pm-row { display: flex; gap: 8px; align-items: center; justify-content: center; }
+.pm-row > .pm-b.pri { flex: 1; }
+.pm-b { min-height: 48px; padding: 0 16px; border-radius: 10px; border: 1px solid var(--line); background: var(--card); color: var(--ink); font: 600 15px Inter, system-ui, sans-serif; cursor: pointer; -webkit-tap-highlight-color: transparent; }
+.pm-b.pri { background: var(--fern); color: var(--fernink); border-color: transparent; }
+.pm-b:disabled { opacity: .6; }
+.pm-chk { flex: 1; display: flex; align-items: center; gap: 10px; min-height: 48px; font-size: 15px; }
+.pm-chk input { width: 22px; height: 22px; accent-color: var(--fern); }
+.pm-in { width: 100%; min-height: 48px; box-sizing: border-box; border: 1px solid var(--line); border-radius: 10px; padding: 0 12px; background: var(--bg); color: var(--ink); font-size: 16px; }
+.pm-wait { text-align: center; color: var(--mute); margin: 18px 0; }
+
+/* ---- share into the app: whose photos are these? ---- */
+.pm-share { position: fixed; inset: 0; z-index: 2000; background: rgb(8 9 12 / .55); display: flex; align-items: flex-end; font-family: Inter, system-ui, sans-serif; }
+.pm-sh-box { width: 100%; max-height: 88vh; display: flex; flex-direction: column; gap: 10px; box-sizing: border-box; padding: 14px 14px calc(12px + env(safe-area-inset-bottom)); border-radius: 18px 18px 0 0; background: var(--card); color: var(--ink); border-top: 1px solid var(--line); box-shadow: 0 -18px 40px rgb(16 24 40 / .25); }
+.pm-share.busy .pm-sh-box { opacity: .6; pointer-events: none; }
+.pm-sh-h { display: flex; align-items: center; justify-content: space-between; }
+.pm-sh-h b { font: 600 19px/1.2 "Source Serif 4", Georgia, serif; }
+.pm-share .pm-ib { background: var(--panel); border: 1px solid var(--line); }
+.pm-sh-th { display: flex; gap: 6px; align-items: center; overflow-x: auto; }
+.pm-sh-th img { width: 64px; height: 64px; object-fit: cover; border-radius: 8px; flex: none; border: 1px solid var(--line); }
+.pm-sh-th span { color: var(--mute); font-size: 13px; padding: 0 6px; }
+.pm-sh-l { overflow-y: auto; min-height: 120px; display: flex; flex-direction: column; overscroll-behavior: contain; }
+.pm-sh-l button { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; min-height: 52px; padding: 0 12px; border: 0; border-bottom: 1px solid var(--line); background: none; color: var(--ink); font: 500 16px Inter, system-ui, sans-serif; text-align: left; cursor: pointer; align-items: center; }
+.pm-sh-l button:active { background: var(--sel); }
+.pm-sh-l small { color: var(--mute); }
+.pm-sh-e { color: var(--mute); font-size: 14px; margin: 4px 0; text-align: center; }
+
+/* snap button in the details pane */
+.pm-snapb { display: inline-flex; align-items: center; gap: 6px; }
+
+@media (min-width: 901px) {
+  .pm-sw-foot { padding-bottom: 16px; }
+}
+@media (prefers-reduced-motion: reduce) { .pm-sw-track, .pm-sl img { transition: none !important; } }

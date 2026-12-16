@@ -1,0 +1,12 @@
+{
+  "name": "family-remnants-desktop",
+  "private": true,
+  "version": "1.0.0",
+  "scripts": {
+    "build:www": "node ../tools/build-www.mjs",
+    "tauri": "tauri"
+  },
+  "devDependencies": {
+    "@tauri-apps/cli": "^2"
+  }
+}

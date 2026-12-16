@@ -1,0 +1,204 @@
+import { EN_ONLY_PATHS } from "./guides-more.js";
+// The public front page and guides in other languages: /es/, /ar/how-it-works, /zh-hans/guides/import-gedcom ...
+//
+// The English pages are built as usual (landing.js, guides.js), then translate() swaps each piece of text for its
+// translation from public/site/i18n/front/<code>.json. Each language has its own address, with hreflang links
+// between them and its own sitemap entries, so search engines list every language and keep the English page.
+//
+// A "piece" is a run of text with the inline tags inside it (a, b, i, em, strong, code, br, small), written with
+// numbered tags: `Free. <1>Try it</1> first.` keeps its link wherever the translation puts it. Attributes
+// (aria-label, alt, title, placeholder, and the description/title meta tags) are pieces too. Missing pieces stay
+// English. keys(html) lists every piece of a page; scripts/i18n-front.mjs uses it to make the list to translate.
+
+export const ORIGIN = "https://familyremnants.com";
+
+// [url slug, BCP 47 code (hreflang, <html lang>), name in its own language, right to left, name in English]
+export const FRONT_LANGS = [
+  ["en", "en", "English", 0, "English"],
+  ["zh-hans", "zh-Hans", "简体中文", 0, "Chinese (Mandarin, Simplified)"],
+  ["hi", "hi", "हिन्दी", 0, "Hindi"],
+  ["es", "es", "Español", 0, "Spanish"],
+  ["ar", "ar", "العربية", 1, "Arabic"],
+  ["fr", "fr", "Français", 0, "French"],
+  ["bn", "bn", "বাংলা", 0, "Bengali"],
+  ["pt", "pt", "Português", 0, "Portuguese"],
+  ["id", "id", "Bahasa Indonesia", 0, "Indonesian"],
+  ["ur", "ur", "اردو", 1, "Urdu"],
+  ["ru", "ru", "Русский", 0, "Russian"],
+  ["de", "de", "Deutsch", 0, "German"],
+  ["ja", "ja", "日本語", 0, "Japanese"],
+  ["pcm", "pcm", "Naijá", 0, "Nigerian Pidgin"],
+  ["mr", "mr", "मराठी", 0, "Marathi"],
+  ["vi", "vi", "Tiếng Việt", 0, "Vietnamese"],
+  ["te", "te", "తెలుగు", 0, "Telugu"],
+  ["sw", "sw", "Kiswahili", 0, "Swahili"],
+  ["ha", "ha", "Hausa", 0, "Hausa"],
+  ["tr", "tr", "Türkçe", 0, "Turkish"],
+  ["pa-arab", "pa-Arab", "پنجابی", 1, "Punjabi (Shahmukhi)"],
+  ["tl", "tl", "Tagalog", 0, "Tagalog"],
+  ["ta", "ta", "தமிழ்", 0, "Tamil"],
+  ["zh-hant-hk", "zh-Hant-HK", "粵語（繁體）", 0, "Cantonese (Traditional)"],
+  ["fa", "fa", "فارسی", 1, "Persian"],
+  ["ko", "ko", "한국어", 0, "Korean"],
+  ["am", "am", "አማርኛ", 0, "Amharic"],
+  ["th", "th", "ไทย", 0, "Thai"],
+];
+const BY_SLUG = new Map(FRONT_LANGS.map((l) => [l[0], l]));
+export const langBySlug = (slug) => (slug !== "en" && BY_SLUG.get(slug)) || null;
+
+// "/es/guides/import-gedcom" -> ["es", "/guides/import-gedcom"]; null when the first part isn't a language
+export function splitLang(path) {
+  const m = /^\/([a-z]{2,3}(?:-[a-z]{2,4}){0,2})(\/.*)?$/.exec(path);
+  if (!m || !langBySlug(m[1])) return null;
+  return [m[1], m[2] || "/"];
+}
+export const langPath = (slug, path) => (slug === "en" ? path : "/" + slug + (path === "/" ? "/" : path));
+
+const INLINE = /^(a|b|i|em|strong|code|br|small)$/i;
+const SKIP = /^(script|style)$/i;
+const ATTRS = /\s(aria-label|alt|title|placeholder)="([^"]*)"/g;
+const META = /(<meta\s+(?:name|property)="(?:description|og:title|og:description|og:image:alt|twitter:title|twitter:description)"\s+content=")([^"]*)(")/g;
+
+const decode = (s) => s.replace(/&quot;/g, '"').replace(/&#39;/g, "'").replace(/&lt;/g, "<").replace(/&gt;/g, ">").replace(/&amp;/g, "&");
+const encode = (s) => s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
+const hasWords = (s) => /\p{L}{2}/u.test(s);
+
+// Walk the page as a list of tags and text, grouping runs of text + inline tags. fn(run, kind) returns a
+// replacement string for that run, or null to keep it. kind is "text" for runs, or the attribute name.
+function walk(html, fn) {
+  const parts = html.split(/(<!--[\s\S]*?-->|<[^>]+>)/);
+  let out = "", run = [], skip = "";
+  const flush = () => {
+    if (!run.length) return;
+    out += piece(run, fn);
+    run = [];
+  };
+  for (const p of parts) {
+    if (!p) continue;
+    if (p[0] === "<" && p[1] !== "!") {
+      const m = /^<\/?([a-zA-Z][\w-]*)/.exec(p);
+      const name = m ? m[1].toLowerCase() : "";
+      if (skip) { out += p; if (p[1] === "/" && name === skip) skip = ""; continue; }
+      if (SKIP.test(name) && p[1] !== "/") { flush(); out += p; skip = name; continue; }
+      if (INLINE.test(name)) { run.push(p); continue; }
+      flush();
+      out += attrs(p, fn);
+      continue;
+    }
+    if (skip || p.startsWith("<!--")) { flush(); out += p; continue; }
+    run.push(p);
+  }
+  flush();
+  return out;
+}
+
+// a run of text and inline tags: one piece if it has words outside its tags, else each text inside is its own piece
+function piece(run, fn) {
+  const outside = run.filter((p) => p[0] !== "<").join("");
+  let depth = 0, top = "";
+  for (const p of run) {
+    if (p[0] === "<") { if (p[1] === "/") depth--; else if (!/\/>$/.test(p) && !/^<br/i.test(p)) depth++; }
+    else if (depth === 0) top += p;
+  }
+  if (!hasWords(top)) return run.map((p) => (p[0] === "<" ? attrs(p, fn) : one(p, fn))).join("");
+  const raw = run.join(""), lead = raw.match(/^\s*/)[0], tail = raw.slice(lead.length).match(/\s*$/)[0];
+  const tags = [], open = [];
+  let n = 0;
+  const key = run.map((p) => {
+    if (p[0] !== "<") return p;
+    if (/^<br/i.test(p)) { tags[++n] = p; return `<${n}/>`; }
+    if (p[1] === "/") { const k = open.pop(); return `</${k}>`; }
+    tags[++n] = attrs(p, fn); open.push(n); return `<${n}>`;
+  }).join("").trim().replace(/\s+/g, " ");
+  const t = fn(decode(key), "text");
+  if (t == null) return run.map((p) => (p[0] === "<" ? attrs(p, fn) : p)).join("");
+  // closing tags: </n> becomes the closing tag of the element that <n> opened
+  const close = (k) => "</" + /^<([a-zA-Z][\w-]*)/.exec(tags[k] || "<span")[1] + ">";
+  const html = encode(t).replace(/&lt;(\d+)\/&gt;/g, (m, k) => tags[k] || "").replace(/&lt;(\d+)&gt;/g, (m, k) => tags[k] || "").replace(/&lt;\/(\d+)&gt;/g, (m, k) => close(k));
+  return lead + html + tail;
+}
+function one(text, fn) {
+  if (!hasWords(text)) return text;
+  const lead = text.match(/^\s*/)[0], tail = text.slice(lead.length).match(/\s*$/)[0];
+  const t = fn(decode(text.trim().replace(/\s+/g, " ")), "text");
+  return t == null ? text : lead + encode(t) + tail;
+}
+function attrs(tag, fn) {
+  return tag.replace(ATTRS, (m, a, v) => {
+    if (!hasWords(v)) return m;
+    const t = fn(decode(v), a);
+    return t == null ? m : ` ${a}="${encode(t)}"`;
+  });
+}
+
+// every piece of an English page, in order
+export function keys(html) {
+  const out = new Set();
+  const [head, body] = splitHead(html);
+  const t = /<title>([^<]*)<\/title>/.exec(head);
+  if (t) out.add(decode(t[1]));
+  for (const m of head.matchAll(META)) out.add(decode(m[2]));
+  walk(body, (k) => { out.add(k); return null; });
+  return [...out];
+}
+
+function splitHead(html) {
+  const i = html.indexOf("<body");
+  return i < 0 ? ["", html] : [html.slice(0, i), html.slice(i)];
+}
+
+// The English page in another language. dict = { "English piece": "translation" }.
+export function translate(html, lang, path, dict, pickerHtml) {
+  const [slug, code, , rtl] = lang;
+  const tr = (s) => (Object.prototype.hasOwnProperty.call(dict, s) && dict[s] ? dict[s] : null);
+  let [head, body] = splitHead(html);
+  head = head
+    .replace(/<html lang="en">/, `<html lang="${code}"${rtl ? ' dir="rtl"' : ""}>`)
+    .replace(/<title>([^<]*)<\/title>/, (m, t) => `<title>${encode(tr(decode(t)) ?? decode(t))}</title>`)
+    .replace(META, (m, a, v, b) => a + encode(tr(decode(v)) ?? decode(v)) + b)
+    .replace(/(<link rel="canonical" href=")[^"]*/, `$1${ORIGIN}${langPath(slug, path)}`)
+    .replace(/(<meta property="og:url" content=")[^"]*/, `$1${ORIGIN}${langPath(slug, path)}`);
+  body = body.replace(/<button class="btn theme" id="themeB"/, (m) => pickerHtml(slug, path) + m);
+  body = walk(body, (k) => tr(k));
+  // links to the public pages stay in this language; the app (/start, /signup, /login) opens in it too
+  body = body.replace(/href="(\/(?:how-it-works|guides(?:\/[a-z0-9-]+)?)?)"(?! hreflang)/g, (m, p) => (EN_ONLY_PATHS.includes(p) ? m : `href="${langPath(slug, p || "/")}"`));
+  return withLangs(head + body, slug, path, null);
+}
+
+// hreflang links, the language picker, and "open the app in this language"
+export function withLangs(html, slug, path, pickerHtml) {
+  const alts = FRONT_LANGS.map(([s, code]) => `<link rel="alternate" hreflang="${code}" href="${ORIGIN}${langPath(s, path)}">`).join("")
+    + `<link rel="alternate" hreflang="x-default" href="${ORIGIN}${path}">`;
+  const code = (BY_SLUG.get(slug) || FRONT_LANGS[0])[1];
+  // someone reading the Spanish page gets the site itself in Spanish too (the app keeps its own choice after that)
+  const remember = slug === "en" ? "" : `<script>try{localStorage.getItem("family-archive-lang")||localStorage.setItem("family-archive-lang",${JSON.stringify(code)})}catch(e){}</script>`;
+  html = html.replace(/<link rel="canonical"[^>]*>/, (m) => m + alts + remember);
+  return pickerHtml ? html.replace(/<button class="btn theme" id="themeB"/, (m) => pickerHtml(slug, path) + m) : html;
+}
+
+export function sitemapAll(lastmod, paths, enOnly = []) {
+  const all = ["/", ...paths.filter((p) => !enOnly.includes(p))];
+  const alt = (p) => FRONT_LANGS.map(([s, code]) => `<xhtml:link rel="alternate" hreflang="${code}" href="${ORIGIN}${langPath(s, p)}"/>`).join("")
+    + `<xhtml:link rel="alternate" hreflang="x-default" href="${ORIGIN}${p}"/>`;
+  return `<?xml version="1.0" encoding="UTF-8"?>
+<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:xhtml="http://www.w3.org/1999/xhtml">
+${all.flatMap((p) => FRONT_LANGS.map(([s]) => `  <url><loc>${ORIGIN}${langPath(s, p)}</loc><lastmod>${lastmod}</lastmod>${alt(p)}</url>`)).join("\n")}
+${enOnly.map((p) => `  <url><loc>${ORIGIN}${p}</loc><lastmod>${lastmod}</lastmod></url>`).join("\n")}
+</urlset>
+`;
+}
+
+// The globe in the top bar: a plain list of links (works without scripts), each to this page in that language.
+// Picking one also sets the language the app opens in.
+export function picker(slug, path) {
+  const items = FRONT_LANGS.map(([s, code, name, , enName]) => `<a href="${langPath(s, path)}" hreflang="${code}" data-lang="${code}"${s === slug ? ' aria-current="true"' : ""}><span lang="${code}" dir="auto">${name}</span>${enName !== name ? `<small lang="en">${enName}</small>` : ""}</a>`).join("");
+  return `<details class="langd"><summary class="btn langb" aria-label="Language" title="Language"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c2.5 2.6 3.8 5.6 3.8 9s-1.3 6.4-3.8 9M12 3C9.5 5.6 8.2 8.6 8.2 12s1.3 6.4 3.8 9"/></svg></summary><div class="langl" data-i18n-skip>${items}</div></details>`
+    + `<script>document.addEventListener("click",function(e){var a=e.target.closest&&e.target.closest(".langl a[data-lang]");if(!a)return;try{if(a.dataset.lang==="en")localStorage.removeItem("family-archive-lang");else localStorage.setItem("family-archive-lang",a.dataset.lang)}catch(x){}});document.addEventListener("click",function(e){var d=document.querySelector(".langd[open]");if(d&&!d.contains(e.target))d.removeAttribute("open")})</script>`;
+}
+
+export const PICKER_CSS = `details.langd{position:relative;background:none;border:0;border-radius:0;padding:0;margin:0}details.langd>summary{list-style:none;width:44px;padding:0;font:inherit;display:inline-flex;align-items:center;justify-content:center;cursor:pointer}details.langd>summary::-webkit-details-marker{display:none}
+.langl{position:absolute;top:calc(100% + 6px);inset-inline-end:0;z-index:50;width:300px;max-height:min(70vh,520px);overflow:auto;background:var(--card);border:1px solid var(--line);border-radius:12px;box-shadow:0 12px 40px rgba(0,0,0,.22);padding:6px;display:grid}
+.langl a{display:flex;align-items:baseline;justify-content:space-between;gap:10px;padding:8px 10px;border-radius:8px;color:var(--ink);text-decoration:none;font-size:15px}.langl a:hover{background:var(--line)}.langl a[aria-current]{background:var(--fern);color:var(--fern-ink)}.langl small{font-size:12px;color:var(--muted);direction:ltr;text-align:end;white-space:nowrap}.langl a[aria-current] small{color:inherit;opacity:.85}
+[dir=rtl] article.doc ol,[dir=rtl] article.doc ul{padding-left:0;padding-right:1.3em}[dir=rtl] .tip{border-left-width:1px;border-right:4px solid var(--fern)}
+@media (max-width:1000px){html:not([lang=en]) header.top nav .navl{display:none}}
+@media (max-width:560px){header.top{gap:8px}header.top nav{gap:6px;min-width:0}.ctas .btn{white-space:normal;height:auto;min-height:50px;padding:8px 18px;text-align:center}header.top nav .pri{white-space:normal;line-height:1.15;height:auto;min-height:44px;padding:6px 12px;text-align:center;font-size:14px;min-width:0}.langl{position:fixed;top:72px;left:16px;right:16px;width:auto;max-height:calc(100vh - 96px)}}`;

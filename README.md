@@ -1,0 +1,14 @@
+# Family archive
+
+- `src/landing.js`: the public front page at familyremnants.com (the only page search engines may list), plus robots.txt and sitemap.xml. Every other page sends `X-Robots-Tag: noindex`.
+- `public/index.html`: the blank starter tree at `/start`. Visitors' trees stay in their own browser.
+- `public/og.png`: the picture shown when the site is shared on social media or in chat apps.
+- `family/index.html`: the family tree page. Not a public file. `src/worker.js` serves it at `/t/family` only to its owner's account, or through a share link.
+- `public/site/i18n.js` + `public/site/i18n/<code>.json`: the language picker (globe beside light/dark, and Settings > Appearance > Language) and the 27 translations. The code stays in English; i18n.js swaps the words on screen for exact matches in the chosen dictionary and never touches family data. New interface text: add the English as a key in each JSON file (missing keys show in English) and bump `V` in i18n.js.
+- `src/front-i18n.js` + `public/site/i18n/front/<code>.json`: the front page and guides in 27 more languages at their own addresses (`/es/`, `/ar/how-it-works`, `/zh-hans/guides/import-gedcom`), with hreflang links and sitemap entries. Pieces of text keep their links as numbered tags (`<1>Try it</1>`). New or changed front page text stays English until its piece is added to each JSON file; `keys(html)` lists a page's pieces.
+- `public/site/share.js` + `.css`: the Share panel and saving, added to every tree page by the Worker.
+- Accounts (email + password, PBKDF2-hashed), trees, share links and saved versions live in the D1 database `family-archive` (binding `DB`), not in this repo. The website is the main copy. The family tree starts from the copy inside `family/index.html` the first time it is opened.
+
+Pages: `/signup`, `/login`, `/account` (My trees), `/t/<id>` (your tree), `/s/<key>` (share link). A visitor's tree on `/start` stays in their browser until they make an account and press "Save to my account". On a tree's Share panel the owner makes, copies, replaces or turns off one view-only link and one edit link. `/claim/<code>` moves the family tree into an account once (`FAMILY_CLAIM_HASH` in `wrangler.jsonc`).
+
+Cloudflare serves `public/`, with every request checked by `src/worker.js` first (see `wrangler.jsonc`). No password reset yet: that needs an email service.

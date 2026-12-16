@@ -1,0 +1,17 @@
+/* sever.js: X on a hovered relationship line, red border for unconnected cards */
+.sv-layer { position: absolute; left: 0; top: 0; width: 0; height: 0; z-index: 8; pointer-events: none; }
+.sv-x { position: absolute; width: 30px; height: 30px; margin: -15px 0 0 -15px; padding: 0; border: 0; background: none; color: transparent; font-size: 0; cursor: pointer; pointer-events: auto; transform: scale(var(--sv, 1)); }
+.sv-x::before { content: ""; position: absolute; left: 50%; top: 50%; width: 20px; height: 1.5px; border-radius: 99px; background: var(--svc, #c8312b); transform: translate(-50%, -50%) rotate(-52deg); transition: width .12s; }
+.sv-x[hidden] { display: none; }
+.sv-x:hover::before, .sv-x:focus-visible::before { width: 26px; }
+@media (hover: none) { .sv-x { width: 44px; height: 44px; margin: -22px 0 0 -22px; } .sv-x::before { width: 24px; height: 2px; } }
+#world .box.sv-nc { border-color: #e5171d !important; box-shadow: inset 0 0 0 3px #e5171d, inset 0 0 0 5px rgb(255 255 255 / .55) !important; }
+.sv-tag { position: absolute; transform: translate(-50%, calc(-100% - 6px)); display: flex; align-items: center; gap: 8px; white-space: nowrap; padding: 3px 4px 3px 10px; border-radius: 999px; background: #e5171d; color: #fff; font: 600 11.5px Inter, system-ui, sans-serif; pointer-events: auto; box-shadow: 0 2px 8px rgb(0 0 0 / .3); }
+.sv-tag button { font: inherit; border: 0; border-radius: 999px; padding: 3px 9px; background: #fff; color: #b3121a; cursor: pointer; }
+
+.sv-ask { position: fixed; z-index: 1700; width: min(280px, calc(100vw - 16px)); padding: 12px 14px; border: 1px solid var(--line, #ccc); border-radius: 14px; background: var(--card, #fff); color: var(--ink, #222); box-shadow: 0 14px 40px rgb(16 24 40 / .28); font: 14px Inter, system-ui, sans-serif; }
+.sv-ask p { margin: 0 0 10px; font: 600 15px "Source Serif 4", Georgia, serif; }
+.sv-ask div { display: flex; gap: 8px; justify-content: flex-end; }
+.sv-ask button { height: 32px; padding: 0 13px; border: 1px solid var(--line, #ccc); border-radius: 9px; background: var(--card, #fff); color: var(--ink, #222); font: 500 13px Inter, system-ui, sans-serif; cursor: pointer; }
+.sv-ask button.go { background: #b3261e; border-color: #b3261e; color: #fff; }
+.sv-ask button:focus-visible { outline: 2px solid var(--fern, #3f6b4f); outline-offset: 2px; }

@@ -1,0 +1,321 @@
+/* Website additions to the tree pages (see public/site/share.js). Uses the page's own colours. */
+
+/* account button under Tools */
+.side .fr-acct{margin-top:6px}
+.side .more.fr-acct{margin-top:6px}
+.fr-acct summary{color:var(--ink)!important}
+.fr-av{width:24px;height:24px;flex:none;border-radius:50%;display:grid;place-items:center;background:var(--fern);color:var(--fernink);font:600 12px Inter,system-ui,sans-serif}
+.fr-uname{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0;line-height:1.3}
+.fr-acct > summary{align-items:center}
+/* Tools slide-out under Files; Settings, My trees and Log out inside the account menu */
+.side .more.fr-tools{margin-top:-10px}
+.side #extrasD[hidden]{display:none}
+.side .fr-acct > .fr-slide > .nav{padding-left:18px}
+.fr-email{font-size:12px;color:var(--mute);padding:2px 10px 4px 18px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.side .fr-acct > .nav:not(summary){padding-left:18px}
+.fr-login{margin-top:6px;color:var(--fern);font-weight:600}
+
+/* Share pop-up */
+.fr-modal{position:fixed;inset:0;z-index:1000;display:grid;place-items:center;padding:16px;background:rgb(10 14 20/.45);opacity:0;pointer-events:none;transition:opacity .2s}
+.fr-modal.open{opacity:1;pointer-events:auto}
+.fr-box{position:relative;width:min(520px,100%);max-height:calc(100vh - 32px);overflow:auto;background:var(--card);color:var(--ink);border:1px solid var(--line);border-radius:16px;box-shadow:0 24px 60px rgb(16 24 40/.3);padding:24px 24px 20px;transform:translateY(8px) scale(.98);transition:transform .25s cubic-bezier(.2,.7,.2,1)}
+.fr-modal.open .fr-box{transform:none}
+.fr-box h2{margin:0 36px 6px 0;font:600 22px/1.2 "Source Serif 4",Georgia,serif}
+.fr-intro{margin:0 0 16px;color:var(--mute);font-size:14px;line-height:1.5}
+.fr-x{position:absolute;top:12px;right:12px;width:36px;height:36px;border-radius:9px;border:1px solid var(--line);background:var(--card);color:var(--ink);cursor:pointer;font-size:14px}
+.fr-x:hover{background:var(--panel)}
+.fr-cards{display:flex;flex-direction:column;gap:12px;margin-bottom:16px}
+.fr-card{border:1px solid var(--line);border-radius:12px;padding:14px;display:flex;flex-direction:column;gap:10px;background:var(--card)}
+.fr-card.on{border-color:var(--fern);background:var(--sel)}
+.fr-ctop{display:flex;gap:12px;align-items:flex-start}
+.fr-ic{flex:none;width:36px;height:36px;border-radius:10px;display:grid;place-items:center;background:var(--panel);color:var(--fern)}
+.fr-card b{display:block;font-size:15px;font-weight:600}
+.fr-card p{margin:2px 0 0;color:var(--mute);font-size:13px;line-height:1.45}
+.fr-card input{width:100%;min-width:0;height:38px;border:1px solid var(--line);border-radius:8px;padding:0 10px;background:var(--bg);color:var(--ink);font:13px Inter,system-ui,sans-serif}
+.fr-acts{display:flex;gap:8px;flex-wrap:wrap}
+.fr-acts .btn{height:36px;padding:0 14px;font-size:13.5px}
+.fr-acts a.btn{text-decoration:none;color:var(--ink)}
+.fr-acts .btn.pri,.fr-acts a.btn.pri{color:var(--fernink)}
+.fr-acts .btn.ghost{background:none;border-color:transparent;color:var(--mute)}
+.fr-acts .btn.ghost:hover{color:var(--ink);background:var(--panel)}
+.fr-steps{margin:0 0 6px;padding-left:20px;color:var(--mute);font-size:13px;line-height:1.55}
+.fr-steps li{margin:2px 0}
+.fr-note{margin:0 0 12px;color:var(--mute);font-size:13px}
+.fr-err{color:#b3261e;font-size:13px;margin:8px 0 0;min-height:0}
+@media (prefers-color-scheme:dark){.fr-err{color:#f2b8b5}}
+:root.th-dark .fr-err,:root[data-theme=dark] .fr-err{color:#f2b8b5}
+:root.th-light .fr-err,:root[data-theme=light] .fr-err{color:#b3261e}
+@media (max-width:600px){.fr-box{padding:20px 16px 16px}.fr-acts .btn{flex:1 1 auto}}
+
+/* view-only links: hide everything that changes the tree */
+html.fr-ro [data-edit],html.fr-ro [data-addfor],html.fr-ro [data-qpick],html.fr-ro .qa,html.fr-ro [data-fill],html.fr-ro [data-cfedit],html.fr-ro [data-story],html.fr-ro [data-deldoc],html.fr-ro [data-merge],html.fr-ro [data-dupskip],html.fr-ro [data-remove],html.fr-ro [data-confirmremove],html.fr-ro [data-redo],html.fr-ro [data-undoto],html.fr-ro [data-verto],html.fr-ro [data-verask],html.fr-ro [data-verdel],html.fr-ro form[data-form],html.fr-ro #xB,html.fr-ro #histB,html.fr-ro #verB,html.fr-ro #dupB,html.fr-ro #saveB,html.fr-ro #toastU{display:none!important}
+html.fr-ro .addrel,html.fr-ro .rel.docs:not(:has(details.doc)){display:none!important}
+
+.fr-hide{display:none!important}
+.fr-bdays .fr-blist .nav{padding-left:0}
+.fr-bdays .fr-blist p{margin:2px 0!important}
+
+/* brand: logo + Family Remnants */
+.side .brand.fr-brand{display:grid;grid-template-columns:auto 1fr;column-gap:10px;align-items:center}
+.fr-logo{grid-row:1 / span 2;width:42px;height:42px;border-radius:12px;background:#0E1022;display:grid;place-items:center;box-shadow:inset 0 0 0 1px rgb(219 167 100/.35)}
+.fr-logo img{width:31px;height:31px;display:block}
+/* pin and hide-arrow side by side in a slim row at the top right; the full-size logo and name sit just below them */
+.side .brand.fr-brand{padding-top:18px;column-gap:11px}
+.side .brand.fr-brand ~ #sclose,.side .brand.fr-brand ~ #spin{top:8px;width:30px;height:30px;border-radius:8px}
+.side .brand.fr-brand ~ #sclose{right:8px}
+.side .brand.fr-brand ~ #spin{right:40px}
+.fr-brand .fr-bname{grid-column:2;white-space:nowrap;font-size:18.5px}
+.mbar .fr-mlogo{width:26px;height:26px;border-radius:7px;background:#0E1022;display:inline-grid;place-items:center;margin-right:8px;vertical-align:middle}
+.mbar .fr-mlogo img{width:19px;height:19px}
+.fr-brand small{grid-column:2}
+
+/* auto-sync: no manual Save on the website, a small status pill above the zoom buttons instead */
+html.fr-auto #save, html.fr-auto #mSave { display: none !important; }
+.fr-sync { position: absolute; left: 16px; bottom: 66px; z-index: 6; display: inline-flex; align-items: center; gap: 7px; padding: 5px 11px 5px 9px; border-radius: 999px; background: var(--card); border: 1px solid var(--line); box-shadow: 0 2px 8px rgb(16 24 40 / .08); font: 500 12.5px/1.2 Inter, system-ui, sans-serif; color: var(--mute, #667); cursor: default; user-select: none; }
+.fr-sync .fr-dot { width: 8px; height: 8px; border-radius: 50%; background: currentColor; flex: none; }
+.fr-sync.ok .fr-dot { background: var(--fern, #3f7a4f); }
+.fr-sync.busy .fr-dot { background: #c9a227; animation: fr-pulse 1s ease-in-out infinite; }
+.fr-sync.off .fr-dot { background: transparent; box-sizing: border-box; border: 2px solid currentColor; }
+.fr-sync.bad { color: #b42318; border-color: color-mix(in srgb, #b42318 35%, var(--line)); }
+.fr-sync button { margin-left: 4px; border: 0; background: none; color: inherit; font: inherit; font-weight: 600; text-decoration: underline; cursor: pointer; padding: 0; }
+@keyframes fr-pulse { 50% { opacity: .35; } }
+@media (prefers-reduced-motion: reduce) { .fr-sync.busy .fr-dot { animation: none; } }
+@media (max-width: 900px) { .fr-sync { left: 10px; bottom: 60px; } }
+/* view-only: the right-click menu keeps only Open details, Start tree here and How are we related? */
+html.fr-ro .ctx [data-ctx]:not([data-ctx=details]):not([data-ctx=down]):not([data-ctx=up]):not([data-ctx=relate]):not([data-ctx=root]),html.fr-ro .ctx .ctxsubw.sw-add { display: none !important; }
+
+/* edit links: "What's your name?" before editing */
+.fr-ask .fr-box{width:min(440px,100%)}
+.fr-name{display:flex;flex-direction:column;gap:10px;margin-top:14px}
+.fr-name input{height:44px;border:1px solid var(--line);border-radius:10px;padding:0 12px;background:var(--bg);color:var(--ink);font-size:16px}
+.fr-name input:focus{outline:none;border-color:var(--fern)}
+.fr-name .fr-err:empty{display:none}
+.fr-ask .fr-sub{color:var(--mute);margin:0;font-size:14px;line-height:1.45}
+.fr-slide{overflow:hidden;display:flex;flex-direction:column}
+.side .more > .fr-slide > .nav{padding-left:18px}
+.side .more.fr-closing[open] .chev{transform:none}
+
+/* signed out: Family tree, the other pages and Tools shown faded and locked (share.js opens a log-in prompt), and Log in or sign up */
+html.fr-guest .side .search,html.fr-guest #mFind,html.fr-guest .side .grp.rooted,html.fr-guest .side .grp.days,html.fr-guest .side .grp.br,html.fr-guest .side .grp.reach,html.fr-guest #setB,html.fr-guest #save,html.fr-guest #mSave{display:none!important}
+html.fr-guest .side .fr-login{margin-top:auto}
+/* ...and only the name in the details pane (edit links keep every field) */
+html.fr-lite #drawer dl.facts,html.fr-lite #dcalc{display:none!important}
+/* the name itself is edited in the heading, so the form has nothing left to show unless there is a message */
+html.fr-lite form.ed[data-auto]>*:not(.err){display:none!important}
+html.fr-lite form.ed[data-auto]:not(:has(.err:not(:empty))){display:none!important}
+/* signed out: no "How are we related?" (details pane or right-click menu) */
+html.fr-guest [data-relate],html.fr-guest .ctx [data-ctx=relate],html.fr-guest .ctx [data-ctx=merge]{display:none!important}
+/* signed out (front page, view links): no birth date, birth place or passed away */
+html.fr-lite form.ed label:has(input[name=b]),html.fr-lite form.ed label:has(input[name=pl]),html.fr-lite form.ed label.chk:has(input[name=d]),html.fr-lite .ctx [data-ctx=dead],html.fr-lite #world .box .ln,html.fr-lite #qa .ln{display:none!important}
+/* signed out: the right-click menu only adds a parent, brother or sister, or child */
+html.fr-lite:not(.fr-ro) .ctx [data-ctx]:not([data-ctx=parent]):not([data-ctx=sibling]):not([data-ctx=child]):not([data-ctx=down]):not([data-ctx=up]){display:none!important}
+/* signed out: no Stories and documents in the details pane */
+html.fr-lite #drawer .rel.docs{display:none!important}
+/* signed out: a quiet note about what signing in adds */
+.fr-more{display:none}
+html.fr-guest .side .fr-more{display:flex;flex-direction:column;gap:2px;width:auto;margin:4px 10px 6px;padding:9px 12px;border:1px dashed var(--frame);border-radius:10px;background:var(--paper);font:12.5px/1.45 Inter,system-ui,sans-serif;color:var(--mute);text-align:left;cursor:pointer;transition:border-color .18s}
+html.fr-guest .side .fr-more:hover,html.fr-guest .side .fr-more:focus-visible{border-color:var(--fern);outline:none}
+.fr-more b{font:600 13.5px/1.3 "Source Serif 4",Georgia,serif;color:var(--ink)}
+.fr-more u{text-decoration:none;color:var(--fern);font-weight:600}
+/* the locked items: faded, a small padlock at the end, no counts or arrows */
+html.fr-guest .side .grp.pages .nav:not([data-page=tree]),html.fr-guest #moreD>summary,html.fr-guest #extrasD>summary{opacity:.5;transition:opacity .18s,background .18s}
+html.fr-guest .side .grp.pages .nav:not([data-page=tree]):hover,html.fr-guest #moreD>summary:hover,html.fr-guest #extrasD>summary:hover,html.fr-guest #extrasD>summary:focus-visible,html.fr-guest .side .grp.pages .nav:not([data-page=tree]):focus-visible,html.fr-guest #moreD>summary:focus-visible{opacity:.72}
+html.fr-guest .side .grp.pages .nav:not([data-page=tree]) .ct,html.fr-guest #moreD>summary .chev,html.fr-guest #moreD>:not(summary),html.fr-guest #extrasD>summary .chev,html.fr-guest #extrasD>:not(summary){display:none!important}
+html.fr-guest .side .grp.pages .nav:not([data-page=tree])::after,html.fr-guest #moreD>summary::after,html.fr-guest #extrasD>summary::after{content:"";flex:none;margin-left:auto;width:13px;height:13px;background:currentColor;-webkit-mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2.2' stroke-linecap='round'%3E%3Crect x='5' y='11' width='14' height='10' rx='2'/%3E%3Cpath d='M8 11V7a4 4 0 0 1 8 0v4'/%3E%3C/svg%3E") no-repeat center/contain;mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2.2' stroke-linecap='round'%3E%3Crect x='5' y='11' width='14' height='10' rx='2'/%3E%3Cpath d='M8 11V7a4 4 0 0 1 8 0v4'/%3E%3C/svg%3E") no-repeat center/contain}
+html.fr-ro .qjx{display:none!important}
+
+/* live updates: a short note above the Synced pill when someone else's edit comes in */
+.fr-live { position: absolute; left: 16px; bottom: 100px; z-index: 6; max-width: min(320px, calc(100% - 32px)); padding: 6px 11px; border-radius: 10px; background: var(--card); border: 1px solid var(--line); border-left: 3px solid var(--fern, #3f7a4f); box-shadow: 0 2px 8px rgb(16 24 40 / .1); font: 500 12.5px/1.3 Inter, system-ui, sans-serif; color: var(--ink, #223); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; opacity: 0; transform: translateY(4px); transition: opacity .25s ease, transform .25s ease; pointer-events: none; }
+.fr-live.show { opacity: 1; transform: none; pointer-events: auto; }
+.fr-live.solo { bottom: 66px; }
+@media (prefers-reduced-motion: reduce) { .fr-live { transition: none; transform: none; } }
+@media (max-width: 900px) { .fr-live { left: 10px; bottom: 94px; } .fr-live.solo { bottom: 60px; } }
+
+/* "Start my own tree here" (right-click a card on a view or edit link) */
+.ctx .fr-fork,.ctx .fr-ask{border-top:1px solid var(--line)!important;border-radius:0 0 7px 7px!important;margin-top:4px;padding-top:10px!important;color:var(--fern);font-weight:600}
+.fr-forkbox{width:min(560px,100%)}
+.fr-presets{display:flex;flex-wrap:wrap;gap:6px;margin:0 0 10px}
+.fr-presets .btn{height:32px;padding:0 12px;font-size:13px;border-radius:999px}
+.fr-find{width:100%;height:38px;border:1px solid var(--line);border-radius:8px;padding:0 10px;background:var(--bg);color:var(--ink);font:14px Inter,system-ui,sans-serif;margin-bottom:10px}
+.fr-find:focus{outline:none;border-color:var(--fern)}
+.fr-picks{max-height:min(46vh,420px);overflow:auto;border:1px solid var(--line);border-radius:12px;padding:4px 12px 10px;margin-bottom:14px;background:var(--paper,var(--card))}
+.fr-grp{padding-top:8px}
+.fr-gh{display:flex;align-items:center;justify-content:space-between;gap:8px;position:sticky;top:0;background:var(--paper,var(--card));padding:4px 0}
+.fr-gh b{font:600 14px "Source Serif 4",Georgia,serif;color:var(--ink)}
+.fr-all{border:0;background:none;color:var(--fern);font:600 12.5px Inter,system-ui,sans-serif;cursor:pointer;padding:2px 6px;border-radius:6px}
+.fr-all:hover{background:var(--sel)}
+.fr-pick{display:flex;align-items:center;gap:9px;padding:5px 2px;font-size:14px;cursor:pointer}
+.fr-pick input{width:16px;height:16px;accent-color:var(--fern);flex:none}
+.fr-pick[hidden],.fr-grp[hidden]{display:none}
+.fr-forkacts{align-items:center}
+.fr-count{margin-left:auto;color:var(--mute);font-size:13px}
+.fr-forkd,.fr-askd{color:var(--fern)!important;font-weight:600}
+html.fr-lite #drawer .rel .rx,html.fr-lite #drawer .rel .rask{display:none!important}
+
+/* "Make this mine" on the blank starter tree (/start) */
+.fr-row{display:flex;gap:8px;align-items:center;flex-wrap:nowrap}
+.fr-mine{color:var(--fernink)}
+.fr-mine > span{display:inline-flex}
+.fr-mine svg{flex-shrink:0}
+@media (max-width:600px){
+  /* phones: room for both buttons next to the title; Reset view keeps just its icon */
+  html.fr-starter .view.fill .head .btn[data-reset]{font-size:0;gap:0;width:36px;padding:0;justify-content:center}
+  html.fr-starter .view.fill .head .btn[data-reset] svg{margin:0}
+}
+.fr-saving .fr-box{width:min(420px,100%)}
+.fr-bar{height:4px;border-radius:4px;background:var(--panel);overflow:hidden}
+.fr-bar span{display:block;height:100%;width:40%;border-radius:4px;background:var(--fern);animation:fr-slide 1.1s ease-in-out infinite}
+@keyframes fr-slide{0%{transform:translateX(-100%)}100%{transform:translateX(250%)}}
+@media (prefers-reduced-motion:reduce){.fr-bar span{animation:none;width:100%;opacity:.5}}
+
+/* comments on a person (details pane section, side menu "Comments" pop-up) */
+.fr-cm{margin:18px 0 6px;padding-top:14px;border-top:1px solid var(--line)}
+.fr-cm h3{display:flex;align-items:center;gap:8px;margin:0 0 10px}
+.fr-cmn{min-width:20px;height:20px;padding:0 6px;box-sizing:border-box;border-radius:999px;background:var(--fern);color:var(--fernink);display:inline-grid;place-items:center;font:600 11.5px Inter,sans-serif}
+.fr-cmnone{margin:0 0 10px;color:var(--mute);font-size:13px;line-height:1.45}
+.fr-cmi{border:1px solid var(--line);border-radius:10px;background:var(--card);padding:9px 11px;margin-bottom:8px}
+.fr-cmi.fix{border-left:3px solid light-dark(#a66a22,#c98a3c)}
+.fr-cmi.done{opacity:.62}
+.fr-cmh{display:flex;align-items:baseline;flex-wrap:wrap;gap:4px 8px;font-size:12.5px;color:var(--mute)}
+.fr-cmh b{color:var(--ink);font-size:13px}
+.fr-cmh time{margin-left:auto;white-space:nowrap}
+.fr-cmt{font:600 10.5px Inter,sans-serif;letter-spacing:.04em;text-transform:uppercase;color:light-dark(#8a5518,#d9a35c);background:light-dark(#f6ead8,#3a2e1d);border-radius:5px;padding:1px 6px}
+.fr-cmt.ok{color:var(--fern);background:var(--sel)}
+.fr-cmx{margin:5px 0 0;white-space:pre-wrap;overflow-wrap:anywhere;font:14.5px/1.45 "Source Serif 4",Georgia,serif;color:var(--ink)}
+.fr-cma{display:flex;gap:12px;margin-top:6px}
+.fr-cmb{border:0;background:none;padding:0;color:var(--fern);font:600 12.5px Inter,sans-serif;cursor:pointer}
+.fr-cmb:hover{text-decoration:underline;text-underline-offset:3px}
+.fr-cmb:disabled{opacity:.5;cursor:default}
+.fr-cmdel{color:var(--mute)}
+.fr-cmdel[data-sure]{color:light-dark(#b42318,#f0897e)}
+.fr-cmtog{border:0;background:none;padding:2px 0 8px;color:var(--mute);font:600 12.5px Inter,sans-serif;cursor:pointer}
+.fr-cmf{display:flex;flex-direction:column;gap:8px;margin-top:4px}
+.fr-cmf textarea,.fr-cmf .fr-cmname{width:100%;box-sizing:border-box;border:1px solid var(--line);border-radius:9px;background:var(--card);color:var(--ink);padding:8px 10px;font:14.5px/1.4 "Source Serif 4",Georgia,serif;resize:vertical}
+.fr-cmf .fr-cmname{height:36px;font:14px Inter,sans-serif}
+.fr-cmf textarea:focus,.fr-cmf .fr-cmname:focus{outline:2px solid var(--fern);outline-offset:1px;border-color:transparent}
+.fr-cmrow{display:flex;align-items:center;justify-content:space-between;gap:10px}
+.fr-cmfix{display:flex;align-items:center;gap:7px;font-size:13px;color:var(--mute);cursor:pointer}
+.fr-cmfix input{accent-color:var(--fern);width:15px;height:15px;margin:0}
+.fr-cmrow .btn{height:34px;padding:0 16px;font-size:13.5px}
+.fr-cmmsg{margin:0;font-size:12.5px;color:var(--mute)}
+.fr-cmmsg:empty{display:none}
+.fr-cmbox{width:min(600px,100%)}
+.fr-cmg{margin-top:14px}
+.fr-cmgh{display:flex;align-items:baseline;justify-content:space-between;gap:10px;margin-bottom:6px}
+.fr-cmgh b{font:600 16px "Source Serif 4",Georgia,serif}
+.fr-cmct:empty{display:none}
+.fr-cmbox .fr-sub{color:var(--mute);margin:0;font-size:14px;line-height:1.45}
+.side .nav .fr-cmct{min-width:18px;height:18px;padding:0 5px;box-sizing:border-box;border-radius:999px;background:var(--fern);color:var(--fernink);display:inline-grid;place-items:center;font-size:11px;font-weight:600}
+.side .nav .fr-cmct:empty{display:none}
+
+/* ---- invited relatives (Share panel "Invite relatives") ---- */
+.fr-inv{border-top:1px solid var(--line);margin-top:18px;padding-top:16px}
+.fr-inv h3{margin:0 0 4px;font:600 18px/1.25 "Source Serif 4",Georgia,serif}
+.fr-mems{display:flex;flex-direction:column;gap:10px;margin-bottom:12px}
+.fr-mem.wait{border-style:dashed}
+.fr-mtop{display:flex;gap:10px;align-items:flex-start;justify-content:space-between}
+.fr-mwho{min-width:0}
+.fr-mwho p{overflow-wrap:anywhere}
+.fr-sel{height:36px;max-width:100%;border:1px solid var(--line);border-radius:8px;padding:0 8px;background:var(--bg);color:var(--ink);font:13px Inter,system-ui,sans-serif}
+.fr-mtop .fr-sel{flex:none}
+.fr-who{display:flex;flex-direction:column;gap:6px;font-size:13px;color:var(--mute)}
+.fr-who .fr-sel{width:100%}
+.fr-who[hidden]{display:none}
+.fr-roles{display:flex;flex-direction:column;gap:6px}
+.fr-role{display:flex;gap:10px;align-items:flex-start;border:1px solid var(--line);border-radius:10px;padding:9px 11px;cursor:pointer;background:var(--card)}
+.fr-role:has(input:checked){border-color:var(--fern);background:var(--sel)}
+.fr-role input{margin:3px 0 0;accent-color:var(--fern);width:auto;height:auto;flex:none}
+.fr-role b{font-size:14px}
+.fr-role small{display:block;color:var(--mute);font-size:12.5px;line-height:1.4}
+@media (max-width:600px){.fr-mtop{flex-direction:column}.fr-mtop .fr-sel{width:100%}}
+/* "own details" members: whole-tree tools are off, and someone else's details pane has no edit buttons */
+html.fr-own .box.add,html.fr-own .fs.empty,html.fr-own #xB,html.fr-own #verB,html.fr-own #dupB,html.fr-own [data-merge],html.fr-own [data-dupskip],html.fr-own [data-undoto],html.fr-own [data-verto],html.fr-own [data-verask],html.fr-own [data-verdel],html.fr-own .qjx{display:none!important}
+html.fr-own #dbody.fr-pro [data-edit],html.fr-own #dbody.fr-pro [data-addfor],html.fr-own #dbody.fr-pro [data-cfedit],html.fr-own #dbody.fr-pro [data-story],html.fr-own #dbody.fr-pro [data-deldoc],html.fr-own #dbody.fr-pro [data-remove],html.fr-own #dbody.fr-pro .addrel,html.fr-own #dbody.fr-pro .rel.docs:not(:has(details.doc)){display:none!important}
+
+/* opened from an invite link: welcome card with an optional free account */
+.fr-invbar{position:absolute;top:14px;left:50%;transform:translateX(-50%);z-index:30;width:min(440px,calc(100% - 24px));background:var(--card);color:var(--ink);border:1px solid var(--fern);border-radius:14px;box-shadow:0 14px 40px rgb(16 24 40/.22);padding:14px 16px 12px;display:flex;flex-direction:column;gap:6px}
+.fr-invbar b{font:600 17px/1.25 "Source Serif 4",Georgia,serif;padding-right:28px}
+.fr-invbar p{margin:0;color:var(--mute);font-size:13px;line-height:1.45}
+.fr-invbar .fr-acts{margin-top:4px}
+.fr-invbar .fr-x{top:8px;right:8px}
+
+/* Share and Collaborate: sharing on the left, "Sent invites" on the right (stacked on narrow screens) */
+.fr-box.fr-wide{width:min(1020px,100%)}
+.fr-split{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:22px;align-items:start}
+.fr-sent{position:sticky;top:0;display:flex;flex-direction:column;gap:10px;border-left:1px solid var(--line);padding-left:22px}
+.fr-senth{display:flex;align-items:baseline;justify-content:space-between;gap:10px;margin-right:40px}
+.fr-senth h3{margin:0;font:600 18px/1.25 "Source Serif 4",Georgia,serif}
+.fr-count{color:var(--mute);font-size:12.5px;white-space:nowrap}
+.fr-q{width:100%;height:38px;border:1px solid var(--line);border-radius:8px;padding:0 10px;background:var(--bg);color:var(--ink);font:13.5px Inter,system-ui,sans-serif}
+.fr-chips{display:flex;gap:6px;flex-wrap:wrap}
+.fr-chip{height:30px;padding:0 11px;border:1px solid var(--line);border-radius:999px;background:var(--card);color:var(--ink);font:500 12.5px Inter,system-ui,sans-serif;cursor:pointer}
+.fr-chip:hover{background:var(--panel)}
+.fr-chip.on{border-color:var(--fern);background:var(--sel)}
+.fr-sentrow{display:flex;gap:8px;align-items:center;justify-content:space-between;flex-wrap:wrap}
+.fr-sent .fr-mems{margin:0}
+.fr-split .fr-inv{margin-top:14px}
+@media (max-width:860px){.fr-split{grid-template-columns:1fr}.fr-sent{position:static;border-left:0;padding-left:0;border-top:1px solid var(--line);padding-top:16px}.fr-senth{margin-right:0}}
+
+/* view links: the owner chose "Always show full details of people who have passed away" (share.js ppWatch) */
+html.fr-lite.fr-ppsel #drawer dl.facts{display:grid!important}
+html.fr-lite.fr-ppsel #dcalc{display:block!important}
+html.fr-lite.fr-ppsel #drawer .rel.docs{display:block!important}
+/* Share and Collaborate: Privacy card */
+.fr-card.fr-pp .fr-ppl{display:flex;gap:10px;align-items:flex-start;font-size:14px;line-height:1.4;cursor:pointer}
+.fr-card.fr-pp .fr-ppl input{width:18px;height:18px;min-width:18px;margin:1px 0 0;accent-color:var(--fern)}
+.fr-card.fr-pp .fr-ppnote:empty{display:none}
+.fr-card.fr-pp .fr-ppnote{color:var(--fern)}
+/* Backups page */
+.fr-bks{display:flex;flex-direction:column;gap:8px;margin:12px 0}
+.fr-card.fr-bk{flex-direction:row;align-items:center;justify-content:space-between;gap:12px;padding:10px 14px}
+.fr-card.fr-bk a.btn{text-decoration:none}
+/* Share and Collaborate > Owners: co-owners and handing the tree over */
+.fr-owners{display:flex;flex-direction:column;gap:10px}
+.fr-owners>.fr-intro{margin:0}
+.fr-olist{display:flex;flex-direction:column;border:1px solid var(--line);border-radius:12px;overflow:hidden}
+.fr-orow{display:flex;gap:10px;align-items:center;justify-content:space-between;padding:10px 12px;border-top:1px solid var(--line)}
+.fr-orow:first-child{border-top:0}
+.fr-orow b{display:block;font-size:14px;font-weight:600}
+.fr-orow p{margin:2px 0 0;color:var(--mute);font-size:12.5px}
+.fr-orow .fr-acts{flex:none}
+.fr-orow2{display:flex;gap:8px;align-items:center;flex-wrap:wrap}.fr-orow2 .fr-sel{flex:1 1 200px}
+.fr-hand .fr-sel{width:100%}
+.fr-card label.fr-check{display:flex;gap:8px;align-items:center;font-size:13px;color:var(--ink);cursor:pointer}
+.fr-card label.fr-check input{width:18px;height:18px;flex:none;margin:0;accent-color:var(--fern)}
+.fr-warnline{color:light-dark(#b42318,#f97066)!important}
+.fr-orow .fr-acts .btn.ghost{color:light-dark(#b42318,#f97066)}
+/* Backups: copies in Google Drive / OneDrive */
+.fr-cloud-sec{margin-top:14px}
+.fr-clouds{display:flex;flex-direction:column;gap:8px}
+.fr-card.fr-cl .fr-cl-info{display:flex;flex-direction:column;gap:4px;min-width:0}
+.fr-card.fr-cl .fr-ppl{display:flex;gap:8px;align-items:center;font-size:13.5px;margin-top:4px;cursor:pointer}
+.fr-card.fr-cl .fr-ppl input{width:16px;height:16px;min-width:16px;margin:0;accent-color:var(--fern)}
+.fr-card.fr-cl .fr-cl-err{color:var(--danger,#b3261e)}
+@media (max-width:560px){.fr-card.fr-cl{flex-direction:column;align-items:stretch}}
+.fr-cl-msg{margin:0 0 10px;padding:8px 12px;border-radius:8px;border:1px solid var(--line);font-size:13.5px}
+.fr-cl-msg.ok{border-color:var(--fern);background:var(--sel)}
+
+/* "Share from here": the invite form opens ready, starting at the card; each invite shows where it starts */
+.fr-invite.fr-flash{animation:frFlash 1.6s ease-out}
+@keyframes frFlash{0%,40%{box-shadow:0 0 0 3px var(--fern)}100%{box-shadow:0 0 0 0 transparent}}
+@media (prefers-reduced-motion:reduce){.fr-invite.fr-flash{animation:none;box-shadow:0 0 0 2px var(--fern)}}
+.fr-start{display:flex;align-items:center;gap:5px;margin:3px 0 0;font-size:12.5px;color:var(--fern);font-weight:500}
+.fr-start .fr-pin{display:inline-flex;flex:none}
+.fr-mstart{margin:8px 0 2px}
+.fr-oldfrom{gap:8px}
+.fr-oldl{display:flex;flex-direction:column;gap:6px;border-top:1px solid var(--line);padding-top:8px}
+.fr-oldl .fr-start{color:var(--mute)}
+
+/* Who is included: limit a link or invite to some people (share.js scopeRow / scopePicker) */
+.fr-scopewrap{margin:10px 0 4px;padding-top:10px;border-top:1px solid var(--line)}
+.fr-scoperow{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.fr-scoperow b{font:600 14px "Source Serif 4",Georgia,serif;color:var(--ink)}
+.fr-scopesum{color:var(--mute);font-size:13px;margin-right:auto}
+.fr-scopehint{margin:4px 0 8px;color:var(--mute);font-size:12.5px;line-height:1.45}
+.fr-scopebox{margin-top:8px}
+.fr-scope .fr-who{margin-bottom:8px}
+.fr-scope .fr-scopelist{max-height:min(34vh,300px);margin-bottom:8px}
+.fr-addpick{padding:0 2px 8px;color:var(--mute);font-size:13px}
+.fr-scope .fr-gh{position:static;padding:2px 0 6px}
+
+.fr-brand a.fr-logo,.fr-brand a.fr-bname,.mbar a.fr-mhome{color:inherit;text-decoration:none}.fr-brand a.fr-bname:hover,.mbar a.fr-mhome:hover{text-decoration:underline}
