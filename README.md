@@ -12,3 +12,5 @@
 Pages: `/signup`, `/login`, `/account` (My trees), `/t/<id>` (your tree), `/s/<key>` (share link). A visitor's tree on `/start` stays in their browser until they make an account and press "Save to my account". On a tree's Share panel the owner makes, copies, replaces or turns off one view-only link and one edit link. `/claim/<code>` moves the family tree into an account once (`FAMILY_CLAIM_HASH` in `wrangler.jsonc`).
 
 Cloudflare serves `public/`, with every request checked by `src/worker.js` first (see `wrangler.jsonc`). No password reset yet: that needs an email service.
+
+The family names and sign-in secrets are never stored here: they are Cloudflare dashboard variables (FAMILY_TITLE, SIDE_A, SIDE_B). The Android signing key comes from GitHub Actions secrets.
