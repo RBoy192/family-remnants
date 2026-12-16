@@ -1,0 +1,13 @@
+{
+  "appId": "com.familyremnants.app",
+  "appName": "Family Remnants",
+  "webDir": "../www",
+  "backgroundColor": "#0E1022",
+  "server": {
+    "androidScheme": "https"
+  },
+  "android": {
+    "allowMixedContent": false,
+    "webContentsDebuggingEnabled": true
+  }
+}

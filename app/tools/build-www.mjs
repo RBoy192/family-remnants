@@ -1,0 +1,58 @@
+// Builds app/www: the offline copy of the tree page that the desktop program (Tauri) and the Android app (Capacitor) both load.
+// It is the same page the website serves at /start (public/index.html + the add-on scripts in public/site), with the
+// website-only parts left out. Nothing here changes the website itself.
+import fs from "node:fs";
+import path from "node:path";
+import { fileURLToPath } from "node:url";
+
+const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../..");
+const out = path.join(root, "app/www");
+const pub = path.join(root, "public");
+fs.rmSync(out, { recursive: true, force: true });
+fs.mkdirSync(out, { recursive: true });
+
+// 1. every file the page needs, as it is on the website (sw.js and the install button script stay out)
+const SKIP = new Set(["sw.js", "index.html", "site/install.js", "site.webmanifest"]);
+function copy(dir) {
+  for (const e of fs.readdirSync(path.join(pub, dir), { withFileTypes: true })) {
+    const rel = path.posix.join(dir, e.name);
+    if (SKIP.has(rel)) continue;
+    if (e.isDirectory()) { fs.mkdirSync(path.join(out, rel), { recursive: true }); copy(rel); }
+    else fs.copyFileSync(path.join(pub, rel), path.join(out, rel));
+  }
+}
+copy("");
+
+// 2. the add-on list comes from the worker itself, so a new add-on on the website is picked up here too
+const worker = fs.readFileSync(path.join(root, "src/worker.js"), "utf8");
+const fn = worker.slice(worker.indexOf("function siteTag(site)"));
+const body = fn.slice(0, fn.indexOf("\n}\n"));
+const tags = [...body.matchAll(/<script src="\/site\/([\w.-]+)"( defer)?><\/script>|<link rel="stylesheet" href="\/site\/([\w.-]+)">/g)];
+const list = tags.map((m) => m[1] ? `<script src="/site/${m[1]}"${m[2] || ""}></script>` : `<link rel="stylesheet" href="/site/${m[3]}">`)
+  .filter((t) => !t.includes("install.js"));
+if (list.length < 30) throw new Error("could not read the add-on list from src/worker.js (" + list.length + ")");
+// offline.js first: it sets window.__SITE for the offline app before any add-on reads it
+let html = fs.readFileSync(path.join(pub, "index.html"), "utf8");
+// the blank tree the page starts from: its fingerprint lets app-sync.js put a tree back as a local draft
+const starter = /<script type="application\/json" id="family-data">([\s\S]*?)<\/script>/.exec(html);
+if (!starter) throw new Error("no family-data in public/index.html");
+let starterHash = 0; for (let i = 0; i < starter[1].length; i++) starterHash = (starterHash * 31 + starter[1].charCodeAt(i)) | 0;
+const iq = JSON.parse(fs.readFileSync(path.join(pub, "site/interview-q.json"), "utf8"));
+const head = [
+  '<link rel="icon" href="/favicon-32.png">',
+  '<link rel="stylesheet" href="/fonts/fonts.css">',
+  "<script>window.__SITE=" + JSON.stringify({ mode: "local", version: 0, base: "", offline: true, user: { email: "", name: "This device" }, starterHash: String(starterHash), build: Number(process.env.APP_BUILD) || 0, iq }).replace(/</g, "\\u003c") + ";</script>",
+  '<script src="/app-offline.js"></script>',
+  ...list,
+  '<script src="/app-sync.js" defer></script>',
+].join("\n");
+
+// the Google Fonts links are replaced by the fonts bundled in /fonts
+html = html.replace(/<link[^>]*fonts\.(googleapis|gstatic)\.com[^>]*>\s*/g, "");
+html = html.replace(/<head>/, "<head>\n" + head);
+// signed in to sync: the page starts from the website's copy of the tree (kept by app-offline.js) instead of the blank one
+html = html.replace(/(<script type="application\/json" id="family-data">[\s\S]*?<\/script>)/, '$1<script>(function(){var t=window.__frTreeText;if(t)document.getElementById("family-data").textContent=t})()</script>');
+fs.writeFileSync(path.join(out, "index.html"), html);
+for (const f of ["app-offline.js", "app-sync.js"]) fs.copyFileSync(path.join(root, "app/shared", f), path.join(out, f));
+console.log("app/www built:", list.length, "add-on tags");
+fs.cpSync(path.join(root, "app/fonts"), path.join(out, "fonts"), { recursive: true });

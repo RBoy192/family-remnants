@@ -1,0 +1,28 @@
+/* Phone extras, part 1 (phone-sys.js): edge scrub, toast swipe, Settings > On this phone. */
+.pts-bub, .pts-hint { display: none; }
+.pt-set { display: none; }
+@media (max-width: 900px) {
+  .pt-set { display: block; }
+  .pt-set .stp .pts-bt { min-height: 44px; padding: 0 14px; border: 1px solid var(--line); border-radius: 8px; background: var(--card); color: var(--ink); font: 600 14px Inter, system-ui, sans-serif; cursor: pointer; flex: none; }
+  .pts-btns { display: inline-flex; gap: 8px; flex: none; }
+  .pts-err { color: #b3261e; min-height: 20px; margin: 4px 0; font-size: 13.5px; }
+  html.th-dark .pts-err, :root[data-theme=dark] .pts-err { color: #f2b8b5; }
+  .pts-f { display: flex; flex-direction: column; gap: 4px; font-size: 12.5px; color: var(--mute); }
+  .pts-f select, .pts-f input { height: 48px; border: 1px solid var(--line); border-radius: 8px; padding: 0 12px; background: var(--bg); color: var(--ink); font-size: 16px; width: 100%; box-sizing: border-box; }
+  .pts-pin { -webkit-text-security: disc; letter-spacing: .3em; }
+  .pts-lk label.stp { display: flex; }
+  .pts-lk select { width: 100%; min-height: 48px; }
+
+  /* edge scrub */
+  .pts-bub { position: fixed; right: 36px; z-index: 70; transform: translateY(-50%); display: flex; align-items: baseline; gap: 5px; padding: 8px 14px; border-radius: 999px; background: var(--ink); color: var(--bg); box-shadow: 0 6px 20px rgb(16 24 40 / .28); pointer-events: none; font: 600 13px/1 Inter, system-ui, sans-serif; }
+  .pts-bub[hidden] { display: none; }
+  .pts-bub small { font-size: 11px; opacity: .75; text-transform: uppercase; letter-spacing: .06em; }
+  .pts-bub b { font: 600 22px/1 "Source Serif 4", Georgia, serif; }
+  .pts-bub span { opacity: .7; }
+  .pts-hint { position: fixed; right: 3px; z-index: 30; width: 5px; height: 64px; margin-top: -32px; border-radius: 3px; background: var(--mute); opacity: 0; transition: opacity .4s; pointer-events: none; }
+  .pts-hint.on { display: block; opacity: .45; }
+  html.pts-scrub, html.pts-scrub body { user-select: none; -webkit-user-select: none; }
+
+  /* swipe a toast away */
+  .toast { touch-action: none; }
+}

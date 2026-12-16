@@ -1,0 +1,52 @@
+{
+  "themes": [
+    { "k": "c", "t": "Childhood and home", "q": [
+      ["c1", "Where were you born, and what was the house like?"],
+      ["c2", "What games did you play as a child?"],
+      ["c3", "Who were your best friends growing up?"],
+      ["c4", "What was school like for you?"],
+      ["c5", "Which food reminds you most of your childhood?"],
+      ["c6", "What were your mother and father like?"]
+    ]},
+    { "k": "m", "t": "Family and marriage", "q": [
+      ["m1", "How did you meet your husband or wife?"],
+      ["m2", "What do you remember about your wedding day?"],
+      ["m3", "How did your two families come together for the marriage?"],
+      ["m4", "What was the first home you shared like?"],
+      ["m5", "What do you remember about the day each of your children was born?"],
+      ["m6", "What were your grandparents like?"]
+    ]},
+    { "k": "j", "t": "Places and journeys", "q": [
+      ["j1", "Which towns and countries have you lived in?"],
+      ["j2", "Why did the family move, and how did the journey go?"],
+      ["j3", "What did you bring with you, and what did you leave behind?"],
+      ["j4", "What was hardest about starting again somewhere new?"],
+      ["j5", "What do you miss most about the place you grew up?"],
+      ["j6", "Which trip or journey do you remember best?"]
+    ]},
+    { "k": "f", "t": "Faith and traditions", "q": [
+      ["f1", "What part has faith played in your life?"],
+      ["f2", "How did your family mark holy days and festivals when you were young?"],
+      ["f3", "Have you made a pilgrimage or a journey of faith? What was it like?"],
+      ["f4", "Which prayers, sayings or songs were passed down to you?"],
+      ["f5", "Which family traditions would you like us to keep?"],
+      ["f6", "Which recipes should never be lost, and how do you make them?"]
+    ]},
+    { "k": "w", "t": "Work and daily life", "q": [
+      ["w1", "What was your first job?"],
+      ["w2", "What work are you most proud of?"],
+      ["w3", "What did a normal day look like when you were raising your family?"],
+      ["w4", "What did things cost when you were young?"],
+      ["w5", "Which big events in the world do you remember living through?"],
+      ["w6", "Who taught you the most about work or a trade?"]
+    ]},
+    { "k": "a", "t": "Wisdom and advice", "q": [
+      ["a1", "What are you most grateful for?"],
+      ["a2", "What is the best advice you were ever given?"],
+      ["a3", "What do you wish you had known when you were young?"],
+      ["a4", "What advice would you give a newly married couple?"],
+      ["a5", "What would you like your grandchildren to know about you?"],
+      ["a6", "How would you like to be remembered?"]
+    ]}
+  ]
+}
