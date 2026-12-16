@@ -1,6 +1,6 @@
 {
-  "build": 61,
+  "build": 1003,
   "url": "https://familyremnants.com/download",
-  "notes": "Save build minutes: apps build only for app changes or by hand; Mac only on request",
-  "at": "2026-12-15T00:18:42Z"
+  "notes": "Build numbers continue after the old repo's (+1000) so installed apps see the update",
+  "at": "2026-12-16T14:44:15Z"
 }
