@@ -189,7 +189,7 @@
   function platform() {
     var C = window.Capacitor, T = window.__TAURI__;
     if (C && C.isNativePlatform && C.isNativePlatform()) return "android";
-    if (T && T.core) return /Windows/i.test(navigator.userAgent) ? "windows" : "";
+    if (T && T.core) return /Windows/i.test(navigator.userAgent) ? "windows" : /Mac/i.test(navigator.userAgent) ? "mac" : "";
     return "";
   }
   var mb = function (n) { return (n / 1048576).toFixed(1) + " MB"; };
@@ -197,6 +197,7 @@
     var kind = platform();
     var C = window.Capacitor, T = window.__TAURI__;
     var note = { windows: "The program closes, updates itself and opens again. Your tree stays on this computer.",
+      mac: "The installer opens when the download finishes. Drag Family Remnants onto Applications, then open it again.",
       android: "When the download finishes, Android asks you to confirm the install. That one tap can't be skipped for apps installed outside the Play Store. Your tree stays on this phone." }[kind] || "";
     var bar = h("div", { style: "height:10px;border-radius:6px;background:var(--line);overflow:hidden;margin:14px 0 6px;display:none" }, [h("div", { style: "height:100%;width:0;background:var(--fern);transition:width .15s" })]);
     var status = h("p", { class: "fr-note", style: "min-height:20px;margin:6px 0 0;font-size:13px", "aria-live": "polite" });
@@ -223,7 +224,7 @@
         say("Checking the new version…");
         var r = await fetch(SERVER + "/download/latest.json?t=" + Date.now(), { cache: "no-store", credentials: "omit" });
         var item = (await r.json())[kind];
-        if (!item || !item.sha256 || Number(item.build) < Number(update.build)) throw new Error("The new version is still being uploaded to familyremnants.com. Try again in a few minutes.");
+        if (!item || !item.sha256 || Number(item.build) < Number(update.build)) throw new Error(kind === "mac" ? "There is no Mac installer for this version yet (Mac builds are made only on request). You can keep using the version you have." : "The new version is still being uploaded to familyremnants.com. Try again in a few minutes.");
         if (kind === "android") {
           var P = C.Plugins.AppUpdate;
           if (!P) throw new Error("This copy of the app can't update itself. Install the newest Android file once by hand.");
@@ -248,10 +249,11 @@
         } else {
           var un = await T.event.listen("update-progress", function (ev) {
             var p = ev.payload || {};
-            if (p.stage === "installing") say("Installing… the program will close and open again in a moment.");
+            if (p.stage === "installing") say(kind === "windows" ? "Installing… the program will close and open again in a moment." : "Opening the installer…");
             else progress(p.done || 0, p.total || 0);
           });
           try { await T.core.invoke("install_update", { kind: kind, sha256: item.sha256 }); } finally { try { un(); } catch (x) {} }
+          if (kind === "mac") { say("The installer is open. Drag Family Remnants onto Applications, then open it again."); go.style.display = "none"; }
         }
       } catch (e) { fail(e); }
     }

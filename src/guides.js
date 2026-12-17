@@ -48,8 +48,8 @@ ${CTA}`,
   },
 
   "download": {
-    title: "Download Family Remnants for Windows, Android and iPhone",
-    desc: "Get the free Family Remnants family tree app for Windows and Android, or add it to your iPhone or Mac. Works offline, syncs across your devices, or use it online.",
+    title: "Download Family Remnants for Windows, Mac, Android and iPhone",
+    desc: "Get the free Family Remnants family tree app for Windows, Mac and Android, or add it to your iPhone. Works offline, syncs across your devices, or use it online.",
     h1: "Download Family Remnants",
     lead: "Use Family Remnants on the web, or install it on your computer or phone. The apps work without an internet connection, and you can log in to keep all your devices in sync.",
     body: `
@@ -57,7 +57,7 @@ ${CTA}`,
 <div class="dlgrid">
 <div class="dlc"><h3>Windows</h3><p>For Windows 10 and 11.</p><p><a class="btn pri" href="/download/windows">Download for Windows</a></p><p class="dlv" data-v="windows"></p><p class="dlsoon" data-soon="windows" hidden>This installer is still being built. Check back soon.</p><p>Windows may say it protected your PC. Choose More info, then Run anyway.</p><p><a href="/download/msi">Installer for managed computers (.msi)</a></p></div>
 <div class="dlc"><h3>Android</h3><p>For Android phones and tablets.</p><p><a class="btn pri" href="/download/android">Download for Android</a></p><p class="dlv" data-v="android"></p><p class="dlsoon" data-soon="android" hidden>This installer is still being built. Check back soon.</p><p>When your phone asks, allow installs from your browser or your Files app, then open the downloaded file.</p></div>
-<div class="dlc"><h3>Mac</h3><p>There is no Mac app, but the website works the same way. Open familyremnants.com in your browser and log in.</p><p>In Safari, choose File, then Add to Dock, to keep it close.</p></div>
+<div class="dlc"><h3>Mac</h3><p>For Macs with Apple silicon (M1 or newer).</p><p><a class="btn pri" href="/download/mac">Download for Mac</a></p><p class="dlv" data-v="mac"></p><p class="dlsoon" data-soon="mac" hidden>This installer is still being built. Check back soon.</p><p>Open the file and drag Family Remnants to Applications. The first time, right-click the app and choose Open.</p></div>
 <div class="dlc"><h3>iPhone and iPad</h3><p>There is no App Store app yet, but the website installs like one.</p><ol><li>Open familyremnants.com in Safari.</li><li>Tap the Share button.</li><li>Tap Add to Home Screen.</li></ol></div>
 </div>
 <h2>Works without internet</h2>
@@ -70,7 +70,7 @@ ${CTA}`,
 <h2>Updates</h2>
 <p>When a newer version is out, the app shows Update available. Tap it and the app downloads and installs the new version itself. Your tree is kept.</p>
 ${CTA}
-<script>(function(){fetch("/download/latest.json").then(function(r){return r.json()}).then(function(d){["windows","android"].forEach(function(k){var x=d&&d[k],v=document.querySelector('[data-v="'+k+'"]'),s=document.querySelector('[data-soon="'+k+'"]');if(x){if(v)v.textContent="v1.0."+x.build+" \u00b7 "+Math.round(x.size/1048576)+" MB"}else{if(s)s.hidden=false;var a=document.querySelector('a.btn[href="/download/'+k+'"]');if(a){a.removeAttribute("href");a.setAttribute("aria-disabled","true");a.style.opacity=".5";a.style.cursor="not-allowed"}}})}).catch(function(){})})()</script>`,
+<script>(function(){fetch("/download/latest.json").then(function(r){return r.json()}).then(function(d){["windows","android","mac"].forEach(function(k){var x=d&&d[k],v=document.querySelector('[data-v="'+k+'"]'),s=document.querySelector('[data-soon="'+k+'"]');if(x){if(v)v.textContent="v1.0."+x.build+" \u00b7 "+Math.round(x.size/1048576)+" MB"}else{if(s)s.hidden=false;var a=document.querySelector('a.btn[href="/download/'+k+'"]');if(a){a.removeAttribute("href");a.setAttribute("aria-disabled","true");a.style.opacity=".5";a.style.cursor="not-allowed"}}})}).catch(function(){})})()</script>`,
   },
 
   "share-family-tree-with-relatives": {
