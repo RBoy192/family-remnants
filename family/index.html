@@ -1571,7 +1571,7 @@ let drag = null;
 document.addEventListener('pointerdown', e => { const s = e.target.closest('#stage'); if (!s || e.target.closest('.box,.zb,.homeb,.qa,.mm,.legend,.hlbar,.dupcmp,.vt-pill')) return; drag = { x: e.clientX, y: e.clientY, cx: cam.x, cy: cam.y, moved: false }; s.setPointerCapture?.(e.pointerId); s.classList.add('grab'); });
 document.addEventListener('pointermove', e => { if (!drag) return; const dx = e.clientX - drag.x, dy = e.clientY - drag.y; if (Math.abs(dx) + Math.abs(dy) > 3) drag.moved = true; cam.x = drag.cx + dx; cam.y = drag.cy + dy; applyCam(false); });
 document.addEventListener('pointerup', () => { if (drag) { lastMoved = drag.moved; $('stage')?.classList.remove('grab'); drag = null; } });
-document.addEventListener('wheel', e => { const s = e.target.closest && e.target.closest('#stage'); if (!s) return; e.preventDefault();
+document.addEventListener('wheel', e => { const s = e.target.closest && e.target.closest('#stage'); if (!s) return; if (e.target.closest('.fr-rc,.rc-in')) return; /* Recent changes list scrolls itself, the tree must not zoom */ e.preventDefault();
   if (e.ctrlKey || Math.abs(e.deltaY) >= Math.abs(e.deltaX)) { /* scrolling zooms in and out around the pointer */ const r = s.getBoundingClientRect(), px = e.clientX - r.left, py = e.clientY - r.top; const z2 = Math.min(1.5, Math.max(.05, cam.z * Math.exp(-e.deltaY * .002))); cam.x = px - (px - cam.x) * (z2 / cam.z); cam.y = py - (py - cam.y) * (z2 / cam.z); cam.z = z2; }
   else { cam.x -= e.deltaX; }
   applyCam(false); }, { passive: false });
