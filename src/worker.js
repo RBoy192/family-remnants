@@ -124,7 +124,7 @@ async function route(request, env) {
     const out = translate(html, langBySlug(inLang[0]), inLang[1], await frontDict(env, url, langBySlug(inLang[0])[1]), picker);
     return cont ? privatePage(out) : publicPage(out);
   }
-  // installers for the Windows and Android apps (the repository is private, so the build uploads them to R2)
+  // installers for the Windows, Mac and Android apps (the repository is private, so the build uploads them to R2)
   if (lower.startsWith("/download/") && (method === "GET" || method === "HEAD")) return downloadFile(request, env, lower.slice(10));
   if (path === "/robots.txt") return new Response(ROBOTS, { headers: { "content-type": "text/plain; charset=utf-8", "cache-control": "public, max-age=3600" } });
   if (path === "/sitemap.xml") return new Response(sitemapAll(SITE_UPDATED, GUIDE_PATHS, EN_ONLY_PATHS).replace("</urlset>", LEGAL_PATHS.map((p) => `  <url><loc>https://familyremnants.com${p}</loc><lastmod>${SITE_UPDATED}</lastmod></url>\n`).join("") + "</urlset>"), { headers: { "content-type": "application/xml; charset=utf-8", "cache-control": "public, max-age=3600" } });
@@ -2210,7 +2210,7 @@ async function speak(request, env, ctx, url) {
 // The release build (.github/workflows/offline-apps.yml) PUTs each installer to /api/app/release. It proves who it is with
 // GitHub's own sign-in token for the run (OIDC: signed by GitHub, names this repository and branch), so no password is
 // stored anywhere. Files live in R2 under apps/, with apps/latest.json listing the newest of each kind.
-const APP_KINDS = { windows: /^Family-Remnants-Windows-recommended-v1\.0\.(\d+)\.exe$/, msi: /^Family-Remnants-Windows-MSI-v1\.0\.(\d+)\.msi$/, android: /^Family-Remnants-Android-v1\.0\.(\d+)\.apk$/ };
+const APP_KINDS = { windows: /^Family-Remnants-Windows-recommended-v1\.0\.(\d+)\.exe$/, msi: /^Family-Remnants-Windows-MSI-v1\.0\.(\d+)\.msi$/, android: /^Family-Remnants-Android-v1\.0\.(\d+)\.apk$/, mac: /^Family-Remnants-Mac-v1\.0\.(\d+)\.dmg$/ };
 const APP_REPO = "rboy192/family-remnants";
 let JWKS = null;
 const b64u = (s) => Uint8Array.from(atob(s.replace(/-/g, "+").replace(/_/g, "/")), (c) => c.charCodeAt(0));
@@ -2253,11 +2253,10 @@ async function uploadRelease(request, env, url) {
   if (old && old.name !== name) await env.FILES.delete("apps/" + old.name);
   return json({ ok: true, name, size: obj.size });
 }
-// /download/windows, /download/msi, /download/android send the newest file; /download/latest.json lists them
+// /download/windows, /download/msi, /download/android, /download/mac send the newest file; /download/latest.json lists them
 async function downloadFile(request, env, what) {
   if (!env.FILES) return new Response("Not found", { status: 404 });
-  const all = await appLatest(env), latest = {};
-  for (const k of Object.keys(APP_KINDS)) if (all[k]) latest[k] = all[k]; // an old Mac entry may still sit in storage; the Mac app was dropped
+  const latest = await appLatest(env);
   if (what === "latest.json") return json(latest, 200, { "cache-control": "public, max-age=60", "access-control-allow-origin": "*" });
   const item = latest[what];
   const obj = item && (await env.FILES.get("apps/" + item.name));

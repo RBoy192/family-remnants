@@ -1,11 +1,10 @@
-name: Offline apps (Windows, Android)
+name: Offline apps (Windows, Mac, Android)
 
 # Builds the desktop program and the Android app from the same tree page the website serves.
-# To save GitHub's free build minutes (Windows counts double) this runs only when:
-#   - app files (app/**) change on main: builds Windows + Android and publishes a release,
+# To keep build minutes down this runs only when:
+#   - app files (app/**) change on main: builds Windows, Android and Mac and publishes a release,
 #   - a pull request changes app files: builds Windows + Android and runs the emulator test, no release,
 #   - someone starts it by hand (Actions > Offline apps > Run workflow): same as a main build.
-# There is no Mac app: Mac users use the website.
 # Website-only changes (public/, src/) do not build the apps. After a big website change, start a build by hand
 # to put the new page into the apps.
 on:
@@ -56,6 +55,43 @@ jobs:
       - uses: actions/upload-artifact@v4
         with:
           name: FamilyRemnants-windows
+          path: out/*
+          if-no-files-found: error
+
+  mac:
+    # Apple Silicon Mac installer; the release does not wait for it (a Mac runner can take a while to free up)
+    if: ${{ github.event_name != 'pull_request' }}
+    runs-on: macos-latest
+    timeout-minutes: 60
+    steps:
+      - name: Build number (continues after the old numbering so installed apps see updates)
+        shell: bash
+        run: echo "BUILD_NO=$((1000 + ${{ github.run_number }}))" >> "$GITHUB_ENV"
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: swatinem/rust-cache@v2
+        with: { workspaces: "app/desktop/src-tauri" }
+      - name: Build the page
+        env:
+          APP_BUILD: ${{ env.BUILD_NO }}
+        run: node app/tools/build-www.mjs
+      - name: Install Tauri
+        working-directory: app/desktop
+        run: npm install
+      - name: Build the program
+        working-directory: app/desktop
+        run: npx tauri build --bundles dmg
+      - name: Collect installers
+        shell: bash
+        run: |
+          mkdir -p out
+          find app/desktop/src-tauri/target/release/bundle -type f \( -name '*.msi' -o -name '*.exe' -o -name '*.dmg' \) -exec cp {} out/ \;
+          ls -la out
+      - uses: actions/upload-artifact@v4
+        with:
+          name: FamilyRemnants-mac
           path: out/*
           if-no-files-found: error
 
@@ -154,7 +190,7 @@ jobs:
             crash.txt
 
   release:
-    # goes out when Windows and Android are done
+    # goes out when Windows and Android are done; the Mac installer is added by the next job whenever a Mac runner frees up
     if: ${{ github.event_name != 'pull_request' }}
     needs: [windows, android]
     runs-on: ubuntu-latest
@@ -178,6 +214,7 @@ jobs:
           | --- | --- |
           | Windows PC | **Family-Remnants-Windows-recommended-v1.0.${{ env.BUILD_NO }}.exe** (double-click it). The .msi is the same program for IT-managed PCs. |
           | Android phone or tablet | **Family-Remnants-Android-v1.0.${{ env.BUILD_NO }}.apk** (allow installs from this source when asked) |
+          | Mac (Apple Silicon: M1 or newer) | **Family-Remnants-Mac-v1.0.${{ env.BUILD_NO }}.dmg** (added a little after the others; a Mac build can take longer to start). Right-click the app and choose Open the first time. |
           | iPhone or iPad | No app yet. Open familyremnants.com in Safari and use Share, Add to Home Screen. |
 
           Works fully offline. Log in from the account menu to sync with familyremnants.com.
@@ -228,3 +265,34 @@ jobs:
           git add public/app-version.json
           git commit -m "App build $BUILD is out [skip ci]"
           for i in 1 2 3; do git pull --rebase origin main && git push origin HEAD:main && break; sleep 5; done
+
+  mac-release:
+    # adds the Mac installer to the release once it exists (a Mac runner can take a long while to free up)
+    if: ${{ github.event_name != 'pull_request' }}
+    needs: [mac, release]
+    runs-on: ubuntu-latest
+    permissions: { contents: write, id-token: write }
+    steps:
+      - name: Build number (continues after the old numbering so installed apps see updates)
+        shell: bash
+        run: echo "BUILD_NO=$((1000 + ${{ github.run_number }}))" >> "$GITHUB_ENV"
+      - uses: actions/download-artifact@v4
+        with: { name: FamilyRemnants-mac, path: dl }
+      - name: Attach to the release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: app-build-${{ env.BUILD_NO }}
+          REPO: ${{ github.repository }}
+        run: |
+          cp dl/*.dmg "Family-Remnants-Mac-v1.0.${{ env.BUILD_NO }}.dmg"
+          gh release upload "$TAG" "Family-Remnants-Mac-v1.0.${{ env.BUILD_NO }}.dmg" --repo "$REPO" --clobber
+      - name: Put the installers on familyremnants.com (the Download page serves them from there)
+        continue-on-error: true
+        run: |
+          for f in "Family-Remnants-Mac-v1.0.${{ env.BUILD_NO }}.dmg"; do
+            for i in 1 2 3 4 5; do
+              tok=$(curl -sS -H "Authorization: bearer $ACTIONS_ID_TOKEN_REQUEST_TOKEN" "$ACTIONS_ID_TOKEN_REQUEST_URL&audience=https://familyremnants.com" | jq -r .value)
+              curl -sS --fail-with-body -X PUT -H "Authorization: Bearer $tok" -T "$f" "https://familyremnants.com/api/app/release?name=$(basename "$f")&sha256=$(sha256sum "$f" | cut -d" " -f1)" && echo && break
+              echo "try $i failed, waiting"; sleep 30
+            done
+          done

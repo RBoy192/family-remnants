@@ -6,12 +6,13 @@ mod update;
 
 use tauri::{AppHandle, Emitter};
 
-// kind is "windows". The file always comes from familyremnants.com and must match the checksum
+// kind is "windows" or "mac". The file always comes from familyremnants.com and must match the checksum
 // the website lists for it. On Windows the installer then runs by itself (progress only) and reopens the program.
 #[tauri::command]
 async fn install_update(app: AppHandle, kind: String, sha256: String) -> Result<(), String> {
     let name = match kind.as_str() {
         "windows" => "Family-Remnants-Update.exe",
+        "mac" => "Family-Remnants-Update.dmg",
         _ => return Err("This kind of computer can't update itself yet.".into()),
     };
     let url = format!("https://familyremnants.com/download/{kind}");
@@ -26,12 +27,19 @@ async fn install_update(app: AppHandle, kind: String, sha256: String) -> Result<
     .await
     .map_err(|e| e.to_string())??;
     let _ = app.emit("update-progress", serde_json::json!({ "stage": "installing" }));
-    std::process::Command::new(&dest)
-        .args(["/P", "/UPDATE", "/R"])
-        .spawn()
-        .map_err(|e| format!("Could not start the installer: {e}"))?;
-    std::thread::sleep(std::time::Duration::from_millis(1200));
-    app.exit(0);
+    if kind == "windows" {
+        std::process::Command::new(&dest)
+            .args(["/P", "/UPDATE", "/R"])
+            .spawn()
+            .map_err(|e| format!("Could not start the installer: {e}"))?;
+        std::thread::sleep(std::time::Duration::from_millis(1200));
+        app.exit(0);
+    } else {
+        std::process::Command::new("open")
+            .arg(&dest)
+            .spawn()
+            .map_err(|e| format!("Could not open the installer: {e}"))?;
+    }
     Ok(())
 }
 
