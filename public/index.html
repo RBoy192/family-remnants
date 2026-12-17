@@ -318,6 +318,7 @@ table.hh .num{text-align:right;font-variant-numeric:tabular-nums}
 <style data-keep>
 .scrim{position:fixed;inset:0;background:rgb(10 14 16/.35);z-index:70;opacity:0;pointer-events:none;transition:opacity .2s}
 .scrim.open{opacity:1;pointer-events:auto}
+@media (min-width:700px){body:has(#modal.open) .scrim.open{-webkit-backdrop-filter:blur(2px);backdrop-filter:blur(2px)}}
 .modal{position:fixed;left:50%;top:50%;width:min(420px,calc(100vw - 32px));transform:translate(-50%,-46%) scale(.98);opacity:0;pointer-events:none;background:var(--card);border:1px solid var(--line);border-radius:16px;box-shadow:0 24px 60px rgb(16 24 40/.25);padding:22px 24px 24px;z-index:71;transition:opacity .2s,transform .25s cubic-bezier(.2,.7,.2,1)}
 .modal.open{opacity:1;pointer-events:auto;transform:translate(-50%,-50%)}
 .modal h2{margin:0 0 4px;font:600 22px "Source Serif 4",serif}
