@@ -1,6 +1,6 @@
 {
-  "build": 1003,
+  "build": 1005,
   "url": "https://familyremnants.com/download",
-  "notes": "Build numbers continue after the old repo's (+1000) so installed apps see the update",
-  "at": "2026-12-16T14:44:15Z"
+  "notes": "Bring the Mac app back: build, release, download page and updater",
+  "at": "2026-12-17T15:05:57Z"
 }
