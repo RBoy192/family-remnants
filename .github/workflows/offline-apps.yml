@@ -257,7 +257,9 @@ jobs:
         run: |
           current=$(jq -r '.build // 0' public/app-version.json 2>/dev/null || echo 0)
           if [ "$BUILD" -le "$current" ]; then echo "a newer build is already listed"; exit 0; fi
-          notes=$(git log -1 --format=%s "$SHA" | sed 's/ (#[0-9]*)$//')
+          # the "New:" line in the app's Update available popup: app/release-notes.txt (plain words for the family), else the commit title
+          notes=$(head -n1 app/release-notes.txt 2>/dev/null | sed 's/[. ]*$//')
+          [ -n "$notes" ] || notes=$(git log -1 --format=%s "$SHA" | sed 's/ (#[0-9]*)$//')
           jq -n --argjson build "$BUILD" --arg url "https://familyremnants.com/download" --arg notes "$notes" --arg at "$(date -u +%FT%TZ)" \
             '{build:$build,url:$url,notes:$notes,at:$at}' > public/app-version.json
           git config user.name "github-actions[bot]"
