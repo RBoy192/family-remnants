@@ -18,7 +18,7 @@
     "@keyframes fr-rc-in{from{opacity:0;transform:translateY(8px) scale(.94)}to{opacity:1;transform:none}}",
     "@media (prefers-reduced-motion:reduce){.fr-rc{animation:none}.fr-sync .fr-car{transition:none}}",
     ".fr-rc h3{margin:0;padding:12px 14px 8px;font:600 12px/1.2 Inter,system-ui,sans-serif;letter-spacing:.06em;text-transform:uppercase;color:var(--mute)}",
-    ".fr-rc ol{list-style:none;margin:0;padding:0 6px;overflow:auto;flex:1 1 auto}",
+    ".fr-rc ol{list-style:none;margin:0;padding:0 6px;overflow:auto;flex:1 1 auto;overscroll-behavior:contain;touch-action:pan-y;-webkit-overflow-scrolling:touch}",
     ".fr-rc li{margin:0}",
     ".fr-rc .rcr{display:block;width:100%;text-align:left;border:0;background:none;color:inherit;font:inherit;padding:8px;border-radius:9px;cursor:default}",
     ".fr-rc button.rcr{cursor:pointer}",
@@ -32,7 +32,7 @@
     ".fr-rc.sheet{position:fixed;left:10px;right:10px;width:auto;bottom:calc(env(safe-area-inset-bottom) + 76px);max-height:60vh;z-index:80;transform-origin:bottom center}",
     "html.has-ptab .p2-live{cursor:pointer}",
     ".rc-box{cursor:pointer}.rc-box:focus-visible{outline:2px solid var(--fern,#3f7a4f);outline-offset:2px}",
-    ".rc-in{list-style:none;margin:2px 0 0;padding:0;border-top:1px solid var(--line);max-height:260px;overflow:auto;cursor:default}",
+    ".rc-in{list-style:none;margin:2px 0 0;padding:0;border-top:1px solid var(--line);max-height:260px;overflow:auto;overscroll-behavior:contain;touch-action:pan-y;cursor:default}",
     ".rc-in li{margin:0}.rc-in .rcr{display:block;width:100%;text-align:left;border:0;background:none;color:inherit;font:inherit;font-size:13px;padding:7px 4px;border-radius:8px}",
     ".rc-in button.rcr{cursor:pointer}.rc-in button.rcr:hover,.rc-in button.rcr:focus-visible{background:color-mix(in srgb,var(--fern,#3f7a4f) 12%,transparent);outline:0}",
     ".rc-in .rcm{display:block;font-weight:500;overflow-wrap:anywhere}.rc-in .rcw{display:block;font-size:12px;color:var(--mute)}"
@@ -92,6 +92,7 @@
     var sheet = !pl;
     panel = document.createElement("div"); panel.className = "fr-rc"; panel.setAttribute("role", "dialog"); panel.setAttribute("aria-label", "Recent changes");
     panel.addEventListener("pointerdown", function (e) { e.stopPropagation(); });
+    panel.addEventListener("wheel", function (e) { e.stopPropagation(); }, { passive: true }); // belt and braces: the list scrolls, the tree stays put
     panel.addEventListener("click", function (e) {
       var b = e.target.closest && e.target.closest("button"); if (!b) return;
       if (b.hasAttribute("data-all")) { close(); var hb = document.getElementById("histB"); if (hb) hb.click(); return; }
