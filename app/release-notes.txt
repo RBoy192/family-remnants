@@ -1,0 +1,1 @@
+Pictures now show when you are logged in, right-click a person to Add a file, an update bar at the top, new colour themes, and the Mac app
