@@ -1,4 +1,4 @@
-# Family Remnants apps (Windows, Android)
+# Family Remnants apps (Windows, Mac, Android)
 
 The same tree page as the website, packaged to work with no internet and no account.
 
