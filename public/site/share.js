@@ -106,6 +106,7 @@
   function qrBtn(url, kind, title, sub) { return window.__qr ? window.__qr.button(url, kind, title, sub) : null; }
   function linkBox(url) { return h("input", { type: "text", readonly: "", value: url, "aria-label": "Link", onfocus: function (e) { e.target.select(); } }); }
   var ICON = {
+    add2: '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c.6-3.6 3.2-5.5 6.5-5.5s5.9 1.9 6.5 5.5M18 7v6M15 10h6"/></svg>',
     star: '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3.5l2.6 5.3 5.9.9-4.3 4.1 1 5.8-5.2-2.7-5.2 2.7 1-5.8-4.3-4.1 5.9-.9z"/></svg>',
     share: '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><path d="M8.6 13.5l6.8 4M15.4 6.5l-6.8 4"/></svg>',
     eye: '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg>',
@@ -918,7 +919,35 @@
     b.innerHTML = icon; b.appendChild(document.createTextNode(label));
     return b;
   }
-  function logOut() { forgetOffline(); post("/api/logout", {}).catch(function () {}).then(function () { location.href = "/"; }); }
+  function logOut(all) {
+    forgetOffline();
+    post("/api/logout", all === true ? { all: true } : {}).catch(function () { return {}; }).then(function (j) { location.href = j && j.other ? "/account" : "/"; });
+  }
+  // Several accounts in one browser: the list of the others, switching, adding, signing one out (worker /api/accounts)
+  function switchTo(id) {
+    forgetOffline();
+    post("/api/accounts/switch", { id: id }).then(function (j) { location.href = "/account"; }, function () { location.reload(); });
+  }
+  function fillAccounts(box) {
+    fetch("/api/accounts", { credentials: "same-origin" }).then(function (r) { return r.ok ? r.json() : null; }).then(function (j) {
+      if (!j) return;
+      box.textContent = "";
+      (j.others || []).forEach(function (o) {
+        var nm = o.name || o.email.split("@")[0];
+        var row = h("div", { class: "fr-acc" });
+        var go = h("button", { type: "button", class: "fr-accgo", title: "Switch to " + o.email, onclick: function () { switchTo(o.id); } }, [
+          h("span", { class: "fr-av alt", "aria-hidden": "true", text: nm.charAt(0).toUpperCase() }),
+          h("span", { class: "fr-accn" }, [h("b", { text: nm }), h("small", { text: o.email })])
+        ]);
+        var x = h("button", { type: "button", class: "fr-accx", title: "Sign " + o.email + " out", "aria-label": "Sign " + o.email + " out", text: "✕", onclick: function () {
+          x.disabled = true; post("/api/accounts/remove", { id: o.id }).then(function () { fillAccounts(box); }, function () { x.disabled = false; });
+        } });
+        row.appendChild(go); row.appendChild(x); box.appendChild(row);
+      });
+      if ((j.others || []).length + 1 < (j.max || 5)) box.appendChild(navBtn("addAcctB", ICON.add2, "Add another account", function () { location.href = "/login?add=1"; }));
+      if ((j.others || []).length) box.appendChild(navBtn("outAllB", ICON.out, "Log out of all accounts", function () { logOut(true); }));
+    }).catch(function () {});
+  }
   function displayName() { return S.user.name || S.user.email.split("@")[0]; }
 
   // signed out: go to sign up or log in, bringing the starter tree along when something was added to it
@@ -1001,13 +1030,14 @@
       save.parentNode.insertBefore(acct, save);
       acct.appendChild(s);
       if (!S.offline) acct.appendChild(h("div", { class: "fr-email", text: S.user.email }));
+      if (!S.offline) { var accs = h("div", { class: "fr-accs", id: "acctList" }); acct.appendChild(accs); fillAccounts(accs); }
       if (setB) acct.appendChild(setB);
       if (!S.offline) acct.appendChild(navBtn("treesB", ICON.trees, "My trees", function () { location.href = "/account"; }));
       // "Install app" shows only where this browser can install the site (install.js handles the click)
       if (!S.offline) {
       var inst = navBtn("instB", ICON.install, "Install app", function () {}); inst.setAttribute("data-install", ""); acct.appendChild(inst);
       acct.appendChild(navBtn("dlB", ICON.install, "Get the apps", function () { window.open("/download", "_blank", "noopener"); }));
-      acct.appendChild(navBtn("outB", ICON.out, "Log out", logOut));
+      acct.appendChild(navBtn("outB", ICON.out, "Log out", function () { logOut(); }));
       }
       // Settings > General: deleting the account (the page explains what goes and asks to confirm)
       var gen = document.getElementById("setp-gen");
