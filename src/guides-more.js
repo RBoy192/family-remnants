@@ -81,9 +81,9 @@ ${CTA}`,
 
   "family-echo-alternative": {
     title: "Family Echo Alternative: Free Family Tree Maker with GEDCOM Import",
-    desc: "Looking for a Family Echo alternative? Import your tree from a GEDCOM file and keep going in Family Remnants: free, no subscription, fan chart, sharing and stories.",
+    desc: "Looking for a Family Echo alternative? Import your tree from a GEDCOM file and keep going in Family Remnants: free to start, sharing and stories.",
     h1: "A Family Echo alternative",
-    lead: "If you built a tree in Family Echo and want somewhere else to keep it, or to try a different look, you can bring it across in a few minutes. Family Remnants is free with no subscription and runs in your browser.",
+    lead: "If you built a tree in Family Echo and want somewhere else to keep it, or to try a different look, you can bring it across in a few minutes. Family Remnants is free to start and runs in your browser.",
     body: `
 <h2>Move your tree across</h2>
 <ol>
@@ -104,7 +104,7 @@ ${CTA}`,
 <p>You can export again as GEDCOM, a spreadsheet, a picture or a full backup at any time, so you are never locked in.</p>
 ${CTA}`,
     faq: [
-      ["Is Family Remnants free?", "Yes, there is no subscription and nothing to install."],
+      ["Is Family Remnants free?", "Yes, it is free to start and there is nothing to install. An optional Plus plan adds more storage, bigger trees and extras."],
       ["Can I take my tree back out?", "Yes. Export as GEDCOM, a spreadsheet, a picture or a full backup whenever you like."],
     ],
   },

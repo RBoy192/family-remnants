@@ -4196,11 +4196,11 @@ function fileUrl(d) {
 }
 function fileSize(d) { return d.fk ? (+d.fs || 0) : d.fd ? Math.round((d.fd.length - d.fd.indexOf(',') - 1) * .75) : 0; }
 function fileImg(d) { return !!fileUrl(d) && (d.fk ? /^image\/(png|jpeg|gif|webp)$/.test(d.ft || '') : /^data:image\/(png|jpe?g|gif|webp);base64,/.test(d.fd || '')); }
-function mbTxt(n) { return n >= 1048576 ? (n / 1048576).toFixed(n >= 10485760 ? 0 : 1) + ' MB' : n >= 1024 ? Math.round(n / 1024) + ' KB' : n + ' B'; }
+function mbTxt(n) { return n >= 1073741824 ? (n / 1073741824).toFixed(n >= 10737418240 ? 0 : 1) + ' GB' : n >= 1048576 ? (n / 1048576).toFixed(n >= 10485760 ? 0 : 1) + ' MB' : n >= 1024 ? Math.round(n / 1024) + ' KB' : n + ' B'; }
 function spaceBar() {
   const f = fileSpace(); if (!f) return '';
   const pct = Math.min(100, f.used / f.cap * 100), left = Math.max(0, f.cap - f.used);
-  return `<div class="spc${pct >= 90 ? ' full' : ''}" role="meter" aria-label="Space used for files" aria-valuemin="0" aria-valuemax="${f.cap}" aria-valuenow="${f.used}"><div class="spcT"><span>Space used: <b>${mbTxt(f.used)}</b> of ${mbTxt(f.cap)}</span><span>${mbTxt(left)} left</span></div><div class="spcB"><i style="width:${pct.toFixed(1)}%"></i></div></div>`;
+  return `<div class="spc${pct >= 90 ? ' full' : ''}" role="meter" aria-label="Space used for files" aria-valuemin="0" aria-valuemax="${f.cap}" aria-valuenow="${f.used}"><div class="spcT"><span>Space used: <b>${mbTxt(f.used)}</b> of ${mbTxt(f.cap)}</span><span>${mbTxt(left)} left${(f.cap <= 20971520 && window.FRPlus && /^https?:/.test(location.protocol) && !(window.__SITE && __SITE.offline)) ? ' · <a href="/plus" target="_blank" rel="noopener">Get 10 GB</a>' : ''}</span></div><div class="spcB"><i style="width:${pct.toFixed(1)}%"></i></div></div>`;
 }
 function docsHTML(id) {
   const ds = P.get(id).docs || [], okFile = d => !!fileUrl(d);

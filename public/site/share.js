@@ -910,6 +910,7 @@
   var LOCKED = '.side .grp.pages .nav:not([data-page="tree"]), #moreD > summary, #extrasD > summary';
   function locked(el) { return !S.user && !!(el && el.closest && el.closest(LOCKED + ", #moreD, #extrasD")); }
   window.__frLocked = locked;
+  window.__frAccount = account; // plus.js: the starter tree is full, so ask for an account (their tree comes along)
   function openLocked() { openShare(null, false, true); }
   if (!S.user) window.addEventListener("click", function (e) {
     var t = e.target && e.target.closest && e.target.closest(LOCKED);

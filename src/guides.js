@@ -13,9 +13,9 @@ const PAGES = {
   ...MORE_PAGES,
   "how-it-works": {
     title: "How Family Remnants Works: Free Family Tree Maker Guide",
-    desc: "A step-by-step walk-through of Family Remnants, the private, free family tree maker with no subscription: add people, both sides of the family, stories, private sharing and exports.",
+    desc: "A step-by-step walk-through of Family Remnants, the private, free-to-start family tree maker: add people, both sides of the family, stories, private sharing and exports.",
     h1: "How Family Remnants works",
-    lead: "Family Remnants is a privacy-focused family tree builder. It is free with no subscription, runs in your web browser (or as an optional app), and you can try it before you make an account. Your tree is private, and you choose who sees what. Here is the whole thing, start to finish.",
+    lead: "Family Remnants is a privacy-focused family tree builder. It is free to start (with an optional Plus plan for more room and extras), runs in your web browser (or as an optional app), and you can try it before you make an account. Your tree is private, and you choose who sees what. Here is the whole thing, start to finish.",
     body: `
 <h2>1. Start with yourself</h2>
 <p>Open a <a href="/start">blank tree</a>. The first card is you: click it and type your name. Dates and places are optional. You can type a date the way you'd say it, like "4 May 1962", and the calendar button helps if you'd rather pick one.</p>
@@ -49,9 +49,9 @@ ${CTA}`,
 
   "download": {
     title: "Download Family Remnants for Windows, Mac, Android and iPhone",
-    desc: "Get the free Family Remnants family tree app for Windows, Mac and Android, or add it to your iPhone. Works offline, syncs across your devices, or use it online.",
+    desc: "Get the Family Remnants family tree app for Windows, Mac and Android, or add it to your iPhone. Works offline and syncs across your devices with Plus, or use it online for free.",
     h1: "Download Family Remnants",
-    lead: "Use Family Remnants on the web, or install it on your computer or phone. The apps work without an internet connection, and you can log in to keep all your devices in sync.",
+    lead: "Use Family Remnants on the web, or install it on your computer or phone. The apps work without an internet connection, and you can log in to keep all your devices in sync. The offline apps are part of Family Remnants Plus; the website is free.",
     body: `
 <h2>Pick your device</h2>
 <div class="dlgrid">

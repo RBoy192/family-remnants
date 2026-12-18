@@ -5,7 +5,7 @@
 import { headHtml, footHtml } from "./landing.js";
 
 const ORIGIN = "https://familyremnants.com";
-const UPDATED = "11 December 2026";
+const UPDATED = "18 December 2026";
 
 export const LEGAL_PATHS = ["/privacy", "/terms"];
 
@@ -28,6 +28,9 @@ const PAGES = {
 <h2>How we use it</h2>
 <p>Only to run Family Remnants: to save your trees, show them to you and the people you share them with, and keep them backed up. We don't sell or share your information, show ads, or use tracking or analytics.</p>
 
+<h2>If you pay for Plus</h2>
+<p>Payments are handled by Stripe, so your card details go to Stripe and never reach us. We keep your Stripe customer and subscription numbers, the plan you're on and when it renews, so we can switch Plus on and off. Stripe's own <a href="https://stripe.com/privacy" rel="noopener">privacy policy</a> covers what it holds. The people you add to a Plus plan are stored as email addresses until you remove them or delete your account.</p>
+
 <h2>Who can see your trees</h2>
 <p>Your trees are private. Only you and the people you share a link or invite with can open them, and you can turn sharing off at any time.</p>
 <div class="tip"><p><b>Keep your recovery code safe.</b> When you make an account you get a recovery code. Save it somewhere safe. If you lose both your password and your recovery code, we can't help you get back in.</p></div>
@@ -43,7 +46,7 @@ const PAGES = {
 
 <h2>Removing your information</h2>
 <p>You can delete your trees, people and files yourself at any time, and export a copy whenever you like.</p>
-<p>You can also delete your whole account from Settings &gt; General, or from Delete account on My trees. This removes your account and sign-in details, the trees you own with their files, backups, share links and invites, and your Google Drive connection, straight away and for good. A tree you share as a co-owner with someone else is handed to them instead of deleted.</p>
+<p>You can also delete your whole account from Settings &gt; General, or from Delete account on My trees. This ends any Plus plan so you are not billed again, and removes your account and sign-in details, the trees you own with their files, backups, share links and invites, and your Google Drive connection, straight away and for good. A tree you share as a co-owner with someone else is handed to them instead of deleted.</p>
 
 
 <p class="updated">Last updated ${UPDATED}.</p>`,
@@ -51,7 +54,7 @@ const PAGES = {
 
   "/terms": {
     title: "Terms of Use | Family Remnants",
-    desc: "The terms for using Family Remnants, the free family tree website.",
+    desc: "The terms for using Family Remnants, the family tree website that is free to start.",
     h1: "Terms of use",
     lead: "These terms cover your use of Family Remnants at familyremnants.com. By using the site you agree to them.",
     body: () => `
@@ -68,6 +71,9 @@ const PAGES = {
 
 <h2>Your account</h2>
 <p>Keep your password and recovery code safe. Anyone with an edit link or invite can change a tree, so share them only with people you trust, and turn links off when you no longer need them.</p>
+
+<h2>Family Remnants Plus</h2>
+<p>Plus is an optional paid plan: US$19 a month or US$149 a year, plus any sales tax or VAT that applies. It renews until you cancel, and you can cancel any time from Manage billing; you keep Plus until the end of the period you've paid for. We don't give refunds for a period that has started, unless the law says we must. If Plus ends, your trees and files stay, but you can't add more than the free limits allow and the Plus features lock again. Up to ten relatives can share one Plus plan; the person who pays can remove them at any time. We may change prices or what Plus includes, and will tell you before a change reaches your next payment.</p>
 
 <h2>Optional Google Drive backups</h2>
 <p>If you connect Google Drive, the site saves backup copies of your trees into your own drive, as described in the <a href="/privacy">privacy policy</a>. You can disconnect at any time. Your use of Google Drive is also covered by Google's own terms.</p>
@@ -86,7 +92,7 @@ export function legalHtml(path, parts) {
   const pg = Object.prototype.hasOwnProperty.call(PAGES, path) ? PAGES[path] : null;
   if (!pg) return null;
   const ld = [
-    { "@context": "https://schema.org", "@type": "WebPage", name: pg.h1, description: pg.desc, url: ORIGIN + path, dateModified: "2026-12-11" },
+    { "@context": "https://schema.org", "@type": "WebPage", name: pg.h1, description: pg.desc, url: ORIGIN + path, dateModified: "2026-12-18" },
     { "@context": "https://schema.org", "@type": "BreadcrumbList", itemListElement: [["Home", "/"], [pg.h1, path]].map(([name, u], i) => ({ "@type": "ListItem", position: i + 1, name, item: ORIGIN + u })) },
   ];
   return `${headHtml({ title: pg.title, desc: pg.desc, path, ld, ...parts })}
