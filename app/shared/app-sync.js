@@ -91,21 +91,30 @@
   function askPass(root, token, id) {
     return new Promise(function (resolve, reject) {
       var e = err(), inp = field("Passphrase", "password", "fsPass", { autocomplete: "off", spellcheck: "false" });
-      root.textContent = "";
-      root.appendChild(h("h2", { text: "This tree is locked" }));
-      root.appendChild(h("p", { class: "fr-intro", text: "Type its passphrase to open it. If you've forgotten it, turn the lock off on familyremnants.com with your account password." }));
-      root.appendChild(inp); root.appendChild(e);
       var go = h("button", { type: "button", class: "btn pri", text: "Open the tree", style: "height:38px;padding:0 18px" });
       var back = h("button", { type: "button", class: "btn ghost", text: "Cancel", onclick: function () { reject(new Error("cancelled")); } });
-      async function submit() {
+      var pad = h("div"), kind = "passphrase", padApi = null;
+      async function send(secret) {
         e.textContent = ""; go.disabled = true;
-        try { await call("/t/" + id + "/api/unlock", { method: "POST", body: { passphrase: inp.querySelector("input").value } }, token); resolve(); }
-        catch (x) { e.textContent = x.offline ? "No internet connection." : (x.message || "That didn't work."); go.disabled = false; }
+        try { await call("/t/" + id + "/api/unlock", { method: "POST", body: { passphrase: secret } }, token); resolve(); }
+        catch (x) { e.textContent = x.offline ? "No internet connection." : (x.message || "That didn't work."); go.disabled = false; if (padApi) padApi.reset(); }
       }
+      function submit() { send(inp.querySelector("input").value); }
       go.addEventListener("click", submit);
       inp.querySelector("input").addEventListener("keydown", function (ev) { if (ev.key === "Enter") submit(); });
-      root.appendChild(h("div", { class: "fr-acts" }, [go, back]));
-      setTimeout(function () { inp.querySelector("input").focus(); }, 30);
+      function draw() {
+        root.textContent = "";
+        root.appendChild(h("h2", { text: "This tree is locked" }));
+        root.appendChild(h("p", { class: "fr-intro", text: (kind === "pattern" ? "Draw its pattern" : kind === "pin" ? "Enter its passcode" : "Type its passphrase") + " to open it. If you've forgotten it, turn the lock off on familyremnants.com with your account password." }));
+        if (kind === "passphrase" || !window.FrLock) { root.appendChild(inp); root.appendChild(e); root.appendChild(h("div", { class: "fr-acts" }, [go, back])); setTimeout(function () { inp.querySelector("input").focus(); }, 30); }
+        else { root.appendChild(pad); root.appendChild(e); root.appendChild(h("div", { class: "fr-acts" }, [back])); padApi = FrLock.mount(pad, kind, send, { hint: kind === "pin" ? "Enter the passcode, then press ✓." : "Draw the pattern." }); }
+      }
+      draw();
+      // which kind of lock is it? (the list of trees says; until it answers the passphrase box shows)
+      call("/api/app/trees", {}, token).then(function (r) {
+        var t = ((r && r.trees) || []).filter(function (x) { return x.id === id; })[0];
+        if (t && (t.lock === "pin" || t.lock === "pattern")) { kind = t.lock; draw(); }
+      }, function () {});
     });
   }
   // later on, the website says the tree is locked again (12 hours passed, or Lock now was pressed elsewhere)
@@ -136,7 +145,7 @@
           h("b", { text: title, style: "display:block;font-size:14.5px;font-weight:600;color:var(--ink)" }),
           h("span", { text: sub, style: "display:block;margin-top:2px;font-size:12.5px;line-height:1.4;color:var(--mute)" })])]));
     }
-    trees.forEach(function (t) { row(t.id, (t.locked ? "🔒 " : "") + t.title, t.people + " people on the website" + (t.locked ? ". Locked: asks for its passphrase" : "")); });
+    trees.forEach(function (t) { row(t.id, (t.locked ? "🔒 " : "") + t.title, t.people + " people on the website" + (t.locked ? ". Locked: asks for its " + (t.lock === "pin" ? "passcode" : t.lock === "pattern" ? "pattern" : "passphrase") : "")); });
     row("new", "Put this device's tree online as a new tree", work ? "Everything you've entered here is copied to your account." : "Starts an empty tree in your account.");
     root.appendChild(list);
     if (work) root.appendChild(h("p", { class: "fr-intro", text: "If you pick a tree already on the website, this device's current tree is set aside first (kept as a backup on this device) and replaced by that tree." }));
