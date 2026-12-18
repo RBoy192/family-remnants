@@ -32,7 +32,8 @@
     ["#bulkB", "bulk"],
     ["#bkB, #verB", "backups"],
     ["#dlB", "apps"],
-    ['#ldB, .side .nav[data-page="all"], #relB', "extras"]
+    ['#ldB, .side .nav[data-page="all"], #relB', "extras"],
+    ["#histB, #dupB, #cuB, #lockB", "tools"]
   ];
   var CHART_STYLES = { Ladder: 1, Ring: 1, Starburst: 1 };
 
@@ -118,6 +119,7 @@
     if (!t) return;
     if (!on) {
       var k = entry(t);
+      if (k === "tools" && S.plock && t.closest("#lockB")) k = null; // a lock that is already on can always be managed
       if (k) { e.preventDefault(); e.stopImmediatePropagation(); FR.lock(k); return; }
     }
     if (limit() && full()) {

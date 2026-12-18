@@ -43,6 +43,7 @@ export const PLUS_FEATURES = {
   timeline: "Timeline, statistics and the Years slider",
   coowners: "Co-owners and handing a tree over",
   extras: "Extras: lines of descent, all families and the relationship finder",
+  tools: "History and undo, find duplicates, family customs and the passphrase lock",
   invites: "More than " + FREE_INVITES + " invited relatives",
 };
 export const PLUS_ONLY = Object.keys(PLUS_FEATURES);

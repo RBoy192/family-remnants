@@ -1265,6 +1265,8 @@ async function passLockRoute(request, env, ctx, url, user, rest) {
   const act = String(body.action || "");
   if (act !== "on" && act !== "change" && act !== "off") return json({ error: "action" }, 400);
   if (act === "on" && row.pass_lock) return json({ error: "That tree already has a lock." }, 409);
+  // a new lock is part of Plus; a lock that's already on can always be changed, turned off or opened
+  if (act === "on" && !(await treePlus(env, ctx.tree))) return plusNeeded("tools", "The passphrase lock is part of Family Remnants Plus.");
   if (act !== "on" && !row.pass_lock) return json({ error: "That tree has no lock." }, 409);
   const key = "lock:u:" + user.id;
   if (await tooMany(env, key, 10)) return json({ error: "Too many tries. Wait 15 minutes and try again." }, 429);
