@@ -662,7 +662,7 @@
     }
     if (cur) body.appendChild(h("div", { class: "fr-acts" }, [btn("Lock now", function () { post(S.base + "/api/lockout", {}).then(function () { location.reload(); }, function (e) { msg.textContent = "That didn't work (" + (e.code || e.message) + ")."; }); }, "pri")]));
     body.appendChild(h("h3", { text: cur ? "Change the lock" : "Turn it on" }));
-    var kind = cur || "passphrase", secret = "", tabs = h("div", { class: "fr-acts", role: "group", "aria-label": "Kind of lock" }), area = h("div", { class: "fr-card" });
+    var kind = cur || "passphrase", secret = "", tabs = h("div", { class: "fr-acts", role: "group", "aria-label": "Kind of lock", style: "margin-bottom:14px" }), area = h("div", { class: "fr-card" });
     var p1 = pw("Passphrase (at least 6 characters)", "new-password"), p2 = pw("Type it again", "new-password"), a1 = pw("Your account password", "current-password");
     var tabBtns = {};
     function pick(k) {
