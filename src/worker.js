@@ -171,6 +171,9 @@ async function route(request, env) {
   if (lower.startsWith("/reset/") && method === "GET") return resetPage(env, path.slice(7), user);
   if (lower === "/api/reset" && method === "POST") return useReset(request, env, url);
   if (lower === "/api/logout" && method === "POST") return logout(request, env, url);
+  if (lower === "/api/accounts" && method === "GET") return accountsList(request, env, user);
+  if (lower === "/api/accounts/switch" && method === "POST") return accountSwitch(request, env, url, user);
+  if (lower === "/api/accounts/remove" && method === "POST") return accountRemove(request, env, url, user);
   // Share into the app (site.webmanifest share_target): the service worker normally takes this; without it, just open the app
   if (lower === "/share-target") return redirect("/");
   if (lower === "/api/me" && method === "POST") return updateMe(request, env, url, user);
@@ -719,6 +722,65 @@ async function startSession(env, userId) {
   return `${COOKIE}=${token}; Path=/; HttpOnly; Secure; [personal-removed]eSite=Lax; Max-Age=${SESSION_DAYS * 86400}`;
 }
 
+// ---- several accounts in one browser --------------------------------------
+// The active account is the usual session cookie. The other signed-in accounts keep their own, separate session tokens
+// in a second HttpOnly cookie (never readable by page scripts). Each one was made by a full sign-in (password, and the
+// two-step code where it is on), so switching never skips a check; a tree unlock belongs to its session, so it stays with its account.
+const ALT = "__Host-fr_alt";
+const MAX_ACCOUNTS = 5;
+const cookieStr = (name, value, age) => `${name}=${value}; Path=/; HttpOnly; Secure; [personal-removed]eSite=Lax; Max-Age=${age}`;
+const altCookie = (tokens) => tokens.length ? cookieStr(ALT, tokens.join("."), SESSION_DAYS * 86400) : cookieStr(ALT, "", 0);
+function altTokens(request) {
+  return (cookie(request, ALT) || "").split(".").filter((t) => /^[\w-]{20,200}$/.test(t)).slice(0, MAX_ACCOUNTS - 1);
+}
+// the other accounts whose sessions are still good (one per account, never the active one)
+async function altAccounts(request, env, activeUserId) {
+  const out = [];
+  for (const token of altTokens(request)) {
+    const row = await env.DB.prepare("SELECT s.id AS sid, u.id, u.email, u.name, u.last_tree FROM sessions s JOIN users u ON u.id = s.user_id WHERE s.id = ? AND s.expires_at > ?").bind(await sha256(token), now()).first();
+    if (row && row.id !== activeUserId && !out.some((o) => o.id === row.id)) out.push({ token, ...row });
+  }
+  return out;
+}
+// A sign-in made with "Add another account": the account that was active stays signed in, as one of the others.
+async function signInCookies(request, env, userId, add) {
+  const main = await startSession(env, userId);
+  if (!add) return main;
+  const cur = await currentUser(request, env);
+  const keep = await altAccounts(request, env, userId);
+  if (cur && cur.id !== userId && !keep.some((k) => k.id === cur.id)) keep.unshift({ token: cookie(request, COOKIE) });
+  return [main, altCookie(keep.map((k) => k.token).slice(0, MAX_ACCOUNTS - 1))];
+}
+async function addBlocked(request, env, body) {
+  if (!body || body.add !== true) return null;
+  const cur = await currentUser(request, env);
+  if (cur && (await altAccounts(request, env, cur.id)).length >= MAX_ACCOUNTS - 1) return json({ error: "You can be signed in to " + MAX_ACCOUNTS + " accounts at a time. Sign one out first." }, 400);
+  return null;
+}
+async function accountsList(request, env, user) {
+  if (!user) return json({ error: "signed_out" }, 401);
+  const others = await altAccounts(request, env, user.id);
+  return json({ current: { id: user.id, email: user.email, name: user.name || "" }, others: others.map((o) => ({ id: o.id, email: o.email, name: o.name || "" })), max: MAX_ACCOUNTS });
+}
+async function accountSwitch(request, env, url, user) {
+  if (!user) return json({ error: "signed_out" }, 401);
+  const body = await readJson(request, url);
+  const others = await altAccounts(request, env, user.id);
+  const to = others.find((o) => o.id === String(body.id || ""));
+  if (!to) return json({ error: "That account isn't signed in here any more. Add it again.", gone: true }, 404);
+  const rest = [{ token: cookie(request, COOKIE) }, ...others.filter((o) => o !== to)].filter((o) => o.token);
+  return json({ ok: true, next: await lastTree(env, to) }, 200, { "set-cookie": [cookieStr(COOKIE, to.token, SESSION_DAYS * 86400), altCookie(rest.map((r) => r.token))] });
+}
+// Sign one of the other accounts out (its session ends), or all of them
+async function accountRemove(request, env, url, user) {
+  if (!user) return json({ error: "signed_out" }, 401);
+  const body = await readJson(request, url);
+  const others = await altAccounts(request, env, user.id);
+  const gone = others.filter((o) => body.all === true || o.id === String(body.id || ""));
+  for (const g of gone) await env.DB.prepare("DELETE FROM sessions WHERE id = ?").bind(g.sid).run();
+  return json({ ok: true }, 200, { "set-cookie": altCookie(others.filter((o) => !gone.includes(o)).map((o) => o.token)) });
+}
+
 const cleanEmail = (e) => String(e || "").trim().toLowerCase();
 const okEmail = (e) => e.length <= 200 && /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(e);
 
@@ -755,6 +817,8 @@ async function signup(request, env, url) {
 
 async function login(request, env, url) {
   const body = await readJson(request, url);
+  const blocked = await addBlocked(request, env, body);
+  if (blocked) return blocked;
   const email = cleanEmail(body.email), password = String(body.password || "");
   const ip = "ip:" + (request.headers.get("cf-connecting-ip") || "local");
   if ((await tooMany(env, "em:" + email)) || (await tooMany(env, ip))) return json({ error: "Too many tries. Wait 15 minutes and try again." }, 429);
@@ -774,7 +838,7 @@ async function login(request, env, url) {
     ]);
     return json({ ok: true, two: true, ticket });
   }
-  return json({ ok: true, next: await lastTree(env, u) }, 200, { "set-cookie": await startSession(env, u.id) });
+  return json({ ok: true, next: await lastTree(env, u) }, 200, { "set-cookie": await signInCookies(request, env, u.id, body.add === true) });
 }
 
 // ---- the desktop program and Android app ---------------------------------
@@ -876,7 +940,7 @@ async function loginCode(request, env, url) {
   const full = await env.DB.prepare("SELECT id, last_tree FROM users WHERE id = ?").bind(u.id).first();
   const out = { ok: true, next: await lastTree(env, full) };
   if (how === "recovery") { out.code = await spendRecovery(env, u.id); out.off = true; }
-  return json(out, 200, { "set-cookie": await startSession(env, u.id) });
+  return json(out, 200, { "set-cookie": await signInCookies(request, env, u.id, body.add === true) });
 }
 
 // Account > Two-step sign-in: start setting it up (a new secret, kept aside until a code from it is typed back)
@@ -1140,9 +1204,20 @@ async function updateMe(request, env, url, user) {
 async function logout(request, env, url) {
   const origin = request.headers.get("origin");
   if (origin && origin !== url.origin) return json({ error: "origin" }, 403);
+  let body = {};
+  try { body = await request.json(); } catch {}
+  const user = await currentUser(request, env);
   const token = cookie(request, COOKIE);
   if (token) await env.DB.prepare("DELETE FROM sessions WHERE id = ?").bind(await sha256(token)).run();
-  return json({ ok: true }, 200, { "set-cookie": `${COOKIE}=; Path=/; HttpOnly; Secure; [personal-removed]eSite=Lax; Max-Age=0` });
+  const others = await altAccounts(request, env, user ? user.id : "");
+  const clear = cookieStr(COOKIE, "", 0);
+  if (body.all === true) {
+    for (const o of others) await env.DB.prepare("DELETE FROM sessions WHERE id = ?").bind(o.sid).run();
+    return json({ ok: true }, 200, { "set-cookie": [clear, altCookie([])] });
+  }
+  // another account is signed in: it becomes the active one
+  if (others.length) return json({ ok: true, other: true }, 200, { "set-cookie": [cookieStr(COOKIE, others[0].token, SESSION_DAYS * 86400), altCookie(others.slice(1).map((o) => o.token))] });
+  return json({ ok: true }, 200, { "set-cookie": clear });
 }
 
 async function claimFamily(env, user, code) {
@@ -2470,7 +2545,9 @@ async function downloadFile(request, env, what) {
 }
 
 function json(obj, status = 200, extra = {}) {
-  return new Response(JSON.stringify(obj), { status, headers: { ...privateHeaders("application/json"), ...extra } });
+  const h = new Headers(privateHeaders("application/json"));
+  for (const [k, v] of Object.entries(extra)) { if (Array.isArray(v)) v.forEach((x) => h.append(k, x)); else h.set(k, v); }
+  return new Response(JSON.stringify(obj), { status, headers: h });
 }
 
 function privateHeaders(type) {
@@ -2704,10 +2781,10 @@ ok.focus()}`;
 
 // The login page's second step, when two-step sign-in is on: the 6-digit code from the app, or the recovery code.
 // Needs POST_JSON and CODE_JS.
-const TWO_STEP_JS = String.raw`function twoStep(ticket,email,next){
+const TWO_STEP_JS = String.raw`function twoStep(ticket,email,next,add){
 var m=document.querySelector("main");[].slice.call(m.children,1).forEach(function(c){c.remove()});
 var w=document.createElement("div");
-w.innerHTML='<h1>Two-step sign-in</h1><p class="sub" id="tSub"></p><form id="tf" novalidate><label id="tLab"><span id="tLabT"></span><input id="tCode" type="text" required></label><p class="err" id="tErr" role="alert"></p><button class="btn pri full" type="submit">Log in</button></form><p class="alt"><button type="button" class="linkish" id="tSwap"></button></p><p class="alt"><a href="/login">Start again</a></p>';
+w.innerHTML='<h1>Two-step sign-in</h1><p class="sub" id="tSub"></p><form id="tf" novalidate><label id="tLab"><span id="tLabT"></span><input id="tCode" type="text" required></label><p class="err" id="tErr" role="alert"></p><button class="btn pri full" type="submit">Log in</button></form><p class="alt"><button type="button" class="linkish" id="tSwap"></button></p><p class="alt"><a href="/login'+(add?"?add=1":"")+'">Start again</a></p>';
 m.appendChild(w);document.title="Two-step sign-in · Family Remnants";
 var f=document.getElementById("tf"),i=document.getElementById("tCode"),er=document.getElementById("tErr"),sw=document.getElementById("tSwap"),rec=false;
 function mode(r){rec=r;i.value="";er.textContent="";
@@ -2719,7 +2796,7 @@ sw.textContent=r?"Use the code from my app instead":"Lost your phone? Use your r
 sw.onclick=function(){mode(!rec)};
 i.addEventListener("input",function(){if(!rec&&/^\d{6}$/.test(i.value.replace(/\s/g,"")))f.requestSubmit?f.requestSubmit():f.dispatchEvent(new Event("submit",{cancelable:true}))});
 f.addEventListener("submit",async function(e){e.preventDefault();er.textContent="";var b=f.querySelector("button");if(b.disabled)return;b.disabled=true;
-try{var j=await post("/api/login/code",{ticket:ticket,code:i.value});var to=next||j.next||"/account";
+try{var j=await post("/api/login/code",add?{ticket:ticket,code:i.value,add:true}:{ticket:ticket,code:i.value});var to=next||j.next||"/account";
 if(j.code)showCode(j.code,email,to,"You used your recovery code, so two-step sign-in is now off. You can turn it on again from My trees. Your old recovery code no longer works, so here is a new one. We show it only this once.");else location.href=to}
 catch(x){er.textContent=x.message;b.disabled=false;if(x.data&&x.data.restart){i.disabled=true;b.disabled=true}else{i.select()}}});
 mode(false)}`;
@@ -2731,13 +2808,14 @@ function safeNext(n) {
 
 function authPage(kind, user, url, last) {
   const next = safeNext(url.searchParams.get("next"));
-  if (user) return redirect(next || last || "/account");
+  const add = !!user && kind === "login" && url.searchParams.get("add") === "1"; // "Add another account": stay signed in to this one
+  if (user && !add) return redirect(next || last || "/account");
   const isUp = kind === "signup";
   const other = isUp ? "login" : "signup";
   const q = next ? "?next=" + encodeURIComponent(next) : "";
   const body = `
-<h1>${isUp ? "Create your account" : "Log in"}</h1>
-<p class="sub">${next === "/start?save=1" ? (isUp ? "Create your account and the tree you started is saved in it straight away, just as you left it." : "Log in and the tree you started is saved to your account straight away, just as you left it.") : /^\/i\//.test(next) ? (isUp ? "Create your account, then you'll join the family tree you were invited to." : "Log in, then you'll join the family tree you were invited to.") : /[?&]fork=1$/.test(next) ? (isUp ? "Create your account and your new tree is made straight away, with the people you picked." : "Log in and your new tree is made straight away, with the people you picked.") : isUp ? "Save your family tree and share it with the people you choose." : "Welcome back. Your trees are waiting."}</p>
+<h1>${isUp ? "Create your account" : add ? "Add another account" : "Log in"}</h1>
+<p class="sub">${add ? "Log in to a second account. You stay signed in to " + escHtml(user.email) + ", and you can switch between them any time from the account menu." : next === "/start?save=1" ? (isUp ? "Create your account and the tree you started is saved in it straight away, just as you left it." : "Log in and the tree you started is saved to your account straight away, just as you left it.") : /^\/i\//.test(next) ? (isUp ? "Create your account, then you'll join the family tree you were invited to." : "Log in, then you'll join the family tree you were invited to.") : /[?&]fork=1$/.test(next) ? (isUp ? "Create your account and your new tree is made straight away, with the people you picked." : "Log in and your new tree is made straight away, with the people you picked.") : isUp ? "Save your family tree and share it with the people you choose." : "Welcome back. Your trees are waiting."}</p>
 <form id="f" novalidate>
 ${isUp ? `<label>Your name<input type="text" name="name" autocomplete="name" maxlength="80" required value="${escHtml(cleanName(url.searchParams.get("name") || ""))}"></label>` : ""}
 <label>Email<input type="email" name="email" autocomplete="email" required></label>
@@ -2746,13 +2824,13 @@ ${isUp ? "" : '<a class="forgot" href="/forgot">Forgot password?</a>'}
 <p class="err" id="err" role="alert"></p>
 <button class="btn pri full" type="submit">${isUp ? "Create account" : "Log in"}</button>
 </form>
-<p class="alt">${isUp ? "Already have an account?" : "New here?"} <a href="/${other}${escHtml(q)}">${isUp ? "Log in" : "Create an account"}</a></p>`;
+${add ? `<p class="alt"><a href="/account">Cancel</a></p>` : `<p class="alt">${isUp ? "Already have an account?" : "New here?"} <a href="/${other}${escHtml(q)}">${isUp ? "Log in" : "Create an account"}</a></p>`}`;
   const script = `${POST_JSON}
 ${CODE_JS}
 const f=document.getElementById("f"),err=document.getElementById("err");
 f.addEventListener("submit",async e=>{e.preventDefault();err.textContent="";const b=f.querySelector("button");b.disabled=true;
-try{const j=await post("/api/${kind}",{name:f.name?f.name.value:"",email:f.email.value,password:f.password.value});const to=${JSON.stringify(next).replace(/</g, "\\u003c")}||j.next||"/account";
-if(j.two)return twoStep(j.ticket,f.email.value.trim().toLowerCase(),${JSON.stringify(next).replace(/</g, "\\u003c")});
+try{const j=await post("/api/${kind}",{name:f.name?f.name.value:"",email:f.email.value,password:f.password.value${add ? ",add:true" : ""}});const to=${JSON.stringify(next).replace(/</g, "\\u003c")}||j.next||"/account";
+if(j.two)return twoStep(j.ticket,f.email.value.trim().toLowerCase(),${JSON.stringify(next).replace(/</g, "\\u003c")},${add});
 if(j.code)showCode(j.code,f.email.value.trim().toLowerCase(),to,"Your account is ready. If you ever forget your password, this code lets you set a new one. We show it only this once.");else location.href=to;}
 catch(x){err.textContent=x.message;b.disabled=false;const s=x.data&&x.data.suggest;
 if(s&&f.email){const u=document.createElement("button");u.type="button";u.className="linkish";u.textContent="Use "+s;u.onclick=()=>{f.email.value=s;err.textContent="";f.email.focus();};err.append(" ",u);}}});`;
@@ -2778,7 +2856,9 @@ async function accountPage(env, user, admin = false) {
   const bin = binned.map((t) => { const left = Math.max(1, Math.ceil((Date.parse(t.deleted_at) + KEEP_DELETED_DAYS * 864e5 - Date.now()) / 864e5)); return `<li><div><b>${escHtml(shownTitle(t.id, t.data))}</b><small>Deleted ${escHtml(t.deleted_at.slice(0, 10))}. Gone for good in ${left} day${left === 1 ? "" : "s"}.</small></div><span class="acts"><a class="btn ghost danger" href="/account/delete-tree/${escHtml(t.id)}">Delete now</a><button class="btn" type="button" data-restore="${escHtml(t.id)}">Bring back</button></span></li>`; }).join("");
   const body = `
 <div class="top"><span>Signed in as ${escHtml(user.email)}</span><button type="button" id="out">Log out</button></div>
+<div id="accts" class="accts" hidden></div>
 <h1>My trees</h1>
+<style>.accts{margin:-6px 0 18px;padding:10px 12px;border:1px solid var(--line);border-radius:10px;background:var(--card)}.accts .ar{display:flex;align-items:center;gap:8px;padding:6px 0}.accts .ar+.ar{border-top:1px solid var(--line)}.accts .ar div{flex:1;min-width:0;display:flex;flex-direction:column;line-height:1.3}.accts b{font-weight:600;font-size:.92rem}.accts small{color:var(--muted);font-size:.8rem;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.accts .ar button,.accts .more a{font:inherit;font-size:.85rem;color:var(--fern);background:none;border:0;text-decoration:underline;cursor:pointer;padding:4px}.accts .ar .x{color:var(--muted);text-decoration:none}.accts .more{display:flex;gap:14px;flex-wrap:wrap;padding-top:6px}</style>
 <style>button[data-plusgate]{opacity:.55;cursor:not-allowed;position:relative}button[data-plusgate]:hover::after,button[data-plusgate]:focus-visible::after{content:attr(data-tip);position:absolute;bottom:calc(100% + 6px);left:50%;transform:translateX(-50%);white-space:nowrap;background:#0E1022;color:#fff;font:500 12px Inter,system-ui,sans-serif;padding:6px 10px;border-radius:6px;z-index:5;pointer-events:none}</style>
 <style>ul.trees li.lockp{display:block;padding:12px 2px 18px}.lp label{display:block;margin:10px 0 0;font-size:14px}.lp .seg{display:flex;gap:6px;margin:10px 0}.lp .seg button{flex:1;height:40px;border:1px solid var(--line);background:var(--card);color:var(--ink);border-radius:6px;font:500 14px Inter,system-ui,sans-serif;cursor:pointer}.lp .seg button[aria-pressed=true]{background:var(--fern);border-color:var(--fern);color:var(--fern-ink)}.lp .lpt{margin:0;color:var(--muted);font-size:14px}.lp .lpb{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}.lp .lpi input{margin-top:8px}.lp .lnk{background:none;border:0;color:var(--fern);text-decoration:underline;cursor:pointer;font:inherit;padding:0}</style>
 ${offerItems ? `<h2 class="binh" style="margin-top:6px">Waiting for you</h2><ul class="trees">${offerItems}</ul>` : ""}
@@ -2796,7 +2876,15 @@ ${bin ? `<h2 class="binh">Recently deleted</h2><p class="sub" style="text-align:
   const script = `${POST_JSON}
 const err=document.getElementById("err");
 document.getElementById("new").onclick=async e=>{e.target.disabled=true;try{const j=await post("/api/trees",{});location.href=j.url}catch(x){err.textContent=x.message;e.target.disabled=false}};
-document.getElementById("out").onclick=async()=>{try{["fr-pages-v1","fr-static-v1"].forEach(k=>caches.delete(k))}catch(e){}await post("/api/logout").catch(()=>{});location.href="/"};
+const wipe=()=>{try{["fr-pages-v1","fr-static-v1"].forEach(k=>caches.delete(k))}catch(e){}};
+document.getElementById("out").onclick=async()=>{wipe();const j=await post("/api/logout").catch(()=>({}));location.href=j&&j.other?"/account":"/"};
+(async()=>{try{const r=await fetch("/api/accounts",{credentials:"same-origin"});if(!r.ok)return;const j=await r.json(),box=document.getElementById("accts");
+const fill=()=>{box.textContent="";(j.others||[]).forEach(o=>{const row=document.createElement("div");row.className="ar";const d=document.createElement("div"),b=document.createElement("b"),sm=document.createElement("small");b.textContent=o.name||o.email.split("@")[0];sm.textContent=o.email;d.append(b,sm);
+const sw=document.createElement("button");sw.type="button";sw.textContent="Switch";sw.onclick=async()=>{sw.disabled=true;wipe();try{await post("/api/accounts/switch",{id:o.id});location.href="/account"}catch(x){location.reload()}};
+const x=document.createElement("button");x.type="button";x.className="x";x.textContent="✕";x.title="Sign "+o.email+" out";x.setAttribute("aria-label",x.title);x.onclick=async()=>{x.disabled=true;try{await post("/api/accounts/remove",{id:o.id});j.others=j.others.filter(k=>k!==o);fill()}catch(e){x.disabled=false}};row.append(d,sw,x);box.append(row)});
+const more=document.createElement("div");more.className="more";if((j.others||[]).length+1<(j.max||5)){const a=document.createElement("a");a.href="/login?add=1";a.textContent="Add another account";more.append(a)}
+if((j.others||[]).length){const all=document.createElement("a");all.href="#";all.textContent="Log out of all accounts";all.onclick=async e=>{e.preventDefault();wipe();await post("/api/logout",{all:true}).catch(()=>{});location.href="/"};more.append(all)}
+box.append(more);box.hidden=false};fill()}catch(e){}})();
 document.querySelectorAll("[data-rename]").forEach(b=>b.onclick=()=>{const li=b.closest("li"),nm=li.querySelector("b"),old=nm.textContent;
 const f=document.createElement("form");f.className="ren";f.innerHTML='<input type="text" maxlength="80" aria-label="Tree name"><button class="btn pri" type="submit">Save</button><button class="btn" type="button">Cancel</button>';
 const i=f.querySelector("input");i.value=old;nm.replaceWith(f);b.hidden=true;i.focus();i.select();
