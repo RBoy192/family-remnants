@@ -6,6 +6,17 @@
   var SERVER = (function () { try { return localStorage.getItem("fr-app-server") || "https://familyremnants.com"; } catch (e) { return "https://familyremnants.com"; } })();
   var LINK_KEY = "fr-app-link", TREE_KEY = "fr-app-tree";
   var S = window.__SITE || {}, link = window.__frLink || null;
+  // Accounts signed in on this device (each with its own token, from its own full log-in, two-step code included).
+  // The device keeps one local tree at a time, so switching account means choosing a tree of that account again.
+  var ACC_KEY = "fr-app-accounts";
+  function accounts() { try { var a = JSON.parse(localStorage.getItem(ACC_KEY) || "[]"); return Array.isArray(a) ? a.filter(function (x) { return x && x.token && x.email; }) : []; } catch (e) { return []; } }
+  function saveAccounts(a) { putLocal(ACC_KEY, JSON.stringify(a.slice(0, 5))); }
+  function remember(acc) {
+    if (!acc || !acc.token || !acc.email) return;
+    var a = accounts().filter(function (x) { return x.email.toLowerCase() !== String(acc.email).toLowerCase(); });
+    a.unshift({ token: acc.token, email: acc.email, name: acc.name || "" }); saveAccounts(a);
+  }
+  function forget(email) { saveAccounts(accounts().filter(function (x) { return x.email !== email; })); }
   var DRAFTS = ["family-remnants-blank-draft-v1", "family-archive-draft-v1"];
 
   function h(tag, attrs, kids) {
@@ -55,9 +66,9 @@
   };
   function err(el) { return h("p", { class: "fr-note", style: "color:#b3261e;min-height:18px;margin:6px 0 0;font-size:13px" }); }
 
-  function loginView(root, why) {
+  function loginView(root, why, adding, prefill) {
     var e = err(), two = false;
-    var email = field("Email", "email", "fsEmail", { autocomplete: "username", value: (link && link.email) || "" });
+    var email = field("Email", "email", "fsEmail", { autocomplete: "username", value: prefill || (adding ? "" : (link && link.email) || "") });
     var pass = field("Password", "password", "fsPass", { autocomplete: "current-password" });
     var code = field("Code from your authenticator app", "text", "fsCode", { inputmode: "numeric", autocomplete: "one-time-code" }); code.style.display = "none";
     var go = h("button", { type: "button", class: "btn pri", text: "Log in", style: "height:38px;padding:0 18px" });
@@ -66,7 +77,8 @@
       try {
         var res = await call("/api/app/login", { method: "POST", body: { email: email.querySelector("input").value, password: pass.querySelector("input").value, code: two ? code.querySelector("input").value : undefined } });
         if (res.two) { two = true; code.style.display = ""; code.querySelector("input").focus(); e.textContent = "Enter the 6-digit code from your authenticator app."; return; }
-        if (link) { // signed in before: just a fresh token for the same tree
+        remember(res);
+        if (link && !adding && String(res.email).toLowerCase() === String(link.email).toLowerCase()) { // signed in before: just a fresh token for the same tree
           putLocal(LINK_KEY, JSON.stringify(Object.assign({}, link, { token: res.token, email: res.email, name: res.name || link.name })));
           location.reload(); return;
         }
@@ -82,8 +94,37 @@
     root.appendChild(h("h2", { text: why || "Log in to sync" }));
     root.appendChild(h("p", { class: "fr-intro", text: "Use your familyremnants.com account. Your tree stays on this device and keeps working with no internet. When you're online, changes made here and on the website reach each other automatically." }));
     root.appendChild(email); root.appendChild(pass); root.appendChild(code);
-    root.appendChild(h("div", { class: "fr-acts" }, [go, h("a", { class: "btn ghost", href: SERVER + "/signup", text: "Create an account" })]));
+    root.appendChild(h("div", { class: "fr-acts" }, [go, adding ? h("button", { type: "button", class: "btn ghost", text: "Cancel", onclick: function () { statusView(root); } }) : h("a", { class: "btn ghost", href: SERVER + "/signup", text: "Create an account" })]));
     root.appendChild(e);
+    // accounts already signed in on this device (after a log out): one tap to pick one again
+    if (!adding && !link && accounts().length) {
+      root.appendChild(h("h3", { text: "Or use an account already on this device", style: "margin:18px 0 6px;font:600 14px Inter,system-ui,sans-serif;color:var(--ink)" }));
+      root.appendChild(accountRows(root, accounts(), e));
+    }
+  }
+  // rows of accounts: tap one to switch to it (a tree of that account is chosen next), ✕ signs it out of this device
+  function accountRows(root, list, note) {
+    var box = h("div", { style: "display:flex;flex-direction:column;gap:6px" });
+    list.forEach(function (a) {
+      var nm = a.name || a.email.split("@")[0];
+      var go = h("button", { type: "button", style: "flex:1;min-width:0;display:flex;align-items:center;gap:10px;padding:9px 12px;border:1px solid var(--line);border-radius:10px;background:var(--card);color:var(--ink);font:inherit;text-align:left;cursor:pointer", onclick: async function () {
+        go.disabled = true; note.textContent = "";
+        try { await call("/api/app/trees", {}, a.token); await chooseView(root, a); }
+        catch (x) {
+          if (x.offline) { note.textContent = "No internet connection."; go.disabled = false; return; }
+          forget(a.email); loginView(root, "Log in to " + a.email + " again", true, a.email);
+        }
+      } }, [
+        h("span", { "aria-hidden": "true", text: nm.charAt(0).toUpperCase(), style: "flex:none;width:28px;height:28px;border-radius:50%;display:grid;place-items:center;background:var(--fern);color:var(--fernink);font:600 13px Inter,system-ui,sans-serif" }),
+        h("span", { style: "min-width:0;display:flex;flex-direction:column;line-height:1.3;overflow:hidden" }, [h("b", { text: nm, style: "font-size:14px;font-weight:600" }), h("small", { text: a.email, style: "color:var(--mute);font-size:12.5px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap" })])]);
+      var x = h("button", { type: "button", "aria-label": "Sign " + a.email + " out of this device", title: "Sign out of this device", text: "✕", style: "flex:none;width:36px;height:36px;border:0;border-radius:8px;background:none;color:var(--mute);cursor:pointer", onclick: async function () {
+        x.disabled = true; try { await call("/api/app/logout", { method: "POST", body: {} }, a.token); } catch (e) {}
+        forget(a.email); row.remove();
+      } });
+      var row = h("div", { style: "display:flex;align-items:center;gap:4px" }, [go, x]);
+      box.appendChild(row);
+    });
+    return box;
   }
 
   // A tree with a passphrase lock: type the passphrase (checked by the website for this sign-in), then carry on.
@@ -128,6 +169,7 @@
   });
 
   async function chooseView(root, auth) {
+    remember(auth);
     var trees = [];
     try { trees = (await call("/api/app/trees", {}, auth.token)).trees || []; } catch (x) {}
     var work = hasWork(), pick = work && !trees.length ? "new" : (trees[0] ? trees[0].id : "new");
@@ -187,11 +229,22 @@
     root.textContent = "";
     root.appendChild(h("h2", { text: "Synced with familyremnants.com" }));
     root.appendChild(h("p", { class: "fr-intro", text: "Signed in as " + link.email + (link.title ? ", tree “" + link.title + "”" : "") + ". Changes made here reach the website within seconds, and changes made on the website or another device appear here. With no internet, edits wait on this device and sync when you're back online." }));
+    remember({ token: link.token, email: link.email, name: link.name });
+    var others = accounts().filter(function (a) { return a.email.toLowerCase() !== String(link.email).toLowerCase(); });
+    var note = err();
+    if (others.length) {
+      root.appendChild(h("h3", { text: "Other accounts on this device", style: "margin:14px 0 6px;font:600 14px Inter,system-ui,sans-serif;color:var(--ink)" }));
+      root.appendChild(accountRows(root, others, note));
+      root.appendChild(h("p", { class: "fr-intro", style: "margin:8px 0 0;font-size:12.5px", text: "This device keeps one tree at a time. Switching asks which tree of that account to use. The tree you are leaving is safe on the website, and anything not yet synced is set aside as a backup on this device." }));
+    }
+    if (accounts().length < 5) root.appendChild(h("div", { class: "fr-acts", style: "margin-top:10px" }, [h("button", { type: "button", class: "btn", text: "Add another account", onclick: function () { loginView(root, "Add another account", true); } })]));
+    root.appendChild(note);
     var out = h("button", { type: "button", class: "btn", text: "Log out and keep working offline" });
     out.addEventListener("click", async function () {
       out.disabled = true;
       var st = state();
       try { await call("/api/app/logout", { method: "POST", body: {} }, link.token); } catch (x) {}
+      forget(link.email); // the other accounts stay on this device
       // the tree stays on this device as an ordinary offline tree
       if (st) putLocal("fr-app-keep", JSON.stringify({ data: st }));
       putLocal(DRAFTS[0], JSON.stringify({ base: S.starterHash, data: st, dirty: 1 }));
