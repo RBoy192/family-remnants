@@ -267,13 +267,26 @@
     var sc = null;
     if (!start) sc = scopeRow(link ? link.scope : linkScope[kind], link ? function (ids) { return post(S.base + "/api/links", withScope({ setScope: true, scope: ids })); } : null);
     var scopeOf = function () { if (!sc) return {}; if (sc.bad()) { errBox.textContent = "Tick at least one person, or choose Everyone."; return null; } return { scope: sc.get() }; };
+    // "Expires": tick the box to make the link stop working after a day, a week or a month
+    var exSel = h("select", { class: "fr-exsel", "aria-label": "Link lasts" }, [h("option", { value: "day", text: "1 day" }), h("option", { value: "week", text: "1 week" }), h("option", { value: "month", text: "1 month" })]);
+    exSel.value = "week";
+    var exCk = h("input", { type: "checkbox", id: "fr-ex-" + kind + (start || "") });
+    var exNote = h("span", { class: "fr-exnote", role: "status" });
+    var exRow = start ? null : h("div", { class: "fr-exrow" }, [h("label", { for: exCk.id }, [exCk, document.createTextNode(" Link expires after ")]), exSel, exNote]);
+    var exDate = function (iso) { try { return "Stops working " + new Date(iso).toLocaleString([], { dateStyle: "medium", timeStyle: "short" }); } catch (e) { return ""; } };
+    var exVal = function () { return exCk.checked ? exSel.value : null; };
+    if (link && link.expires) { exCk.checked = true; exNote.textContent = exDate(link.expires); }
+    if (exRow && link) {
+      var exSave = function () { exNote.textContent = "Saving…"; post(S.base + "/api/links", withScope({ setExpiry: true, expiresIn: exVal() })).then(function (r) { exNote.textContent = r && r.expires ? exDate(r.expires) : "Never expires"; }, function (e) { exNote.textContent = ""; fail(e); }); };
+      exCk.onchange = exSave; exSel.onchange = function () { if (exCk.checked) exSave(); };
+    }
     var off = function () { redo(); post(S.base + "/api/links", withScope(), "DELETE").then(function () { loadLinks(cards); }, function (e) { fail(e); loadLinks(cards); }); };
     // "New link" keeps who is included; "Create link" uses what was just picked
-    var create = function () { var ex = scopeOf(); if (!ex) return; linkScope[kind] = null; redo(); post(S.base + "/api/links", withScope(ex)).then(function () { loadLinks(cards); }, function (e) { fail(e); loadLinks(cards); }); };
-    var renew = function () { redo(); post(S.base + "/api/links", withScope(link && link.scope ? { scope: link.scope } : {})).then(function () { loadLinks(cards); }, function (e) { fail(e); loadLinks(cards); }); };
-    if (!link) return h("div", { class: "fr-card" }, [top, sc ? sc.el : null, h("div", { class: "fr-acts" }, [btn("Create link", create, "pri")])]);
+    var create = function () { var ex = scopeOf(); if (!ex) return; ex = Object.assign({}, ex, { expiresIn: exVal() }); linkScope[kind] = null; redo(); post(S.base + "/api/links", withScope(ex)).then(function () { loadLinks(cards); }, function (e) { fail(e); loadLinks(cards); }); };
+    var renew = function () { redo(); post(S.base + "/api/links", withScope(Object.assign(link && link.scope ? { scope: link.scope } : {}, { expiresIn: exVal() }))).then(function () { loadLinks(cards); }, function (e) { fail(e); loadLinks(cards); }); };
+    if (!link) return h("div", { class: "fr-card" }, [top, sc ? sc.el : null, exRow, h("div", { class: "fr-acts" }, [btn("Create link", create, "pri")])]);
     var box = linkBox(link.url);
-    return h("div", { class: "fr-card on" }, [top, box, sc ? sc.el : null, h("div", { class: "fr-acts" }, [copyBtn(box), qrBtn(link.url, kind, start ? personName(start) : null), btn("New link", renew), btn("Turn off", off, "ghost")])]);
+    return h("div", { class: "fr-card on" }, [top, box, exRow, sc ? sc.el : null, h("div", { class: "fr-acts" }, [copyBtn(box), qrBtn(link.url, kind, start ? personName(start) : null), btn("New link", renew), btn("Turn off", off, "ghost")])]);
   }
 
   function oldFromLinks(from, cards) {

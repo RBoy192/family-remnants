@@ -229,7 +229,8 @@ async function route(request, env) {
       member: { id: inv.id, role: inv.role, person: inv.person || null, mode: roleMode(inv.role) }, invite: { name: named, joined: !!inv.user_id }, inviteName: named, start: inv.start || null, scope: parseScope(inv.scope), scopeRef: inv.scope ? ["members", inv.id] : null };
   } else if (lower.startsWith("/s/")) {
     const key = path.slice(3).split("/")[0];
-    const link = key && key.length >= 16 ? await env.DB.prepare("SELECT tree_id, mode, start, scope, created_at FROM links WHERE key = ? AND revoked_at IS NULL").bind(key).first() : null;
+    const link = key && key.length >= 16 ? await env.DB.prepare("SELECT tree_id, mode, start, scope, created_at, expires_at FROM links WHERE key = ? AND revoked_at IS NULL").bind(key).first() : null;
+    if (link && linkExpired(link)) return messagePage(404, "This link has expired", "The person who shared it set it to stop working after a while. Ask them for a new link.", user);
     if (link && !(await loadTree(env, link.tree_id))) return messagePage(404, "This link doesn't work", "The tree behind this link has been deleted.", user);
     if (!link) return messagePage(404, "This link doesn't work", "This share link has been switched off or was copied wrong. Ask whoever sent it for a new one.", user);
     // "Ask a relative": a link that opens a short form for one person's own details, never the tree
@@ -566,6 +567,8 @@ async function db(env) {
   // "Who is included": a link or invite can be limited to some people (JSON list of ids; empty = everyone), src/scope.js
   if (!mcols.results.some((c) => c.name === "scope")) await env.DB.prepare("ALTER TABLE members ADD COLUMN scope TEXT").run();
   if (!lcols.results.some((c) => c.name === "scope")) await env.DB.prepare("ALTER TABLE links ADD COLUMN scope TEXT").run();
+  // links can stop working after a day, a week or a month (ISO time; null = never)
+  if (!lcols.results.some((c) => c.name === "expires_at")) await env.DB.prepare("ALTER TABLE links ADD COLUMN expires_at TEXT").run();
   const cols = await env.DB.prepare("PRAGMA table_info(trees)").all();
   if (!cols.results.some((c) => c.name === "deleted_at")) await env.DB.prepare("ALTER TABLE trees ADD COLUMN deleted_at TEXT").run();
   // owner's privacy setting: 1 = view links and view-only invites see full details of people who have passed away
@@ -1023,7 +1026,7 @@ async function lastTree(env, u) {
   }
   if (last.startsWith("/i/")) return (await findInvite(env, last.slice(3))) ? last : "";
   if (last.startsWith("/s/")) {
-    const l = await env.DB.prepare("SELECT 1 AS ok FROM links l JOIN trees t ON t.id = l.tree_id WHERE l.key = ? AND l.revoked_at IS NULL AND t.deleted_at IS NULL").bind(last.slice(3)).first();
+    const l = await env.DB.prepare("SELECT 1 AS ok FROM links l JOIN trees t ON t.id = l.tree_id WHERE l.key = ? AND l.revoked_at IS NULL AND t.deleted_at IS NULL AND (l.expires_at IS NULL OR l.expires_at > ?)").bind(last.slice(3), now()).first();
     return l ? last : "";
   }
   return "";
@@ -1803,11 +1806,14 @@ async function changeComment(request, env, ctx, url, user, id) {
   return json({ ok: true });
 }
 
+const EXPIRY_MS = { day: 864e5, week: 6048e5, month: 2592e6 };
+function linkExpired(l) { return !!(l && l.expires_at && l.expires_at <= now()); }
+
 async function listLinks(env, ctx, url) {
-  const { results } = await env.DB.prepare("SELECT key, mode, start, scope, created_at FROM links WHERE tree_id = ? AND revoked_at IS NULL AND mode IN ('view', 'edit', 'ask') ORDER BY created_at DESC").bind(ctx.tree).all();
+  const { results } = await env.DB.prepare("SELECT key, mode, start, scope, created_at, expires_at FROM links WHERE tree_id = ? AND revoked_at IS NULL AND (expires_at IS NULL OR expires_at > ?) AND mode IN ('view', 'edit', 'ask') ORDER BY created_at DESC").bind(ctx.tree, now()).all();
   const out = { view: null, edit: null, from: [], ask: [] };
   for (const r of results) {
-    const l = { url: url.origin + "/s/" + r.key, created: r.created_at, scope: parseScope(r.scope) };
+    const l = { url: url.origin + "/s/" + r.key, created: r.created_at, scope: parseScope(r.scope), expires: r.expires_at || null };
     // ask links are only listed for the person they were made for (share.js "Ask to fill in"), never in the Share panel
     if (r.mode === "ask") { if (r.start && askLive(r.created_at)) out.ask.push({ ...l, start: r.start, expires: askEnds(r.created_at) }); continue; }
     if (r.start) out.from.push({ ...l, mode: r.mode, start: r.start });
@@ -1817,7 +1823,7 @@ async function listLinks(env, ctx, url) {
 }
 
 async function makeLink(request, env, ctx, url) {
-  const { mode, start, scope, setScope } = await readJson(request, url);
+  const { mode, start, scope, setScope, expiresIn, setExpiry } = await readJson(request, url);
   if (mode !== "view" && mode !== "edit" && mode !== "ask") return json({ error: "mode" }, 400);
   if (mode === "ask" && (start == null || start === "")) return json({ error: "start" }, 400);
   let from = null;
@@ -1834,6 +1840,20 @@ async function makeLink(request, env, ctx, url) {
     sc = cleanScope(scope, data);
     if (sc === undefined) return json({ error: "scope" }, 400);
   }
+  // expiry: "day" | "week" | "month" | null (never). Ask links have their own timer.
+  let exp = null;
+  if (mode !== "ask" && expiresIn != null && expiresIn !== "") {
+    const ms = EXPIRY_MS[expiresIn];
+    if (!ms) return json({ error: "expiry" }, 400);
+    exp = new Date(Date.now() + ms).toISOString();
+  }
+  if (setExpiry && mode !== "ask") {
+    const q = from
+      ? env.DB.prepare("UPDATE links SET expires_at = ? WHERE tree_id = ? AND mode = ? AND start = ? AND revoked_at IS NULL").bind(exp, ctx.tree, mode, from)
+      : env.DB.prepare("UPDATE links SET expires_at = ? WHERE tree_id = ? AND mode = ? AND start IS NULL AND revoked_at IS NULL").bind(exp, ctx.tree, mode);
+    await q.run();
+    return json({ ok: true, expires: exp });
+  }
   // change who an existing link includes, keeping the same link
   if (setScope && mode !== "ask") {
     const q = from
@@ -1845,7 +1865,7 @@ async function makeLink(request, env, ctx, url) {
   const key = newKey(), t = now();
   await env.DB.batch([
     revokeStmt(env, ctx.tree, mode, from, t),
-    env.DB.prepare("INSERT INTO links (key, tree_id, mode, created_at, start, scope) VALUES (?, ?, ?, ?, ?, ?)").bind(key, ctx.tree, mode, t, from, sc),
+    env.DB.prepare("INSERT INTO links (key, tree_id, mode, created_at, start, scope, expires_at) VALUES (?, ?, ?, ?, ?, ?, ?)").bind(key, ctx.tree, mode, t, from, sc, exp),
   ]);
   return json({ ok: true, url: url.origin + "/s/" + key });
 }
