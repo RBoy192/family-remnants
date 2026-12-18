@@ -131,12 +131,26 @@
   // a small "Plus" tag on locked menu items
   function tag() {
     if (on) return;
-    MAP.forEach(function (m) { document.querySelectorAll(m[0]).forEach(function (el) { if (!el.classList.contains("fr-pluslock")) { el.classList.add("fr-pluslock"); el.setAttribute("title", (X.lock && X.lock[m[1]] || "") + " (part of Plus)"); } }); });
+    MAP.forEach(function (m) { document.querySelectorAll(m[0]).forEach(function (el) {
+      if (el.id === "lockB" && S.plock) return; // a lock that is already on can always be managed
+      if (!el.classList.contains("fr-pluslock")) { el.classList.add("fr-pluslock"); el.setAttribute("aria-disabled", "true"); el.setAttribute("data-plustip", "Get Plus to use this"); }
+    }); });
   }
   if (!on) {
     var st = document.createElement("style");
-    st.textContent = ".fr-pluslock{position:relative}.fr-pluslock::after{content:\"Plus\";margin-left:auto;font:600 10px/1 Inter,system-ui,sans-serif;letter-spacing:.06em;text-transform:uppercase;color:var(--zochre,#9b6a2f);border:1px solid currentColor;border-radius:999px;padding:3px 6px;opacity:.9}.nav.fr-pluslock{display:flex;align-items:center}";
+    st.textContent = ".fr-pluslock{position:relative}.fr-pluslock{opacity:.55;cursor:not-allowed}.fr-pluslock:hover{opacity:.75}#plusTip{position:fixed;z-index:3000;pointer-events:none;background:var(--ink,#222);color:var(--bg,#fff);font:500 12.5px/1.3 Inter,system-ui,sans-serif;padding:7px 10px;border-radius:8px;box-shadow:0 6px 18px rgba(0,0,0,.25);white-space:nowrap}";
     document.head.appendChild(st);
+    // "Get Plus to use this" on hover (a tap opens the Plus window, which says the same)
+    var tip = null;
+    document.addEventListener("mouseover", function (e) {
+      var el = e.target && e.target.closest && e.target.closest(".fr-pluslock");
+      if (!el) { if (tip) { tip.remove(); tip = null; } return; }
+      if (!tip) { tip = document.createElement("div"); tip.id = "plusTip"; tip.setAttribute("role", "tooltip"); document.body.appendChild(tip); }
+      tip.textContent = el.getAttribute("data-plustip") || "Get Plus to use this";
+      var r = el.getBoundingClientRect(), w = tip.offsetWidth;
+      tip.style.top = Math.max(6, r.top - tip.offsetHeight - 8 < 6 ? r.bottom + 8 : r.top - tip.offsetHeight - 8) + "px";
+      tip.style.left = Math.min(window.innerWidth - w - 8, Math.max(8, r.left + r.width / 2 - w / 2)) + "px";
+    });
     var pend = 0, run = function () { pend = 0; tag(); };
     var go = function () { if (!pend) pend = setTimeout(run, 150); };
     new MutationObserver(go).observe(document.documentElement, { childList: true, subtree: true });
