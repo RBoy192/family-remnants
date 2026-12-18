@@ -1,0 +1,121 @@
+/* Family Remnants Plus on the tree pages (loaded by siteTag in src/worker.js).
+ *
+ * The server tells the page, in window.__SITE.plus, whether Plus is on for this tree (the tree owner's plan or the
+ * visitor's own), the names of the Plus features, the free limits (people in a tree, invited relatives) and, for
+ * signed-out visitors on /start, how many people they may add before an account is asked for.
+ *
+ * What this file does:
+ *   - window.FRPlus { on, lock(key, text), can(key) }: the shared "this is part of Plus" window. Page scripts call
+ *     FRPlus.lock("map") when a Plus feature is used without Plus.
+ *   - puts a small "Plus" tag on the menu items that need it and stops their clicks with the window (MAP below).
+ *     To move a feature in or out of Plus, change PLUS_FEATURES / EARLY in src/billing.js and its row in MAP here.
+ *   - guards "Add a person" when a free tree is full (the server enforces the same limit when saving).
+ *   - turns any answer 402 { plus } from the server (backups, versions, co-owners, invites, people) into the same window.
+ * The server is the real gate for backups, versions, co-owners, invites, apps, files and people. Charts, map, reports, scanner and
+ * the other features that run in the browser are gated here, so they are a friendly lock, not a vault.
+ */
+(function () {
+  "use strict";
+  var S = window.__SITE || {}, X = S.plus || { on: true, lock: {}, people: 100, start: 0, early: [], invites: 10 };
+  var on = !!X.on;
+  var FR = window.FRPlus = { on: on, can: function (k) { return on || !(k in (X.lock || {})); } };
+
+  // control -> feature key (keys are in PLUS_FEATURES, src/billing.js)
+  var MAP = [
+    ['.side .nav[data-page="time"], .side .nav[data-page="stats"], #tsB', "timeline"],
+    ['.side .nav[data-page="fan"]', "charts"],
+    ['.side .nav[data-page="map"]', "map"],
+    ['.side .nav[data-page="interview"], [data-vmrec]', "voice"],
+    ['#pmB, .side .nav[data-page="kids"]', "present"],
+    ["#repB", "book"],
+    ["#scanB", "scanner"],
+    ["#bulkB", "bulk"],
+    ["#bkB, #verB", "backups"],
+    ["#dlB", "apps"]
+  ];
+  var CHART_STYLES = { Ladder: 1, Ring: 1, Starburst: 1 };
+
+  function esc(s) { return String(s == null ? "" : s).replace(/[&<>"']/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]; }); }
+
+  // the shared window
+  FR.lock = function (key, text) {
+    var name = (X.lock && X.lock[key]) || "";
+    var signedOut = !S.user;
+    var h = '<h2>Part of Family Remnants Plus</h2>'
+      + (name ? '<p><b>' + esc(name) + "</b> comes with Plus. Everything else you use today stays free.</p>" : "<p>" + esc(text || "Plus lets your tree grow and adds more features.") + "</p>")
+      + (name && text ? '<p style="color:var(--mute);font-size:13px">' + esc(text) + "</p>" : "")
+      + '<p style="color:var(--mute);font-size:13px;margin:0 0 14px">Plus is $19 a month or $149 a year, and adds 10 GB of file storage, room for 10 relatives on one plan and early access to new features.</p>'
+      + '<div class="acts" style="display:flex;gap:8px;flex-wrap:wrap">'
+      + (signedOut ? '<a class="btn pri" href="/signup?next=/plus" style="text-decoration:none">Create a free account first</a>'
+        : '<a class="btn pri" href="/plus" target="_blank" rel="noopener" style="text-decoration:none">See Plus</a>')
+      + '<button class="btn" type="button" data-plusno>Not now</button></div>';
+    if (typeof openG === "function") {
+      openG(h);
+      var b = document.querySelector("#gBody [data-plusno]");
+      if (b) b.onclick = function () { if (typeof closeG === "function") closeG(); };
+    } else window.alert((name || "This") + " is part of Family Remnants Plus. See " + location.origin + "/plus");
+  };
+
+  // a full tree: the starter (signed out) asks for an account, a free tree asks for Plus
+  function limit() { return S.mode === "local" && !S.user ? (X.start || 0) : on ? 0 : (X.people || 0); }
+  function size() { try { var st = window.__fr && window.__fr.state; return st && st.people ? st.people.length : 0; } catch (e) { return 0; } }
+  function full() { var l = limit(); return !!l && size() >= l; }
+  function tooMany() {
+    if (S.mode === "local" && !S.user) {
+      var h = "<h2>Your starter tree is full</h2><p>The starter tree holds " + X.start + " people. Create a free account to keep going. Everything you have added comes with you.</p>"
+        + '<div class="acts" style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn pri" type="button" data-plusacct>Create a free account</button><button class="btn" type="button" data-plusno>Not now</button></div>';
+      if (typeof openG === "function") {
+        openG(h);
+        var a = document.querySelector("#gBody [data-plusacct]"), n = document.querySelector("#gBody [data-plusno]");
+        if (a) a.onclick = function () { if (window.__frAccount) window.__frAccount("signup"); else location.href = "/signup?next=" + encodeURIComponent(location.pathname); };
+        if (n) n.onclick = function () { if (typeof closeG === "function") closeG(); };
+      }
+    } else FR.lock("people", "A free tree holds up to " + X.people + " people. Everyone already in it stays, and you can keep editing. Plus lets it grow past that.");
+  }
+  // "+ Add father", "Add a child", "Add partner" and the like (not stories, files or notes)
+  var ADD = /^\+?\s*(add|new)\s+(a\s+|an\s+|another\s+|first\s+)?(father|mother|parent|child|son|daughter|partner|spouse|husband|wife|sibling|brother|sister|person|relative|friend|pet|people|half)/i;
+
+  function entry(t) {
+    for (var i = 0; i < MAP.length; i++) { var m = t.closest(MAP[i][0]); if (m) return MAP[i][1]; }
+    var b = t.closest("button");
+    if (b && CHART_STYLES[(b.textContent || "").trim()] && b.closest("#chTop")) return "charts";
+    return null;
+  }
+
+  if (!on || limit()) window.addEventListener("click", function (e) {
+    var t = e.target && e.target.closest ? e.target : null;
+    if (!t) return;
+    if (!on) {
+      var k = entry(t);
+      if (k) { e.preventDefault(); e.stopImmediatePropagation(); FR.lock(k); return; }
+    }
+    if (limit() && full()) {
+      var c = t.closest("button, a, li, .box.add, [role=menuitem]");
+      if (c && (c.classList.contains("add") && c.classList.contains("box") || ADD.test((c.textContent || "").trim().replace(/\s+/g, " ")))) { e.preventDefault(); e.stopImmediatePropagation(); tooMany(); }
+    }
+  }, true);
+
+  // a small "Plus" tag on locked menu items
+  function tag() {
+    if (on) return;
+    MAP.forEach(function (m) { document.querySelectorAll(m[0]).forEach(function (el) { if (!el.classList.contains("fr-pluslock")) { el.classList.add("fr-pluslock"); el.setAttribute("title", (X.lock && X.lock[m[1]] || "") + " (part of Plus)"); } }); });
+  }
+  if (!on) {
+    var st = document.createElement("style");
+    st.textContent = ".fr-pluslock{position:relative}.fr-pluslock::after{content:\"Plus\";margin-left:auto;font:600 10px/1 Inter,system-ui,sans-serif;letter-spacing:.06em;text-transform:uppercase;color:var(--zochre,#9b6a2f);border:1px solid currentColor;border-radius:999px;padding:3px 6px;opacity:.9}.nav.fr-pluslock{display:flex;align-items:center}";
+    document.head.appendChild(st);
+    var pend = 0, run = function () { pend = 0; tag(); };
+    var go = function () { if (!pend) pend = setTimeout(run, 150); };
+    new MutationObserver(go).observe(document.documentElement, { childList: true, subtree: true });
+    document.addEventListener("DOMContentLoaded", go); go();
+  }
+
+  // any answer 402 { plus } from the server opens the same window
+  var f = window.fetch;
+  if (f) window.fetch = function () {
+    return f.apply(this, arguments).then(function (r) {
+      if (r && r.status === 402) r.clone().json().then(function (j) { if (j && j.plus) FR.lock(j.plus === true ? null : j.plus, j.error); }).catch(function () {});
+      return r;
+    });
+  };
+})();

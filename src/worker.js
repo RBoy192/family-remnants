@@ -36,6 +36,7 @@ import { parseScope, cleanScope, scopeData, scopeMerge, effective } from "./scop
 import IQ from "../public/site/interview-q.json";
 import { requestRoute } from "./requests.js";
 import { newSecret, checkCode, otpauthUri } from "./totp.js";
+import { billingRoute, limitsFor, planFor, endForDeletion, accountBlock, FREE_CAP, FREE_MAX, PLUS_FEATURES, EARLY, FREE_PEOPLE, FREE_INVITES, START_PEOPLE } from "./billing.js";
 import { CLOUDS, cloudReady, authUrl, exchange, refresh as cloudRefresh, revoke as cloudRevoke, upload as cloudUpload, seal, unseal, backupName } from "./cloud.js";
 
 const APEX = "familyremnants.com";
@@ -43,8 +44,8 @@ const FAMILY = "family";
 const KEEP_VERSIONS = 300;
 const MAX_TREE = 5_000_000;
 const SESSION_DAYS = 60;
-const FILE_CAP = 20 * 1024 * 1024;  // space for files, per account (all of its trees together)
-const FILE_MAX = 10 * 1024 * 1024;  // one file
+const FILE_CAP = FREE_CAP;  // free space for files, per account (all of its trees together); Plus has more (src/billing.js)
+const FILE_MAX = FREE_MAX;  // one file
 const FILE_KEEP_DAYS = 30;          // a removed file is kept this long, so restoring an older version still has it
 const COOKIE = "__Host-fr_session";
 const RESET_HOURS = 24;             // an owner-made reset link works once, for this long
@@ -142,6 +143,8 @@ async function route(request, env) {
   if (lower === "/api/signup" && method === "POST") return signup(request, env, url);
   if (lower === "/api/login" && method === "POST") return login(request, env, url);
   if (lower === "/api/login/code" && method === "POST") return loginCode(request, env, url);
+  // ---- Family Remnants Plus (src/billing.js) ----
+  if (lower === "/plus" || lower.startsWith("/api/plus/") || lower === "/api/stripe/webhook") { const r = await billingRoute(lower, method, request, env, url, user, billingHelpers); if (r) return r; }
   // ---- two-step sign-in (authenticator app) ----
   if (lower === "/security") return !user ? toLogin(url) : needsCode(user) ? toRecovery(url) : securityPage(env, user);
   if (lower === "/api/2fa/start" && method === "POST") return totpStart(request, env, url, user);
@@ -373,6 +376,7 @@ async function runBackups(env) {
   for (const r of rows.results) {
     if (n >= BACKUPS_PER_RUN) break;
     if (r.bt && (r.bt > due || r.bv === r.version)) continue; // backed up this week, or nothing changed since
+    if (!(await treePlus(env, r.id))) continue; // weekly backups are part of Plus
     const row = await env.DB.prepare("SELECT version, data FROM trees WHERE id = ?").bind(r.id).first();
     if (!row) continue;
     try { const b = await makeBackup(env, r.id, row, "auto"); n++; await copyToClouds(env, r.id, row.data, b.at); } catch (e) { console.error("backup", r.id, e); }
@@ -390,6 +394,7 @@ async function listBackups(env, ctx) {
 async function backupNow(request, env, ctx, url, user) {
   if (!env.FILES) return json({ error: "no_storage" }, 503);
   await readJson(request, url);
+  if (!(await treePlus(env, ctx.tree))) return plusNeeded("backups", "Backups are part of Family Remnants Plus. You can still export a copy of your tree any time, free.");
   const last = await env.DB.prepare("SELECT created_at FROM backups WHERE tree_id = ? AND kind = 'now' ORDER BY created_at DESC LIMIT 1").bind(ctx.tree).first();
   if (last && Date.now() - Date.parse(last.created_at) < BACKUP_NOW_MS) return json({ error: "too_soon" }, 429);
   const row = await env.DB.prepare("SELECT version, data FROM trees WHERE id = ? AND deleted_at IS NULL").bind(ctx.tree).first();
@@ -785,6 +790,7 @@ async function appLogin(request, env) {
     const full = await totpUser(env, u.id);
     if ((await secondFactor(env, full, body.code)) !== "app") { await failed(env, "2f:u:" + u.id); return json({ error: "That code isn't right. Check the newest code in your authenticator app.", two: true }, 401); }
   }
+  if (!(await planFor(env, u.id)).plus) return json({ error: "The offline apps are part of Family Remnants Plus. You can get Plus at familyremnants.com/plus.", plus: "apps", upgrade: "/plus" }, 402);
   const token = newKey() + newKey();
   await env.DB.prepare("INSERT INTO sessions (id, user_id, created_at, expires_at) VALUES (?, ?, ?, ?)")
     .bind(await sha256(token), u.id, now(), new Date(Date.now() + APP_TOKEN_DAYS * 864e5).toISOString()).run();
@@ -1144,6 +1150,17 @@ async function claimFamily(env, user, code) {
 
 // ---- pages --------------------------------------------------------------
 
+// What the page needs to know about Plus: whether it's on (the tree's owner or the person looking has it),
+// the names for the locks, and the free limits. Signed-out visitors on /start are held to START_PEOPLE people.
+async function plusSite(env, row, user) {
+  let plus = false;
+  if (row && row.owner_id) plus = (await planFor(env, row.owner_id)).plus;
+  else if (row) plus = true; // an old tree with no owner account is never limited
+  if (!plus && user) plus = (await planFor(env, user.id)).plus;
+  if (!row && user) plus = plus || false;
+  return { plus: { on: plus, lock: PLUS_FEATURES, people: FREE_PEOPLE, start: user ? 0 : START_PEOPLE, early: EARLY, invites: FREE_INVITES } };
+}
+
 async function treePage(env, ctx, user) {
   let row = await loadTree(env, ctx.tree);
   if (!row) return messagePage(404, "Tree not found", "This tree no longer exists.", user);
@@ -1154,7 +1171,7 @@ async function treePage(env, ctx, user) {
   let swapped = false;
   let html = template.replace(DATA_RE, (m, a, b) => { swapped = true; return a + safe + b; });
   if (!swapped) return json({ error: "template" }, 500); // never fall back to another tree's data
-  html = html.replace("<head>", "<head>\n" + siteTag({ mode: ctx.mode, version: row.version, base: ctx.base, legacyOwner: !!ctx.legacyOwner, files: canFiles(env, ctx) ? await usage(env, ctx.tree) : null, ...(row.pass_lock && ctx.primary ? { plock: 1 } : {}), user: user ? { email: user.email, name: user.name || "", ...(user.totp_on ? { two: true } : {}) } : null, ...(ctx.member ? { role: ctx.member.role, me: ctx.member.person || null } : {}), ...(ctx.scope && ctx.mode !== "owner" ? { limited: 1 } : {}), ...(ctx.invite ? { invite: ctx.invite } : {}), ...(row.show_dead && (ctx.mode === "view" || ctx.mode === "owner") ? { pp: 1 } : {}), ...(ctx.coOwner ? { coOwner: true } : {}), ...(user && ctx.mode !== "local" ? await handoverFor(env, ctx.tree, user) : {}), view: startView(ctx, row) || (user && user.last_tree === ctx.base && user.last_view ? safeJson(user.last_view) : null) }));
+  html = html.replace("<head>", "<head>\n" + siteTag({ mode: ctx.mode, version: row.version, base: ctx.base, legacyOwner: !!ctx.legacyOwner, files: canFiles(env, ctx) ? await usage(env, ctx.tree) : null, ...(await plusSite(env, row, user)), ...(row.pass_lock && ctx.primary ? { plock: 1 } : {}), user: user ? { email: user.email, name: user.name || "", ...(user.totp_on ? { two: true } : {}) } : null, ...(ctx.member ? { role: ctx.member.role, me: ctx.member.person || null } : {}), ...(ctx.scope && ctx.mode !== "owner" ? { limited: 1 } : {}), ...(ctx.invite ? { invite: ctx.invite } : {}), ...(row.show_dead && (ctx.mode === "view" || ctx.mode === "owner") ? { pp: 1 } : {}), ...(ctx.coOwner ? { coOwner: true } : {}), ...(user && ctx.mode !== "local" ? await handoverFor(env, ctx.tree, user) : {}), view: startView(ctx, row) || (user && user.last_tree === ctx.base && user.last_view ? safeJson(user.last_view) : null) }));
   const hdrs = privateHeaders("text/html; charset=utf-8");
   if (row.pass_lock && ctx.primary) hdrs["x-fr-nocache"] = "1"; // the offline copy must not hold a locked tree
   return new Response(html, { headers: hdrs });
@@ -1329,8 +1346,9 @@ function mergedId(data, id) {
 async function starterPage(request, env, user) {
   const res = await env.ASSETS.fetch(request);
   if (!(res.headers.get("content-type") || "").includes("text/html")) return res;
+  const ps = await plusSite(env, null, user);
   const out = new HTMLRewriter()
-    .on("head", { element(el) { el.prepend(siteTag({ mode: "local", version: 0, base: "", user: user ? { email: user.email, name: user.name || "" } : null }), { html: true }); } })
+    .on("head", { element(el) { el.prepend(siteTag({ mode: "local", version: 0, base: "", user: user ? { email: user.email, name: user.name || "" } : null, ...ps }), { html: true }); } })
     .transform(res);
   const headers = new Headers(out.headers);
   headers.set("cache-control", "private, no-store");
@@ -1338,7 +1356,7 @@ async function starterPage(request, env, user) {
 }
 
 // The front page is the only page search engines should list.
-const SITE_UPDATED = "2026-12-15"; // sitemap lastmod: bump when the front page's words change
+const SITE_UPDATED = "2026-12-18"; // sitemap lastmod: bump when the front page's words change
 const pageParts = () => ({ icons: ICONS, themeHead: THEME_HEAD, themeBtn: THEME_BTN });
 // signed in: same indexable page, but the sign-up buttons become "Continue to my tree" (the response varies by cookie)
 function continueButtons(html, cont) {
@@ -1390,7 +1408,7 @@ function keepOutOfSearch(request, res) {
 
 function siteTag(site) {
   return ICONS + '\n<script>window.__SITE=' + JSON.stringify({ ...site, iq: IQ }).replace(/</g, "\\u003c") + ';</script>\n'
-    + '<script src="/site/phone-more.js" defer></script><script src="/site/addfile.js" defer></script>'
+    + '<script src="/site/plus.js"></script><script src="/site/phone-more.js" defer></script><script src="/site/addfile.js" defer></script>'
     + '<script src="/site/i18n.js"></script><script src="/site/applock.js"></script><script src="/site/share.js" defer></script><script src="/site/install.js" defer></script><link rel="stylesheet" href="/site/share.css"><link rel="stylesheet" href="/site/phone.css"><link rel="stylesheet" href="/site/phone-sys.css"><link rel="stylesheet" href="/site/phone-media.css"><link rel="stylesheet" href="/site/phone2.css">'
     + '<script src="/site/dates.js" defer></script><script src="/site/places.js" defer></script><script src="/site/map.js" defer></script><script src="/site/photos.js" defer></script><script src="/site/voice.js" defer></script><script src="/site/interview.js" defer></script><script src="/site/poster.js" defer></script><script src="/site/reports.js" defer></script><script src="/site/tour.js" defer></script><script src="/site/views.js" defer></script><script src="/site/treebar.js" defer></script><script src="/site/visfloat.js" defer></script><script src="/site/phone.js" defer></script><script src="/site/phone-sys.js" defer></script><script src="/site/phone-media.js" defer></script><script src="/site/phone2.js" defer></script><script src="/site/phone-nav.js" defer></script><script src="/site/linkdrag.js" defer></script><link rel="stylesheet" href="/site/linkdrag.css"><script src="/site/sever.js" defer></script><link rel="stylesheet" href="/site/sever.css"><script src="/site/phone-add.js" defer></script><script src="/site/phone-tour.js" defer></script><script src="/site/qr.js" defer></script><script src="/site/requests.js" defer></script><script src="/site/importx.js" defer></script><script src="/site/bulk.js" defer></script><script src="/site/modes.js" defer></script><script src="/site/years.js" defer></script><script src="/site/charts.js" defer></script><script src="/site/descent.js" defer></script><script src="/site/records.js" defer></script><script src="/site/scan.js" defer></script><script src="/site/drop.js" defer></script><script src="/site/recent.js" defer></script><script src="/site/customs.js" defer></script><script src="/site/graves.js" defer></script><script src="/site/palette.js" defer></script><script src="/site/restore.js" defer></script>';
 }
@@ -1444,6 +1462,12 @@ async function saveTree(request, env, ctx, url, cookieName = "") {
     body.data = inc;
     if (text === row.data) return json({ ok: true, version: row.version, ...(trimmed ? { trimmed: true, data: outData(ctx, text) } : {}) });
   }
+  // free trees hold up to FREE_PEOPLE people. A tree already over that keeps everyone and stays editable; it just can't grow.
+  const now_n = body.data && Array.isArray(body.data.people) ? body.data.people.length : 0;
+  if (now_n > FREE_PEOPLE) {
+    const cur = await env.DB.prepare("SELECT json_array_length(json_extract(data, '$.people')) AS n FROM trees WHERE id = ?").bind(ctx.tree).first();
+    if (cur && now_n > (cur.n || 0) && !(await treePlus(env, ctx.tree))) return plusNeeded("people", "A free tree holds up to " + FREE_PEOPLE + " people. Plus lets it grow past that.");
+  }
   const res = await env.DB.prepare("UPDATE trees SET version = ?, data = ?, updated_at = ?, updated_by = ? WHERE id = ? AND version = ?")
     .bind(next, text, t, ctx.by, ctx.tree, base).run();
   if (res.meta.changes !== 1) return json({ error: "conflict" }, 409);
@@ -1486,6 +1510,7 @@ async function listVersions(env, ctx) {
 async function getVersion(env, ctx, v) {
   if (ctx.mode !== "owner" && ctx.mode !== "edit") return json({ error: "not_writer" }, 403);
   if (ctx.scope) return json({ error: "limited" }, 403);
+  if (!(await treePlus(env, ctx.tree))) return plusNeeded("backups", "Going back to an earlier version is part of Family Remnants Plus.");
   const row = await env.DB.prepare("SELECT data FROM versions WHERE tree_id = ? AND version = ?").bind(ctx.tree, v).first();
   if (!row) return json({ error: "not_found" }, 404);
   return new Response('{"version":' + v + ',"data":' + row.data + "}", { headers: privateHeaders("application/json; charset=utf-8") });
@@ -1688,15 +1713,32 @@ function canFiles(env, ctx) { return !!env.FILES && (ctx.mode === "owner" || ctx
 
 async function fileId(bytes) { return hex(await crypto.subtle.digest("SHA-256", bytes)).slice(0, 32); }
 
-// space used by the account that owns this tree (files of its deleted trees don't count)
+// ---- Plus (src/billing.js) ----
+const billingHelpers = { json, readJson, shell: (...a) => shell(...a), escHtml: (x) => escHtml(x), redirect: (t) => redirect(t), cleanEmail: (e) => cleanEmail(e), okEmail: (e) => okEmail(e), ownerUsed: (e, o) => ownerUsed(e, o) };
+Object.defineProperty(billingHelpers, "POST_JSON", { get: () => POST_JSON });
+// does the account that owns this tree have Plus? (a tree with no owner account is never limited)
+async function treePlus(env, tree) {
+  const t = await env.DB.prepare("SELECT owner_id FROM trees WHERE id = ?").bind(tree).first();
+  return (await limitsFor(env, t && t.owner_id)).plus;
+}
+// the answer for a feature that needs Plus: a friendly message with the way to get it
+const plusNeeded = (feature, text) => json({ error: text || "This is part of Family Remnants Plus.", plus: feature || true, upgrade: "/plus" }, 402);
+
+// space used by one account (files of its deleted trees don't count)
+async function ownerUsed(env, ownerId) {
+  const recent = new Date(Date.now() - 864e5).toISOString();
+  const row = await env.DB.prepare("SELECT COALESCE(SUM(f.size), 0) AS n FROM files f JOIN trees t ON t.id = f.tree_id WHERE t.owner_id = ? AND t.deleted_at IS NULL AND f.orphaned_at IS NULL AND (f.seen = 1 OR f.created_at > ?)").bind(ownerId, recent).first();
+  return row ? row.n : 0;
+}
+
+// space used by the account that owns this tree, and what its plan allows (Plus: 10 GB, free: 20 MB)
 async function usage(env, tree) {
   const t = await env.DB.prepare("SELECT owner_id FROM trees WHERE id = ?").bind(tree).first();
   const recent = new Date(Date.now() - 864e5).toISOString();
-  const live = "f.orphaned_at IS NULL AND (f.seen = 1 OR f.created_at > ?)";
-  const row = t && t.owner_id
-    ? await env.DB.prepare(`SELECT COALESCE(SUM(f.size), 0) AS n FROM files f JOIN trees t ON t.id = f.tree_id WHERE t.owner_id = ? AND t.deleted_at IS NULL AND ${live}`).bind(t.owner_id, recent).first()
-    : await env.DB.prepare(`SELECT COALESCE(SUM(f.size), 0) AS n FROM files f WHERE f.tree_id = ? AND ${live}`).bind(tree, recent).first();
-  return { used: row ? row.n : 0, cap: FILE_CAP, max: FILE_MAX };
+  const lim = await limitsFor(env, t && t.owner_id);
+  if (t && t.owner_id) return { used: await ownerUsed(env, t.owner_id), cap: lim.cap, max: lim.max };
+  const row = await env.DB.prepare("SELECT COALESCE(SUM(f.size), 0) AS n FROM files f WHERE f.tree_id = ? AND f.orphaned_at IS NULL AND (f.seen = 1 OR f.created_at > ?)").bind(tree, recent).first();
+  return { used: row ? row.n : 0, cap: lim.cap, max: lim.max };
 }
 
 async function putFile(env, tree, bytes, type, name, by) {
@@ -1720,16 +1762,16 @@ async function uploadFile(request, env, ctx, url, cookieName = "") {
   if (!fromApp && ((origin && origin !== url.origin) || (site && site !== "same-origin"))) return json({ error: "origin" }, 403);
   if (needsName(ctx) && !cookieName) return json({ error: "need_name" }, 401);
   const declared = Number(request.headers.get("content-length") || 0);
-  if (declared > FILE_MAX) return json({ error: "too_big", max: FILE_MAX }, 413);
+  const u = await usage(env, ctx.tree);
+  if (declared > u.max) return json({ error: "too_big", max: u.max }, 413);
   const bytes = await request.arrayBuffer();
   if (!bytes.byteLength) return json({ error: "empty" }, 400);
-  if (bytes.byteLength > FILE_MAX) return json({ error: "too_big", max: FILE_MAX }, 413);
+  if (bytes.byteLength > u.max) return json({ error: "too_big", max: u.max }, 413);
   const type = cleanType(request.headers.get("content-type"));
   let name = "file"; try { name = cleanFileName(decodeURIComponent(request.headers.get("x-file-name") || "")); } catch (e) {}
   const id = await fileId(bytes);
   const have = await env.DB.prepare("SELECT orphaned_at FROM files WHERE tree_id = ? AND id = ?").bind(ctx.tree, id).first();
-  const u = await usage(env, ctx.tree);
-  if (!(have && !have.orphaned_at) && u.used + bytes.byteLength > FILE_CAP) return json({ error: "quota", used: u.used, cap: FILE_CAP }, 413);
+  if (!(have && !have.orphaned_at) && u.used + bytes.byteLength > u.cap) return json({ error: "quota", used: u.used, cap: u.cap }, 413);
   const by = needsName(ctx) ? cookieName + " (edit link)" : ctx.by;
   const f = await putFile(env, ctx.tree, bytes, type, name, by);
   await purgeFiles(env);
@@ -2081,6 +2123,11 @@ async function addMember(request, env, ctx, url) {
   const body = await readJson(request, url);
   const f = await memberFields(env, ctx, body, null);
   if (f.role === "owner" && !ctx.primary) return json({ error: "Only the tree's main owner can add co-owners." }, 403);
+  if (!(await treePlus(env, ctx.tree))) {
+    if (f.role === "owner") return plusNeeded("coowners", "Co-owners are part of Family Remnants Plus.");
+    const c = await env.DB.prepare("SELECT COUNT(*) AS n FROM members WHERE tree_id = ? AND removed_at IS NULL").bind(ctx.tree).first();
+    if (c && c.n >= FREE_INVITES) return plusNeeded("invites", "You've invited " + FREE_INVITES + " relatives, the most on the free plan. Plus lets you invite more.");
+  }
   const n = await env.DB.prepare("SELECT COUNT(*) AS n FROM members WHERE tree_id = ? AND removed_at IS NULL").bind(ctx.tree).first();
   if (n && n.n >= MEMBERS_PER_TREE) return json({ error: "too_many" }, 400);
   const id = newKey().slice(0, 20), key = newKey();
@@ -2095,6 +2142,7 @@ async function changeMember(request, env, ctx, url, id) {
   if (!old) return json({ error: "not_found" }, 404);
   const f = await memberFields(env, ctx, body, old);
   if ((old.role === "owner" || f.role === "owner") && !ctx.primary) return json({ error: "Only the tree's main owner can change co-owners." }, 403);
+  if (f.role === "owner" && old.role !== "owner" && !(await treePlus(env, ctx.tree))) return plusNeeded("coowners", "Co-owners are part of Family Remnants Plus.");
   // making someone a co-owner works only for an account that already joined (a link alone could be passed on)
   if (f.role === "owner" && old.role !== "owner") {
     const j = await env.DB.prepare("SELECT user_id FROM members WHERE id = ? AND tree_id = ?").bind(id, ctx.tree).first();
@@ -2170,6 +2218,7 @@ async function handoverFor(env, tree, user) {
 // Asks for the password again (and the app code when two-step sign-in is on); nothing changes until they accept.
 async function offerHandover(request, env, ctx, url, user) {
   const body = await readJson(request, url);
+  if (!(await treePlus(env, ctx.tree))) return plusNeeded("coowners", "Handing a tree over is part of Family Remnants Plus.");
   if (await tooMany(env, "ho:u:" + user.id, 5)) return json({ error: "Too many tries. Wait an hour and try again." }, 429);
   const m = await env.DB.prepare("SELECT user_id FROM members WHERE id = ? AND tree_id = ? AND removed_at IS NULL AND joined_at IS NOT NULL AND user_id IS NOT NULL").bind(String(body.to || ""), ctx.tree).first();
   if (!m || m.user_id === user.id) return json({ error: "Pick someone who has added this tree to their account." }, 400);
@@ -2710,6 +2759,7 @@ ${items ? `<ul class="trees">${items}</ul>` : `<p class="empty">You don't have a
 <button class="btn pri full" type="button" id="new">Start a new tree</button>
 <p class="err" id="err" role="alert"></p>
 ${sharedItems ? `<h2 class="binh">Shared with you</h2><p class="sub" style="text-align:left;margin-bottom:10px">Trees other people invited you to.</p><ul class="trees">${sharedItems}</ul>` : ""}
+${await accountBlock(env, user, billingHelpers)}
 <p class="alt" data-install><a href="#">Install app</a></p>
 <p class="alt"><a href="/recovery">Recovery code</a> · <a href="/security">Two-step sign-in${user.totp_on ? " (on)" : ""}</a>${admin ? ' · <a href="/admin">Password reset links</a>' : ""}</p>
 <p class="alt"><a class="dangerlink" href="/account/delete">Delete account</a></p>
@@ -2817,6 +2867,7 @@ async function deleteAccount(request, env, url, user) {
       ]);
     } else await purgeTree(env, tr.id);
   }
+  await endForDeletion(env, user.id); // ends a Plus subscription so it isn't billed again
   const links = (await env.DB.prepare("SELECT provider, token FROM cloud_links WHERE user_id = ?").bind(user.id).all()).results;
   for (const l of links) { if (cloudReady(env, l.provider)) { try { await cloudRevoke(env, l.provider, await unseal(env, l.provider, l.token)); } catch {} } }
   await env.DB.batch([
@@ -3370,7 +3421,8 @@ async function askVoice(request, env, url, key, link) {
   if (!bytes.byteLength) return json({ error: "empty" }, 400);
   if (bytes.byteLength > ASK_VOICE_MAX) return json({ error: "too_big" }, 413);
   const u = await usage(env, link.tree_id);
-  if (u.used + bytes.byteLength > FILE_CAP) return json({ error: "quota" }, 413);
+  if (!(await treePlus(env, link.tree_id))) return json({ error: "plus" }, 402);
+  if (u.used + bytes.byteLength > u.cap) return json({ error: "quota" }, 413);
   const du = Math.max(0, Math.min(3600, Math.round(Number(url.searchParams.get("du")) || 0)));
   const ext = /mp4|m4a|aac/.test(type) ? "m4a" : /ogg/.test(type) ? "ogg" : /mpeg|mp3/.test(type) ? "mp3" : /wav/.test(type) ? "wav" : "webm";
   const fn = "interview-" + q.id + "-" + now().slice(0, 10) + "." + ext;
