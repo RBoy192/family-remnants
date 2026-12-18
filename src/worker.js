@@ -246,6 +246,12 @@ async function route(request, env) {
   }
 
   const rest = path.slice(ctx.base.length);
+  // the tree's passphrase lock: its main owner opens it with the passphrase first (links, invites and co-owners are not affected)
+  if (ctx.primary && user && (rest === "/api/unlock" || rest === "/api/passlock" || rest === "/api/lockout") && method === "POST") return passLockRoute(request, env, ctx, url, user, rest);
+  if (ctx.primary && user && !(await treeOpen(env, ctx, user))) {
+    if ((rest === "" || rest === "/index.html") && (method === "GET" || method === "HEAD")) return lockGate(ctx);
+    return json({ error: "tree_locked" }, 403);
+  }
   if (rest === "" || rest === "/index.html") {
     if (method !== "GET" && method !== "HEAD") return json({ error: "method" }, 405);
     // remember it, so logging in next time opens this tree again
@@ -513,6 +519,7 @@ async function db(env) {
   if (schemaReady) return true;
   await env.DB.batch([
     env.DB.prepare("CREATE TABLE IF NOT EXISTS trees (id TEXT PRIMARY KEY, version INTEGER NOT NULL, data TEXT NOT NULL, created_at TEXT NOT NULL, updated_at TEXT NOT NULL, updated_by TEXT)"),
+    env.DB.prepare("CREATE TABLE IF NOT EXISTS tree_unlocks (sid TEXT NOT NULL, tree_id TEXT NOT NULL, expires_at TEXT NOT NULL, PRIMARY KEY (sid, tree_id))"),
     env.DB.prepare("CREATE TABLE IF NOT EXISTS links (key TEXT PRIMARY KEY, tree_id TEXT NOT NULL, mode TEXT NOT NULL, created_at TEXT NOT NULL, revoked_at TEXT)"),
     env.DB.prepare("CREATE INDEX IF NOT EXISTS links_tree ON links (tree_id, mode)"),
     env.DB.prepare("CREATE TABLE IF NOT EXISTS versions (tree_id TEXT NOT NULL, version INTEGER NOT NULL, data TEXT NOT NULL, saved_at TEXT NOT NULL, saved_by TEXT, PRIMARY KEY (tree_id, version))"),
@@ -573,6 +580,7 @@ async function db(env) {
   if (!cols.results.some((c) => c.name === "deleted_at")) await env.DB.prepare("ALTER TABLE trees ADD COLUMN deleted_at TEXT").run();
   // owner's privacy setting: 1 = view links and view-only invites see full details of people who have passed away
   if (!cols.results.some((c) => c.name === "show_dead")) await env.DB.prepare("ALTER TABLE trees ADD COLUMN show_dead INTEGER").run();
+  if (!cols.results.some((c) => c.name === "pass_lock")) await env.DB.prepare("ALTER TABLE trees ADD COLUMN pass_lock TEXT").run();
   // handing a tree to another account: hand_to = who it's offered to, until they accept; hand_keep = 1 keeps the old owner as a co-owner
   for (const c of ["hand_to", "hand_at"]) if (!cols.results.some((x) => x.name === c)) await env.DB.prepare("ALTER TABLE trees ADD COLUMN " + c + " TEXT").run();
   if (!cols.results.some((c) => c.name === "hand_keep")) await env.DB.prepare("ALTER TABLE trees ADD COLUMN hand_keep INTEGER").run();
@@ -600,7 +608,7 @@ function treeFrom(html) {
 
 // The family tree starts from the copy inside family/index.html.
 async function loadTree(env, id) {
-  const q = () => env.DB.prepare("SELECT version, data, owner_id, deleted_at, show_dead FROM trees WHERE id = ?").bind(id).first();
+  const q = () => env.DB.prepare("SELECT version, data, owner_id, deleted_at, show_dead, pass_lock FROM trees WHERE id = ?").bind(id).first();
   let row = await q();
   if (!row && id === FAMILY) {
     const t = now();
@@ -786,7 +794,7 @@ async function appLogout(request, env, user) {
 // the trees this account owns, for the app's "which tree?" choice
 async function appTrees(env, user) {
   if (!user) return json({ error: "signed_out" }, 401);
-  const { results } = await env.DB.prepare("SELECT id, version, updated_at, data FROM trees WHERE owner_id = ? AND deleted_at IS NULL ORDER BY updated_at DESC LIMIT 50").bind(user.id).all();
+  const { results } = await env.DB.prepare("SELECT id, version, updated_at, data FROM trees WHERE owner_id = ? AND deleted_at IS NULL AND pass_lock IS NULL ORDER BY updated_at DESC LIMIT 50").bind(user.id).all(); // a tree with a passphrase lock can't open in the apps
   return json({ ok: true, email: user.email, name: user.name || "", trees: results.map((r) => {
     const d = safeJson(r.data);
     return { id: r.id, title: (d && d.title) || "Family tree", people: d && Array.isArray(d.people) ? d.people.filter((p) => p && !p.c && !p.u).length : 0, version: r.version, at: r.updated_at };
@@ -1140,8 +1148,97 @@ async function treePage(env, ctx, user) {
   let swapped = false;
   let html = template.replace(DATA_RE, (m, a, b) => { swapped = true; return a + safe + b; });
   if (!swapped) return json({ error: "template" }, 500); // never fall back to another tree's data
-  html = html.replace("<head>", "<head>\n" + siteTag({ mode: ctx.mode, version: row.version, base: ctx.base, legacyOwner: !!ctx.legacyOwner, files: canFiles(env, ctx) ? await usage(env, ctx.tree) : null, user: user ? { email: user.email, name: user.name || "", ...(user.totp_on ? { two: true } : {}) } : null, ...(ctx.member ? { role: ctx.member.role, me: ctx.member.person || null } : {}), ...(ctx.scope && ctx.mode !== "owner" ? { limited: 1 } : {}), ...(ctx.invite ? { invite: ctx.invite } : {}), ...(row.show_dead && (ctx.mode === "view" || ctx.mode === "owner") ? { pp: 1 } : {}), ...(ctx.coOwner ? { coOwner: true } : {}), ...(user && ctx.mode !== "local" ? await handoverFor(env, ctx.tree, user) : {}), view: startView(ctx, row) || (user && user.last_tree === ctx.base && user.last_view ? safeJson(user.last_view) : null) }));
-  return new Response(html, { headers: privateHeaders("text/html; charset=utf-8") });
+  html = html.replace("<head>", "<head>\n" + siteTag({ mode: ctx.mode, version: row.version, base: ctx.base, legacyOwner: !!ctx.legacyOwner, files: canFiles(env, ctx) ? await usage(env, ctx.tree) : null, ...(row.pass_lock && ctx.primary ? { plock: 1 } : {}), user: user ? { email: user.email, name: user.name || "", ...(user.totp_on ? { two: true } : {}) } : null, ...(ctx.member ? { role: ctx.member.role, me: ctx.member.person || null } : {}), ...(ctx.scope && ctx.mode !== "owner" ? { limited: 1 } : {}), ...(ctx.invite ? { invite: ctx.invite } : {}), ...(row.show_dead && (ctx.mode === "view" || ctx.mode === "owner") ? { pp: 1 } : {}), ...(ctx.coOwner ? { coOwner: true } : {}), ...(user && ctx.mode !== "local" ? await handoverFor(env, ctx.tree, user) : {}), view: startView(ctx, row) || (user && user.last_tree === ctx.base && user.last_view ? safeJson(user.last_view) : null) }));
+  const hdrs = privateHeaders("text/html; charset=utf-8");
+  if (row.pass_lock && ctx.primary) hdrs["x-fr-nocache"] = "1"; // the offline copy must not hold a locked tree
+  return new Response(html, { headers: hdrs });
+}
+
+// ---- passphrase lock ------------------------------------------------------
+// An optional passphrase on one tree. Its main owner must type it before that tree opens in their account, once per
+// login (and again after "Lock now" or 12 hours). It is checked on the site (a salted hash is kept in trees.pass_lock),
+// so it keeps out anyone who is on the owner's logged-in device or account, but it does NOT scramble the stored tree:
+// the site can still read it, which is what lets share links, invites, suggestions, backups and files keep working.
+// Share links, invites and co-owners are not asked for it.
+const UNLOCK_HOURS = 12;
+async function treeOpen(env, ctx, user) {
+  const r = await env.DB.prepare("SELECT pass_lock FROM trees WHERE id = ?").bind(ctx.tree).first();
+  if (!r || !r.pass_lock) return true;
+  const u = await env.DB.prepare("SELECT 1 AS ok FROM tree_unlocks WHERE sid = ? AND tree_id = ? AND expires_at > ?").bind(user.sid, ctx.tree, now()).first();
+  return !!u;
+}
+
+function lockGate(ctx) {
+  const body = `<h1>This tree is locked</h1>
+<p class="sub">Type its passphrase to open it. Share links and invites to this tree still work for the people who have them.</p>
+<form id="f" novalidate autocomplete="off">
+<label>Passphrase<input type="password" id="pp" autocomplete="off" spellcheck="false" autofocus required></label>
+<p class="err" id="err" role="alert"></p>
+<button class="btn pri full" type="submit">Open the tree</button>
+<a class="btn full" href="/account" style="margin-top:10px">My trees</a>
+</form>
+<details style="margin-top:14px"><summary class="sub" style="cursor:pointer">Forgot the passphrase?</summary>
+<p class="sub" style="font-size:13px">Type your account password to turn the lock off. The tree is not scrambled, so nothing is lost.</p>
+<form id="g" novalidate><label>Account password<input type="password" id="ap" autocomplete="current-password"></label><label id="cw" hidden>Code from your app<input type="text" id="ac" autocomplete="one-time-code"></label><p class="err" id="err2" role="alert"></p><button class="btn full" type="submit">Turn the lock off</button></form></details>`;
+  const base = JSON.stringify(ctx.base).replace(/</g, "\\u003c");
+  const script = `${POST_JSON}
+var B=${base},f=document.getElementById("f"),g=document.getElementById("g");
+f.onsubmit=async function(e){e.preventDefault();var er=document.getElementById("err");er.textContent="";try{await post(B+"/api/unlock",{passphrase:document.getElementById("pp").value});location.reload()}catch(x){er.textContent=x.message}};
+g.onsubmit=async function(e){e.preventDefault();var er=document.getElementById("err2");er.textContent="";try{await post(B+"/api/passlock",{action:"off",password:document.getElementById("ap").value,code:document.getElementById("ac").value});location.reload()}catch(x){if(x.data&&x.data.need_code)document.getElementById("cw").hidden=false;er.textContent=x.message}};`;
+  return shell("Locked tree", body, script, false, 200);
+}
+
+async function passLockRoute(request, env, ctx, url, user, rest) {
+  const body = await readJson(request, url);
+  const row = await env.DB.prepare("SELECT pass_lock FROM trees WHERE id = ?").bind(ctx.tree).first();
+  if (!row) return json({ error: "not_found" }, 404);
+  const open = await treeOpen(env, ctx, user);
+  if (rest === "/api/unlock") {
+    if (!row.pass_lock) return json({ ok: true });
+    const key = "unl:" + ctx.tree + ":" + user.id;
+    if (await tooMany(env, key, 8)) return json({ error: "Too many tries. Wait 15 minutes and try again." }, 429);
+    if (!(await checkPassword(String(body.passphrase || ""), row.pass_lock))) { await failed(env, key); return json({ error: "That passphrase isn't right." }, 401); }
+    const exp = new Date(Date.now() + UNLOCK_HOURS * 36e5).toISOString();
+    await env.DB.batch([
+      env.DB.prepare("DELETE FROM tree_unlocks WHERE expires_at < ?").bind(now()),
+      env.DB.prepare("INSERT OR REPLACE INTO tree_unlocks (sid, tree_id, expires_at) VALUES (?, ?, ?)").bind(user.sid, ctx.tree, exp),
+    ]);
+    return json({ ok: true });
+  }
+  if (rest === "/api/lockout") { // Lock now
+    await env.DB.prepare("DELETE FROM tree_unlocks WHERE sid = ? AND tree_id = ?").bind(user.sid, ctx.tree).run();
+    return json({ ok: true });
+  }
+  // on / change / off: the account password confirms it (and the two-step code, if the account uses one).
+  // "off" also works from the locked page, for a forgotten passphrase.
+  const act = String(body.action || "");
+  if (act !== "on" && act !== "change" && act !== "off") return json({ error: "action" }, 400);
+  if (!open && act !== "off") return json({ error: "tree_locked" }, 403);
+  if (act === "on" && row.pass_lock) return json({ error: "That tree already has a passphrase." }, 409);
+  if (act !== "on" && !row.pass_lock) return json({ error: "That tree has no passphrase." }, 409);
+  const key = "lock:u:" + user.id;
+  if (await tooMany(env, key, 10)) return json({ error: "Too many tries. Wait 15 minutes and try again." }, 429);
+  const u = await totpUser(env, user.id);
+  const pw = await env.DB.prepare("SELECT pass FROM users WHERE id = ?").bind(user.id).first();
+  if (!pw || !(await checkPassword(String(body.password || ""), pw.pass))) { await failed(env, key); return json({ error: "That password isn't right." }, 401); }
+  if (u.totp_on && !(await secondFactor(env, u, body.code))) { await failed(env, key); return json({ error: "That code isn't right. Type the newest code from your app, or your recovery code.", need_code: true }, 401); }
+  if (act === "off") {
+    await env.DB.batch([
+      env.DB.prepare("UPDATE trees SET pass_lock = NULL WHERE id = ?").bind(ctx.tree),
+      env.DB.prepare("DELETE FROM tree_unlocks WHERE tree_id = ?").bind(ctx.tree),
+    ]);
+    return json({ ok: true });
+  }
+  const pp = String(body.passphrase || "");
+  if (pp.length < 6 || pp.length > 200) return json({ error: "Use a passphrase of at least 6 characters." }, 400);
+  const hash = await hashPassword(pp);
+  const exp = new Date(Date.now() + UNLOCK_HOURS * 36e5).toISOString();
+  await env.DB.batch([
+    env.DB.prepare("UPDATE trees SET pass_lock = ? WHERE id = ?").bind(hash, ctx.tree),
+    env.DB.prepare("DELETE FROM tree_unlocks WHERE tree_id = ?").bind(ctx.tree),
+    env.DB.prepare("INSERT INTO tree_unlocks (sid, tree_id, expires_at) VALUES (?, ?, ?)").bind(user.sid, ctx.tree, exp),
+  ]);
+  return json({ ok: true });
 }
 
 // What a view link may see: names, sex, side, and the links between people. Everything else (birth and death
@@ -2093,7 +2190,7 @@ async function acceptHandover(request, env, url, user) {
   const count = await env.DB.prepare("SELECT COUNT(*) AS n FROM trees WHERE owner_id = ? AND deleted_at IS NULL").bind(user.id).first();
   if (count.n >= 50) return json({ error: "You already have 50 trees. Delete one first, then accept." }, 400);
   // only if nothing changed in the meantime (same old owner, still offered to this account)
-  const res = await env.DB.prepare("UPDATE trees SET owner_id = ?, hand_to = NULL, hand_at = NULL, hand_keep = NULL WHERE id = ? AND hand_to = ? AND owner_id IS ?").bind(user.id, id, user.id, t.owner_id).run();
+  const res = await env.DB.prepare("UPDATE trees SET owner_id = ?, hand_to = NULL, hand_at = NULL, hand_keep = NULL, pass_lock = NULL WHERE id = ? AND hand_to = ? AND owner_id IS ?").bind(user.id, id, user.id, t.owner_id).run();
   if (!res.meta || res.meta.changes !== 1) return json({ error: "This handover has been cancelled or has run out." }, 409);
   const tt = now(), steps = [
     // the new owner no longer needs an invite to their own tree; the old owner stays on as a co-owner if they chose to
@@ -2705,7 +2802,7 @@ async function deleteAccount(request, env, url, user) {
   for (const tr of plan.trees) {
     if (tr.heir) {
       await env.DB.batch([
-        env.DB.prepare("UPDATE trees SET owner_id = ?, hand_to = NULL, hand_at = NULL, hand_keep = NULL WHERE id = ? AND owner_id = ?").bind(tr.heir.id, tr.id, user.id),
+        env.DB.prepare("UPDATE trees SET owner_id = ?, hand_to = NULL, hand_at = NULL, hand_keep = NULL, pass_lock = NULL WHERE id = ? AND owner_id = ?").bind(tr.heir.id, tr.id, user.id),
         env.DB.prepare("UPDATE members SET removed_at = ?, invite = NULL WHERE id = ?").bind(t, tr.heir.mid),
       ]);
     } else await purgeTree(env, tr.id);

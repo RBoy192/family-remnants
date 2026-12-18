@@ -114,6 +114,7 @@
     trees: '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 21v-7M12 14l-4-3M12 12l4-3M12 3v9"/><circle cx="12" cy="3" r="1.5"/><circle cx="7" cy="10" r="1.5"/><circle cx="17" cy="8" r="1.5"/></svg>',
     install: '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="6" y="2.5" width="12" height="19" rx="2.5"/><path d="M12 7v7M9 11l3 3 3-3M10.5 18.5h3"/></svg>',
     out: '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 4h3a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2h-3M10 17l-5-5 5-5M5 12h11"/></svg>',
+    lock: '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg>',
     keep: '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 3h12v18l-6-4-6 4z"/></svg>',
     backup: '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7c0-1.7 3.6-3 8-3s8 1.3 8 3-3.6 3-8 3-8-1.3-8-3z"/><path d="M4 7v10c0 1.7 3.6 3 8 3s8-1.3 8-3V7"/><path d="M4 12c0 1.7 3.6 3 8 3s8-1.3 8-3"/></svg>',
     login: '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 4H6a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h3M14 17l5-5-5-5M19 12H8"/></svg>',
@@ -149,6 +150,7 @@
   var panel = null; // "backups": the same pop-up shows the Backups page
   var lockOpen = false;
   function openBackups() { openShare(null, false, "backups"); }
+  function openLockPanel() { openShare(null, false, "lock"); }
   function openShare(from, ask, which) {
     lockOpen = which === true;
     panel = typeof which === "string" ? which : null;
@@ -191,6 +193,7 @@
       return;
     }
     if (panel === "backups" && S.mode === "owner") return fillBackups();
+    if (panel === "lock" && S.mode === "owner") return fillLock();
     if (S.mode === "owner" && askId) {
       var nm = personName(askId), first = nm.split(" ")[0];
       heading("Ask " + first + " to fill in their details", "Send this link to " + first + ". It opens a short form with only their own details and some questions about their life, not the rest of the tree. What they fill in or record goes straight into the tree and shows in History.");
@@ -639,6 +642,38 @@
       note]);
   }
 
+  // ---- Passphrase lock: the owner types a passphrase to open this tree (worker passLockRoute, lockGate) ----
+  function fillLock() {
+    heading("Passphrase lock", S.plock
+      ? "This tree asks for its passphrase before it opens in your account. Share links and invites keep working for the people who have them."
+      : "Ask for a passphrase before this tree opens in your account, for example if others use your device. Share links, invites, backups and files all keep working.");
+    body.appendChild(h("p", { class: "fr-note", text: "What it does and doesn't do: it keeps people out of this tree when they are using your signed-in account or device. It does not scramble the tree on the site, so the site can still read it. If you forget the passphrase, your account password turns the lock off." }));
+    var twoFa = S.user && S.user.two ? h("input", { type: "text", inputmode: "numeric", autocomplete: "one-time-code", maxlength: "7", placeholder: "6-digit code from your app", "aria-label": "6-digit code from your app" }) : null;
+    function pw(label, auto) { return h("input", { type: "password", autocomplete: auto, spellcheck: "false", placeholder: label, "aria-label": label }); }
+    var msg = h("p", { class: "fr-note", role: "status" });
+    function go(label, fields, act, extra, check, cls) {
+      var b = btn(label, async function () {
+        msg.textContent = ""; if (check && !check()) return;
+        b.disabled = true; var was = b.textContent; b.textContent = "Working…";
+        try { await post(S.base + "/api/passlock", Object.assign({ action: act, password: fields.pw.value, code: twoFa ? twoFa.value : "" }, extra ? extra() : {})); location.reload(); }
+        catch (e) { b.disabled = false; b.textContent = was; msg.textContent = /[a-z ]{8,}/i.test(e.code || "") && !/^http_/.test(e.code) ? e.code : "That didn't work (" + (e.code || e.message) + "). Please try again."; }
+      }, cls || "pri"); return b;
+    }
+    var p1 = pw(S.plock ? "New passphrase (at least 6 characters)" : "Passphrase (at least 6 characters)", "new-password"), p2 = pw("Type it again", "new-password"), a1 = pw("Your account password", "current-password");
+    var same = function () { if (p1.value.length < 6) { msg.textContent = "Use at least 6 characters. A few ordinary words in a row is a good passphrase."; return false; } if (p1.value !== p2.value) { msg.textContent = "The two passphrases don't match."; return false; } if (!a1.value) { msg.textContent = "Type your account password to confirm."; return false; } return true; };
+    if (S.plock) body.appendChild(h("div", { class: "fr-acts" }, [btn("Lock now", function () { post(S.base + "/api/lockout", {}).then(function () { location.reload(); }, function (e) { msg.textContent = "That didn't work (" + (e.code || e.message) + ")."; }); }, "pri")]));
+    body.appendChild(h("h3", { text: S.plock ? "Change the passphrase" : "Turn it on" }));
+    body.appendChild(h("div", { class: "fr-cards" }, [h("div", { class: "fr-card" }, [p1, p2, a1, twoFa].filter(Boolean))]));
+    body.appendChild(h("div", { class: "fr-acts" }, [go(S.plock ? "Change passphrase" : "Turn the lock on", { pw: a1 }, S.plock ? "change" : "on", function () { return { passphrase: p1.value }; }, same)]));
+    if (S.plock) {
+      var a2 = pw("Your account password", "current-password");
+      body.appendChild(h("h3", { text: "Turn it off" }));
+      body.appendChild(h("div", { class: "fr-cards" }, [h("div", { class: "fr-card" }, [a2])]));
+      body.appendChild(h("div", { class: "fr-acts" }, [go("Turn the lock off", { pw: a2 }, "off", null, function () { if (!a2.value) { msg.textContent = "Type your account password to confirm."; return false; } return true; }, "")]));
+    }
+    body.appendChild(msg);
+  }
+
   // ---- Backups: a copy of the tree every week, kept online (worker runBackups; GET/POST <base>/api/backups) ----
   function fmtWhen(iso) { return new Date(iso).toLocaleDateString(document.documentElement.lang || undefined, { weekday: "short", day: "numeric", month: "long", year: "numeric" }); }
   function fmtSize(n) { return n >= 1048576 ? (n / 1048576).toFixed(1) + " MB" : Math.max(1, Math.round(n / 1024)) + " KB"; }
@@ -913,6 +948,7 @@
     if (S.offline) share.classList.add("fr-hide"); // the offline apps have no accounts or links to share
     var order = [share].concat(["xB", "histB", "verB", "dupB"].map(function (id) { return document.getElementById(id); }));
     if (S.mode === "owner" && !S.offline) order.splice(2, 0, navBtn("bkB", ICON.backup, "Backups", openBackups));
+    if (S.mode === "owner" && !S.offline && S.base && !S.coOwner && S.base.indexOf("/t/") === 0) order.splice(3, 0, navBtn("lockB", ICON.lock, S.plock ? "Passphrase lock (on)" : "Passphrase lock", openLockPanel));
     order.forEach(function (el) { if (el) tools.appendChild(el); });
     // light/dark lives in Settings (Appearance); birthdays live on the Statistics page
     ["bookB", "newB"].forEach(function (id) { var el = document.getElementById(id); if (el) el.remove(); });
@@ -1393,6 +1429,7 @@
   // worker, so the kept page opens with the newest copy this browser has seen. Logging out clears it.
   var OFFLINE_CACHES = ["fr-pages-v1", "fr-static-v1"];
   function keepOffline(version, text) {
+    if (S.plock) return; // a locked tree is not kept for offline use
     try { var c = navigator.serviceWorker && navigator.serviceWorker.controller; if (c && S.base) c.postMessage({ type: "tree", base: S.base, version: version, data: text }); } catch (e) {}
   }
   function forgetOffline() {
