@@ -287,7 +287,7 @@ async function members(request, env, url, user, H) {
 // ---- the page -------------------------------------------------------------
 
 const CSS = `
-.plus h1{margin-bottom:6px}.plus h1.gold{background:linear-gradient(135deg,#E9C27F,#C98F3E 55%,#B07A2C);-webkit-background-clip:text;background-clip:text;color:transparent;-webkit-text-fill-color:transparent}.plus .sub{margin-bottom:20px}
+.plus h1{margin-bottom:28px}.plus h1.gold{background:linear-gradient(135deg,#E9C27F,#C98F3E 55%,#B07A2C);-webkit-background-clip:text;background-clip:text;color:transparent;-webkit-text-fill-color:transparent}.plus .sub{margin-bottom:20px}
 .plus .tag{display:block;width:max-content;margin:0 auto 6px;font:600 .72rem Inter,sans-serif;letter-spacing:.14em;text-transform:uppercase;color:var(--gold)}
 .plus .opts{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin:0 0 18px}
 .plus .opt{position:relative;text-align:left;border:1px solid var(--line);border-radius:10px;background:var(--paper);color:var(--ink);padding:16px 16px 14px;cursor:pointer;font:inherit}
