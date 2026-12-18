@@ -45,7 +45,10 @@
 
   var ov = null, pin = "", tries = 0, wait = 0, locking = false;
   function lockNow() {
-    if (!cfg || locking) return;
+    if (!cfg) return;
+    /* already locked: make sure the pad is really on screen (an app that was minimised can come back with the
+       cover still hiding the page but the pad gone, which showed as a blank page) */
+    if (locking) { if (!ov || !ov.isConnected) { ov = null; if (document.body) draw(); } return; }
     locking = true; html.classList.add("fr-locked"); pin = "";
     if (document.body) draw(); else document.addEventListener("DOMContentLoaded", draw, { once: true });
   }
@@ -121,6 +124,16 @@
     if (document.visibilityState === "hidden") touch(); else check0();
   });
   window.addEventListener("pagehide", function () { if (cfg) touch(); });
+  /* never leave the page hidden without a pad: restore from the back/forward cache, or a lost lock, can't blank it */
+  function heal() {
+    if (!cfg) { if (html.classList.contains("fr-locked")) { html.classList.remove("fr-locked"); locking = false; } return; }
+    if (document.visibilityState !== "visible") return;
+    if (locking) lockNow();
+    else if (html.classList.contains("fr-locked")) { html.classList.remove("fr-locked"); }
+  }
+  window.addEventListener("pageshow", heal);
+  window.addEventListener("focus", heal);
+  setInterval(heal, 2000);
   setInterval(function () { if (cfg && !locking && document.visibilityState === "visible") touch(); }, 10000);
 
   window.__frLock = {
