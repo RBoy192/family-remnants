@@ -324,10 +324,10 @@ export async function accountBlock(env, user, H) {
   const used = await H.ownerUsed(env, user.id);
   const cap = plan.plus ? PLUS_CAP : FREE_CAP;
   const head = plan.plus
-    ? `<b>Family Remnants Plus</b><p>${plan.via === "member" ? "You're on " + H.escHtml(plan.owner) + "'s plan." : plan.cancelAtEnd ? "Ends " + H.escHtml(dateText(plan.periodEnd)) + "." : "Renews " + H.escHtml(dateText(plan.periodEnd)) + "."}</p>`
+    ? `<b>Family Remnants Plus</b><p>${plan.via === "founder" ? "Included for the site owner." : plan.via === "member" ? "You're on " + H.escHtml(plan.owner) + "'s plan." : plan.cancelAtEnd ? "Ends " + H.escHtml(dateText(plan.periodEnd)) + "." : "Renews " + H.escHtml(dateText(plan.periodEnd)) + "."}</p>`
     : `<b>Free plan</b><p>10 GB of space, room for ${PLAN_MEMBERS} relatives and early access come with Plus.</p>`;
   return `<style>.planbox{border:1px solid var(--frame);border-radius:10px;background:var(--paper);padding:14px 16px;margin:0 0 22px}.planbox>b{font:600 1.1rem "Source Serif 4",Georgia,serif}.planbox p{margin:2px 0 10px;color:var(--muted);font-size:.9rem}.planbox .btn{height:38px;font-size:14px}.spcP{margin:0 0 12px}.spcP .t{display:flex;justify-content:space-between;font-size:.85rem;color:var(--muted);margin-bottom:6px}.spcP .b{height:8px;border-radius:99px;background:var(--line);overflow:hidden}.spcP .b i{display:block;height:100%;background:var(--fern)}</style>
-<div class="planbox">${head}${spaceHtml(used, cap)}<a class="btn ${plan.plus ? "" : "pri"}" href="/plus">${plan.plus ? "Manage Plus" : "See Plus"}</a></div>`;
+<div class="planbox">${head}${spaceHtml(used, cap)}<a class="btn ${plan.plus ? "" : "pri"}" href="/plus">${plan.via === "own" ? "Manage Plus" : plan.plus ? "About Plus" : "See Plus"}</a></div>`;
 }
 
 async function page(env, url, user, H) {
@@ -349,11 +349,12 @@ async function page(env, url, user, H) {
   ];
   const featHtml = `<ul class="feat">${feats.map(([t, s]) => `<li>${TICK}<div><b>${H.escHtml(t)}</b><small>${H.escHtml(s)}</small></div></li>`).join("")}</ul>`;
   let body;
-  if (!plan.plus) {
+  if (!plan.plus || plan.via === "founder") {
+    const founder = plan.via === "founder" ? `<div class="state"><b>Plus is included for you</b><p>You own the main family tree, so nothing is limited. You can still try checkout below with a Stripe test card, or sign in with a second account to see what everyone else sees.</p></div>` : "";
     const act = user
       ? `<button class="btn pri full" type="button" id="go"${notReady ? " disabled" : ""}>Start Plus</button>`
       : `<a class="btn pri full" href="/signup?next=/plus">Create a free account to start</a><p class="alt" style="margin-top:12px">Already have one? <a href="/login?next=/plus">Log in</a></p>`;
-    body = `<span class="tag">Optional</span><h1>Family Remnants Plus</h1>
+    body = `${founder}<span class="tag">Optional</span><h1>Family Remnants Plus</h1>
 <p class="sub">Building your tree is free, and stays free. Plus is for families who want more room and a say in what comes next.</p>
 <div class="opts" role="group" aria-label="Billing">
 <button class="opt" type="button" data-i="month" aria-pressed="true"><b>$19<small> / month</small></b><span>Pay monthly, cancel any time</span></button>
@@ -388,12 +389,15 @@ ${people ? `<ul class="ppl">${people}</ul>` : ""}
   const script = `${H.POST_JSON}
 var err=document.getElementById("err"),iv="month";
 document.querySelectorAll(".opt").forEach(function(b){b.onclick=function(){iv=b.dataset.i;document.querySelectorAll(".opt").forEach(function(o){o.setAttribute("aria-pressed",o===b?"true":"false")})}});
-function go(btn,url,body){btn.disabled=true;err.textContent="";post(url,body).then(function(j){location.href=j.url}).catch(function(x){err.textContent=x.message;btn.disabled=false})}
+function go(btn,url,body){btn.disabled=true;err.textContent="";post(url,body).then(function(j){(window.top||window).location.href=j.url}).catch(function(x){err.textContent=x.message;btn.disabled=false})}
 var g=document.getElementById("go");if(g)g.onclick=function(){go(g,"/api/plus/checkout",{interval:iv})};
 var p=document.getElementById("portal");if(p)p.onclick=function(){go(p,"/api/plus/portal",{})};
 var f=document.getElementById("addf");if(f)f.onsubmit=function(e){e.preventDefault();post("/api/plus/members",{email:f.email.value}).then(function(){location.reload()}).catch(function(x){err.textContent=x.message})};
 document.querySelectorAll("[data-rm]").forEach(function(b){b.onclick=function(){post("/api/plus/members",{action:"remove",email:b.dataset.rm}).then(function(){location.reload()}).catch(function(x){err.textContent=x.message})}});`;
-  return H.shell("Plus", `<style>${CSS}</style><div class="plus">${body}</div>`, script, true);
+  // ?embed=1: shown inside the overlay on the tree pages (public/site/plus.js). Links and Stripe open in the whole window, not the frame.
+  const embed = url.searchParams.get("embed") === "1";
+  const EMBED = `<base target="_top"><style>body{background:transparent;padding:0;display:block}.theme,.plus .alt:last-child{display:none}main.card{box-shadow:none;border:0;max-width:none;border-radius:0;padding:28px 28px 24px;background:transparent}.plus{max-width:600px;margin:0 auto}.mark{width:48px;height:48px}</style>`;
+  return H.shell("Plus", (embed ? EMBED : "") + `<style>${CSS}</style><div class="plus">${body}</div>`, script, true);
 }
 
 // Returns a Response for the Plus routes, or null if the path isn't one of them.
