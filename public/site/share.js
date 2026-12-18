@@ -1929,6 +1929,16 @@
     upd();
   }
 
-  if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", function () { build(); slideTools(); markLocked(); ppWatch(); cloudReturn(); }); else { build(); slideTools(); markLocked(); ppWatch(); cloudReturn(); }
+  // "Made with Family Remnants": a small sign-up pill for signed-out visitors on view/edit share links and invites
+  function madeWith() {
+    if (S.user || (S.mode !== "view" && S.mode !== "edit")) return;
+    try { if (sessionStorage.getItem("fr-mw-x")) return; } catch (e) {}
+    var a = document.createElement("div"); a.className = "fr-mw";
+    a.innerHTML = '<a href="/signup?ref=badge" data-i18n-skip><span class="fr-mwm" aria-hidden="true">\u2766</span><span><b>Made with Family Remnants</b><small>Build your own private family tree, free</small></span></a><button type="button" aria-label="Close">\u2715</button>';
+    a.querySelector("button").onclick = function () { a.remove(); try { sessionStorage.setItem("fr-mw-x", "1"); } catch (e) {} };
+    document.body.appendChild(a);
+  }
+
+  if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", function () { madeWith(); build(); slideTools(); markLocked(); ppWatch(); cloudReturn(); }); else { madeWith(); build(); slideTools(); markLocked(); ppWatch(); cloudReturn(); }
   window.addEventListener("load", function () { fillExtras(); markLocked(); }); // add-on pages (the map) put their buttons in later
 })();
