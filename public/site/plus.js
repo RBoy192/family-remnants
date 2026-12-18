@@ -59,10 +59,16 @@
     var ov = document.createElement("div"); ov.id = "plusOv"; ov.setAttribute("role", "dialog"); ov.setAttribute("aria-modal", "true"); ov.setAttribute("aria-label", "Family Remnants Plus");
     ov.innerHTML = '<div class="po"><button class="px" type="button" aria-label="Close" title="Close">\u2715</button><iframe src="/plus?embed=1'+(why ? "&why=" + encodeURIComponent(why) : "")+'" title="Family Remnants Plus"></iframe></div>';
     var closing = false;
-    var close = function () { if (closing) return; closing = true; document.removeEventListener("keydown", key, true); ov.classList.add("out"); setTimeout(function () { ov.remove(); }, 200); };
+    var close = function () { if (closing) return; closing = true; document.removeEventListener("keydown", key, true); ov.classList.add("out"); setTimeout(function () { ov.remove(); window.removeEventListener("message", onMsg); }, 200); };
     var key = function (e) { if (e.key === "Escape") { e.stopPropagation(); close(); } };
     ov.addEventListener("mousedown", function (e) { if (e.target === ov) close(); });
     ov.querySelector(".px").onclick = close;
+    var fr = ov.querySelector("iframe"), po = ov.querySelector(".po");
+    var onMsg = function (e) {
+      if (e.origin !== location.origin || !fr || e.source !== fr.contentWindow || !e.data || typeof e.data.frPlusH !== "number") return;
+      if (window.innerWidth > 600) po.style.height = Math.min(e.data.frPlusH, window.innerHeight * 0.92) + "px";
+    };
+    window.addEventListener("message", onMsg);
     document.addEventListener("keydown", key, true);
     document.body.appendChild(ov);
     ov.querySelector(".px").focus();
