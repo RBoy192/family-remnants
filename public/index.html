@@ -170,6 +170,8 @@ html.thfade,html.thfade *,html.thfade *::before,html.thfade *::after{transition:
 .box.focus{box-shadow:0 0 0 4px color-mix(in srgb,var(--fern) 18%,transparent)}
 .box .nm{font:600 15px/1.25 "Source Serif 4",serif;display:block;text-align:center;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .box.focus .nm{font-size:18px}
+.box .bo{margin-left:6px;font:600 9.5px Inter,system-ui,sans-serif;color:var(--mute);border:1px solid var(--line);border-radius:7px;padding:0 4px;vertical-align:1px;line-height:13px;display:inline-block}
+.rel .bo-me{font-weight:600;cursor:default}
 .box .rip{margin-left:6px;vertical-align:-1px;color:var(--mute);opacity:.8}
 .box .sd{position:absolute;left:50%;top:-5px;width:8px;height:8px;margin-left:-4px;transform:rotate(45deg);border:1px solid var(--sc,var(--frame));border-radius:1px;pointer-events:none}
 .box.hpic .sd{left:calc(50% + var(--pw) / 2)}
@@ -1491,7 +1493,7 @@ function boxHTML(n) {
   const p = P.get(n.id), ad = Math.abs(n.d);
   if (p.u && !p.c) { const ks = children(n.id).map(k => P.get(k)), role = ks.some(k => k.m === n.id) ? 'mother' : ks.some(k => k.f === n.id) ? 'father' : 'name'; return `<button type="button" class="box add" data-k="${n.key}" data-id="${n.id}" data-fill="${n.id}" style="${st}" title="Add ${role}"><span aria-hidden="true">+</span>Add ${role}</button>`; }
   const cl = cardLines(p, n), lines = cl.map(t => `<span class="ln">${t}</span>`).join('');
-  return `<button type="button" class="box d${n.sib ? 1 : ad}${cl.length > 1 ? ' l2' : ''}${n.w < 110 ? ' narrow' : ''}${n.d === 0 && !n.sib ? ' focus' : ''}${n.sib ? ' sib' : ''}${p.s === 'F' ? ' sf' : p.s === 'M' ? ' sm' : ''}${ui.sel === n.id ? ' on' : ''}${picFor(n.id) ? ' hpic' : ''}" data-k="${n.key}" data-id="${n.id}" style="${st};--sc:${tone(p)}" title="${esc(label(p))}">${picHTML(n.id)}<span class="sd" style="background:${tone(p)}"></span><span class="nm"${p.u ? ' style="font-style:italic;font-weight:400;color:var(--mute)"' : ''}>${esc(label(p))}${HON(p)}${p.d ? '<svg class="rip" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" role="img" aria-label="' + esc(DW()) + '"><path d="M7 20V10a5 5 0 0 1 10 0v10"/><path d="M4.5 20h15"/></svg>' : ''}</span>${lines}</button>`;
+  return `<button type="button" class="box d${n.sib ? 1 : ad}${cl.length > 1 ? ' l2' : ''}${n.w < 110 ? ' narrow' : ''}${n.d === 0 && !n.sib ? ' focus' : ''}${n.sib ? ' sib' : ''}${p.s === 'F' ? ' sf' : p.s === 'M' ? ' sm' : ''}${ui.sel === n.id ? ' on' : ''}${picFor(n.id) ? ' hpic' : ''}" data-k="${n.key}" data-id="${n.id}" style="${st};--sc:${tone(p)}" title="${esc(label(p))}">${picHTML(n.id)}<span class="sd" style="background:${tone(p)}"></span><span class="nm"${p.u ? ' style="font-style:italic;font-weight:400;color:var(--mute)"' : ''}>${esc(label(p))}${HON(p)}${p.d ? '<svg class="rip" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" role="img" aria-label="' + esc(DW()) + '"><path d="M7 20V10a5 5 0 0 1 10 0v10"/><path d="M4.5 20h15"/></svg>' : ''}${boChip(n.id)}</span>${lines}</button>`;
 }
 
 let lastL = null, O = { x: 0, y: 0 }, cam = { x: 0, y: 0, z: 1 }, camInit = false;
@@ -1811,6 +1813,7 @@ function detail(id) {
   <div class="acts"><button class="btn" type="button" data-relate="${id}">How are we related?</button>${ui.root !== id ? `<button class="btn" type="button" data-root="${id}">Start tree here</button>` : ''}</div>
   ${p.c || (ownAdds(id) && !ownAdds(id).length) ? '' : `<div class="addrel"><h3>Add a relative</h3><div class="ar">${[['parent', 'Parent'], ['sibling', 'Sibling'], ['spouse', 'Spouse'], ['child', 'Child']].filter(([k]) => k !== 'parent' || parents(id).length < 2).filter(([k]) => !ownAdds(id) || ownAdds(id).includes(k)).map(([k, t]) => `<button class="btn" type="button" data-addfor="${id}" data-role="${k}">+ ${t}</button>`).join('')}</div></div>`}
   ${docsHTML(id)}<div class="rel"><h3>Parents</h3>${li(parents(id).map(q => [q, parentWord(id, q)]), 'Not recorded', 'parent')}${parents(id).length < 2 && OWN === null ? `<button type="button" data-addfor="${id}" data-role="${P.get(id).f ? 'm' : 'f'}" style="color:var(--fern);font-family:Inter,sans-serif;font-size:13.5px">+ Add ${P.get(id).f ? 'mother' : 'father'}</button>` : ''}
+  ${birthOrderHTML(id)}
   ${partners(id).length ? `<h3>${partners(id).length > 1 ? 'Partners' : 'Partner'}</h3>${li(partners(id).map(([q]) => [q, ro ? stNote(id, q) : '']), '', 'partner')}` : ''}
   ${children(id).length ? `<h3>Children</h3>${li(children(id).map(q => [q, childWord(q, id)]), '', 'child')}` : ''}
   ${siblings(id).length ? `<h3>Siblings</h3>${li(siblings(id).map(q => [q, twinsOf(id).includes(q) ? 'twin' : false]), '', 'sibling')}` : ''}${friendsHTML(id)}</div>
@@ -4960,6 +4963,36 @@ function stUsed(cls) { return state.fams.some(f => f.p.filter(x => P.has(x)).len
 function stPick(a, b) { const k = stOf(a, b); return `<select class="mst" data-mst="1" data-a="${a}" data-b="${b}" aria-label="Marriage status with ${esc(label(P.get(b)))}" title="Marriage status">${mstList().map(([v, t]) => `<option value="${v}"${v === k ? ' selected' : ''}>${t}</option>`).join('')}</select>`; }
 function stCounts() { const n = {}; for (const f of state.fams) { if (f.p.filter(x => P.has(x) && !P.get(x).u && !P.get(x).c).length < 2) continue; const k = famSt(f); n[k] = (n[k] || 0) + 1; } const parts = mstList().filter(([k]) => n[k]).map(([k, t]) => `${n[k]} ${k === 'par' ? 'partners, not married' : t.toLowerCase()}`); return parts.length > 1 || (parts.length && !n.mar) ? `<p class="snote">${parts.join(' · ')}</p>` : ''; }
 document.addEventListener('change', e => { const s = e.target; if (!s || !s.dataset || !s.dataset.mst) return; const a = s.dataset.a, b = s.dataset.b; if (!P.has(a) || !P.has(b)) return; const before = snapshot(); let fm = famOf(a, b); if (!fm) { fm = { p: [a, b], k: [] }; state.fams.push(fm); } setSt(fm, s.value); if (snapshot() === before) return; commit(`${label(P.get(a))} and ${label(P.get(b))}: ${stName(s.value)}`, before); if (P.has(a)) openDrawer(a, 'view', undefined, true); });
+/* birth order: brothers and sisters from eldest to youngest by birth date (anyone without a birth date is left out) */
+function sibDate(p) { const B = p && !p.u && p.b ? dParts(p.b) : null; return B ? { y: B.y, m: B.m, d: B.d, k: B.y * 372 + (B.m == null ? 0 : B.m) * 31 + (B.d || 0) } : null; }
+function sibTogether(a, b) { return (P.get(a.id).tw || []).includes(b.id) || (P.get(b.id).tw || []).includes(a.id) || (a.B.m != null && a.B.d && a.B.k === b.B.k); }
+function sibGap(a, b) {
+  if (sibTogether(a, b)) return 'born together';
+  const A = a.B, Z = b.B;
+  if (A.m != null && Z.m != null) {
+    if (A.d && Z.d) { const dd = Math.round((Date.UTC(Z.y, Z.m, Z.d) - Date.UTC(A.y, A.m, A.d)) / 864e5); if (dd < 45) return dd + (dd === 1 ? ' day' : ' days'); }
+    const mo = (Z.y - A.y) * 12 + Z.m - A.m; if (mo < 1) return 'same month'; if (mo < 24) return mo + ' months';
+    const y = Math.round(mo / 12); return y + ' yrs';
+  }
+  const y = Z.y - A.y; return y === 0 ? 'same year' : y + (y === 1 ? ' yr' : ' yrs');
+}
+function sibOrder(id) {
+  const p = P.get(id); if (!p || p.u) return null;
+  const all = [id, ...siblings(id)].filter(q => P.has(q) && !P.get(q).u);
+  const list = all.map(q => ({ id: q, B: sibDate(P.get(q)) })).filter(x => x.B);
+  if (list.length < 2 || !list.some(x => x.id === id)) return null;
+  list.sort((a, b) => a.B.k - b.B.k);
+  list.forEach((x, i) => { x.r = i && sibTogether(list[i - 1], x) ? list[i - 1].r : i + 1; });
+  const me = list.find(x => x.id === id), n = list.length, twin = list.some(x => x !== me && x.r === me.r);
+  const ord = v => { const t = v % 100, s = ['th', 'st', 'nd', 'rd'][t >= 11 && t <= 13 ? 0 : v % 10 < 4 ? v % 10 : 0]; return v + s; };
+  return { list, me, n, twin, text: ord(me.r) + ' of ' + n, tag: me.r === 1 ? 'eldest' : me.r === n && !twin ? 'youngest' : '', skipped: all.length - n, ord };
+}
+function boChip(id) { const o = sibOrder(id); return o ? `<span class="bo" title="${o.text} children, by birth date${o.twin ? ' (a twin)' : ''}">${o.me.r}</span>` : ''; }
+function birthOrderHTML(id) {
+  const o = sibOrder(id); if (!o) return '';
+  const rows = o.list.map((x, i) => `<button type="button" data-go="${x.id}"${x.id === id ? ' class="bo-me" aria-current="true"' : ''}><span>${esc(label(P.get(x.id)))}</span><small>${i ? esc(sibGap(o.list[i - 1], x)) + ' after' : 'eldest'}</small></button>`).join('');
+  return `<h3>Birth order</h3><p style="margin:4px 0 6px">${o.text} children${o.tag ? ' · ' + o.tag : ''}${o.twin ? ' · twin' : ''}</p>${rows}${o.skipped ? `<p style="color:var(--mute);margin:4px 0;font-size:13px">${o.skipped} without a birth date left out.</p>` : ''}`;
+}
 function twinsOf(id) { const p = P.get(id); return (p && p.tw || []).filter(x => P.has(x)); }
 function friendsOf(id) { const p = P.get(id); return (p && p.fr || []).filter(x => P.has(x)); }
 function moreFields(p) {
