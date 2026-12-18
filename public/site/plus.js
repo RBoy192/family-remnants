@@ -56,6 +56,36 @@
     } else window.alert((name || "This") + " is part of Family Remnants Plus. See " + location.origin + "/plus");
   };
 
+  // The Plus page opens over the tree like Settings does: blurred background, the page in a frame (/plus?embed=1)
+  FR.open = function () {
+    if (document.getElementById("plusOv")) return;
+    if (typeof closeG === "function") { try { closeG(); } catch (e) {} }
+    if (!document.getElementById("plusOvCss")) {
+      var st = document.createElement("style"); st.id = "plusOvCss";
+      st.textContent = "#plusOv{position:fixed;inset:0;z-index:2000;display:flex;align-items:center;justify-content:center;padding:20px;background:rgba(15,18,24,.38);-webkit-backdrop-filter:blur(7px);backdrop-filter:blur(7px)}"
+        + "#plusOv .po{position:relative;width:min(680px,100%);height:min(90vh,920px);background:var(--card,#fff);border:1px solid var(--frame,#b9ab8e);border-radius:12px;box-shadow:0 20px 60px rgba(0,0,0,.35);overflow:hidden}"
+        + "#plusOv iframe{display:block;width:100%;height:100%;border:0;background:transparent}"
+        + "#plusOv .px{position:absolute;top:10px;right:10px;z-index:2;width:36px;height:36px;border-radius:9px;border:1px solid var(--line,#ddd);background:var(--card,#fff);color:var(--ink,#222);font-size:16px;cursor:pointer}"
+        + "#plusOv .px:hover{background:var(--panel,#f2f2f2)}@media(max-width:600px){#plusOv{padding:0}#plusOv .po{height:100%;border-radius:0;border:0}}";
+      document.head.appendChild(st);
+    }
+    var ov = document.createElement("div"); ov.id = "plusOv"; ov.setAttribute("role", "dialog"); ov.setAttribute("aria-modal", "true"); ov.setAttribute("aria-label", "Family Remnants Plus");
+    ov.innerHTML = '<div class="po"><button class="px" type="button" aria-label="Close" title="Close">\u2715</button><iframe src="/plus?embed=1" title="Family Remnants Plus"></iframe></div>';
+    var close = function () { ov.remove(); document.removeEventListener("keydown", key, true); };
+    var key = function (e) { if (e.key === "Escape") { e.stopPropagation(); close(); } };
+    ov.addEventListener("mousedown", function (e) { if (e.target === ov) close(); });
+    ov.querySelector(".px").onclick = close;
+    document.addEventListener("keydown", key, true);
+    document.body.appendChild(ov);
+    ov.querySelector(".px").focus();
+  };
+  // every link to /plus on the tree page (Get Plus+, See Plus, Get 10 GB) opens it this way
+  window.addEventListener("click", function (e) {
+    var a = e.target && e.target.closest && e.target.closest('a[href="/plus"]');
+    if (!a || e.defaultPrevented || e.metaKey || e.ctrlKey || e.shiftKey || e.button) return;
+    e.preventDefault(); e.stopImmediatePropagation(); FR.open();
+  }, true);
+
   // a full tree: the starter (signed out) asks for an account, a free tree asks for Plus
   function limit() { return S.mode === "local" && !S.user ? (X.start || 0) : on ? 0 : (X.people || 0); }
   function size() { try { var st = window.__fr && window.__fr.state; return st && st.people ? st.people.length : 0; } catch (e) { return 0; } }
