@@ -159,7 +159,7 @@ const FEATURES = [
 
 const FAQ = [
   ["Is Family Remnants really private?", "Your trees are private and only you and the people you invite or send a link to can open them."],
-  ["Is Family Remnants free?", "Yes. Making an account, building your tree, sharing it with family and exporting it are free. Plus is an optional plan ($19 a month or $149 a year) with more storage, bigger trees and extras such as reports, charts and a map."],
+  ["Is Family Remnants free?", "Yes. Making an account, building your tree, sharing it with family and exporting it are free. Plus is an optional plan ($19 a month or $199 a year) with more storage, bigger trees and extras such as reports, charts and a map."],
   ["Who can see my family tree?", "Only you, and the people you give a share link or invite to. You can limit a link to chosen people, and switch it off at any time."],
   ["Are living relatives protected?", "Yes. View links leave out dates, places, notes and files, and a privacy option hides living people's details from exports and printouts."],
   ["Can relatives help build the tree?", "Yes. Send them an edit link or an invite. They give their name before they start, so every change in the history shows who made it."],
