@@ -24,7 +24,7 @@ export const PLUS_MAX = 50 * 1024 * 1024;        // Plus: one file
 export const PLAN_MEMBERS = 10;                  // relatives who can share one Plus plan (besides the owner)
 export const PRICES = { month: { cents: 1900, label: "$19", per: "month" }, year: { cents: 14900, label: "$149", per: "year" } };
 
-export const FREE_PEOPLE = 100;                  // free: people in one tree (a tree already over this keeps everyone; it just can't grow)
+export const FREE_PEOPLE = 50;                   // free: people in one tree (a tree already over this keeps everyone; it just can't grow)
 export const START_PEOPLE = 10;                  // signed out (the /start starter tree): people before it asks for an account
 export const FREE_INVITES = 10;                  // free: relatives invited by role to a tree
 
