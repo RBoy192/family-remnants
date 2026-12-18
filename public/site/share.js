@@ -27,14 +27,6 @@
     return j;
   }
 
-  // what a save sends: the tree itself, or on a locked tree the tree scrambled in this browser (public/site/lock.js)
-  async function saveBody(data, extra) {
-    var b = { base: S.version };
-    if (S.locked) b.enc = await window.__frPass.seal(JSON.stringify(data)); else b.data = data;
-    if (extra) for (var k in extra) b[k] = extra[k];
-    return b;
-  }
-
   // the family page and the starter page (every other tree) keep their working copy under different keys
   var DRAFT_KEYS = ["family-archive-draft-v1", "family-remnants-blank-draft-v1"];
   function pageData() {
@@ -84,7 +76,7 @@
       if (S.mode === "local") return saveOnline(data);
       if (S.mode === "view") throw err("not_writer");
       try {
-        var j = await post(S.base + "/api/save", await saveBody(data));
+        var j = await post(S.base + "/api/save", { base: S.version, data: data });
         S.version = j.version; location.reload();
       } catch (e) {
         if (e.code === "conflict") setTimeout(function () { location.reload(); }, 2500);
@@ -202,11 +194,6 @@
     }
     if (panel === "backups" && S.mode === "owner") return fillBackups();
     if (panel === "lock" && S.mode === "owner") return fillLock();
-    if (S.locked) { // nothing can be shared from a tree the site can't read
-      heading("Sharing is off while the tree is locked", "A locked tree is scrambled in your browser, so the site can't make names-only views, limit who sees whom, or open it for anyone with a link. Turn the lock off to share it again.");
-      body.appendChild(h("div", { class: "fr-acts" }, [btn("Passphrase lock…", openLockPanel, "pri")]));
-      return;
-    }
     if (S.mode === "owner" && askId) {
       var nm = personName(askId), first = nm.split(" ")[0];
       heading("Ask " + first + " to fill in their details", "Send this link to " + first + ". It opens a short form with only their own details and some questions about their life, not the rest of the tree. What they fill in or record goes straight into the tree and shows in History.");
@@ -655,81 +642,37 @@
       note]);
   }
 
-  // ---- Passphrase lock: the tree is scrambled in this browser (public/site/lock.js; worker lockTree, saveLocked) ----
-  function pwField(label, auto) { var i = h("input", { type: "password", autocomplete: auto || "off", spellcheck: "false", "aria-label": label, placeholder: label }); return i; }
+  // ---- Passphrase lock: the owner types a passphrase to open this tree (worker passLockRoute, lockGate) ----
   function fillLock() {
-    var L = window.__frPass;
-    heading(S.locked ? "Passphrase lock is on" : "Passphrase lock", S.locked
-      ? "This tree is scrambled in your browser, so the site holds only unreadable text. Nobody, including the site's owner, can read it without the passphrase, and a forgotten passphrase can't be recovered."
-      : "Scramble this tree with a passphrase only you know. The site then can't read it, and if you forget the passphrase nobody can get it back.");
-    if (!L || !L.can) { body.appendChild(h("p", { class: "fr-note", text: "This browser can't do the scrambling here. Open the site on https in a current browser." })); return; }
-    var twoFa = S.user && S.user.two ? pwField("6-digit code from your app", "one-time-code") : null;
-    function authFields() { return [pwField("Your account password", "current-password"), twoFa]; }
+    heading("Passphrase lock", S.plock
+      ? "This tree asks for its passphrase before it opens in your account. Share links and invites keep working for the people who have them."
+      : "Ask for a passphrase before this tree opens in your account, for example if others use your device. Share links, invites, backups and files all keep working.");
+    body.appendChild(h("p", { class: "fr-note", text: "What it does and doesn't do: it keeps people out of this tree when they are using your signed-in account or device. It does not scramble the tree on the site, so the site can still read it. If you forget the passphrase, your account password turns the lock off." }));
+    var twoFa = S.user && S.user.two ? h("input", { type: "text", inputmode: "numeric", autocomplete: "one-time-code", maxlength: "7", placeholder: "6-digit code from your app", "aria-label": "6-digit code from your app" }) : null;
+    function pw(label, auto) { return h("input", { type: "password", autocomplete: auto, spellcheck: "false", placeholder: label, "aria-label": label }); }
     var msg = h("p", { class: "fr-note", role: "status" });
-    function run(label, makeBody, after, sure) {
-      var pw = sure.pw, b = btn(label, async function () {
-        msg.textContent = ""; errBox.textContent = "";
-        if (sure.check && !sure.check()) return;
-        if (!pw.value) { msg.textContent = "Type your account password to confirm."; return; }
+    function go(label, fields, act, extra, check, cls) {
+      var b = btn(label, async function () {
+        msg.textContent = ""; if (check && !check()) return;
         b.disabled = true; var was = b.textContent; b.textContent = "Working…";
-        try { var j = await post(S.base + "/api/lock", Object.assign(await makeBody(), { base: S.version, password: pw.value, code: twoFa ? twoFa.value : "" })); await after(j); }
-        catch (e) {
-          b.disabled = false; b.textContent = was;
-          msg.textContent = e.code === "has_files" ? "This tree has photos or files attached, which the site stores readable. Download and remove them first." : e.code === "conflict" ? "The tree changed while you did this. Reload and try again." : /[a-z ]{8,}/i.test(e.code || "") && !/^http_/.test(e.code) ? e.code : "That didn't work (" + (e.code || e.message) + "). Please try again.";
-        }
-      }, sure.cls || "pri"); return b;
+        try { await post(S.base + "/api/passlock", Object.assign({ action: act, password: fields.pw.value, code: twoFa ? twoFa.value : "" }, extra ? extra() : {})); location.reload(); }
+        catch (e) { b.disabled = false; b.textContent = was; msg.textContent = /[a-z ]{8,}/i.test(e.code || "") && !/^http_/.test(e.code) ? e.code : "That didn't work (" + (e.code || e.message) + "). Please try again."; }
+      }, cls || "pri"); return b;
     }
-    // finish: this tab keeps working with the new key, and the next reload asks for the passphrase when the tab is new
-    function wipeLocal() { try { if (window.__frDraftClear) window.__frDraftClear(); } catch (e) {} try { forgetOffline(); } catch (e) {} }
-    if (!S.locked) {
-      var p1 = pwField("Passphrase (at least 10 characters)", "new-password"), p2 = pwField("Type it again", "new-password");
-      var ok = h("input", { type: "checkbox" }), pwd = authFields();
-      var list = h("ul", { class: "fr-note" }, [
-        h("li", { text: "Turning it on deletes earlier versions, backups and comments the site holds in readable form, and switches off every share link, invite and Ask a relative link." }),
-        h("li", { text: "Sharing, names-only views, suggestions, comments, the apps' sync and offline use stay off while it's on. Backups, History and syncing between your own devices keep working." }),
-        h("li", { text: "Photos and files are stored readable, so a tree with attached files can't be locked and none can be added while it is." }),
-        h("li", { text: "Copies already in your Google Drive stay as they were. Remove them yourself if they matter." }),
-      ]);
-      body.appendChild(list);
-      body.appendChild(h("div", { class: "fr-cards" }, [h("div", { class: "fr-card" }, [p1, p2].concat(pwd.filter(Boolean)))]));
-      body.appendChild(h("label", { class: "fr-note", style: "display:flex;gap:8px;align-items:flex-start" }, [ok, document.createTextNode("I understand that if I forget this passphrase, my tree is gone for good and nobody can get it back.")]));
-      body.appendChild(h("div", { class: "fr-acts" }, [run("Lock this tree", async function () {
-        var st = window.__tree && window.__tree.state, text = JSON.stringify(st);
-        if (text.length > 5000000) throw err("This tree is too big to lock.");
-        var k = await L.make(p1.value); LK = k;
-        return { action: "on", enc: await L.sealWith(k, text) };
-      }, async function () { await L.adopt(LK); S.locked = 1; wipeLocal(); location.reload(); }, { pw: pwd[0], check: function () {
-        if (p1.value.length < 10) { msg.textContent = "Use at least 10 characters. A few ordinary words in a row is a good passphrase."; return false; }
-        if (p1.value !== p2.value) { msg.textContent = "The two passphrases don't match."; return false; }
-        if (!ok.checked) { msg.textContent = "Tick the box to confirm you understand."; return false; }
-        return true; } })]));
-      body.appendChild(msg);
-      return;
+    var p1 = pw(S.plock ? "New passphrase (at least 6 characters)" : "Passphrase (at least 6 characters)", "new-password"), p2 = pw("Type it again", "new-password"), a1 = pw("Your account password", "current-password");
+    var same = function () { if (p1.value.length < 6) { msg.textContent = "Use at least 6 characters. A few ordinary words in a row is a good passphrase."; return false; } if (p1.value !== p2.value) { msg.textContent = "The two passphrases don't match."; return false; } if (!a1.value) { msg.textContent = "Type your account password to confirm."; return false; } return true; };
+    if (S.plock) body.appendChild(h("div", { class: "fr-acts" }, [btn("Lock now", function () { post(S.base + "/api/lockout", {}).then(function () { location.reload(); }, function (e) { msg.textContent = "That didn't work (" + (e.code || e.message) + ")."; }); }, "pri")]));
+    body.appendChild(h("h3", { text: S.plock ? "Change the passphrase" : "Turn it on" }));
+    body.appendChild(h("div", { class: "fr-cards" }, [h("div", { class: "fr-card" }, [p1, p2, a1, twoFa].filter(Boolean))]));
+    body.appendChild(h("div", { class: "fr-acts" }, [go(S.plock ? "Change passphrase" : "Turn the lock on", { pw: a1 }, S.plock ? "change" : "on", function () { return { passphrase: p1.value }; }, same)]));
+    if (S.plock) {
+      var a2 = pw("Your account password", "current-password");
+      body.appendChild(h("h3", { text: "Turn it off" }));
+      body.appendChild(h("div", { class: "fr-cards" }, [h("div", { class: "fr-card" }, [a2])]));
+      body.appendChild(h("div", { class: "fr-acts" }, [go("Turn the lock off", { pw: a2 }, "off", null, function () { if (!a2.value) { msg.textContent = "Type your account password to confirm."; return false; } return true; }, "")]));
     }
-    // locked: lock this tab now, change the passphrase, or turn the lock off
-    body.appendChild(h("div", { class: "fr-acts" }, [btn("Lock now", function () { L.forget(); location.reload(); }, "pri")]));
-    body.appendChild(h("p", { class: "fr-note", text: "Lock now forgets the passphrase in this tab. Closing the tab does the same." }));
-    var n1 = pwField("New passphrase (at least 10 characters)", "new-password"), n2 = pwField("Type it again", "new-password"), pa = authFields();
-    body.appendChild(h("h3", { text: "Change the passphrase" }));
-    body.appendChild(h("div", { class: "fr-cards" }, [h("div", { class: "fr-card" }, [n1, n2].concat(pa.filter(Boolean)))]));
-    body.appendChild(h("div", { class: "fr-acts" }, [run("Change passphrase", async function () {
-      var k = await L.make(n1.value); LK = k;
-      return { action: "change", enc: await L.sealWith(k, JSON.stringify(window.__tree.state)) };
-    }, async function () { await L.adopt(LK); location.reload(); }, { pw: pa[0], check: function () {
-      if (n1.value.length < 10) { msg.textContent = "Use at least 10 characters."; return false; }
-      if (n1.value !== n2.value) { msg.textContent = "The two passphrases don't match."; return false; }
-      return true; } })]));
-    body.appendChild(h("p", { class: "fr-note", text: "Changing it also deletes the earlier versions and backups, which were scrambled with the old passphrase." }));
-    var pb = authFields();
-    body.appendChild(h("h3", { text: "Turn the lock off" }));
-    body.appendChild(h("p", { class: "fr-note", text: "The tree is stored readable again, so links, invites and the apps work. Earlier versions made while locked are cleared." }));
-    body.appendChild(h("div", { class: "fr-cards" }, [h("div", { class: "fr-card" }, pb.filter(Boolean))]));
-    body.appendChild(h("div", { class: "fr-acts" }, [run("Turn the lock off", async function () {
-      return { action: "off", data: window.__tree.state };
-    }, async function () { L.forget(); S.locked = 0; wipeLocal(); location.reload(); }, { pw: pb[0], cls: "" })]));
     body.appendChild(msg);
   }
-  var LK = null;
 
   // ---- Backups: a copy of the tree every week, kept online (worker runBackups; GET/POST <base>/api/backups) ----
   function fmtWhen(iso) { return new Date(iso).toLocaleDateString(document.documentElement.lang || undefined, { weekday: "short", day: "numeric", month: "long", year: "numeric" }); }
@@ -966,7 +909,7 @@
   // signed out: every side-menu page except Family tree, and Tools, are shown but locked
   var LOCKED = '.side .grp.pages .nav:not([data-page="tree"]), #moreD > summary, #extrasD > summary';
   function locked(el) { return !S.user && !!(el && el.closest && el.closest(LOCKED + ", #moreD, #extrasD")); }
-  window.__frPassed = locked;
+  window.__frLocked = locked;
   function openLocked() { openShare(null, false, true); }
   if (!S.user) window.addEventListener("click", function (e) {
     var t = e.target && e.target.closest && e.target.closest(LOCKED);
@@ -1005,7 +948,7 @@
     if (S.offline) share.classList.add("fr-hide"); // the offline apps have no accounts or links to share
     var order = [share].concat(["xB", "histB", "verB", "dupB"].map(function (id) { return document.getElementById(id); }));
     if (S.mode === "owner" && !S.offline) order.splice(2, 0, navBtn("bkB", ICON.backup, "Backups", openBackups));
-    if (S.mode === "owner" && !S.offline && S.base) order.splice(3, 0, navBtn("lockB", ICON.lock, S.locked ? "Passphrase lock (on)" : "Passphrase lock", openLockPanel));
+    if (S.mode === "owner" && !S.offline && S.base && !S.coOwner && S.base.indexOf("/t/") === 0) order.splice(3, 0, navBtn("lockB", ICON.lock, S.plock ? "Passphrase lock (on)" : "Passphrase lock", openLockPanel));
     order.forEach(function (el) { if (el) tools.appendChild(el); });
     // light/dark lives in Settings (Appearance); birthdays live on the Statistics page
     ["bookB", "newB"].forEach(function (id) { var el = document.getElementById(id); if (el) el.remove(); });
@@ -1486,7 +1429,7 @@
   // worker, so the kept page opens with the newest copy this browser has seen. Logging out clears it.
   var OFFLINE_CACHES = ["fr-pages-v1", "fr-static-v1"];
   function keepOffline(version, text) {
-    if (S.locked) return; // a locked tree is never kept readable on this device by the offline copy
+    if (S.plock) return; // a locked tree is not kept for offline use
     try { var c = navigator.serviceWorker && navigator.serviceWorker.controller; if (c && S.base) c.postMessage({ type: "tree", base: S.base, version: version, data: text }); } catch (e) {}
   }
   function forgetOffline() {
@@ -1583,7 +1526,6 @@
         if (r.status === 401 || r.status === 403 || r.status === 404) { stopped = true; return; }
         if (!r.ok) throw err("http_" + r.status);
         var j = await r.json();
-        if (j.data && S.locked) j.data = await window.__frPass.openText(j.data); // open what the site holds
         if (j.data && j.version > S.version) { incoming = j; apply(); }
       } catch (e) { wait = 15000; }
       finally { asking = false; later(wait); }
@@ -1677,8 +1619,6 @@
     var setItem = ls.setItem.bind(ls), removeItem = ls.removeItem.bind(ls), setItemAny = Storage.prototype.setItem, removeItemAny = Storage.prototype.removeItem; // the bound pair writes to localStorage only: sessionStorage must go through the originals
     var getState = function () { return window.__tree ? window.__tree.state : null; }; // the page's tree
     var draft = function () { try { setItem(LS, JSON.stringify({ base: curBase, data: getState(), dirty: 1 })); } catch (e) {} };
-    // locking the tree removes the readable working copy without starting a sync
-    window.__frDraftClear = function () { DRAFT_KEYS.forEach(function (k) { try { removeItemAny.call(ls, k); } catch (e) {} }); };
     Storage.prototype.setItem = function (k, v) {
       if (this === ls && DRAFT_KEYS.indexOf(k) >= 0) { LS = k; pending = true; draft(); schedule(); return; }
       return setItemAny.call(this, k, v);
@@ -1702,7 +1642,7 @@
       busy = true; again = false; pending = false;
       var text = JSON.stringify(data);
       try {
-        var j = await post(S.base + "/api/save", await saveBody(data, { who: myName() }));
+        var j = await post(S.base + "/api/save", { base: S.version, data: data, who: myName() });
         S.version = j.version; curBase = hashOf(text.replace(/</g, "\\u003c")); conflicts = 0;
         keepOffline(j.version, text);
         if (j.files && S.files) { S.files.used = j.files.used; spaceRefresh(); } // the space bar follows deletes, undos and restores
@@ -1716,7 +1656,6 @@
         if (e.code === "need_name") { stuck = true; draft(); location.reload(); return; } // asks for the name, then the unsynced edits come back
         if (e.code === "conflict" && live && ++conflicts < 5) { show("Saving…", "busy"); busy = false; live.now(); return; } // fold their changes in, then save on top
         if (e.code === "conflict") { stuck = true; show("Someone else changed this tree", "bad", true); }
-        else if (e.code === "locked" || e.code === "unlocked") { stuck = true; show("The passphrase lock was changed", "bad", true); }
         else if (e.code === "http_401" || e.code === "http_403" || e.code === "not_writer") { stuck = true; show("You can't save to this tree", "bad"); }
         else if (navigator.onLine === false) { show("Offline. Changes kept on this device", "off"); clearTimeout(timer); timer = setTimeout(sync, 30000); } // the "online" event below syncs as soon as signal is back
         else { show("Not synced. Retrying…", "bad"); clearTimeout(timer); timer = setTimeout(sync, 5000); }

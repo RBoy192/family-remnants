@@ -76,6 +76,8 @@ function timeout(p, ms) {
 
 async function treePage(e, req, base) {
   const net = fetch(req).then(async (res) => {
+    // a tree with a passphrase lock is never kept for offline use (the kept copy would open it without the passphrase)
+    if (res.headers.get("x-fr-nocache")) { const c = await caches.open(PAGES); await c.delete(base); await c.delete(dataKey(base)); return res; }
     // only a real tree page is kept (not the log-in page, a "what's your name?" page or an error)
     if (res.ok && !res.redirected && (res.headers.get("content-type") || "").includes("text/html")) {
       const text = await res.clone().text();
