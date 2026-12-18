@@ -35,7 +35,7 @@
   function dropLocal(k) { delete localStorage[k]; }
 
   // ---- the dialog ----
-  var modal, box, bodyEl;
+  var modal, box, bodyEl, pillSync = function () {};
   function open(render) {
     if (!modal) {
       bodyEl = h("div");
@@ -46,9 +46,9 @@
       document.addEventListener("keydown", function (e) { if (e.key === "Escape" && modal.classList.contains("open")) close(); });
     }
     bodyEl.textContent = ""; render(bodyEl);
-    modal.classList.add("open");
+    modal.classList.add("open"); pillSync();
   }
-  function close() { if (modal) modal.classList.remove("open"); }
+  function close() { if (modal) modal.classList.remove("open"); pillSync(); }
   var field = function (label, type, id, extra) {
     return h("label", { style: "display:block;margin:0 0 12px;font-size:13px;color:var(--mute)" }, [label,
       h("input", Object.assign({ type: type, id: id, style: "display:block;width:100%;height:40px;margin-top:4px;border:1px solid var(--line);border-radius:8px;padding:0 10px;background:var(--bg);color:var(--ink);font:14px Inter,system-ui,sans-serif" }, extra || {}))]);
@@ -193,7 +193,26 @@
     return "";
   }
   var mb = function (n) { return (n / 1048576).toFixed(1) + " MB"; };
+  // One update session at a time. Closing the popup never cancels a download: the running view is kept and shown again
+  // when the popup is reopened, and a small bar at the bottom of the screen shows the progress meanwhile.
+  var upd = null, pill = null;
+  pillSync = function () {
+    var show = upd && upd.busy && upd.busy() && !(modal && modal.classList.contains("open"));
+    if (!show) { if (pill) pill.style.display = "none"; return; }
+    if (!pill) {
+      pill = h("button", { type: "button", id: "updPill", "aria-label": "Show update progress", style: "position:fixed;left:50%;bottom:calc(16px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);z-index:99998;display:flex;flex-direction:column;gap:6px;width:min(320px,calc(100vw - 24px));box-sizing:border-box;padding:10px 14px;border:0;border-radius:12px;background:#1f2a24;color:#fff;text-align:left;cursor:pointer;font:500 13px Inter,system-ui,sans-serif;box-shadow:0 8px 28px rgba(0,0,0,.35)", onclick: function () { openUpdate(); } }, [
+        h("span", { id: "updPillT", style: "white-space:nowrap;overflow:hidden;text-overflow:ellipsis" }),
+        h("span", { style: "display:block;height:6px;border-radius:4px;background:rgba(255,255,255,.25);overflow:hidden" }, [h("span", { id: "updPillB", style: "display:block;height:100%;width:0;background:#fff;transition:width .15s" })])]);
+      document.body.appendChild(pill);
+    }
+    pill.style.display = "flex";
+    document.getElementById("updPillT").textContent = upd.text || "Updating…";
+    document.getElementById("updPillB").style.width = (upd.pct || 0) + "%";
+  };
   function updateView(root) {
+    if (upd && upd.busy()) { root.appendChild(upd.wrap); return; }
+    var outer = root; root = h("div"); outer.appendChild(root);
+    upd = { wrap: root, text: "", pct: 0, busy: function () { return false; } };
     var kind = platform();
     var C = window.Capacitor, T = window.__TAURI__;
     var note = { windows: "The program closes, updates itself and opens again. Your tree stays on this computer.",
@@ -203,11 +222,12 @@
     var status = h("p", { class: "fr-note", style: "min-height:20px;margin:6px 0 0;font-size:13px", "aria-live": "polite" });
     var go = h("button", { type: "button", class: "btn", text: "Download and install" });
     var later = h("button", { type: "button", class: "btn ghost", text: "Later", onclick: close });
+    var mySess = upd;
     var extra = h("div");
-    function say(t, bad) { status.textContent = t; status.style.color = bad ? "#b3261e" : ""; }
+    function say(t, bad) { status.textContent = t; status.style.color = bad ? "#b3261e" : ""; mySess.text = t; pillSync(); }
     function progress(done, total) {
       bar.style.display = "block";
-      bar.firstChild.style.width = (total ? Math.min(100, done / total * 100) : 0) + "%";
+      bar.firstChild.style.width = (total ? Math.min(100, done / total * 100) : 0) + "%"; mySess.pct = total ? Math.min(100, done / total * 100) : 0;
       say("Downloading… " + mb(done) + (total ? " of " + mb(total) : ""));
     }
     root.appendChild(h("h2", { text: "Update available", style: "margin:0 0 6px;font:600 20px var(--serif, Georgia, serif)" }));
@@ -216,10 +236,10 @@
     if (!kind) { root.appendChild(h("p", { text: "This device can't update itself yet.", style: "color:#b3261e;font-size:13px" })); root.appendChild(h("div", { class: "fr-acts" }, [later])); return; }
     root.appendChild(bar); root.appendChild(status); root.appendChild(extra);
     root.appendChild(h("div", { class: "fr-acts", style: "margin-top:14px" }, [go, later]));
-    var busy = false;
-    function fail(e) { busy = false; go.disabled = false; go.textContent = "Try again"; say((e && e.message) || String(e), true); }
+    var busy = false; mySess.busy = function () { return busy; };
+    function fail(e) { busy = false; pillSync(); go.disabled = false; go.textContent = "Try again"; say((e && e.message) || String(e), true); }
     async function run() {
-      if (busy) return; busy = true; go.disabled = true; extra.textContent = "";
+      if (busy) return; busy = true; go.disabled = true; later.textContent = "Minimise"; extra.textContent = "";
       try {
         say("Checking the new version…");
         var r = await fetch(SERVER + "/download/latest.json?t=" + Date.now(), { cache: "no-store", credentials: "omit" });
@@ -253,12 +273,13 @@
             else progress(p.done || 0, p.total || 0);
           });
           try { await T.core.invoke("install_update", { kind: kind, sha256: item.sha256 }); } finally { try { un(); } catch (x) {} }
-          if (kind === "mac") { say("The installer is open. Drag Family Remnants onto Applications, then open it again."); go.style.display = "none"; }
+          if (kind === "mac") { say("The installer is open. Drag Family Remnants onto Applications, then open it again."); go.style.display = "none"; busy = false; pillSync(); }
         }
       } catch (e) { fail(e); }
     }
     go.addEventListener("click", run);
   }
+
   function openUpdate() { open(updateView); }
   function showUpdate() {
     var acct = document.getElementById("acctD");
