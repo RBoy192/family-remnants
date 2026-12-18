@@ -1934,7 +1934,7 @@
     if (S.user || (S.mode !== "view" && S.mode !== "edit")) return;
     try { if (sessionStorage.getItem("fr-mw-x")) return; } catch (e) {}
     var a = document.createElement("div"); a.className = "fr-mw";
-    a.innerHTML = '<a href="/signup?ref=badge" data-i18n-skip><span class="fr-mwm" aria-hidden="true">\u2766</span><span><b>Made with Family Remnants</b><small>Build your own private family tree, free</small></span></a><button type="button" aria-label="Close">\u2715</button>';
+    a.innerHTML = '<a href="/signup?ref=badge" data-i18n-skip><span class="fr-mwm" aria-hidden="true">\u2766</span><span><b>Made with Family Remnants</b><small>Create your own private family tree, free</small></span></a><button type="button" aria-label="Close">\u2715</button>';
     a.querySelector("button").onclick = function () { a.remove(); try { sessionStorage.setItem("fr-mw-x", "1"); } catch (e) {} };
     document.body.appendChild(a);
   }
