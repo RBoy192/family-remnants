@@ -343,9 +343,9 @@ async function page(env, url, user, H) {
   }
   const notReady = !env.STRIPE_SECRET_KEY;
   const feats = [
-    ["10 GB of file storage", "For photos, scans, recordings and documents. The free plan has 20 MB, and files can be up to 50 MB each."],
+    ["10 GB of file storage", "For photos, scans, recordings and documents. Free has 20 MB, and files can be up to 50 MB."],
     ["Share Plus with 2 others", "Add two people by email. They get their own Plus account at no extra cost."],
-    ["Bigger trees", "Free trees hold up to " + FREE_PEOPLE + " people (a tree that's already bigger keeps everyone). Plus has no limit, and you can invite more than " + FREE_INVITES + " relatives."],
+    ["Bigger trees", "Free trees hold up to " + FREE_PEOPLE + " people. Plus has no limit, and you can invite more than " + FREE_INVITES + " relatives."],
     ["More tools", "", Object.keys(PLUS_FEATURES).filter((k) => k !== "invites").map((k) => PLUS_FEATURES[k])],
     ["Early access to new features, and more", "New tools reach Plus first, and we keep adding Plus-only extras over time."],
   ];
@@ -398,7 +398,7 @@ var f=document.getElementById("addf");if(f)f.onsubmit=function(e){e.preventDefau
 document.querySelectorAll("[data-rm]").forEach(function(b){b.onclick=function(){post("/api/plus/members",{action:"remove",email:b.dataset.rm}).then(function(){location.reload()}).catch(function(x){err.textContent=x.message})}});`;
   // ?embed=1: shown inside the overlay on the tree pages (public/site/plus.js). Links and Stripe open in the whole window, not the frame.
   const embed = url.searchParams.get("embed") === "1";
-  const EMBED = `<base target="_top"><style>body{background:transparent;padding:0;display:block}.theme,.plus .alt:last-child{display:none}main.card{box-shadow:none;border:0;max-width:none;border-radius:0;padding:28px 28px 24px;background:transparent}.plus{max-width:600px;margin:0 auto}.mark{width:84px;height:84px;margin-bottom:6px}</style>`;
+  const EMBED = `<base target="_top"><style>body{background:transparent;padding:0;display:block}.theme,.plus .alt:last-child{display:none}main.card{box-shadow:none;border:0;max-width:none;border-radius:0;padding:28px 28px 24px;background:transparent}.plus{max-width:600px;margin:0 auto}.mark{width:54px;height:54px;margin-bottom:0}main.card{position:relative}@media(min-width:780px){main.card{padding:14px 30px 10px}main.card>a:first-child{position:absolute;left:30px;top:12px;margin:0}.plus h1.gold{padding-top:6px}.plus{max-width:860px}.plus h1{margin:0 0 14px;font-size:1.75rem}.plus .opt{padding:9px 14px}.plus .opt b{font-size:1.45rem}.plus .opts{margin-bottom:10px;gap:12px}.plus .err:empty{display:none}.plus ul.feat{border-top:0}.plus ul.feat small{font-size:.85rem;line-height:1.4}.plus .alt{margin:8px 0 0}.plus ul.feat{display:grid;grid-template-columns:1.1fr 1fr;column-gap:30px;margin-bottom:12px}.plus ul.feat>li{grid-column:1;padding:5px 0}.plus ul.feat>li:nth-child(4){grid-column:2;grid-row:1/span 4;border-bottom:0}.plus ul.feat ul.bl li{padding:0;line-height:1.45}.plus ul.feat ul.bl{margin-top:3px;font-size:.85rem}}@media(min-width:780px) and (max-height:700px){.plus ul.feat>li{padding:4px 0}.plus ul.feat ul.bl li{line-height:1.3}main.card{padding-top:8px}.plus .opt{padding:6px 14px}.plus .opts{margin-bottom:6px}.plus ul.feat ul.bl{font-size:.8rem}.plus h1{margin-bottom:10px}}</style>`;
   return H.shell("Plus", (embed ? EMBED : "") + `<style>${CSS}</style><div class="plus">${body}</div>`, script, true);
 }
 

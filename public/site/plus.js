@@ -50,7 +50,7 @@
       var st = document.createElement("style"); st.id = "plusOvCss";
       st.textContent = "#plusOv{position:fixed;inset:0;z-index:2000;display:flex;align-items:center;justify-content:center;padding:20px;background:rgba(15,18,24,.38);-webkit-backdrop-filter:blur(7px);backdrop-filter:blur(7px);animation:plusIn .18s ease-out;transition:opacity .18s ease,background-color .18s ease,backdrop-filter .18s ease,-webkit-backdrop-filter .18s ease}"
         + "#plusOv.out{opacity:0;background:rgba(15,18,24,0);-webkit-backdrop-filter:blur(0);backdrop-filter:blur(0);pointer-events:none}#plusOv.out .po{transform:scale(.97) translateY(6px);transition:transform .18s ease}@keyframes plusIn{from{opacity:0}to{opacity:1}}"
-        + "#plusOv .po{position:relative;width:min(680px,100%);height:min(90vh,920px);background:var(--card,#fff);border:1px solid var(--frame,#b9ab8e);border-radius:12px;box-shadow:0 20px 60px rgba(0,0,0,.35);overflow:hidden}"
+        + "#plusOv .po{position:relative;width:min(920px,100%);height:min(92vh,860px);background:var(--card,#fff);border:1px solid var(--frame,#b9ab8e);border-radius:12px;box-shadow:0 20px 60px rgba(0,0,0,.35);overflow:hidden}"
         + "#plusOv iframe{display:block;width:100%;height:100%;border:0;background:transparent}"
         + "#plusOv .px{position:absolute;top:10px;right:10px;z-index:2;width:36px;height:36px;border-radius:9px;border:1px solid var(--line,#ddd);background:var(--card,#fff);color:var(--ink,#222);font-size:16px;cursor:pointer}"
         + "#plusOv .px:hover{background:var(--panel,#f2f2f2)}@media(max-width:600px){#plusOv{padding:0}#plusOv .po{height:100%;border-radius:0;border:0}}";
