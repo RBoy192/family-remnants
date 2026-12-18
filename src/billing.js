@@ -197,7 +197,7 @@ async function checkout(request, env, url, user, H) {
   const base = {
     mode: "subscription", customer, client_reference_id: user.id,
     success_url: url.origin + "/plus?done={CHECKOUT_SESSION_ID}", cancel_url: url.origin + "/plus",
-    line_items: { 0: { quantity: 1, price_data: { currency: "usd", unit_amount: price.cents, recurring: { interval }, tax_behavior: "exclusive", product_data: { name: "Family Remnants Plus", description: "10 GB of file storage, up to 3 relatives on one plan, early access to new features" } } } },
+    line_items: { 0: { quantity: 1, price_data: { currency: "usd", unit_amount: price.cents, recurring: { interval }, tax_behavior: "exclusive", product_data: { name: "Family Remnants Plus", description: "10 GB of file storage, up to 3 relatives on one plan, early access to new features, and more" } } } },
     subscription_data: { metadata: { user_id: user.id } },
     allow_promotion_codes: true, billing_address_collection: "auto",
     tax_id_collection: { enabled: true }, customer_update: { address: "auto", name: "auto" },
@@ -327,7 +327,7 @@ export async function accountBlock(env, user, H) {
   const cap = plan.plus ? PLUS_CAP : FREE_CAP;
   const head = plan.plus
     ? `<b>Family Remnants Plus</b><p>${plan.via === "founder" ? "Included for the site owner." : plan.via === "member" ? "You're on " + H.escHtml(plan.owner) + "'s plan." : plan.cancelAtEnd ? "Ends " + H.escHtml(dateText(plan.periodEnd)) + "." : "Renews " + H.escHtml(dateText(plan.periodEnd)) + "."}</p>`
-    : `<b>Free plan</b><p>10 GB of space, room for ${PLAN_MEMBERS} relatives and early access come with Plus.</p>`;
+    : `<b>Free plan</b><p>10 GB of space, room for ${PLAN_MEMBERS} relatives, early access to new features and more come with Plus.</p>`;
   return `<style>.planbox{border:1px solid var(--frame);border-radius:10px;background:var(--paper);padding:14px 16px;margin:0 0 22px}.planbox>b{font:600 1.1rem "Source Serif 4",Georgia,serif}.planbox p{margin:2px 0 10px;color:var(--muted);font-size:.9rem}.planbox .btn{height:38px;font-size:14px}.spcP{margin:0 0 12px}.spcP .t{display:flex;justify-content:space-between;font-size:.85rem;color:var(--muted);margin-bottom:6px}.spcP .b{height:8px;border-radius:99px;background:var(--line);overflow:hidden}.spcP .b i{display:block;height:100%;background:var(--fern)}</style>
 <div class="planbox">${head}${spaceHtml(used, cap)}<a class="btn ${plan.plus ? "" : "pri"}" href="/plus">${plan.via === "own" ? "Manage Plus" : plan.plus ? "About Plus" : "See Plus"}</a></div>`;
 }
@@ -347,7 +347,7 @@ async function page(env, url, user, H) {
     [`Up to ${PLAN_MEMBERS} relatives on one plan`, "Add them by email. Each of them gets Plus too, with their own 10 GB, on your one payment."],
     ["Bigger trees", "Free trees hold up to " + FREE_PEOPLE + " people (a tree that's already bigger keeps everyone). Plus has no limit, and you can invite more than " + FREE_INVITES + " relatives."],
     ["More tools", Object.keys(PLUS_FEATURES).filter((k) => k !== "invites").map((k) => PLUS_FEATURES[k]).join(", ") + "."],
-    ["Early access to new features", "New tools reach Plus first, and everyone later."],
+    ["Early access to new features, and more", "New tools reach Plus first, and we keep adding Plus-only extras over time."],
   ];
   const featHtml = `<ul class="feat">${feats.map(([t, s]) => `<li>${TICK}<div><b>${H.escHtml(t)}</b><small>${H.escHtml(s)}</small></div></li>`).join("")}</ul>`;
   let body;
