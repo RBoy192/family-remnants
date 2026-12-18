@@ -356,7 +356,8 @@ async function page(env, url, user, H) {
     const act = user
       ? `<button class="btn pri full" type="button" id="go"${notReady ? " disabled data-off" : ""}>Start Plus</button>`
       : `<a class="btn pri full" href="/signup?next=/plus">Create a free account to start</a><p class="alt" style="margin-top:12px">Already have one? <a href="/login?next=/plus">Log in</a></p>`;
-    body = `${founder}<h1 class="gold">Family Remnants Plus</h1>
+    const why = url.searchParams.get("why") === "people" ? `<div class="state"><b>This tree is full</b><p>A free tree holds up to ${FREE_PEOPLE} people. Everyone already in it stays, and you can keep editing. Plus lets it grow past that.</p></div>` : "";
+    body = `${founder}<h1 class="gold">Family Remnants Plus</h1>${why}
 <div class="opts" role="group" aria-label="Billing">
 <button class="opt" type="button" data-i="month" aria-pressed="true"><b>$19<small> / month</small></b><span>Pay monthly, cancel any time</span></button>
 <button class="opt" type="button" data-i="year" aria-pressed="false"><i>Save $29</i><b>$199<small> / year</small></b><span>Approx $16.50/mo</span></button>

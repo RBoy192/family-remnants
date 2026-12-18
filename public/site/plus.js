@@ -40,26 +40,10 @@
   function esc(s) { return String(s == null ? "" : s).replace(/[&<>"']/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]; }); }
 
   // the shared window
-  FR.lock = function (key, text) {
-    var name = (X.lock && X.lock[key]) || "";
-    var signedOut = !S.user;
-    var h = '<h2>Part of Family Remnants Plus</h2>'
-      + (name ? '<p><b>' + esc(name) + "</b> comes with Plus. Everything else you use today stays free.</p>" : "<p>" + esc(text || "Plus lets your tree grow and adds more features.") + "</p>")
-      + (name && text ? '<p style="color:var(--mute);font-size:13px">' + esc(text) + "</p>" : "")
-      + '<p style="color:var(--mute);font-size:13px;margin:0 0 14px">Plus is $19 a month or $199 a year, and adds 10 GB of file storage, sharing Plus with 2 others, early access to new features, and more.</p>'
-      + '<div class="acts" style="display:flex;gap:8px;flex-wrap:wrap">'
-      + (signedOut ? '<a class="btn pri" href="/signup?next=/plus" style="text-decoration:none">Create a free account first</a>'
-        : '<a class="btn pri" href="/plus" target="_blank" rel="noopener" style="text-decoration:none">See Plus</a>')
-      + '<button class="btn" type="button" data-plusno>Not now</button></div>';
-    if (typeof openG === "function") {
-      openG(h);
-      var b = document.querySelector("#gBody [data-plusno]");
-      if (b) b.onclick = function () { if (typeof closeG === "function") closeG(); };
-    } else window.alert((name || "This") + " is part of Family Remnants Plus. See " + location.origin + "/plus");
-  };
+  FR.lock = function (key) { FR.open(key === "people" ? "people" : ""); };
 
   // The Plus page opens over the tree like Settings does: blurred background, the page in a frame (/plus?embed=1)
-  FR.open = function () {
+  FR.open = function (why) {
     if (document.getElementById("plusOv")) return;
     if (typeof closeG === "function") { try { closeG(); } catch (e) {} }
     if (!document.getElementById("plusOvCss")) {
@@ -73,7 +57,7 @@
       document.head.appendChild(st);
     }
     var ov = document.createElement("div"); ov.id = "plusOv"; ov.setAttribute("role", "dialog"); ov.setAttribute("aria-modal", "true"); ov.setAttribute("aria-label", "Family Remnants Plus");
-    ov.innerHTML = '<div class="po"><button class="px" type="button" aria-label="Close" title="Close">\u2715</button><iframe src="/plus?embed=1" title="Family Remnants Plus"></iframe></div>';
+    ov.innerHTML = '<div class="po"><button class="px" type="button" aria-label="Close" title="Close">\u2715</button><iframe src="/plus?embed=1'+(why ? "&why=" + encodeURIComponent(why) : "")+'" title="Family Remnants Plus"></iframe></div>';
     var closing = false;
     var close = function () { if (closing) return; closing = true; document.removeEventListener("keydown", key, true); ov.classList.add("out"); setTimeout(function () { ov.remove(); }, 200); };
     var key = function (e) { if (e.key === "Escape") { e.stopPropagation(); close(); } };
