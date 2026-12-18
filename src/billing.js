@@ -1,4 +1,4 @@
-// Family Remnants Plus: the optional paid plan ($19 a month or $149 a year), paid through Stripe.
+// Family Remnants Plus: the optional paid plan ($19 a month or $199 a year), paid through Stripe.
 //
 // What this file does:
 //   - /plus                      the plan page (prices, what Plus adds, billing and the people on the plan)
@@ -22,7 +22,7 @@ export const FREE_MAX = 10 * 1024 * 1024;        // free: one file
 export const PLUS_CAP = 10 * 1024 * 1024 * 1024; // Plus: 10 GB
 export const PLUS_MAX = 50 * 1024 * 1024;        // Plus: one file
 export const PLAN_MEMBERS = 3;                   // relatives who can share one Plus plan (besides the owner)
-export const PRICES = { month: { cents: 1900, label: "$19", per: "month" }, year: { cents: 14900, label: "$149", per: "year" } };
+export const PRICES = { month: { cents: 1900, label: "$19", per: "month" }, year: { cents: 19900, label: "$199", per: "year" } };
 
 export const FREE_PEOPLE = 50;                   // free: people in one tree (a tree already over this keeps everyone; it just can't grow)
 export const START_PEOPLE = 10;                  // signed out (the /start starter tree): people before it asks for an account
@@ -359,7 +359,7 @@ async function page(env, url, user, H) {
     body = `${founder}<h1 class="gold">Family Remnants Plus</h1>
 <div class="opts" role="group" aria-label="Billing">
 <button class="opt" type="button" data-i="month" aria-pressed="true"><b>$19<small> / month</small></b><span>Pay monthly, cancel any time</span></button>
-<button class="opt" type="button" data-i="year" aria-pressed="false"><i>Save $79</i><b>$149<small> / year</small></b><span>Approx $12.50/mo</span></button>
+<button class="opt" type="button" data-i="year" aria-pressed="false"><i>Save $29</i><b>$199<small> / year</small></b><span>Approx $16.60/mo</span></button>
 </div>
 ${featHtml}${act}
 <p class="err" id="err" role="alert" style="margin-top:10px;text-align:center">${notReady ? "Payments aren't switched on yet." : ""}</p>
@@ -371,7 +371,7 @@ ${spaceHtml(used, PLUS_CAP)}${featHtml}<p class="alt"><a href="/account">← My 
   } else {
     const used = await H.ownerUsed(env, user.id);
     const list = (await env.DB.prepare("SELECT pm.email, u.id AS uid FROM plan_members pm LEFT JOIN users u ON u.email = pm.email WHERE pm.owner_id = ? ORDER BY pm.added_at").bind(user.id).all()).results;
-    const per = plan.interval === "year" ? "$" + Math.round((plan.amount || 14900) / 100) + " a year" : "$" + Math.round((plan.amount || 1900) / 100) + " a month";
+    const per = plan.interval === "year" ? "$" + Math.round((plan.amount || 19900) / 100) + " a year" : "$" + Math.round((plan.amount || 1900) / 100) + " a month";
     const status = plan.status === "past_due" ? "The last payment didn't go through. Stripe will try again, or you can update your card." : plan.cancelAtEnd ? "Ends " + dateText(plan.periodEnd) + ". You can start it again before then from Manage billing." : "Renews " + dateText(plan.periodEnd) + " · " + per;
     const people = list.map((m) => `<li><span>${H.escHtml(m.email)}<small>${m.uid ? "Has Plus" : "Gets Plus when they sign up with this email"}</small></span><button class="btn ghost danger" type="button" data-rm="${H.escHtml(m.email)}">Remove</button></li>`).join("");
     body = `<span class="tag">Plus</span><h1>Your Plus plan</h1>
