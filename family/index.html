@@ -1308,6 +1308,8 @@ function index() {
   P = new Map(state.people.map(p => [p.id, p]));
   kidsOf = new Map(); famsOf = new Map();
   for (const p of state.people) for (const k of ['f', 'm']) if (p[k]) { if (!kidsOf.has(p[k])) kidsOf.set(p[k], []); kidsOf.get(p[k]).push(p.id); }
+  /* brothers and sisters run oldest to youngest (left to right); undated ones keep their place after the dated ones */
+  for (const l of kidsOf.values()) if (l.length > 1) { const k = l.map((id, i) => { const B = sibDate(P.get(id)); return [id, B ? B.k : Infinity, i]; }); k.sort((x, y) => x[1] === y[1] ? x[2] - y[2] : x[1] < y[1] ? -1 : 1); l.splice(0, l.length, ...k.map(x => x[0])); }
   for (const f of state.fams) for (const id of f.p) { if (!famsOf.has(id)) famsOf.set(id, []); famsOf.get(id).push(f); }
 }
 index();
@@ -1492,7 +1494,7 @@ function boxHTML(n) {
   const p = P.get(n.id), ad = Math.abs(n.d);
   if (p.u && !p.c) { const ks = children(n.id).map(k => P.get(k)), role = ks.some(k => k.m === n.id) ? 'mother' : ks.some(k => k.f === n.id) ? 'father' : 'name'; return `<button type="button" class="box add" data-k="${n.key}" data-id="${n.id}" data-fill="${n.id}" style="${st}" title="Add ${role}"><span aria-hidden="true">+</span>Add ${role}</button>`; }
   const cl = cardLines(p, n), lines = cl.map(t => `<span class="ln">${t}</span>`).join('');
-  return `<button type="button" class="box d${n.sib ? 1 : ad}${cl.length > 1 ? ' l2' : ''}${n.w < 110 ? ' narrow' : ''}${n.d === 0 && !n.sib ? ' focus' : ''}${n.sib ? ' sib' : ''}${p.s === 'F' ? ' sf' : p.s === 'M' ? ' sm' : ''}${ui.sel === n.id ? ' on' : ''}${picFor(n.id) ? ' hpic' : ''}" data-k="${n.key}" data-id="${n.id}" style="${st};--sc:${tone(p)}" title="${esc(label(p))}">${picHTML(n.id)}<span class="sd" style="background:${tone(p)}"></span><span class="nm"${p.u ? ' style="font-style:italic;font-weight:400;color:var(--mute)"' : ''}>${esc(label(p))}${HON(p)}${p.d ? '<svg class="rip" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" role="img" aria-label="' + esc(DW()) + '"><path d="M7 20V10a5 5 0 0 1 10 0v10"/><path d="M4.5 20h15"/></svg>' : ''}${boChip(n.id)}</span>${lines}</button>`;
+  return `<button type="button" class="box d${n.sib ? 1 : ad}${cl.length > 1 ? ' l2' : ''}${n.w < 110 ? ' narrow' : ''}${n.d === 0 && !n.sib ? ' focus' : ''}${n.sib ? ' sib' : ''}${p.s === 'F' ? ' sf' : p.s === 'M' ? ' sm' : ''}${ui.sel === n.id ? ' on' : ''}${picFor(n.id) ? ' hpic' : ''}" data-k="${n.key}" data-id="${n.id}" style="${st};--sc:${tone(p)}" title="${esc(label(p))}">${picHTML(n.id)}<span class="sd" style="background:${tone(p)}"></span><span class="nm"${p.u ? ' style="font-style:italic;font-weight:400;color:var(--mute)"' : ''}>${esc(label(p))}${HON(p)}${p.d ? '<svg class="rip" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" role="img" aria-label="' + esc(DW()) + '"><path d="M7 20V10a5 5 0 0 1 10 0v10"/><path d="M4.5 20h15"/></svg>' : ''}</span>${lines}</button>`;
 }
 
 let lastL = null, O = { x: 0, y: 0 }, cam = { x: 0, y: 0, z: 1 }, camInit = false;
@@ -2744,6 +2746,20 @@ function orderBlock(ms0, items) {
     for (;;) { const nx = rest.find(c => linkOf(last, c)); if (!nx) break; rest.splice(rest.indexOf(nx), 1); seq.push(nx); last = nx; }
     chain.push(...seq);
   }
+  /* oldest to youngest, left to right: when a lone in-law is linked to the youngest (or eldest) of a sibling group, they sit on the right (or left) of that group, not on the side their own family happens to be */
+  { const bk = m => { const B = m.id ? sibDate(P.get(m.id)) : null; return B ? B.k : Infinity; };
+    for (let i = 0; i + 1 < chain.length; i++) {
+      const [X, Y] = [chain[i], chain[i + 1]], one = X.ms.length === 1 && sibKey(X.ms[0]) === X.ms[0].key ? X : Y.ms.length === 1 && sibKey(Y.ms[0]) === Y.ms[0].key ? Y : null;
+      if (!one || (one === X ? Y : X).ms.length < 2) continue;
+      const G = one === X ? Y : X, l = linkOf(X, Y); if (!l) continue;
+      const b = one === X ? l[1] : l[0], ks = G.ms.filter(q => q !== b).map(bk), kb = bk(b);
+      const wantRight = ks.every(k => k < kb), wantLeft = ks.every(k => k > kb);
+      const onRight = one === Y;
+      if (!((wantRight && !onRight) || (wantLeft && onRight))) continue;
+      if (i > 0 && i + 2 < chain.length) continue;   // would break a longer chain
+      if ((i > 0 && one === X) || (i + 2 < chain.length && one === Y)) continue;
+      chain[i] = Y; chain[i + 1] = X;
+    } }
   for (let i = 0; i + 1 < chain.length; i++) {
     const l = linkOf(chain[i], chain[i + 1]); if (!l) continue;
     const [a, b] = l, A = chain[i].ms, B = chain[i + 1].ms;
@@ -2773,7 +2789,10 @@ function orderBlock(ms0, items) {
         while (hi < out.length - 1 && sibKey(out[hi + 1]) === sk) hi++;
         const openR = !(out[hi + 1] && out[hi].id && out[hi + 1].id && isPartner(out[hi].id, out[hi + 1].id));
         const openL = !(out[lo - 1] && out[lo].id && out[lo - 1].id && isPartner(out[lo].id, out[lo - 1].id));
-        const s = out.indexOf(stay), runX = out.slice(lo, hi + 1).reduce((t, q) => t + q.x, 0) / (hi - lo + 1), wantR = mover.x >= runX;   /* the in-law joins on the side their own family is on, so the two families' lines don't cross */
+        const s = out.indexOf(stay), runX = out.slice(lo, hi + 1).reduce((t, q) => t + q.x, 0) / (hi - lo + 1), wantR0 = mover.x >= runX;
+        /* oldest to youngest, left to right: the eldest of the run takes the left end, the youngest the right end, whatever side the in-law's own family is on */
+        const bk = q => { const B = q.id ? sibDate(P.get(q.id)) : null; return B ? B.k : Infinity; }, runK = out.slice(lo, hi + 1).filter(q => q !== stay).map(bk), myK = bk(stay);
+        const wantR = runK.length && runK.every(k => k < myK) ? true : runK.length && runK.every(k => k > myK) ? false : wantR0;   /* the in-law joins on the side their own family is on, so the two families' lines don't cross */
         if (openR && (wantR || !openL)) { if (s !== hi) { out.splice(s, 1); out.splice(hi, 0, stay); } }
         else if (openL && s !== lo) { out.splice(s, 1); out.splice(lo, 0, stay); }
       }
