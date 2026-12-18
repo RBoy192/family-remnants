@@ -237,7 +237,7 @@
     root.appendChild(bar); root.appendChild(status); root.appendChild(extra);
     root.appendChild(h("div", { class: "fr-acts", style: "margin-top:14px" }, [go, later]));
     var busy = false; mySess.busy = function () { return busy; };
-    function fail(e) { busy = false; pillSync(); go.disabled = false; go.textContent = "Try again"; say((e && e.message) || String(e), true); }
+    function fail(e) { busy = false; later.textContent = "Later"; pillSync(); go.disabled = false; go.textContent = "Try again"; say((e && e.message) || String(e), true); }
     async function run() {
       if (busy) return; busy = true; go.disabled = true; later.textContent = "Minimise"; extra.textContent = "";
       try {
