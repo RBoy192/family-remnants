@@ -287,7 +287,7 @@ async function members(request, env, url, user, H) {
 // ---- the page -------------------------------------------------------------
 
 const CSS = `
-.plus h1{margin-bottom:28px}.plus h1.gold{background:linear-gradient(135deg,#E9C27F,#C98F3E 55%,#B07A2C);-webkit-background-clip:text;background-clip:text;color:transparent;-webkit-text-fill-color:transparent}.plus .sub{margin-bottom:20px}
+.plus h1{margin-bottom:28px}.mark{width:84px;height:84px}.plus h1.gold{background:linear-gradient(135deg,#E9C27F,#C98F3E 55%,#B07A2C);-webkit-background-clip:text;background-clip:text;color:transparent;-webkit-text-fill-color:transparent}.plus .sub{margin-bottom:20px}
 .plus .tag{display:block;width:max-content;margin:0 auto 6px;font:600 .72rem Inter,sans-serif;letter-spacing:.14em;text-transform:uppercase;color:var(--gold)}
 .plus .opts{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin:0 0 18px}
 .plus .opt{position:relative;text-align:left;border:1px solid var(--line);border-radius:10px;background:var(--paper);color:var(--ink);padding:16px 16px 14px;cursor:pointer;font:inherit}
@@ -397,7 +397,7 @@ var f=document.getElementById("addf");if(f)f.onsubmit=function(e){e.preventDefau
 document.querySelectorAll("[data-rm]").forEach(function(b){b.onclick=function(){post("/api/plus/members",{action:"remove",email:b.dataset.rm}).then(function(){location.reload()}).catch(function(x){err.textContent=x.message})}});`;
   // ?embed=1: shown inside the overlay on the tree pages (public/site/plus.js). Links and Stripe open in the whole window, not the frame.
   const embed = url.searchParams.get("embed") === "1";
-  const EMBED = `<base target="_top"><style>body{background:transparent;padding:0;display:block}.theme,.plus .alt:last-child{display:none}main.card{box-shadow:none;border:0;max-width:none;border-radius:0;padding:28px 28px 24px;background:transparent}.plus{max-width:600px;margin:0 auto}.mark{width:48px;height:48px}</style>`;
+  const EMBED = `<base target="_top"><style>body{background:transparent;padding:0;display:block}.theme,.plus .alt:last-child{display:none}main.card{box-shadow:none;border:0;max-width:none;border-radius:0;padding:28px 28px 24px;background:transparent}.plus{max-width:600px;margin:0 auto}.mark{width:84px;height:84px;margin-bottom:6px}</style>`;
   return H.shell("Plus", (embed ? EMBED : "") + `<style>${CSS}</style><div class="plus">${body}</div>`, script, true);
 }
 
