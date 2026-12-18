@@ -156,6 +156,11 @@ async function route(request, env) {
   // ---- forgotten passwords: recovery codes, and reset links made by the site owner ----
   if (lower === "/forgot") return user ? redirect("/account") : forgotPage();
   if (lower === "/api/recover" && method === "POST") return recover(request, env, url);
+  // lost the recovery code too: start over with the same email, after a link sent to that email
+  if (lower === "/lost-code") return user ? redirect("/account") : lostCodePage(env);
+  if (lower.startsWith("/lost-code/") && method === "GET") return restartPage(env, path.slice(11), user);
+  if (lower === "/api/lost-code" && method === "POST") return lostCodeAsk(request, env, url);
+  if (lower === "/api/lost-code/finish" && method === "POST") return lostCodeFinish(request, env, url);
   if (lower === "/recovery") return user ? recoveryPage(user, url) : toLogin(url);
   if (lower === "/api/recovery/new" && method === "POST") return newRecovery(request, env, url, user);
   if (lower === "/api/recovery/confirm" && method === "POST") return confirmRecovery(request, env, url, user);
@@ -539,6 +544,8 @@ async function db(env) {
     env.DB.prepare("CREATE TABLE IF NOT EXISTS attempts (key TEXT PRIMARY KEY, count INTEGER NOT NULL, reset_at TEXT NOT NULL)"),
     // one-time password reset links the site owner makes (only a hash of the token is kept)
     env.DB.prepare("CREATE TABLE IF NOT EXISTS resets (id TEXT PRIMARY KEY, user_id TEXT NOT NULL, created_at TEXT NOT NULL, expires_at TEXT NOT NULL, used_at TEXT, created_by TEXT)"),
+    // "start over" links emailed to an address (only a hash of the token is kept)
+    env.DB.prepare("CREATE TABLE IF NOT EXISTS restarts (id TEXT PRIMARY KEY, email TEXT NOT NULL, created_at TEXT NOT NULL, expires_at TEXT NOT NULL, used_at TEXT)"),
     // seen = 1 once a saved tree has pointed at the file; orphaned_at = when the tree stopped pointing at it
     env.DB.prepare("CREATE TABLE IF NOT EXISTS files (tree_id TEXT NOT NULL, id TEXT NOT NULL, size INTEGER NOT NULL, type TEXT NOT NULL, name TEXT, created_at TEXT NOT NULL, created_by TEXT, seen INTEGER NOT NULL DEFAULT 0, orphaned_at TEXT, PRIMARY KEY (tree_id, id))"),
     // comments on a person (kind "note" or "fix"); token = hash of a random key kept in the commenter's browser, so view-link visitors can find their own again
@@ -2895,6 +2902,15 @@ async function deleteAccount(request, env, url, user) {
   const body = await readJson(request, url);
   const bad = await deleteCheck(env, user, body);
   if (bad) return bad;
+  await wipeAccount(env, user, false);
+  return json({ ok: true }, 200, { "set-cookie": `${COOKIE}=; Path=/; HttpOnly; Secure; [personal-removed]eSite=Lax; Max-Age=0` });
+}
+
+// Takes an account and all its access away. A tree with a joined co-owner goes to the one who joined first.
+// A tree with no co-owner is deleted for good (a deleted account) or, when keepTrees is on (starting over with the
+// same email), is KEPT as a tree with no owner: its share links, invites and saved versions go on working, and the
+// new account does not get it. Trees already in Recently deleted are always purged.
+async function wipeAccount(env, user, keepTrees) {
   const key = "del:u:" + user.id;
   const plan = await accountPlan(env, user);
   const t = now();
@@ -2904,6 +2920,8 @@ async function deleteAccount(request, env, url, user) {
         env.DB.prepare("UPDATE trees SET owner_id = ?, hand_to = NULL, hand_at = NULL, hand_keep = NULL, pass_lock = NULL, pass_kind = NULL WHERE id = ? AND owner_id = ?").bind(tr.heir.id, tr.id, user.id),
         env.DB.prepare("UPDATE members SET removed_at = ?, invite = NULL WHERE id = ?").bind(t, tr.heir.mid),
       ]);
+    } else if (keepTrees && !tr.binned) {
+      await env.DB.prepare("UPDATE trees SET owner_id = NULL, hand_to = NULL, hand_at = NULL, hand_keep = NULL WHERE id = ? AND owner_id = ?").bind(tr.id, user.id).run();
     } else await purgeTree(env, tr.id);
   }
   await endForDeletion(env, user.id); // ends a Plus subscription so it isn't billed again
@@ -2925,7 +2943,6 @@ async function deleteAccount(request, env, url, user) {
     env.DB.prepare("DELETE FROM users WHERE id = ?").bind(user.id),
   ]);
   try { await env.DB.prepare("UPDATE requests SET by_user = NULL WHERE by_user = ?").bind(user.id).run(); } catch {}
-  return json({ ok: true }, 200, { "set-cookie": `${COOKIE}=; Path=/; HttpOnly; Secure; [personal-removed]eSite=Lax; Max-Age=0` });
 }
 
 async function deleteAccountPage(env, user, admin) {
@@ -3009,6 +3026,119 @@ catch(x){err.textContent=x.message;ready()}});`;
   return shell("Delete tree", body, script, false, 200, true);
 }
 
+// ---- lost the recovery code too: start over with the same email -----------
+// A link goes to the email address (Resend, RESEND_API_KEY + MAIL_FROM set in Cloudflare), which proves the address is
+// theirs. Opening it and choosing a password wipes the old account (see wipeAccount: no tree is deleted, a tree
+// nobody else co-owns just has no owner afterwards) and makes a new account with the same email and name.
+// The main family tree's owner is left out: that account is reset from /admin.
+const RESTART_MINUTES = 60;
+
+async function sendMail(env, to, subject, text) {
+  if (!env.RESEND_API_KEY) return false;
+  const from = env.MAIL_FROM || "Family Remnants <no-reply@familyremnants.com>";
+  try {
+    const r = await fetch("https://api.resend.com/emails", { method: "POST", headers: { authorization: "Bearer " + env.RESEND_API_KEY, "content-type": "application/json" }, body: JSON.stringify({ from, to: [to], subject, text }) });
+    return r.ok;
+  } catch { return false; }
+}
+
+function lostCodePage(env) {
+  const on = !!env.RESEND_API_KEY;
+  const body = `
+<h1>Start over</h1>
+<p class="sub">Lost your recovery code and forgot your password? We can email a link to the address you signed up with. Opening it lets you make a new account with that same email.</p>
+<div class="warn" role="note"><b>This removes your old account.</b>Your login, two-step sign-in, recovery code, Plus subscription and your place in other people's trees are all removed. The trees themselves are not deleted: a tree with a co-owner passes to them, and a tree nobody else co-owns stays as it is with no owner, and its share links keep working.</div>
+${on ? `<form id="f" novalidate>
+<label>Email<input type="email" name="email" autocomplete="email" required></label>
+<p class="err" id="err" role="alert"></p>
+<button class="btn pri full" type="submit">Email me a link</button>
+</form>` : `<p class="err">Starting over by email isn't switched on yet. Ask the person who runs this site to reset your account.</p>`}
+<p class="alt"><a href="/forgot">Back</a></p>`;
+  const script = on ? `${POST_JSON}
+const f=document.getElementById("f"),err=document.getElementById("err");
+f.addEventListener("submit",async e=>{e.preventDefault();err.textContent="";const b=f.querySelector("button");b.disabled=true;
+try{await post("/api/lost-code",{email:f.email.value});f.innerHTML='<p class="sub">If there is an account with that email, a link is on its way. It works once and runs out in ${RESTART_MINUTES} minutes. Check your spam folder too.</p>'}
+catch(x){err.textContent=x.message;b.disabled=false}});` : "";
+  return shell("Start over", body, script, false, 200, true);
+}
+
+// the same answer whether or not the address has an account, so this can't be used to find out who has one
+async function lostCodeAsk(request, env, url) {
+  const body = await readJson(request, url);
+  const email = cleanEmail(body.email);
+  if (!env.RESEND_API_KEY) return json({ error: "Starting over by email isn't switched on yet." }, 503);
+  if (!okEmail(email)) return json({ error: "Enter the email address you signed up with." }, 400);
+  const ip = "lc:ip:" + (request.headers.get("cf-connecting-ip") || "local");
+  if ((await tooMany(env, "lc:em:" + email, 3)) || (await tooMany(env, ip, 10))) return json({ error: "Too many tries. Wait an hour and try again." }, 429);
+  await failed(env, "lc:em:" + email, 60);
+  await failed(env, ip, 60);
+  const u = await env.DB.prepare("SELECT id FROM users WHERE email = ?").bind(email).first();
+  if (u && !(await env.DB.prepare("SELECT 1 AS ok FROM trees WHERE id = ? AND owner_id = ?").bind(FAMILY, u.id).first())) {
+    const token = newKey() + newKey(), t = now();
+    await env.DB.batch([
+      env.DB.prepare("UPDATE restarts SET used_at = ? WHERE email = ? AND used_at IS NULL").bind(t, email),
+      env.DB.prepare("INSERT INTO restarts (id, email, created_at, expires_at) VALUES (?, ?, ?, ?)").bind(await sha256(token), email, t, new Date(Date.now() + RESTART_MINUTES * 60e3).toISOString()),
+    ]);
+    await sendMail(env, email, "Start over on Family Remnants",
+      `Someone asked to start over with this email address on Family Remnants. If that was you, open this link within ${RESTART_MINUTES} minutes:\n\n${url.origin}/lost-code/${token}\n\nIt removes your old account (login, recovery code, Plus subscription, access to other people's trees) and lets you make a new one with the same email. No tree is deleted.\n\nIf it wasn't you, ignore this email. Nothing happens unless the link is opened.`);
+  }
+  return json({ ok: true });
+}
+
+async function findRestart(env, token) {
+  if (!/^[A-Za-z0-9_-]{20,200}$/.test(token || "")) return null;
+  return env.DB.prepare("SELECT id, email FROM restarts WHERE id = ? AND used_at IS NULL AND expires_at > ?").bind(await sha256(token), now()).first();
+}
+
+function restartPage(env, token, user) {
+  return findRestart(env, token).then((r) => {
+    if (!r) return messagePage(410, "This link doesn't work", "It has already been used, has run out, or was copied wrong. Ask for a new one.", user);
+    const body = `
+<h1>Start over</h1>
+<p class="sub">For <b>${escHtml(r.email)}</b>. Choose a password for your new account.</p>
+<div class="warn" role="note"><b>This removes your old account for good.</b>Its login, two-step sign-in, recovery code, Plus subscription and place in other people's trees go. No tree is deleted: one with a co-owner passes to them, and one nobody else co-owns stays as it is, with no owner.</div>
+<form id="f" novalidate>
+<input type="email" name="email" autocomplete="username" value="${escHtml(r.email)}" hidden>
+<label>New password <small style="font-weight:400;color:var(--muted)">(at least 8 characters)</small><input type="password" name="password" autocomplete="new-password" required></label>
+<label>Type it again<input type="password" name="again" autocomplete="new-password" required></label>
+<label class="check"><input type="checkbox" name="ok"> I understand my old account will be removed.</label>
+<p class="err" id="err" role="alert"></p>
+<button class="btn pri full" type="submit">Remove old account and start over</button>
+</form>`;
+    const script = `${POST_JSON}
+${CODE_JS}
+const f=document.getElementById("f"),err=document.getElementById("err");
+f.addEventListener("submit",async e=>{e.preventDefault();err.textContent="";
+if(f.password.value!==f.again.value){err.textContent="The two passwords don't match.";f.again.focus();return}
+if(!f.ok.checked){err.textContent="Tick the box to confirm.";return}
+const b=f.querySelector("button");b.disabled=true;
+try{const j=await post("/api/lost-code/finish",{token:${JSON.stringify(token).replace(/</g, "\\u003c")},password:f.password.value});
+showCode(j.code,${JSON.stringify(r.email).replace(/</g, "\\u003c")},"/account","Your new account is ready and you're logged in. Here is its recovery code. We show it only this once.")}
+catch(x){err.textContent=x.message;b.disabled=false}});`;
+    return shell("Start over", body, script, false, 200, true);
+  });
+}
+
+async function lostCodeFinish(request, env, url) {
+  const body = await readJson(request, url);
+  const ip = "lc:ip:" + (request.headers.get("cf-connecting-ip") || "local");
+  if (await tooMany(env, ip, 10)) return json({ error: "Too many tries. Wait an hour and try again." }, 429);
+  const r = await findRestart(env, String(body.token || ""));
+  if (!r) { await failed(env, ip, 60); return json({ error: "This link has been used, has run out, or was copied wrong. Ask for a new one." }, 410); }
+  const password = String(body.password || "");
+  const bad = passwordProblem(password);
+  if (bad) return json({ error: bad }, 400);
+  const old = await env.DB.prepare("SELECT id, email, name FROM users WHERE email = ?").bind(r.email).first();
+  if (old && (await env.DB.prepare("SELECT 1 AS ok FROM trees WHERE id = ? AND owner_id = ?").bind(FAMILY, old.id).first())) return json({ error: "This account owns the main family tree, so it can't be replaced this way. Ask the site owner for a reset link." }, 403);
+  // used up first, so the same link can't be run twice
+  const used = await env.DB.prepare("UPDATE restarts SET used_at = ? WHERE id = ? AND used_at IS NULL").bind(now(), r.id).run();
+  if (!used.meta || used.meta.changes !== 1) return json({ error: "This link has already been used. Ask for a new one." }, 410);
+  if (old) await wipeAccount(env, old, true);
+  const id = "u_" + newKey(), code = newCode();
+  await env.DB.prepare("INSERT INTO users (id, email, name, pass, created_at, recovery) VALUES (?, ?, ?, ?, ?, ?)").bind(id, r.email, (old && old.name) || null, await hashPassword(password), now(), await codeHash(id, code)).run();
+  return json({ ok: true, code }, 201, { "set-cookie": await startSession(env, id) });
+}
+
 // ---- forgotten passwords: pages -----------------------------------------
 
 function forgotPage() {
@@ -3023,7 +3153,8 @@ function forgotPage() {
 <p class="err" id="err" role="alert"></p>
 <button class="btn pri full" type="submit">Set new password</button>
 </form>
-<p class="alt">Remembered it? <a href="/login">Log in</a></p>`;
+<p class="alt">Remembered it? <a href="/login">Log in</a></p>
+<p class="alt">Lost your recovery code too? <a href="/lost-code">Start over with a new account</a></p>`;
   const script = `${POST_JSON}
 ${CODE_JS}
 const f=document.getElementById("f"),err=document.getElementById("err");
