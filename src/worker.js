@@ -254,8 +254,20 @@ async function route(request, env) {
     // accounts without a saved recovery code are asked to save one before carrying on
     if (user && needsCode(user)) return toRecovery(url);
     if (user && user.last_tree !== ctx.base) await env.DB.prepare("UPDATE users SET last_tree = ?, last_view = NULL WHERE id = ?").bind(ctx.base, user.id).run();
-    return treePage(env, ctx, user);
+    return treePage(env, ctx, user, url);
   }
+  // a locked tree is for its owner alone: links and invites never open it, and nothing that works on readable data runs
+  if (ctx.mode !== "owner" && (await isLockedTree(env, ctx.tree))) {
+    return method === "GET" && (rest === "" || rest === "/index.html")
+      ? messagePage(403, "This tree is locked", "Its owner locked it with a passphrase, so it can't be opened with a link. Ask them to turn the lock off, or to share it another way.", user)
+      : json({ error: "locked" }, 403);
+  }
+  if (ctx.mode === "owner" && (rest === "/api/fork" || rest.startsWith("/api/comments") || rest.startsWith("/api/requests") || (method === "POST" && (rest === "/api/files" || rest === "/api/members" || rest === "/api/links"))) && (await isLockedTree(env, ctx.tree))) {
+    if (method === "GET" && rest === "/api/comments") return json({ comments: [] });
+    if (method === "GET" && rest.startsWith("/api/requests")) return json({ requests: [] });
+    return json({ error: "locked", message: "This tree is locked with a passphrase. Turn the lock off to do this." }, 403);
+  }
+  if (rest === "/api/lock" && method === "POST") return lockTree(request, env, ctx, url, user);
   if (rest === "/api/save" && method === "POST") return saveTree(request, env, ctx, url, guestName(request, ctx));
   if (rest === "/api/files" && method === "POST") return uploadFile(request, env, ctx, url, guestName(request, ctx));
   if (rest === "/api/files/usage" && method === "GET") return fileUsage(env, ctx);
@@ -619,6 +631,27 @@ function checkTree(data) {
   return text.length > MAX_TREE ? null : text;
 }
 
+// ---- passphrase lock ------------------------------------------------------
+// A locked tree is stored as an envelope made in the owner's browser: {"enc":1,"iter","salt","iv","ct"} (AES-GCM, key from
+// PBKDF2 of the passphrase). The site never sees the passphrase or the key, so it can't read, filter, merge or share the tree.
+// Locked state is simply "the stored text is an envelope" (so versions and backups stay consistent with it).
+const LOCK_HEAD = '{"enc":1';
+const LOCK_MAX = 7_000_000;
+function isLockedText(t) { return typeof t === "string" && t.startsWith(LOCK_HEAD); }
+function cleanEnvelope(e) {
+  if (!e || typeof e !== "object") return null;
+  const iter = Number(e.iter);
+  if (!Number.isInteger(iter) || iter < 100000 || iter > 5000000) return null;
+  const b = (v, min, max) => typeof v === "string" && v.length >= min && v.length <= max && /^[A-Za-z0-9+/]+={0,2}$/.test(v);
+  if (!b(e.salt, 16, 64) || !b(e.iv, 12, 32) || !b(e.ct, 32, LOCK_MAX)) return null;
+  const text = LOCK_HEAD + ',"iter":' + iter + ',"salt":"' + e.salt + '","iv":"' + e.iv + '","ct":"' + e.ct + '"}';
+  return text.length > LOCK_MAX ? null : text;
+}
+async function isLockedTree(env, tree) {
+  const r = await env.DB.prepare("SELECT substr(data, 1, 8) AS h FROM trees WHERE id = ?").bind(tree).first();
+  return !!r && r.h === LOCK_HEAD;
+}
+
 // the name shown for a tree (the family tree had a fixed name before trees could be renamed)
 let FAMILY_TITLE = ""; // set per request from the FAMILY_TITLE variable in the Cloudflare dashboard
 // The family page has placeholders for names that live in dashboard variables (FAMILY_TITLE, SIDE_A, SIDE_B), so no names are kept in the code.
@@ -628,6 +661,7 @@ function familyPage(env) {
 function shownTitle(id, text) { const t = treeTitle(text); return id === FAMILY && t === "Family tree" && FAMILY_TITLE ? FAMILY_TITLE : t; }
 
 function treeTitle(text) {
+  if (isLockedText(text)) return "Locked tree";
   try { const d = JSON.parse(text); return d.title || "Family tree"; } catch { return "Family tree"; }
 }
 
@@ -787,7 +821,8 @@ async function appLogout(request, env, user) {
 async function appTrees(env, user) {
   if (!user) return json({ error: "signed_out" }, 401);
   const { results } = await env.DB.prepare("SELECT id, version, updated_at, data FROM trees WHERE owner_id = ? AND deleted_at IS NULL ORDER BY updated_at DESC LIMIT 50").bind(user.id).all();
-  return json({ ok: true, email: user.email, name: user.name || "", trees: results.map((r) => {
+  // locked trees can't open in the apps (they hold no passphrase), so they aren't offered
+  return json({ ok: true, email: user.email, name: user.name || "", trees: results.filter((r) => !isLockedText(r.data)).map((r) => {
     const d = safeJson(r.data);
     return { id: r.id, title: (d && d.title) || "Family tree", people: d && Array.isArray(d.people) ? d.people.filter((p) => p && !p.c && !p.u).length : 0, version: r.version, at: r.updated_at };
   }) });
@@ -1130,18 +1165,95 @@ async function claimFamily(env, user, code) {
 
 // ---- pages --------------------------------------------------------------
 
-async function treePage(env, ctx, user) {
+async function treePage(env, ctx, user, url) {
   let row = await loadTree(env, ctx.tree);
   if (!row) return messagePage(404, "Tree not found", "This tree no longer exists.", user);
+  // a locked tree: a small page asks for the passphrase, opens the tree in the browser, then fetches this same page
+  // (?frpage=1) with a blank tree in it and writes the opened tree in. The site only ever holds the scrambled copy.
+  const locked = isLockedText(row.data);
+  if (locked && ctx.mode !== "owner") return messagePage(403, "This tree is locked", "Its owner locked it with a passphrase, so it can't be opened with a link.", user);
+  if (locked && !(url && url.searchParams.get("frpage") === "1")) return lockGate(ctx, row, user);
   if (env.FILES && row.data.includes('"fd":"data:')) row = (await moveEmbeddedFiles(env, ctx.tree, row)) || row;
   const template = ctx.tree === FAMILY ? familyPage(env) : starterHtml;
   // view links get only what their page shows (names and who is related to whom), so hidden details never reach the browser
-  const safe = outData(ctx, row.data, !!row.show_dead).replace(/</g, "\\u003c");
+  const safe = (locked ? LOCKED_STUB : outData(ctx, row.data, !!row.show_dead)).replace(/</g, "\\u003c");
   let swapped = false;
   let html = template.replace(DATA_RE, (m, a, b) => { swapped = true; return a + safe + b; });
   if (!swapped) return json({ error: "template" }, 500); // never fall back to another tree's data
-  html = html.replace("<head>", "<head>\n" + siteTag({ mode: ctx.mode, version: row.version, base: ctx.base, legacyOwner: !!ctx.legacyOwner, files: canFiles(env, ctx) ? await usage(env, ctx.tree) : null, user: user ? { email: user.email, name: user.name || "", ...(user.totp_on ? { two: true } : {}) } : null, ...(ctx.member ? { role: ctx.member.role, me: ctx.member.person || null } : {}), ...(ctx.scope && ctx.mode !== "owner" ? { limited: 1 } : {}), ...(ctx.invite ? { invite: ctx.invite } : {}), ...(row.show_dead && (ctx.mode === "view" || ctx.mode === "owner") ? { pp: 1 } : {}), ...(ctx.coOwner ? { coOwner: true } : {}), ...(user && ctx.mode !== "local" ? await handoverFor(env, ctx.tree, user) : {}), view: startView(ctx, row) || (user && user.last_tree === ctx.base && user.last_view ? safeJson(user.last_view) : null) }));
+  html = html.replace("<head>", "<head>\n" + siteTag({ mode: ctx.mode, version: row.version, base: ctx.base, legacyOwner: !!ctx.legacyOwner, files: !locked && canFiles(env, ctx) ? await usage(env, ctx.tree) : null, ...(locked ? { locked: 1 } : {}), user: user ? { email: user.email, name: user.name || "", ...(user.totp_on ? { two: true } : {}) } : null, ...(ctx.member ? { role: ctx.member.role, me: ctx.member.person || null } : {}), ...(ctx.scope && ctx.mode !== "owner" ? { limited: 1 } : {}), ...(ctx.invite ? { invite: ctx.invite } : {}), ...(row.show_dead && (ctx.mode === "view" || ctx.mode === "owner") ? { pp: 1 } : {}), ...(ctx.coOwner ? { coOwner: true } : {}), ...(user && ctx.mode !== "local" ? await handoverFor(env, ctx.tree, user) : {}), view: startView(ctx, row) || (user && user.last_tree === ctx.base && user.last_view ? safeJson(user.last_view) : null) }));
   return new Response(html, { headers: privateHeaders("text/html; charset=utf-8") });
+}
+
+// a blank tree the page starts from while the real one is still scrambled; the unlock page writes the opened tree over it
+const LOCKED_STUB = '{"v":1,"people":[{"id":"START","n":"Your name","s":"","sd":"s"}],"fams":[],"start":"START","wife":"","title":"Family tree"}';
+
+function lockGate(ctx, row, user) {
+  const body = `<h1>This tree is locked</h1>
+<p class="sub" data-i18n-skip>Type the passphrase to open it. It is checked in your browser and never sent to the site.</p>
+<form id="f" novalidate autocomplete="off">
+<label>Passphrase<input type="password" name="pp" id="pp" autocomplete="off" spellcheck="false" autofocus required></label>
+<p class="err" id="err" role="alert"></p>
+<button class="btn pri full" type="submit" id="go">Unlock</button>
+<a class="btn full" href="/account" style="margin-top:10px">My trees</a>
+</form>
+<p class="sub" style="font-size:13px;margin-top:14px">Forgotten passphrase? Nobody can recover it, not even us.</p>
+<script type="application/json" id="fr-env">${row.data}</script>`;
+  const gate = JSON.stringify({ base: ctx.base, version: row.version }).replace(/</g, "\\u003c");
+  return shell("Locked tree", body, "", false, 200, false, `<script>window.__LOCKGATE=${gate};</script><script src="/site/lock.js"></script>`);
+}
+
+// Turn the passphrase lock on, change the passphrase, or turn it off (owners, with the account password).
+// The browser sends the tree already scrambled ("on"/"change") or opened again ("off"). Turning it on or changing the
+// passphrase also deletes everything the site kept in readable form: earlier versions, backups, comments, suggestions,
+// share links and invites (co-owners stay, they just need the passphrase).
+async function lockTree(request, env, ctx, url, user) {
+  if (ctx.mode !== "owner" || !user) return json({ error: "not_owner" }, 403);
+  const body = await readJson(request, url);
+  const key = "lock:u:" + user.id;
+  if (await tooMany(env, key, 10)) return json({ error: "Too many tries. Wait 15 minutes and try again." }, 429);
+  const u = await totpUser(env, user.id);
+  const pw = await env.DB.prepare("SELECT pass FROM users WHERE id = ?").bind(user.id).first();
+  if (!pw || !(await checkPassword(String(body.password || ""), pw.pass))) { await failed(env, key); return json({ error: "That password isn't right." }, 401); }
+  if (u.totp_on && !(await secondFactor(env, u, body.code))) { await failed(env, key); return json({ error: "That code isn't right. Type the newest code from your app, or your recovery code." }, 401); }
+  const row = await loadTree(env, ctx.tree);
+  if (!row) return json({ error: "not_found" }, 404);
+  const was = isLockedText(row.data), act = String(body.action || "");
+  if (Number(body.base) !== row.version) return json({ error: "conflict" }, 409);
+  const next = row.version + 1, t = now();
+  let text, note;
+  if (act === "on" || act === "change") {
+    if ((act === "on") === was) return json({ error: was ? "already_locked" : "not_locked" }, 409);
+    text = cleanEnvelope(body.enc);
+    if (!text) return json({ error: "bad_tree" }, 400);
+    if (act === "on") {
+      const f = await env.DB.prepare("SELECT COUNT(*) AS n FROM files WHERE tree_id = ? AND orphaned_at IS NULL").bind(ctx.tree).first();
+      if (f && f.n > 0) return json({ error: "has_files", n: f.n }, 409);
+    }
+    note = act === "on" ? "Passphrase lock turned on" : "Passphrase changed";
+  } else if (act === "off") {
+    if (!was) return json({ error: "not_locked" }, 409);
+    clampDocTitles(body.data);
+    text = checkTree(body.data);
+    if (!text) return json({ error: "bad_tree" }, 400);
+    note = "Passphrase lock turned off";
+  } else return json({ error: "action" }, 400);
+  const res = await env.DB.prepare("UPDATE trees SET version = ?, data = ?, updated_at = ?, updated_by = ?, show_dead = CASE WHEN ? THEN NULL ELSE show_dead END WHERE id = ? AND version = ?")
+    .bind(next, text, t, ctx.by, act === "off" ? 0 : 1, ctx.tree, row.version).run();
+  if (res.meta.changes !== 1) return json({ error: "conflict" }, 409);
+  const gone = ["DELETE FROM versions WHERE tree_id = ?1"];
+  if (act !== "off") gone.push("DELETE FROM backups WHERE tree_id = ?1", "DELETE FROM comments WHERE tree_id = ?1", "DELETE FROM cloud_trees WHERE tree_id = ?1");
+  await env.DB.batch(gone.map((q) => env.DB.prepare(q).bind(ctx.tree)).concat([
+    env.DB.prepare("INSERT INTO versions (tree_id, version, data, saved_at, saved_by, note) VALUES (?, ?, ?, ?, ?, ?)").bind(ctx.tree, next, text, t, ctx.by, note),
+  ]));
+  if (act !== "off") {
+    await env.DB.batch([
+      env.DB.prepare("UPDATE links SET revoked_at = ? WHERE tree_id = ? AND revoked_at IS NULL").bind(t, ctx.tree),
+      env.DB.prepare("UPDATE members SET removed_at = ? WHERE tree_id = ? AND role != 'owner' AND removed_at IS NULL").bind(t, ctx.tree),
+    ]);
+    try { await env.DB.prepare("DELETE FROM requests WHERE tree_id = ?").bind(ctx.tree).run(); } catch {}
+    await dropPrefix(env, "backups/" + ctx.tree + "/");
+  }
+  return json({ ok: true, version: next });
 }
 
 // What a view link may see: names, sex, side, and the links between people. Everything else (birth and death
@@ -1283,6 +1395,7 @@ function keepOutOfSearch(request, res) {
 
 function siteTag(site) {
   return ICONS + '\n<script>window.__SITE=' + JSON.stringify({ ...site, iq: IQ }).replace(/</g, "\\u003c") + ';</script>\n'
+    + '<script src="/site/lock.js"></script>'
     + '<script src="/site/phone-more.js" defer></script><script src="/site/addfile.js" defer></script>'
     + '<script src="/site/i18n.js"></script><script src="/site/applock.js"></script><script src="/site/share.js" defer></script><script src="/site/install.js" defer></script><link rel="stylesheet" href="/site/share.css"><link rel="stylesheet" href="/site/phone.css"><link rel="stylesheet" href="/site/phone-sys.css"><link rel="stylesheet" href="/site/phone-media.css"><link rel="stylesheet" href="/site/phone2.css">'
     + '<script src="/site/dates.js" defer></script><script src="/site/places.js" defer></script><script src="/site/map.js" defer></script><script src="/site/photos.js" defer></script><script src="/site/voice.js" defer></script><script src="/site/interview.js" defer></script><script src="/site/poster.js" defer></script><script src="/site/reports.js" defer></script><script src="/site/tour.js" defer></script><script src="/site/views.js" defer></script><script src="/site/treebar.js" defer></script><script src="/site/visfloat.js" defer></script><script src="/site/phone.js" defer></script><script src="/site/phone-sys.js" defer></script><script src="/site/phone-media.js" defer></script><script src="/site/phone2.js" defer></script><script src="/site/phone-nav.js" defer></script><script src="/site/linkdrag.js" defer></script><link rel="stylesheet" href="/site/linkdrag.css"><script src="/site/sever.js" defer></script><link rel="stylesheet" href="/site/sever.css"><script src="/site/phone-add.js" defer></script><script src="/site/phone-tour.js" defer></script><script src="/site/qr.js" defer></script><script src="/site/requests.js" defer></script><script src="/site/importx.js" defer></script><script src="/site/bulk.js" defer></script><script src="/site/modes.js" defer></script><script src="/site/years.js" defer></script><script src="/site/charts.js" defer></script><script src="/site/descent.js" defer></script><script src="/site/records.js" defer></script><script src="/site/scan.js" defer></script><script src="/site/drop.js" defer></script><script src="/site/recent.js" defer></script><script src="/site/customs.js" defer></script><script src="/site/graves.js" defer></script><script src="/site/palette.js" defer></script><script src="/site/restore.js" defer></script>';
@@ -1307,6 +1420,8 @@ async function saveTree(request, env, ctx, url, cookieName = "") {
     if (!who) return json({ error: "need_name" }, 401);
     ctx = { ...ctx, by: who + " (edit link)" };
   }
+  // a locked tree arrives already scrambled by the owner's browser (see lockTree for turning the lock on or off)
+  if (body.enc !== undefined) return saveLocked(env, ctx, body);
   clampDocTitles(body.data);
   // a page opened before files moved to storage still sends them inside the tree: store them and keep a reference
   if (env.FILES && body.data && Array.isArray(body.data.people)) await storeEmbedded(env, ctx.tree, body.data, ctx.by);
@@ -1337,9 +1452,10 @@ async function saveTree(request, env, ctx, url, cookieName = "") {
     body.data = inc;
     if (text === row.data) return json({ ok: true, version: row.version, ...(trimmed ? { trimmed: true, data: outData(ctx, text) } : {}) });
   }
-  const res = await env.DB.prepare("UPDATE trees SET version = ?, data = ?, updated_at = ?, updated_by = ? WHERE id = ? AND version = ?")
-    .bind(next, text, t, ctx.by, ctx.tree, base).run();
-  if (res.meta.changes !== 1) return json({ error: "conflict" }, 409);
+  // never write readable data over a locked tree
+  const res = await env.DB.prepare("UPDATE trees SET version = ?, data = ?, updated_at = ?, updated_by = ? WHERE id = ? AND version = ? AND substr(data, 1, 8) != ?")
+    .bind(next, text, t, ctx.by, ctx.tree, base, LOCK_HEAD).run();
+  if (res.meta.changes !== 1) return json({ error: (await isLockedTree(env, ctx.tree)) ? "locked" : "conflict" }, 409);
   await env.DB.batch([
     env.DB.prepare("INSERT OR REPLACE INTO versions (tree_id, version, data, saved_at, saved_by, note) VALUES (?, ?, ?, ?, ?, ?)").bind(ctx.tree, next, text, t, ctx.by, noteOf(body.data)),
     env.DB.prepare("DELETE FROM versions WHERE tree_id = ? AND version <= ?").bind(ctx.tree, next - KEEP_VERSIONS),
@@ -1348,6 +1464,21 @@ async function saveTree(request, env, ctx, url, cookieName = "") {
   // people this limited link added join its list, so it keeps showing them
   if (added.length && ctx.scopeRef) await env.DB.prepare("UPDATE " + ctx.scopeRef[0] + " SET scope = ? WHERE " + (ctx.scopeRef[0] === "links" ? "key" : "id") + " = ?").bind(JSON.stringify([...ctx.scope, ...added].slice(0, 5000)), ctx.scopeRef[1]).run();
   return json({ ok: true, version: next, ...(trimmed ? { trimmed: true, data: outData(ctx, text) } : {}), ...(canFiles(env, ctx) ? { files: await usage(env, ctx.tree) } : {}) });
+}
+
+async function saveLocked(env, ctx, body) {
+  if (ctx.mode !== "owner" || ctx.scope) return json({ error: "not_writer" }, 403);
+  const text = cleanEnvelope(body.enc);
+  if (!text) return json({ error: "bad_tree" }, 400);
+  const base = Number(body.base) || 0, next = base + 1, t = now();
+  const res = await env.DB.prepare("UPDATE trees SET version = ?, data = ?, updated_at = ?, updated_by = ? WHERE id = ? AND version = ? AND substr(data, 1, 8) = ?")
+    .bind(next, text, t, ctx.by, ctx.tree, base, LOCK_HEAD).run();
+  if (res.meta.changes !== 1) return json({ error: (await isLockedTree(env, ctx.tree)) ? "conflict" : "unlocked" }, 409);
+  await env.DB.batch([
+    env.DB.prepare("INSERT OR REPLACE INTO versions (tree_id, version, data, saved_at, saved_by, note) VALUES (?, ?, ?, ?, ?, ?)").bind(ctx.tree, next, text, t, ctx.by, ""),
+    env.DB.prepare("DELETE FROM versions WHERE tree_id = ? AND version <= ?").bind(ctx.tree, next - KEEP_VERSIONS),
+  ]);
+  return json({ ok: true, version: next });
 }
 
 // the last change a save carries, from the tree's own change log
@@ -1413,6 +1544,7 @@ async function renameTree(request, env, ctx, url) {
   if (!title) return json({ error: "Give the tree a name." }, 400);
   const row = await loadTree(env, ctx.tree);
   if (!row) return json({ error: "not_found" }, 404);
+  if (isLockedText(row.data)) return json({ error: "A locked tree can't be renamed from here." }, 409);
   const data = safeJson(row.data); if (!data) return json({ error: "bad_tree" }, 500);
   data.title = title;
   const text = JSON.stringify(data), next = row.version + 1, t = now();
