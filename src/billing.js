@@ -406,7 +406,7 @@ document.querySelectorAll("[data-rm]").forEach(function(b){b.onclick=function(){
 export async function billingRoute(lower, method, request, env, url, user, H) {
   if (!env.DB) return null;
   try {
-    if (lower === "/plus" && (method === "GET" || method === "HEAD")) return await page(env, url, user, H);
+    if (lower === "/plus" && (method === "GET" || method === "HEAD")) { const r = await page(env, url, user, H); const h = new Headers(r.headers); h.set("cache-control", "no-store"); return new Response(r.body, { status: r.status, headers: h }); }
     if (lower === "/api/plus/checkout" && method === "POST") return await checkout(request, env, url, user, H);
     if (lower === "/api/plus/portal" && method === "POST") return await portal(request, env, url, user, H);
     if (lower === "/api/plus/members" && method === "POST") return await members(request, env, url, user, H);
