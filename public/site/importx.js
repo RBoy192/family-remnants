@@ -329,6 +329,7 @@
     if (/^\s*0\s+HEAD/.test(text) || /\.ged(com)?$/i.test(name)) {
       var sour = (text.match(/\n\s*1\s+SOUR\s+([^\r\n]*)/) || [])[1] || "";
       srcName = /ancestry/i.test(sour) ? "Ancestry" : /myheritage/i.test(sour) ? "MyHeritage" : /family\s*echo/i.test(sour) ? "Family Echo" : /familysearch/i.test(sour) ? "FamilySearch" : /gramps/i.test(sour) ? "Gramps" : /FAMILY_ARCHIVE/.test(sour) ? "" : "";
+      if ((srcName === "Ancestry" || srcName === "MyHeritage") && window.FRPlus && !window.FRPlus.on) { window.FRPlus.lock("bulk"); throw new Error("Imports from Ancestry and MyHeritage are part of Family Remnants Plus. A GEDCOM file from anywhere else imports free."); }
       return fromGed(text);
     }
     if (isFS(text)) { srcName = "Family Echo"; return fromFS(text); }

@@ -8,8 +8,8 @@ import { PICKER_CSS } from "./front-i18n.js";
 import { MORE_LINKS } from "./guides-more.js";
 
 const ORIGIN = "https://familyremnants.com";
-const TITLE = "Private Family Tree Maker: Free, No Subscription | Family Remnants";
-const DESC = "A privacy-focused family tree builder, free with no subscription. You choose who sees which people, living relatives stay protected, and your data is yours. Stories, photos, fan chart, GEDCOM.";
+const TITLE = "Private Family Tree Maker: Free to Start | Family Remnants";
+const DESC = "A privacy-focused family tree builder, free to start. You choose who sees which people, living relatives stay protected, and your data is yours. Stories, photos, GEDCOM, sharing.";
 
 export const ROBOTS = `# Family Remnants
 # Only the front page and the guides are public. Trees, share links and accounts are private.
@@ -159,7 +159,7 @@ const FEATURES = [
 
 const FAQ = [
   ["Is Family Remnants really private?", "Your trees are private and only you and the people you invite or send a link to can open them."],
-  ["Is Family Remnants free?", "Yes. Making an account, building your tree and sharing it with family are free, with no subscription."],
+  ["Is Family Remnants free?", "Yes. Making an account, building your tree, sharing it with family and exporting it are free. Plus is an optional plan ($19 a month or $149 a year) with more storage, bigger trees and extras such as reports, charts and a map."],
   ["Who can see my family tree?", "Only you, and the people you give a share link or invite to. You can limit a link to chosen people, and switch it off at any time."],
   ["Are living relatives protected?", "Yes. View links leave out dates, places, notes and files, and a privacy option hides living people's details from exports and printouts."],
   ["Can relatives help build the tree?", "Yes. Send them an edit link or an invite. They give their name before they start, so every change in the history shows who made it."],
@@ -236,7 +236,7 @@ const chart = `<div class="frame" aria-hidden="true">
 export function landingHtml({ icons, themeHead, themeBtn }) {
   const head = headHtml({ title: TITLE, desc: DESC, path: "/", icons, themeHead, ld: LD_DATA });
   const hero = `<h1>The private family tree builder</h1>
-<p class="lead">Family Remnants is a privacy-focused family tree builder, free with no subscription. Keep your family's stories and documents together, share only what you choose with the relatives who can help, and keep living people protected.</p>`;
+<p class="lead">Family Remnants is a privacy-focused family tree builder, free to start. Keep your family's stories and documents together, share only what you choose with the relatives who can help, and keep living people protected.</p>`;
   const priv = PRIVACY.map(([h, p]) => `<div class="feat"><h3>${esc(h)}</h3><p>${esc(p)}</p></div>`).join("\n");
   const feats = FEATURES.map(([h, p]) => `<div class="feat"><h3>${esc(h)}</h3><p>${esc(p)}</p></div>`).join("\n");
   return `${head}
@@ -245,7 +245,7 @@ export function landingHtml({ icons, themeHead, themeBtn }) {
 <div>
 ${hero}
 <div class="ctas"><a class="btn pri" href="/start">Start your family tree</a><a class="btn" href="/how-it-works">See how it works</a></div>
-<p class="small">Free, with no subscription. Use it in your browser or <a href="/download">download the app</a>. <a href="/start">Try it</a> before you make an account.</p>
+<p class="small">Free to start, with an optional Plus plan. Use it in your browser or <a href="/download">download the app</a>. <a href="/start">Try it</a> before you make an account.</p>
 </div>
 ${chart}
 </div>
