@@ -86,6 +86,38 @@
     root.appendChild(e);
   }
 
+  // A tree with a passphrase lock: type the passphrase (checked by the website for this sign-in), then carry on.
+  // Resolves once the website has opened the tree for this sign-in; rejects if the person backs out.
+  function askPass(root, token, id) {
+    return new Promise(function (resolve, reject) {
+      var e = err(), inp = field("Passphrase", "password", "fsPass", { autocomplete: "off", spellcheck: "false" });
+      root.textContent = "";
+      root.appendChild(h("h2", { text: "This tree is locked" }));
+      root.appendChild(h("p", { class: "fr-intro", text: "Type its passphrase to open it. If you've forgotten it, turn the lock off on familyremnants.com with your account password." }));
+      root.appendChild(inp); root.appendChild(e);
+      var go = h("button", { type: "button", class: "btn pri", text: "Open the tree", style: "height:38px;padding:0 18px" });
+      var back = h("button", { type: "button", class: "btn ghost", text: "Cancel", onclick: function () { reject(new Error("cancelled")); } });
+      async function submit() {
+        e.textContent = ""; go.disabled = true;
+        try { await call("/t/" + id + "/api/unlock", { method: "POST", body: { passphrase: inp.querySelector("input").value } }, token); resolve(); }
+        catch (x) { e.textContent = x.offline ? "No internet connection." : (x.message || "That didn't work."); go.disabled = false; }
+      }
+      go.addEventListener("click", submit);
+      inp.querySelector("input").addEventListener("keydown", function (ev) { if (ev.key === "Enter") submit(); });
+      root.appendChild(h("div", { class: "fr-acts" }, [go, back]));
+      setTimeout(function () { inp.querySelector("input").focus(); }, 30);
+    });
+  }
+  // later on, the website says the tree is locked again (12 hours passed, or Lock now was pressed elsewhere)
+  var askingLock = false;
+  window.addEventListener("fr-app-tree-locked", function () {
+    if (!link || askingLock) return;
+    askingLock = true;
+    open(function (root) {
+      askPass(root, link.token, link.treeId).then(function () { askingLock = false; location.reload(); }, function () { askingLock = false; close(); });
+    });
+  });
+
   async function chooseView(root, auth) {
     var trees = [];
     try { trees = (await call("/api/app/trees", {}, auth.token)).trees || []; } catch (x) {}
@@ -104,7 +136,7 @@
           h("b", { text: title, style: "display:block;font-size:14.5px;font-weight:600;color:var(--ink)" }),
           h("span", { text: sub, style: "display:block;margin-top:2px;font-size:12.5px;line-height:1.4;color:var(--mute)" })])]));
     }
-    trees.forEach(function (t) { row(t.id, t.title, t.people + " people on the website"); });
+    trees.forEach(function (t) { row(t.id, (t.locked ? "🔒 " : "") + t.title, t.people + " people on the website" + (t.locked ? ". Locked: asks for its passphrase" : "")); });
     row("new", "Put this device's tree online as a new tree", work ? "Everything you've entered here is copied to your account." : "Starts an empty tree in your account.");
     root.appendChild(list);
     if (work) root.appendChild(h("p", { class: "fr-intro", text: "If you pick a tree already on the website, this device's current tree is set aside first (kept as a backup on this device) and replaced by that tree." }));
@@ -119,7 +151,13 @@
         } else if (work) {
           putLocal("fr-app-backup", JSON.stringify({ at: new Date().toISOString(), data: state() }));
         }
-        var cur = await call("/t/" + id + "/api/latest?v=0", {}, auth.token);
+        var cur;
+        try { cur = await call("/t/" + id + "/api/latest?v=0", {}, auth.token); }
+        catch (x) {
+          if (!(x.j && x.j.error === "tree_locked")) throw x;
+          await askPass(root, auth.token, id); // locked tree: the passphrase first, then the same request again
+          cur = await call("/t/" + id + "/api/latest?v=0", {}, auth.token);
+        }
         if (!cur.data || !cur.version) throw new Error("load");
         for (var i = 0; i < trees.length; i++) if (trees[i].id === id) title = trees[i].title;
         DRAFTS.forEach(dropLocal);
@@ -127,6 +165,7 @@
         putLocal(LINK_KEY, JSON.stringify({ token: auth.token, email: auth.email, name: auth.name || "", treeId: id, title: title }));
         location.reload();
       } catch (x) {
+        if (x.message === "cancelled") { chooseView(root, auth); return; }
         e.textContent = x.offline ? "No internet connection." : "That didn't work (" + ((x.j && x.j.error) || x.message) + "). Try again.";
         go.disabled = false; go.textContent = "Start syncing";
       }

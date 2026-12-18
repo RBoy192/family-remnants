@@ -40,6 +40,8 @@
     if (save) { try { sent = JSON.parse(opts.body); } catch (e) {} }
     return realFetch(SERVER + u.pathname + u.search, opts).then(function (res) {
       if (res.status === 401 && !/\/api\/app\//.test(u.pathname)) { try { window.dispatchEvent(new CustomEvent("fr-app-signed-out")); } catch (e) {} }
+      // the tree has a passphrase lock and this sign-in hasn't opened it (or it timed out): app-sync.js asks for the passphrase
+      if (res.status === 403 && /^\/t\//.test(u.pathname)) res.clone().json().then(function (j) { if (j && j.error === "tree_locked") window.dispatchEvent(new CustomEvent("fr-app-tree-locked")); }).catch(function () {});
       if (res.ok && /\/api\/(save|latest)$/.test(u.pathname)) {
         res.clone().json().then(function (j) {
           if (save && sent && sent.data && j && j.version) keep(j.version, JSON.stringify(sent.data));

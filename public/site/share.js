@@ -645,9 +645,9 @@
   // ---- Passphrase lock: the owner types a passphrase to open this tree (worker passLockRoute, lockGate) ----
   function fillLock() {
     heading("Passphrase lock", S.plock
-      ? "This tree asks for its passphrase before it opens in your account. Share links and invites keep working for the people who have them."
-      : "Ask for a passphrase before this tree opens in your account, for example if others use your device. Share links, invites, backups and files all keep working.");
-    body.appendChild(h("p", { class: "fr-note", text: "What it does and doesn't do: it keeps people out of this tree when they are using your signed-in account or device. It does not scramble the tree on the site, so the site can still read it. If you forget the passphrase, your account password turns the lock off." }));
+      ? "This tree asks for its passphrase before it opens in your account. While it is locked, share links, invites and co-owner access to it are paused. Turning the lock off brings them back."
+      : "Ask for a passphrase before this tree opens in your account, for example if others use your device. Share links, invites and co-owner access are paused while it is on, and come back when you turn it off. Nothing is deleted.");
+    body.appendChild(h("p", { class: "fr-note", text: "What it does and doesn't do: it keeps people out of this tree, including anyone using your signed-in account or device. It does not scramble the tree on the site, so the site can still read it, and backups and files carry on as normal. If you forget the passphrase, your account password turns the lock off." }));
     var twoFa = S.user && S.user.two ? h("input", { type: "text", inputmode: "numeric", autocomplete: "one-time-code", maxlength: "7", placeholder: "6-digit code from your app", "aria-label": "6-digit code from your app" }) : null;
     function pw(label, auto) { return h("input", { type: "password", autocomplete: auto, spellcheck: "false", placeholder: label, "aria-label": label }); }
     var msg = h("p", { class: "fr-note", role: "status" });
