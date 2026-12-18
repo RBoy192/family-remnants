@@ -199,7 +199,7 @@ async function checkout(request, env, url, user, H) {
     success_url: url.origin + "/plus?done={CHECKOUT_SESSION_ID}", cancel_url: url.origin + "/plus",
     line_items: { 0: { quantity: 1, price_data: { currency: "usd", unit_amount: price.cents, recurring: { interval }, tax_behavior: "exclusive", product_data: { name: "Family Remnants Plus", description: "10 GB of file storage, up to 3 relatives on one plan, early access to new features, and more" } } } },
     subscription_data: { metadata: { user_id: user.id } },
-    allow_promotion_codes: true, billing_address_collection: "auto",
+    allow_promotion_codes: true, adaptive_pricing: { enabled: false }, billing_address_collection: "auto",
     tax_id_collection: { enabled: true }, customer_update: { address: "auto", name: "auto" },
   };
   let s;
@@ -287,7 +287,7 @@ async function members(request, env, url, user, H) {
 // ---- the page -------------------------------------------------------------
 
 const CSS = `
-.plus h1{margin-bottom:6px}.plus .sub{margin-bottom:20px}
+.plus h1{margin-bottom:6px}.plus h1.gold{background:linear-gradient(135deg,#E9C27F,#C98F3E 55%,#B07A2C);-webkit-background-clip:text;background-clip:text;color:transparent;-webkit-text-fill-color:transparent}.plus .sub{margin-bottom:20px}
 .plus .tag{display:block;width:max-content;margin:0 auto 6px;font:600 .72rem Inter,sans-serif;letter-spacing:.14em;text-transform:uppercase;color:var(--gold)}
 .plus .opts{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin:0 0 18px}
 .plus .opt{position:relative;text-align:left;border:1px solid var(--line);border-radius:10px;background:var(--paper);color:var(--ink);padding:16px 16px 14px;cursor:pointer;font:inherit}
@@ -296,8 +296,8 @@ const CSS = `
 .plus .opt span{display:block;color:var(--muted);font-size:.9rem;margin-top:4px}
 .plus .opt i{position:absolute;top:-10px;right:12px;font:600 .72rem Inter,sans-serif;font-style:normal;background:var(--gold);color:#1a1405;border-radius:999px;padding:2px 9px}
 .plus ul.feat{list-style:none;margin:0 0 20px;padding:0;border-top:1px solid var(--line)}
-.plus ul.feat li{display:grid;grid-template-columns:22px 1fr;gap:10px;padding:12px 2px;border-bottom:1px solid var(--line)}
-.plus ul.feat svg{width:20px;height:20px;color:var(--fern);margin-top:2px}.plus ul.feat b{display:block}.plus ul.feat small{color:var(--muted);font-size:.9rem}
+.plus ul.feat li{display:grid;grid-template-columns:20px 1fr;gap:8px;padding:12px 0;border-bottom:1px solid var(--line)}
+.plus ul.feat svg{width:20px;height:20px;color:#C98F3E;margin:2px 0 0 -2px}.plus ul.feat ul.bl{margin:6px 0 0;padding-left:18px;color:var(--muted);font-size:.9rem}.plus ul.feat ul.bl li{display:list-item;list-style:disc;border:0;padding:1px 0}.plus ul.feat b{display:block}.plus ul.feat small{color:var(--muted);font-size:.9rem}
 .plus .note{color:var(--muted);font-size:.88rem;text-align:center;margin:12px 0 0}
 .plus .state{border:1px solid var(--frame);border-radius:10px;background:var(--paper);padding:14px 16px;margin:0 0 18px}
 .plus .state b{font:600 1.15rem "Source Serif 4",Georgia,serif}.plus .state p{margin:4px 0 0;color:var(--muted);font-size:.92rem}
@@ -346,25 +346,24 @@ async function page(env, url, user, H) {
     ["10 GB of file storage", "For photos, scans, recordings and documents. The free plan has 20 MB, and files can be up to 50 MB each."],
     [`Up to ${PLAN_MEMBERS} relatives on one plan`, "Add them by email. Each of them gets Plus too, with their own 10 GB, on your one payment."],
     ["Bigger trees", "Free trees hold up to " + FREE_PEOPLE + " people (a tree that's already bigger keeps everyone). Plus has no limit, and you can invite more than " + FREE_INVITES + " relatives."],
-    ["More tools", Object.keys(PLUS_FEATURES).filter((k) => k !== "invites").map((k) => PLUS_FEATURES[k]).join(", ") + "."],
+    ["More tools", "", Object.keys(PLUS_FEATURES).filter((k) => k !== "invites").map((k) => PLUS_FEATURES[k])],
     ["Early access to new features, and more", "New tools reach Plus first, and we keep adding Plus-only extras over time."],
   ];
-  const featHtml = `<ul class="feat">${feats.map(([t, s]) => `<li>${TICK}<div><b>${H.escHtml(t)}</b><small>${H.escHtml(s)}</small></div></li>`).join("")}</ul>`;
+  const featHtml = `<ul class="feat">${feats.map(([t, s, bl]) => `<li>${TICK}<div><b>${H.escHtml(t)}</b>${s ? `<small>${H.escHtml(s)}</small>` : ""}${bl ? `<ul class="bl">${bl.map((x) => `<li>${H.escHtml(x)}</li>`).join("")}</ul>` : ""}</div></li>`).join("")}</ul>`;
   let body;
   if (!plan.plus || plan.via === "founder") {
     const founder = plan.via === "founder" ? `<div class="state"><b>Plus is included for you</b><p>You own the main family tree, so nothing is limited. You can still try checkout below with a Stripe test card, or sign in with a second account to see what everyone else sees.</p></div>` : "";
     const act = user
-      ? `<button class="btn pri full" type="button" id="go"${notReady ? " disabled" : ""}>Start Plus</button>`
+      ? `<button class="btn pri full" type="button" id="go"${notReady ? " disabled data-off" : ""}>Start Plus</button>`
       : `<a class="btn pri full" href="/signup?next=/plus">Create a free account to start</a><p class="alt" style="margin-top:12px">Already have one? <a href="/login?next=/plus">Log in</a></p>`;
-    body = `${founder}<span class="tag">Optional</span><h1>Family Remnants Plus</h1>
+    body = `${founder}<h1 class="gold">Family Remnants Plus</h1>
 <p class="sub">Building your tree is free, and stays free. Plus is for families who want more room and a say in what comes next.</p>
 <div class="opts" role="group" aria-label="Billing">
 <button class="opt" type="button" data-i="month" aria-pressed="true"><b>$19<small> / month</small></b><span>Pay monthly, cancel any time</span></button>
-<button class="opt" type="button" data-i="year" aria-pressed="false"><i>Save $79</i><b>$149<small> / year</small></b><span>About $12.42 a month</span></button>
+<button class="opt" type="button" data-i="year" aria-pressed="false"><i>Save $79</i><b>$149<small> / year</small></b><span>Approx $12.50/mo</span></button>
 </div>
 ${featHtml}${act}
 <p class="err" id="err" role="alert" style="margin-top:10px;text-align:center">${notReady ? "Payments aren't switched on yet." : ""}</p>
-<p class="note">Prices are in US dollars. Sales tax or VAT is added at checkout where it applies. Payment is handled by Stripe, and we never see your card. Cancel any time: you keep Plus until the end of what you've paid for, and your files stay (you just can't add more beyond the free 20 MB).</p>
 <p class="alt"><a href="${user ? "/account" : "/"}">${user ? "← My trees" : "← Back"}</a></p>`;
   } else if (plan.via === "member") {
     const used = await H.ownerUsed(env, user.id);
@@ -392,6 +391,7 @@ ${people ? `<ul class="ppl">${people}</ul>` : ""}
 var err=document.getElementById("err"),iv="month";
 document.querySelectorAll(".opt").forEach(function(b){b.onclick=function(){iv=b.dataset.i;document.querySelectorAll(".opt").forEach(function(o){o.setAttribute("aria-pressed",o===b?"true":"false")})}});
 function go(btn,url,body){btn.disabled=true;err.textContent="";post(url,body).then(function(j){(window.top||window).location.href=j.url}).catch(function(x){err.textContent=x.message;btn.disabled=false})}
+window.addEventListener("pageshow",function(){document.querySelectorAll("#go,#portal").forEach(function(b){if(!b.hasAttribute("data-off"))b.disabled=false});if(!document.querySelector("[data-off]"))err.textContent=""});
 var g=document.getElementById("go");if(g)g.onclick=function(){go(g,"/api/plus/checkout",{interval:iv})};
 var p=document.getElementById("portal");if(p)p.onclick=function(){go(p,"/api/plus/portal",{})};
 var f=document.getElementById("addf");if(f)f.onsubmit=function(e){e.preventDefault();post("/api/plus/members",{email:f.email.value}).then(function(){location.reload()}).catch(function(x){err.textContent=x.message})};
