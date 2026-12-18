@@ -926,7 +926,7 @@
   // Several accounts in one browser: the list of the others, switching, adding, signing one out (worker /api/accounts)
   function switchTo(id) {
     forgetOffline();
-    post("/api/accounts/switch", { id: id }).then(function (j) { location.href = "/account"; }, function () { location.reload(); });
+    post("/api/accounts/switch", { id: id }).then(function (j) { location.href = j.next || "/account"; }, function () { location.reload(); });
   }
   // the pop-up that asks before switching (fades in and out over a blurred page, like the other pop-ups)
   var swModal = null;
