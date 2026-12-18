@@ -16,7 +16,7 @@
  */
 (function () {
   "use strict";
-  var S = window.__SITE || {}, X = S.plus || { on: true, lock: {}, people: 100, start: 0, early: [], invites: 10 };
+  var S = window.__SITE || {}, X = S.plus || { on: true, lock: {}, people: 50, start: 0, early: [], invites: 10 };
   var on = !!X.on;
   var FR = window.FRPlus = { on: on, can: function (k) { return on || !(k in (X.lock || {})); } };
 
