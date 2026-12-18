@@ -4,7 +4,7 @@
 //   - /plus                      the plan page (prices, what Plus adds, billing and the people on the plan)
 //   - POST /api/plus/checkout    starts Stripe Checkout (hosted page, Stripe Tax on)
 //   - POST /api/plus/portal      opens Stripe's Customer Portal (cards, invoices, cancel)
-//   - POST /api/plus/members     add or remove a relative on the plan (by email)
+//   - POST /api/plus/members     add or remove a co-owner on the plan (by email)
 //   - POST /api/stripe/webhook   Stripe tells us about new, changed and cancelled subscriptions
 //   - limitsFor(env, userId)     how much file space an account gets (worker.js uses it for the quota)
 //
@@ -21,7 +21,7 @@ export const FREE_CAP = 20 * 1024 * 1024;        // free: file space per account
 export const FREE_MAX = 10 * 1024 * 1024;        // free: one file
 export const PLUS_CAP = 10 * 1024 * 1024 * 1024; // Plus: 10 GB
 export const PLUS_MAX = 50 * 1024 * 1024;        // Plus: one file
-export const PLAN_MEMBERS = 3;                   // relatives who can share one Plus plan (besides the owner)
+export const PLAN_MEMBERS = 3;                   // co-owners who can share one Plus plan (besides the owner)
 export const PRICES = { month: { cents: 1900, label: "$19", per: "month" }, year: { cents: 19900, label: "$199", per: "year" } };
 
 export const FREE_PEOPLE = 50;                   // free: people in one tree (a tree already over this keeps everyone; it just can't grow)
@@ -197,7 +197,7 @@ async function checkout(request, env, url, user, H) {
   const base = {
     mode: "subscription", customer, client_reference_id: user.id,
     success_url: url.origin + "/plus?done={CHECKOUT_SESSION_ID}", cancel_url: url.origin + "/plus",
-    line_items: { 0: { quantity: 1, price_data: { currency: "usd", unit_amount: price.cents, recurring: { interval }, tax_behavior: "exclusive", product_data: { name: "Family Remnants Plus", description: "10 GB of file storage, up to 3 relatives on one plan, early access to new features, and more" } } } },
+    line_items: { 0: { quantity: 1, price_data: { currency: "usd", unit_amount: price.cents, recurring: { interval }, tax_behavior: "exclusive", product_data: { name: "Family Remnants Plus", description: "10 GB of file storage, up to 3 co-owners on one plan, early access to new features, and more" } } } },
     subscription_data: { metadata: { user_id: user.id } },
     allow_promotion_codes: true, adaptive_pricing: { enabled: false }, billing_address_collection: "auto",
     tax_id_collection: { enabled: true }, customer_update: { address: "auto", name: "auto" },
@@ -279,7 +279,7 @@ async function members(request, env, url, user, H) {
   if (!H.okEmail(email)) return H.json({ error: "That doesn't look like an email address." }, 400);
   if (email === H.cleanEmail(user.email)) return H.json({ error: "You're already on your own plan." }, 400);
   const n = (await env.DB.prepare("SELECT COUNT(*) AS n FROM plan_members WHERE owner_id = ?").bind(user.id).first()).n;
-  if (n >= PLAN_MEMBERS) return H.json({ error: "Your plan is full: up to " + PLAN_MEMBERS + " relatives can share it. Remove someone first." }, 409);
+  if (n >= PLAN_MEMBERS) return H.json({ error: "Your plan is full: up to " + PLAN_MEMBERS + " co-owners can share it. Remove someone first." }, 409);
   await env.DB.prepare("INSERT OR IGNORE INTO plan_members (owner_id, email, added_at) VALUES (?, ?, ?)").bind(user.id, email, new Date().toISOString()).run();
   return H.json({ ok: true });
 }
@@ -327,7 +327,7 @@ export async function accountBlock(env, user, H) {
   const cap = plan.plus ? PLUS_CAP : FREE_CAP;
   const head = plan.plus
     ? `<b>Family Remnants Plus</b><p>${plan.via === "founder" ? "Included for the site owner." : plan.via === "member" ? "You're on " + H.escHtml(plan.owner) + "'s plan." : plan.cancelAtEnd ? "Ends " + H.escHtml(dateText(plan.periodEnd)) + "." : "Renews " + H.escHtml(dateText(plan.periodEnd)) + "."}</p>`
-    : `<b>Free plan</b><p>10 GB of space, room for ${PLAN_MEMBERS} relatives, early access to new features and more come with Plus.</p>`;
+    : `<b>Free plan</b><p>10 GB of space, room for ${PLAN_MEMBERS} co-owners, early access to new features and more come with Plus.</p>`;
   return `<style>.planbox{border:1px solid var(--frame);border-radius:10px;background:var(--paper);padding:14px 16px;margin:0 0 22px}.planbox>b{font:600 1.1rem "Source Serif 4",Georgia,serif}.planbox p{margin:2px 0 10px;color:var(--muted);font-size:.9rem}.planbox .btn{height:38px;font-size:14px}.spcP{margin:0 0 12px}.spcP .t{display:flex;justify-content:space-between;font-size:.85rem;color:var(--muted);margin-bottom:6px}.spcP .b{height:8px;border-radius:99px;background:var(--line);overflow:hidden}.spcP .b i{display:block;height:100%;background:var(--fern)}</style>
 <div class="planbox">${head}${spaceHtml(used, cap)}<a class="btn ${plan.plus ? "" : "pri"}" href="/plus">${plan.via === "own" ? "Manage Plus" : plan.plus ? "About Plus" : "See Plus"}</a></div>`;
 }
@@ -344,7 +344,7 @@ async function page(env, url, user, H) {
   const notReady = !env.STRIPE_SECRET_KEY;
   const feats = [
     ["10 GB of file storage", "For photos, scans, recordings and documents. The free plan has 20 MB, and files can be up to 50 MB each."],
-    [`Up to ${PLAN_MEMBERS} relatives on one plan`, "Add them by email. Each of them gets Plus too, with their own 10 GB, on your one payment."],
+    [`Up to ${PLAN_MEMBERS} co-owners on one plan`, "Add them by email. Each of them gets Plus too, with their own 10 GB, on your one payment."],
     ["Bigger trees", "Free trees hold up to " + FREE_PEOPLE + " people (a tree that's already bigger keeps everyone). Plus has no limit, and you can invite more than " + FREE_INVITES + " relatives."],
     ["More tools", "", Object.keys(PLUS_FEATURES).filter((k) => k !== "invites").map((k) => PLUS_FEATURES[k])],
     ["Early access to new features, and more", "New tools reach Plus first, and we keep adding Plus-only extras over time."],
@@ -359,7 +359,7 @@ async function page(env, url, user, H) {
     body = `${founder}<h1 class="gold">Family Remnants Plus</h1>
 <div class="opts" role="group" aria-label="Billing">
 <button class="opt" type="button" data-i="month" aria-pressed="true"><b>$19<small> / month</small></b><span>Pay monthly, cancel any time</span></button>
-<button class="opt" type="button" data-i="year" aria-pressed="false"><i>Save $29</i><b>$199<small> / year</small></b><span>Approx $16.60/mo</span></button>
+<button class="opt" type="button" data-i="year" aria-pressed="false"><i>Save $29</i><b>$199<small> / year</small></b><span>Approx $16.50/mo</span></button>
 </div>
 ${featHtml}${act}
 <p class="err" id="err" role="alert" style="margin-top:10px;text-align:center">${notReady ? "Payments aren't switched on yet." : ""}</p>
@@ -379,10 +379,10 @@ ${url.searchParams.get("welcome") ? `<p class="sub" style="color:var(--fern)"><b
 <div class="state"><b>${plan.status === "trialing" ? "Plus (trial)" : "Plus is active"}</b><p>${H.escHtml(status)}</p></div>
 <div class="acts"><button class="btn pri" type="button" id="portal">Manage billing</button><span class="err" id="err" role="alert" style="align-self:center;margin:0"></span></div>
 ${spaceHtml(used, PLUS_CAP)}
-<h2>Relatives on your plan</h2><p class="sub" style="text-align:left;margin:0 0 6px">Up to ${PLAN_MEMBERS} relatives get Plus too. They need an account with the email you enter. Tell them to sign up with it.</p>
+<h2>Co-owners on your plan</h2><p class="sub" style="text-align:left;margin:0 0 6px">Up to ${PLAN_MEMBERS} co-owners get Plus too. They need an account with the email you enter. Tell them to sign up with it.</p>
 ${people ? `<ul class="ppl">${people}</ul>` : ""}
 <p class="rnote" style="margin:0 0 8px;color:var(--muted);font-size:.88rem">${list.length} of ${PLAN_MEMBERS} used</p>
-<form class="add" id="addf"><label>Email<input type="email" name="email" autocomplete="off" placeholder="relative@example.com" required></label><button class="btn" type="submit"${list.length >= PLAN_MEMBERS ? " disabled" : ""}>Add</button></form>
+<form class="add" id="addf"><label>Email<input type="email" name="email" autocomplete="off" placeholder="name@example.com" required></label><button class="btn" type="submit"${list.length >= PLAN_MEMBERS ? " disabled" : ""}>Add</button></form>
 <h2>What Plus gives you</h2>${featHtml}
 <p class="alt"><a href="/account">← My trees</a></p>`;
   }
