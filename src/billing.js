@@ -42,6 +42,7 @@ export const PLUS_FEATURES = {
   bulk: "Bulk edit and imports from Ancestry and MyHeritage",
   timeline: "Timeline, statistics and the Years slider",
   coowners: "Co-owners and handing a tree over",
+  extras: "Extras: lines of descent, all families and the relationship finder",
   invites: "More than " + FREE_INVITES + " invited relatives",
 };
 export const PLUS_ONLY = Object.keys(PLUS_FEATURES);

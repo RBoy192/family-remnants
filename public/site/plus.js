@@ -31,7 +31,8 @@
     ["#scanB", "scanner"],
     ["#bulkB", "bulk"],
     ["#bkB, #verB", "backups"],
-    ["#dlB", "apps"]
+    ["#dlB", "apps"],
+    ['#ldB, .side .nav[data-page="all"], #relB', "extras"]
   ];
   var CHART_STYLES = { Ladder: 1, Ring: 1, Starburst: 1 };
 
