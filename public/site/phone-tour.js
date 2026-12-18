@@ -30,13 +30,13 @@
     if (!el) { el = document.createElement("div"); el.id = "ptTips"; el.className = "pt-tips"; el.setAttribute("role", "dialog"); el.setAttribute("aria-label", T("Phone gestures")); document.body.appendChild(el); }
     var dots = STEPS.map(function (_, k) { return '<i' + (k === i ? ' class="on"' : "") + "></i>"; }).join("");
     el.innerHTML = '<div class="tp-ic">' + s.i + '</div><div class="tp-tx"><small>' + (i + 1) + " / " + STEPS.length + "</small><b>" + esc(T(s.t)) + "</b><p>" + esc(T(s.x)) + '</p></div>'
-      + '<div class="tp-dots" aria-hidden="true">' + dots + '</div><div class="tp-acts"><button type="button" class="btn pri" data-tp="next">' + esc(T(i + 1 < STEPS.length ? "Next" : "Done")) + '</button><button type="button" class="btn ghost" data-tp="skip">' + esc(T(i + 1 < STEPS.length ? "Skip" : "Close")) + "</button></div>";
+      + '<div class="tp-dots" aria-hidden="true">' + dots + '</div><div class="tp-acts">' + (i > 0 ? '<button type="button" class="btn ghost" data-tp="back">' + esc(T("Back")) + "</button>" : "") + '<button type="button" class="btn pri" data-tp="next">' + esc(T(i + 1 < STEPS.length ? "Next" : "Done")) + '</button><button type="button" class="btn ghost" data-tp="skip">' + esc(T(i + 1 < STEPS.length ? "Skip" : "Close")) + "</button></div>";
     if (s.hi) { var h = document.querySelector(s.hi); if (h) { h.classList.add("pt-pulse"); hiEl = h; } }
   }
   function end() { unhi(); if (el) { el.remove(); el = null; } mark(); }
   document.addEventListener("click", function (e) {
     var b = e.target.closest && e.target.closest("[data-tp]"); if (!b || !el || !el.contains(b)) return;
-    if (b.dataset.tp === "skip") end(); else if (at + 1 < STEPS.length) show(at + 1); else end();
+    if (b.dataset.tp === "skip") end(); else if (b.dataset.tp === "back") show(Math.max(0, at - 1)); else if (at + 1 < STEPS.length) show(at + 1); else end();
   });
   function open() { if (!mq.matches) return; var m = $("pvM"); if (m) m.remove(); if (el) return; show(0); }
   /* first visit: wait until nothing else is asking for attention */
