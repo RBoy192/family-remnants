@@ -928,6 +928,26 @@
     forgetOffline();
     post("/api/accounts/switch", { id: id }).then(function (j) { location.href = "/account"; }, function () { location.reload(); });
   }
+  // the pop-up that asks before switching (fades in and out over a blurred page, like the other pop-ups)
+  var swModal = null;
+  function confirmSwitch(o, nm) {
+    if (swModal) swModal.remove();
+    function close() { m.classList.remove("open"); setTimeout(function () { m.remove(); if (swModal === m) swModal = null; }, 200); document.removeEventListener("keydown", key); }
+    function key(e) { if (e.key === "Escape") close(); }
+    var yes = h("button", { type: "button", class: "btn pri", text: "Switch to this account", onclick: function () { yes.disabled = true; yes.textContent = "Switching…"; switchTo(o.id); } });
+    var no = h("button", { type: "button", class: "btn ghost", text: "Cancel", onclick: close });
+    var box = h("div", { class: "fr-box fr-swbox", role: "dialog", "aria-modal": "true", "aria-label": "Switch account" }, [
+      h("button", { type: "button", class: "fr-x", "aria-label": "Close", text: "✕", onclick: close }),
+      h("div", { class: "fr-swav", "aria-hidden": "true", text: nm.charAt(0).toUpperCase() }),
+      h("h2", { text: "Switch to " + nm + "?" }),
+      h("p", { class: "fr-intro", text: o.email }),
+      h("p", { class: "fr-intro", text: "You stay signed in to " + S.user.email + " and can switch back any time." }),
+      h("div", { class: "fr-acts" }, [yes, no])
+    ]);
+    var m = h("div", { class: "fr-modal fr-sw", onclick: function (e) { if (e.target === m) close(); } }, [box]);
+    swModal = m; document.body.appendChild(m); document.addEventListener("keydown", key);
+    requestAnimationFrame(function () { requestAnimationFrame(function () { m.classList.add("open"); yes.focus(); }); });
+  }
   function fillAccounts(box) {
     fetch("/api/accounts", { credentials: "same-origin" }).then(function (r) { return r.ok ? r.json() : null; }).then(function (j) {
       if (!j) return;
@@ -935,13 +955,15 @@
       (j.others || []).forEach(function (o) {
         var nm = o.name || o.email.split("@")[0];
         var row = h("div", { class: "fr-acc" });
-        var go = h("button", { type: "button", class: "fr-accgo", title: "Switch to " + o.email, onclick: function () { switchTo(o.id); } }, [
+        var who = h("div", { class: "fr-accgo", title: o.email }, [
           h("span", { class: "fr-av alt", "aria-hidden": "true", text: nm.charAt(0).toUpperCase() }),
           h("span", { class: "fr-accn" }, [h("b", { text: nm }), h("small", { text: o.email })])
         ]);
+        var go = h("button", { type: "button", class: "fr-accsw", text: "Switch", title: "Switch to this account", onclick: function () { confirmSwitch(o, nm); } });
         var x = h("button", { type: "button", class: "fr-accx", title: "Sign " + o.email + " out", "aria-label": "Sign " + o.email + " out", text: "✕", onclick: function () {
           x.disabled = true; post("/api/accounts/remove", { id: o.id }).then(function () { fillAccounts(box); }, function () { x.disabled = false; });
         } });
+        row.appendChild(who);
         row.appendChild(go); row.appendChild(x); box.appendChild(row);
       });
       if ((j.others || []).length + 1 < (j.max || 5)) box.appendChild(navBtn("addAcctB", ICON.add2, "Add another account", function () { location.href = "/login?add=1"; }));
