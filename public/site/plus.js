@@ -110,6 +110,26 @@
     document.addEventListener("DOMContentLoaded", go); go();
   }
 
+  // "Get Plus+" beside the language globe (top right of the tree pages); hidden for Plus and in the apps
+  if (!on && !S.offline && !/[?&]offline=/.test(location.search)) {
+    var cs = document.createElement("style");
+    cs.textContent = ".modeg.fr-plusg{right:128px;width:auto;padding:0 14px;font:600 14px/1 Inter,system-ui,sans-serif;background:var(--fern);border-color:var(--fern);color:var(--fernink,#fff);text-decoration:none;display:inline-flex;align-items:center;white-space:nowrap}"
+      + ".modeg.fr-plusg:hover{filter:brightness(1.08)}"
+      + "@media(min-width:901px){.main:has(.view.tpg) .modeg.fr-plusg{right:108px}html:has(#plusG) .view .head:not(:has(.modesp)){padding-right:220px}html.i18n-rtl .modeg.fr-plusg{right:auto;left:128px}html.i18n-rtl .main:has(.view.tpg) .modeg.fr-plusg{left:108px}}"
+      + "@media(max-width:900px){.modeg.fr-plusg{display:none}}";
+    document.head.appendChild(cs);
+    var addBtn = function () {
+      var g = document.getElementById("modeG");
+      if (!g || document.getElementById("plusG")) return !!document.getElementById("plusG");
+      var a = document.createElement("a");
+      a.className = "btn modeg fr-plusg"; a.id = "plusG"; a.href = "/plus"; a.target = "_blank"; a.rel = "noopener";
+      a.textContent = "Get Plus+"; a.title = "Family Remnants Plus";
+      g.parentNode.insertBefore(a, g);
+      return true;
+    };
+    if (!addBtn()) { var mo = new MutationObserver(function () { if (addBtn()) mo.disconnect(); }); mo.observe(document.documentElement, { childList: true, subtree: true }); }
+  }
+
   // any answer 402 { plus } from the server opens the same window
   var f = window.fetch;
   if (f) window.fetch = function () {
