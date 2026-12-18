@@ -46,7 +46,7 @@
     var h = '<h2>Part of Family Remnants Plus</h2>'
       + (name ? '<p><b>' + esc(name) + "</b> comes with Plus. Everything else you use today stays free.</p>" : "<p>" + esc(text || "Plus lets your tree grow and adds more features.") + "</p>")
       + (name && text ? '<p style="color:var(--mute);font-size:13px">' + esc(text) + "</p>" : "")
-      + '<p style="color:var(--mute);font-size:13px;margin:0 0 14px">Plus is $19 a month or $199 a year, and adds 10 GB of file storage, room for 3 co-owners on one plan, early access to new features, and more.</p>'
+      + '<p style="color:var(--mute);font-size:13px;margin:0 0 14px">Plus is $19 a month or $199 a year, and adds 10 GB of file storage, sharing Plus with 2 others, early access to new features, and more.</p>'
       + '<div class="acts" style="display:flex;gap:8px;flex-wrap:wrap">'
       + (signedOut ? '<a class="btn pri" href="/signup?next=/plus" style="text-decoration:none">Create a free account first</a>'
         : '<a class="btn pri" href="/plus" target="_blank" rel="noopener" style="text-decoration:none">See Plus</a>')
