@@ -52,7 +52,7 @@
       bodyEl = h("div");
       box = h("div", { class: "fr-box", role: "dialog", "aria-modal": "true", "aria-label": "Sync with familyremnants.com" }, [
         h("button", { type: "button", class: "fr-x", "aria-label": "Close", text: "✕", onclick: close }), bodyEl]);
-      modal = h("div", { class: "fr-modal", onclick: function (e) { if (e.target === modal) close(); } }, [box]);
+      modal = h("div", { class: "fr-modal fr-sw", onclick: function (e) { if (e.target === modal) close(); } }, [box]);
       document.body.appendChild(modal);
       document.addEventListener("keydown", function (e) { if (e.key === "Escape" && modal.classList.contains("open")) close(); });
     }
@@ -260,6 +260,52 @@
 
   // ---- the menu entry (the account menu is built by share.js after the page loads) ----
   var ICON = '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 11a8 8 0 0 0-14.5-4.5L4 8"/><path d="M4 4v4h4"/><path d="M4 13a8 8 0 0 0 14.5 4.5L20 16"/><path d="M20 20v-4h-4"/></svg>';
+  // other accounts in the side menu: a Switch button and ✕ beside each, and "Add another account"
+  function switchConfirm(a) {
+    var nm = a.name || a.email.split("@")[0];
+    open(function (root) {
+      var e = err();
+      var yes = h("button", { type: "button", class: "btn pri", text: "Switch to this account" });
+      yes.addEventListener("click", async function () {
+        yes.disabled = true; yes.textContent = "Switching…"; e.textContent = "";
+        try { await call("/api/app/trees", {}, a.token); await chooseView(root, a); }
+        catch (x) {
+          if (x.offline) { e.textContent = "No internet connection. Switching needs to be online."; yes.disabled = false; yes.textContent = "Switch to this account"; return; }
+          forget(a.email); renderMenuAccounts(); loginView(root, "Log in to " + a.email + " again", true, a.email);
+        }
+      });
+      root.textContent = "";
+      root.appendChild(h("div", { class: "fr-swav", "aria-hidden": "true", text: nm.charAt(0).toUpperCase() }));
+      root.appendChild(h("h2", { text: "Switch to " + nm + "?", style: "text-align:center" }));
+      root.appendChild(h("p", { class: "fr-intro", style: "text-align:center", text: a.email }));
+      root.appendChild(h("p", { class: "fr-intro", style: "text-align:center", text: "This device keeps one tree at a time, so you'll choose which tree of this account to use. The tree you leave is safe on the website, and anything not yet synced is set aside as a backup on this device." }));
+      root.appendChild(h("div", { class: "fr-acts", style: "justify-content:center" }, [yes, h("button", { type: "button", class: "btn ghost", text: "Cancel", onclick: close })]));
+      root.appendChild(e);
+    });
+  }
+  function renderMenuAccounts() {
+    var box = document.getElementById("frAppAccs"); if (!box) return;
+    box.textContent = "";
+    var cur = link ? String(link.email).toLowerCase() : "";
+    accounts().filter(function (a) { return a.email.toLowerCase() !== cur; }).forEach(function (a) {
+      var nm = a.name || a.email.split("@")[0];
+      var row = h("div", { class: "fr-acc" });
+      row.appendChild(h("div", { class: "fr-accgo", title: a.email }, [
+        h("span", { class: "fr-av alt", "aria-hidden": "true", text: nm.charAt(0).toUpperCase() }),
+        h("span", { class: "fr-accn" }, [h("b", { text: nm }), h("small", { text: a.email })])]));
+      row.appendChild(h("button", { type: "button", class: "fr-accsw", text: "Switch", title: "Switch to this account", onclick: function () { switchConfirm(a); } }));
+      var x = h("button", { type: "button", class: "fr-accx", title: "Sign " + a.email + " out of this device", "aria-label": "Sign " + a.email + " out of this device", text: "✕", onclick: async function () {
+        x.disabled = true; try { await call("/api/app/logout", { method: "POST", body: {} }, a.token); } catch (e) {}
+        forget(a.email); renderMenuAccounts();
+      } });
+      row.appendChild(x); box.appendChild(row);
+    });
+    if (link && accounts().length < 5) {
+      var add = h("button", { class: "nav", id: "addAcctB", type: "button", onclick: function () { open(function (root) { loginView(root, "Add another account", true); }); } });
+      add.innerHTML = '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c.6-3.6 3.2-5.5 6.5-5.5s5.9 1.9 6.5 5.5M18 7v6M15 10h6"/></svg>';
+      add.appendChild(document.createTextNode("Add another account")); box.appendChild(add);
+    }
+  }
   function place() {
     var acct = document.getElementById("acctD");
     if (!acct || document.getElementById("syncB")) return !!document.getElementById("syncB");
@@ -267,6 +313,8 @@
     b.innerHTML = ICON; b.appendChild(document.createTextNode(link ? "Synced: " + (link.email || "account") : "Log in to sync"));
     var set = document.getElementById("setB");
     if (set && set.parentNode === acct) acct.insertBefore(b, set.nextSibling); else acct.appendChild(b);
+    if (link) remember({ token: link.token, email: link.email, name: link.name });
+    var accs = h("div", { class: "fr-accs", id: "frAppAccs" }); acct.insertBefore(accs, b.nextSibling); renderMenuAccounts();
     // the name at the bottom of the side menu says what this device is doing
     var nm = acct.querySelector(".fr-uname"); if (nm && !link) nm.textContent = "This device (offline)";
     if (window.__frPlaceNoti) window.__frPlaceNoti(acct, b);
