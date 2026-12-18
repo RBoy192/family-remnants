@@ -234,7 +234,7 @@ async function route(request, env) {
     if (link && !(await loadTree(env, link.tree_id))) return messagePage(404, "This link doesn't work", "The tree behind this link has been deleted.", user);
     if (!link) return messagePage(404, "This link doesn't work", "This share link has been switched off or was copied wrong. Ask whoever sent it for a new one.", user);
     // "Ask a relative": a link that opens a short form for one person's own details, never the tree
-    if (link.mode === "ask") return askRoute(request, env, url, key, link, path.slice(3 + key.length), method);
+    if (link.mode === "ask") { if (await passLocked(env, link.tree_id)) return messagePage(404, "This link doesn't work", "The tree's owner has locked it for now. This link works again if they turn the lock off.", user); return askRoute(request, env, url, key, link, path.slice(3 + key.length), method); }
     ctx = { tree: link.tree_id, mode: link.mode, by: user ? user.email : link.mode + " link", base: "/s/" + key, legacyOwner: link.mode === "owner", start: link.start || null, scope: parseScope(link.scope), scopeRef: link.scope ? ["links", key] : null };
   } else {
     // the front page stays put when signed in (with a "Continue to my tree" button). Only the installed app
@@ -246,6 +246,12 @@ async function route(request, env) {
   }
 
   const rest = path.slice(ctx.base.length);
+  // while a tree has a passphrase lock, links, invites and co-owner access to it are paused (nothing is deleted; turning the lock off brings them back)
+  if (!ctx.primary && (await passLocked(env, ctx.tree))) {
+    return method === "GET" && (rest === "" || rest === "/index.html")
+      ? messagePage(403, "This tree is locked", "Its owner has locked it with a passphrase, so it can't be opened for now. It works again if they turn the lock off.", user)
+      : json({ error: "locked" }, 403);
+  }
   // the tree's passphrase lock: its main owner opens it with the passphrase first (links, invites and co-owners are not affected)
   if (ctx.primary && user && (rest === "/api/unlock" || rest === "/api/passlock" || rest === "/api/lockout") && method === "POST") return passLockRoute(request, env, ctx, url, user, rest);
   if (ctx.primary && user && !(await treeOpen(env, ctx, user))) {
@@ -794,10 +800,10 @@ async function appLogout(request, env, user) {
 // the trees this account owns, for the app's "which tree?" choice
 async function appTrees(env, user) {
   if (!user) return json({ error: "signed_out" }, 401);
-  const { results } = await env.DB.prepare("SELECT id, version, updated_at, data FROM trees WHERE owner_id = ? AND deleted_at IS NULL AND pass_lock IS NULL ORDER BY updated_at DESC LIMIT 50").bind(user.id).all(); // a tree with a passphrase lock can't open in the apps
+  const { results } = await env.DB.prepare("SELECT id, version, updated_at, data, pass_lock FROM trees WHERE owner_id = ? AND deleted_at IS NULL ORDER BY updated_at DESC LIMIT 50").bind(user.id).all();
   return json({ ok: true, email: user.email, name: user.name || "", trees: results.map((r) => {
     const d = safeJson(r.data);
-    return { id: r.id, title: (d && d.title) || "Family tree", people: d && Array.isArray(d.people) ? d.people.filter((p) => p && !p.c && !p.u).length : 0, version: r.version, at: r.updated_at };
+    return { id: r.id, title: (d && d.title) || "Family tree", people: d && Array.isArray(d.people) ? d.people.filter((p) => p && !p.c && !p.u).length : 0, version: r.version, at: r.updated_at, ...(r.pass_lock ? { locked: true } : {}) };
   }) });
 }
 
@@ -1161,6 +1167,10 @@ async function treePage(env, ctx, user) {
 // the site can still read it, which is what lets share links, invites, suggestions, backups and files keep working.
 // Share links, invites and co-owners are not asked for it.
 const UNLOCK_HOURS = 12;
+async function passLocked(env, tree) {
+  const r = await env.DB.prepare("SELECT pass_lock FROM trees WHERE id = ?").bind(tree).first();
+  return !!(r && r.pass_lock);
+}
 async function treeOpen(env, ctx, user) {
   const r = await env.DB.prepare("SELECT pass_lock FROM trees WHERE id = ?").bind(ctx.tree).first();
   if (!r || !r.pass_lock) return true;
@@ -1170,7 +1180,7 @@ async function treeOpen(env, ctx, user) {
 
 function lockGate(ctx) {
   const body = `<h1>This tree is locked</h1>
-<p class="sub">Type its passphrase to open it. Share links and invites to this tree still work for the people who have them.</p>
+<p class="sub">Type its passphrase to open it. While it is locked, share links and invites to this tree are paused.</p>
 <form id="f" novalidate autocomplete="off">
 <label>Passphrase<input type="password" id="pp" autocomplete="off" spellcheck="false" autofocus required></label>
 <p class="err" id="err" role="alert"></p>
