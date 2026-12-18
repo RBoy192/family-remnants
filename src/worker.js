@@ -769,7 +769,10 @@ async function accountSwitch(request, env, url, user) {
   const to = others.find((o) => o.id === String(body.id || ""));
   if (!to) return json({ error: "That account isn't signed in here any more. Add it again.", gone: true }, 404);
   const rest = [{ token: cookie(request, COOKIE) }, ...others.filter((o) => o !== to)].filter((o) => o.token);
-  return json({ ok: true, next: await lastTree(env, to) }, 200, { "set-cookie": [cookieStr(COOKIE, to.token, SESSION_DAYS * 86400), altCookie(rest.map((r) => r.token))] });
+  // straight to that account's tree: the one it had open last, else its newest one, else My trees
+  let next = await lastTree(env, to);
+  if (!next) { const t = await env.DB.prepare("SELECT id FROM trees WHERE owner_id = ? AND deleted_at IS NULL ORDER BY updated_at DESC LIMIT 1").bind(to.id).first(); next = t ? "/t/" + t.id : ""; }
+  return json({ ok: true, next }, 200, { "set-cookie": [cookieStr(COOKIE, to.token, SESSION_DAYS * 86400), altCookie(rest.map((r) => r.token))] });
 }
 // Sign one of the other accounts out (its session ends), or all of them
 async function accountRemove(request, env, url, user) {
@@ -2880,7 +2883,7 @@ const wipe=()=>{try{["fr-pages-v1","fr-static-v1"].forEach(k=>caches.delete(k))}
 document.getElementById("out").onclick=async()=>{wipe();const j=await post("/api/logout").catch(()=>({}));location.href=j&&j.other?"/account":"/"};
 (async()=>{try{const r=await fetch("/api/accounts",{credentials:"same-origin"});if(!r.ok)return;const j=await r.json(),box=document.getElementById("accts");
 const fill=()=>{box.textContent="";(j.others||[]).forEach(o=>{const row=document.createElement("div");row.className="ar";const d=document.createElement("div"),b=document.createElement("b"),sm=document.createElement("small");b.textContent=o.name||o.email.split("@")[0];sm.textContent=o.email;d.append(b,sm);
-const sw=document.createElement("button");sw.type="button";sw.textContent="Switch";sw.onclick=async()=>{sw.disabled=true;wipe();try{await post("/api/accounts/switch",{id:o.id});location.href="/account"}catch(x){location.reload()}};
+const sw=document.createElement("button");sw.type="button";sw.textContent="Switch";sw.onclick=async()=>{sw.disabled=true;wipe();try{const j=await post("/api/accounts/switch",{id:o.id});location.href=j.next||"/account"}catch(x){location.reload()}};
 const x=document.createElement("button");x.type="button";x.className="x";x.textContent="✕";x.title="Sign "+o.email+" out";x.setAttribute("aria-label",x.title);x.onclick=async()=>{x.disabled=true;try{await post("/api/accounts/remove",{id:o.id});j.others=j.others.filter(k=>k!==o);fill()}catch(e){x.disabled=false}};row.append(d,sw,x);box.append(row)});
 const more=document.createElement("div");more.className="more";if((j.others||[]).length+1<(j.max||5)){const a=document.createElement("a");a.href="/login?add=1";a.textContent="Add another account";more.append(a)}
 if((j.others||[]).length){const all=document.createElement("a");all.href="#";all.textContent="Log out of all accounts";all.onclick=async e=>{e.preventDefault();wipe();await post("/api/logout",{all:true}).catch(()=>{});location.href="/"};more.append(all)}

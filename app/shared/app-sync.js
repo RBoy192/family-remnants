@@ -109,7 +109,7 @@
       var nm = a.name || a.email.split("@")[0];
       var go = h("button", { type: "button", style: "flex:1;min-width:0;display:flex;align-items:center;gap:10px;padding:9px 12px;border:1px solid var(--line);border-radius:10px;background:var(--card);color:var(--ink);font:inherit;text-align:left;cursor:pointer", onclick: async function () {
         go.disabled = true; note.textContent = "";
-        try { await call("/api/app/trees", {}, a.token); await chooseView(root, a); }
+        try { await call("/api/app/trees", {}, a.token); await chooseView(root, a, true); }
         catch (x) {
           if (x.offline) { note.textContent = "No internet connection."; go.disabled = false; return; }
           forget(a.email); loginView(root, "Log in to " + a.email + " again", true, a.email);
@@ -168,7 +168,7 @@
     });
   });
 
-  async function chooseView(root, auth) {
+  async function chooseView(root, auth, auto) {
     remember(auth);
     var trees = [];
     try { trees = (await call("/api/app/trees", {}, auth.token)).trees || []; } catch (x) {}
@@ -223,6 +223,8 @@
     });
     root.appendChild(h("div", { class: "fr-acts" }, [go]));
     root.appendChild(e);
+    // switching account: straight into that account's default (newest) tree, no question
+    if (auto && trees.length) go.click();
   }
 
   function statusView(root) {
@@ -235,7 +237,7 @@
     if (others.length) {
       root.appendChild(h("h3", { text: "Other accounts on this device", style: "margin:14px 0 6px;font:600 14px Inter,system-ui,sans-serif;color:var(--ink)" }));
       root.appendChild(accountRows(root, others, note));
-      root.appendChild(h("p", { class: "fr-intro", style: "margin:8px 0 0;font-size:12.5px", text: "This device keeps one tree at a time. Switching asks which tree of that account to use. The tree you are leaving is safe on the website, and anything not yet synced is set aside as a backup on this device." }));
+      root.appendChild(h("p", { class: "fr-intro", style: "margin:8px 0 0;font-size:12.5px", text: "This device keeps one tree at a time. Switching opens that account's main tree. The tree you are leaving is safe on the website, and anything not yet synced is set aside as a backup on this device." }));
     }
     if (accounts().length < 5) root.appendChild(h("div", { class: "fr-acts", style: "margin-top:10px" }, [h("button", { type: "button", class: "btn", text: "Add another account", onclick: function () { loginView(root, "Add another account", true); } })]));
     root.appendChild(note);
@@ -268,7 +270,7 @@
       var yes = h("button", { type: "button", class: "btn pri", text: "Switch to this account" });
       yes.addEventListener("click", async function () {
         yes.disabled = true; yes.textContent = "Switching…"; e.textContent = "";
-        try { await call("/api/app/trees", {}, a.token); await chooseView(root, a); }
+        try { await call("/api/app/trees", {}, a.token); await chooseView(root, a, true); }
         catch (x) {
           if (x.offline) { e.textContent = "No internet connection. Switching needs to be online."; yes.disabled = false; yes.textContent = "Switch to this account"; return; }
           forget(a.email); renderMenuAccounts(); loginView(root, "Log in to " + a.email + " again", true, a.email);
@@ -278,7 +280,7 @@
       root.appendChild(h("div", { class: "fr-swav", "aria-hidden": "true", text: nm.charAt(0).toUpperCase() }));
       root.appendChild(h("h2", { text: "Switch to " + nm + "?", style: "text-align:center" }));
       root.appendChild(h("p", { class: "fr-intro", style: "text-align:center", text: a.email }));
-      root.appendChild(h("p", { class: "fr-intro", style: "text-align:center", text: "This device keeps one tree at a time, so you'll choose which tree of this account to use. The tree you leave is safe on the website, and anything not yet synced is set aside as a backup on this device." }));
+      root.appendChild(h("p", { class: "fr-intro", style: "text-align:center", text: "This device keeps one tree at a time, so it opens this account's main tree. The tree you leave is safe on the website, and anything not yet synced is set aside as a backup on this device." }));
       root.appendChild(h("div", { class: "fr-acts", style: "justify-content:center" }, [yes, h("button", { type: "button", class: "btn ghost", text: "Cancel", onclick: close })]));
       root.appendChild(e);
     });
