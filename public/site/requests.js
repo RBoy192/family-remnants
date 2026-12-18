@@ -270,6 +270,8 @@
     var head = h("div", { class: "fr-cmh" }, [h("b", { text: r.by }), h("span", { class: "fr-rqk", text: kindLine(r) }), open0 ? null : statusChip(r), h("time", { datetime: r.at, title: new Date(r.at).toLocaleString(), text: when(r.at) })]);
     var rows = h("div", { class: "fr-rqrows" }), boxes = [];
     var keys = Object.keys(ch).filter(function (k) { return r.kind === "edit" || k !== "n"; });
+    var cmp = r.kind === "edit" && r.status !== "approved"; // approved: the tree already holds the new value, so there is no "before" left to show
+    if (cmp) rows.appendChild(h("div", { class: "fr-rqhead" + (open0 ? "" : " ro"), "aria-hidden": "true" }, [open0 ? h("span") : null, h("span"), h("span", { text: T("In the tree now") }), h("span"), h("span", { text: T("Suggested") })]));
     if (r.kind !== "edit") rows.appendChild(h("div", { class: "fr-rqnew" }, [h("span", { text: r.kind === "child" ? T("New child") : T("New husband or wife") }), h("b", { text: ch.n })]));
     keys.forEach(function (k) {
       var cb = open0 ? h("input", { type: "checkbox", checked: "", "aria-label": T(LABEL[k] || k) }) : null;
@@ -277,7 +279,7 @@
       var was = r.kind === "edit" ? current(p, k) : "", now = k === "nt" && r.kind === "edit" ? "+ " + ch[k] : shown(k, ch[k]);
       if (!open0 && r.applied && r.applied.indexOf(k) < 0) now += " " + T("(left out)");
       rows.appendChild(h("label", { class: "fr-rqrow" + (open0 ? "" : " ro") }, [cb, h("span", { class: "fr-rqlab", text: T(LABEL[k] || k) }),
-        r.kind === "edit" ? h("span", { class: "fr-rqold", text: was || "—" }) : null, r.kind === "edit" ? h("span", { class: "fr-rqarr", "aria-hidden": "true", text: mbody && getComputedStyle(mbody).direction === "rtl" ? "←" : "→" }) : null, h("span", { class: "fr-rqval", text: now })]));
+        cmp ? h("span", { class: "fr-rqold", text: was || "—" }) : null, cmp ? h("span", { class: "fr-rqarr", "aria-hidden": "true", text: mbody && getComputedStyle(mbody).direction === "rtl" ? "←" : "→" }) : null, h("span", { class: "fr-rqval", text: now })]));
     });
     var kids = [head];
     if (showPerson) kids.push(h("div", { class: "fr-rqwho" }, [h("span", { text: nameOf(r.person) }), p ? h("button", { type: "button", class: "fr-cmb", text: "Go to person", onclick: function () { close(); if (window.__tree && window.__tree.go) window.__tree.go(r.person); } }) : null]));
@@ -380,12 +382,14 @@
     + ".fr-rqn{margin:10px 0 14px;display:flex;align-items:center;justify-content:space-between;gap:10px;border:1px solid var(--fern);background:var(--sel);border-radius:12px;padding:10px 12px}.fr-rqn p{margin:0;font-size:14px}.fr-rqn .btn{height:34px;padding:0 14px;font-size:13.5px}"
     + ".fr-rqi{margin-top:12px}.fr-rqk{font-size:12px;color:var(--mute)}.fr-rqwho{display:flex;align-items:center;justify-content:space-between;gap:8px;font:600 16px/1.3 'Source Serif 4',Georgia,serif;margin:4px 0 6px}"
     + ".fr-rqrows{display:flex;flex-direction:column;gap:4px;margin:6px 0}.fr-rqrow{display:grid;grid-template-columns:auto 110px minmax(0,1fr) auto minmax(0,1.2fr);gap:8px;align-items:baseline;font-size:13.5px;padding:4px 0;border-top:1px solid var(--line)}.fr-rqrow.ro{grid-template-columns:110px minmax(0,1fr) auto minmax(0,1.2fr)}"
+    + ".fr-rqhead{display:grid;grid-template-columns:auto 110px minmax(0,1fr) auto minmax(0,1.2fr);gap:8px;font-size:11px;letter-spacing:.06em;text-transform:uppercase;color:var(--mute)}.fr-rqhead.ro{grid-template-columns:110px minmax(0,1fr) auto minmax(0,1.2fr)}.fr-rqhead span:empty{display:block}"
+    + ".fr-rqrow:has(.fr-rqold) .fr-rqold{background:color-mix(in srgb,var(--mute) 12%,transparent);border-radius:6px;padding:3px 7px}.fr-rqrow:has(.fr-rqold) .fr-rqval{background:color-mix(in srgb,#2f6b3f 16%,transparent);border-radius:6px;padding:3px 7px}"
     + ".fr-rqrow input{margin:0;align-self:center}.fr-rqlab{color:var(--mute);font-size:12.5px}.fr-rqold{color:var(--mute);text-decoration:line-through;text-decoration-color:color-mix(in srgb,var(--mute) 50%,transparent);overflow-wrap:anywhere}.fr-rqarr{color:var(--mute)}.fr-rqval{font-weight:600;overflow-wrap:anywhere;white-space:pre-wrap}"
     + ".fr-rqnew{display:flex;gap:8px;align-items:baseline;font-size:14px}.fr-rqnew span{color:var(--mute);font-size:12.5px}.fr-rqnew b{font:600 16px 'Source Serif 4',Georgia,serif}"
     + ".fr-rqi .fr-rqrow:not(:has(.fr-rqold)){grid-template-columns:auto 110px minmax(0,1fr)}.fr-rqi .fr-rqrow.ro:not(:has(.fr-rqold)){grid-template-columns:110px minmax(0,1fr)}"
     + ".fr-rqnote{font-style:italic}.fr-rqwhy{margin:4px 0 0;font-size:13px;color:var(--mute)}.fr-rqreason{width:100%;height:36px;margin:6px 0 8px;border:1px solid var(--line);border-radius:8px;padding:0 10px;background:var(--bg);color:var(--ink);font:13.5px Inter,system-ui,sans-serif}"
     + ".fr-cmt.no{background:var(--panel);color:var(--mute)}"
-    + "@media(max-width:520px){.fr-rqrow,.fr-rqi .fr-rqrow:not(:has(.fr-rqold)){grid-template-columns:auto minmax(0,1fr)}.fr-rqrow.ro{grid-template-columns:minmax(0,1fr)}.fr-rqrow .fr-rqlab{grid-column:2}.fr-rqrow.ro .fr-rqlab{grid-column:1}.fr-rqrow .fr-rqold,.fr-rqrow .fr-rqval{grid-column:2}.fr-rqrow.ro .fr-rqold,.fr-rqrow.ro .fr-rqval{grid-column:1}.fr-rqarr{display:none}}";
+    + "@media(max-width:520px){.fr-rqhead{display:none}.fr-rqrow,.fr-rqi .fr-rqrow:not(:has(.fr-rqold)){grid-template-columns:auto minmax(0,1fr)}.fr-rqrow.ro{grid-template-columns:minmax(0,1fr)}.fr-rqrow .fr-rqlab{grid-column:2}.fr-rqrow.ro .fr-rqlab{grid-column:1}.fr-rqrow .fr-rqold,.fr-rqrow .fr-rqval{grid-column:2}.fr-rqrow.ro .fr-rqold,.fr-rqrow.ro .fr-rqval{grid-column:1}.fr-rqarr{display:none}}";
   function start() {
     document.head.appendChild(h("style", { text: CSS }));
     addNav();
