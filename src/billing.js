@@ -357,7 +357,6 @@ async function page(env, url, user, H) {
       ? `<button class="btn pri full" type="button" id="go"${notReady ? " disabled data-off" : ""}>Start Plus</button>`
       : `<a class="btn pri full" href="/signup?next=/plus">Create a free account to start</a><p class="alt" style="margin-top:12px">Already have one? <a href="/login?next=/plus">Log in</a></p>`;
     body = `${founder}<h1 class="gold">Family Remnants Plus</h1>
-<p class="sub">Building your tree is free, and stays free. Plus is for families who want more room and a say in what comes next.</p>
 <div class="opts" role="group" aria-label="Billing">
 <button class="opt" type="button" data-i="month" aria-pressed="true"><b>$19<small> / month</small></b><span>Pay monthly, cancel any time</span></button>
 <button class="opt" type="button" data-i="year" aria-pressed="false"><i>Save $79</i><b>$149<small> / year</small></b><span>Approx $12.50/mo</span></button>
