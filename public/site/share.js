@@ -644,10 +644,11 @@
 
   // ---- Passphrase lock: the owner types a passphrase to open this tree (worker passLockRoute, lockGate) ----
   function fillLock() {
-    heading("Passphrase lock", S.plock
-      ? "This tree asks for its passphrase before it opens in your account. While it is locked, share links, invites and co-owner access to it are paused. Turning the lock off brings them back."
-      : "Ask for a passphrase before this tree opens in your account, for example if others use your device. Share links, invites and co-owner access are paused while it is on, and come back when you turn it off. Nothing is deleted.");
-    body.appendChild(h("p", { class: "fr-note", text: "What it does and doesn't do: it keeps people out of this tree, including anyone using your signed-in account or device. It does not scramble the tree on the site, so the site can still read it, and backups and files carry on as normal. If you forget the passphrase, your account password turns the lock off." }));
+    var NAMES = { passphrase: "passphrase", pin: "passcode", pattern: "pattern" }, cur = S.plock ? (S.plock === "pin" || S.plock === "pattern" ? S.plock : "passphrase") : "";
+    heading("Lock this tree", cur
+      ? "This tree asks for its " + NAMES[cur] + " before it opens in your account. While it is locked, share links, invites and co-owner access to it are paused. Turning the lock off brings them back."
+      : "Ask for a passphrase, a number passcode or a swipe pattern before this tree opens in your account, for example if others use your device. Share links, invites and co-owner access are paused while it is on, and come back when you turn it off. Nothing is deleted.");
+    body.appendChild(h("p", { class: "fr-note", text: "What it does and doesn't do: it keeps people out of this tree, including anyone using your signed-in account or device. It does not scramble the tree on the site, so the site can still read it, and backups and files carry on as normal. If you forget it, your account password turns the lock off." }));
     var twoFa = S.user && S.user.two ? h("input", { type: "text", inputmode: "numeric", autocomplete: "one-time-code", maxlength: "7", placeholder: "6-digit code from your app", "aria-label": "6-digit code from your app" }) : null;
     function pw(label, auto) { return h("input", { type: "password", autocomplete: auto, spellcheck: "false", placeholder: label, "aria-label": label }); }
     var msg = h("p", { class: "fr-note", role: "status" });
@@ -659,13 +660,33 @@
         catch (e) { b.disabled = false; b.textContent = was; msg.textContent = /[a-z ]{8,}/i.test(e.code || "") && !/^http_/.test(e.code) ? e.code : "That didn't work (" + (e.code || e.message) + "). Please try again."; }
       }, cls || "pri"); return b;
     }
-    var p1 = pw(S.plock ? "New passphrase (at least 6 characters)" : "Passphrase (at least 6 characters)", "new-password"), p2 = pw("Type it again", "new-password"), a1 = pw("Your account password", "current-password");
-    var same = function () { if (p1.value.length < 6) { msg.textContent = "Use at least 6 characters. A few ordinary words in a row is a good passphrase."; return false; } if (p1.value !== p2.value) { msg.textContent = "The two passphrases don't match."; return false; } if (!a1.value) { msg.textContent = "Type your account password to confirm."; return false; } return true; };
-    if (S.plock) body.appendChild(h("div", { class: "fr-acts" }, [btn("Lock now", function () { post(S.base + "/api/lockout", {}).then(function () { location.reload(); }, function (e) { msg.textContent = "That didn't work (" + (e.code || e.message) + ")."; }); }, "pri")]));
-    body.appendChild(h("h3", { text: S.plock ? "Change the passphrase" : "Turn it on" }));
-    body.appendChild(h("div", { class: "fr-cards" }, [h("div", { class: "fr-card" }, [p1, p2, a1, twoFa].filter(Boolean))]));
-    body.appendChild(h("div", { class: "fr-acts" }, [go(S.plock ? "Change passphrase" : "Turn the lock on", { pw: a1 }, S.plock ? "change" : "on", function () { return { passphrase: p1.value }; }, same)]));
-    if (S.plock) {
+    if (cur) body.appendChild(h("div", { class: "fr-acts" }, [btn("Lock now", function () { post(S.base + "/api/lockout", {}).then(function () { location.reload(); }, function (e) { msg.textContent = "That didn't work (" + (e.code || e.message) + ")."; }); }, "pri")]));
+    body.appendChild(h("h3", { text: cur ? "Change the lock" : "Turn it on" }));
+    var kind = cur || "passphrase", secret = "", tabs = h("div", { class: "fr-acts", role: "group", "aria-label": "Kind of lock" }), area = h("div", { class: "fr-card" });
+    var p1 = pw("Passphrase (at least 6 characters)", "new-password"), p2 = pw("Type it again", "new-password"), a1 = pw("Your account password", "current-password");
+    var tabBtns = {};
+    function pick(k) {
+      kind = k; secret = ""; msg.textContent = "";
+      Object.keys(tabBtns).forEach(function (x) { tabBtns[x].setAttribute("aria-pressed", x === k ? "true" : "false"); tabBtns[x].className = "btn" + (x === k ? " pri" : ""); });
+      area.textContent = "";
+      if (k === "passphrase") { area.appendChild(p1); area.appendChild(p2); }
+      else if (window.FrLock) {
+        var box = h("div"); area.appendChild(box);
+        FrLock.setup(box, k, function (s) { secret = s; box.textContent = ""; box.appendChild(h("p", { class: "fr-note", text: "✓ " + (k === "pin" ? "Passcode" : "Pattern") + " ready. Confirm with your account password below." })); });
+      }
+      area.appendChild(a1); if (twoFa) area.appendChild(twoFa);
+    }
+    ["passphrase", "pin", "pattern"].forEach(function (k) { var b = btn(k === "pin" ? "Passcode" : k === "pattern" ? "Pattern" : "Passphrase", function () { pick(k); }, ""); tabBtns[k] = b; tabs.appendChild(b); });
+    body.appendChild(tabs);
+    body.appendChild(h("div", { class: "fr-cards" }, [area]));
+    var check = function () {
+      if (kind === "passphrase") { if (p1.value.length < 6) { msg.textContent = "Use at least 6 characters. A few ordinary words in a row is a good passphrase."; return false; } if (p1.value !== p2.value) { msg.textContent = "The two passphrases don't match."; return false; } }
+      else if (!secret) { msg.textContent = kind === "pin" ? "Enter the passcode twice first." : "Draw the pattern twice first."; return false; }
+      if (!a1.value) { msg.textContent = "Type your account password to confirm."; return false; } return true;
+    };
+    body.appendChild(h("div", { class: "fr-acts" }, [go(cur ? "Change the lock" : "Turn the lock on", { pw: a1 }, cur ? "change" : "on", function () { return { kind: kind, passphrase: kind === "passphrase" ? p1.value : secret }; }, check)]));
+    pick(kind);
+    if (cur) {
       var a2 = pw("Your account password", "current-password");
       body.appendChild(h("h3", { text: "Turn it off" }));
       body.appendChild(h("div", { class: "fr-cards" }, [h("div", { class: "fr-card" }, [a2])]));
@@ -949,7 +970,7 @@
     if (S.offline) share.classList.add("fr-hide"); // the offline apps have no accounts or links to share
     var order = [share].concat(["xB", "histB", "verB", "dupB"].map(function (id) { return document.getElementById(id); }));
     if (S.mode === "owner" && !S.offline) order.splice(2, 0, navBtn("bkB", ICON.backup, "Backups", openBackups));
-    if (S.mode === "owner" && !S.offline && S.base && !S.coOwner && S.base.indexOf("/t/") === 0) order.splice(3, 0, navBtn("lockB", ICON.lock, S.plock ? "Passphrase lock (on)" : "Passphrase lock", openLockPanel));
+    if (S.mode === "owner" && !S.offline && S.base && !S.coOwner && S.base.indexOf("/t/") === 0) order.splice(3, 0, navBtn("lockB", ICON.lock, S.plock ? "Lock this tree (on)" : "Lock this tree", openLockPanel));
     order.forEach(function (el) { if (el) tools.appendChild(el); });
     // light/dark lives in Settings (Appearance); birthdays live on the Statistics page
     ["bookB", "newB"].forEach(function (id) { var el = document.getElementById(id); if (el) el.remove(); });

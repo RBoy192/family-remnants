@@ -258,7 +258,7 @@ async function route(request, env) {
   // the tree's passphrase lock: its main owner opens it with the passphrase first (links, invites and co-owners are not affected)
   if (ctx.primary && user && (rest === "/api/unlock" || rest === "/api/passlock" || rest === "/api/lockout") && method === "POST") return passLockRoute(request, env, ctx, url, user, rest);
   if (ctx.primary && user && !(await treeOpen(env, ctx, user))) {
-    if ((rest === "" || rest === "/index.html") && (method === "GET" || method === "HEAD")) return lockGate(ctx);
+    if ((rest === "" || rest === "/index.html") && (method === "GET" || method === "HEAD")) return lockGate(ctx, await lockKind(env, ctx.tree));
     return json({ error: "tree_locked" }, 403);
   }
   if (rest === "" || rest === "/index.html") {
@@ -592,6 +592,7 @@ async function db(env) {
   // owner's privacy setting: 1 = view links and view-only invites see full details of people who have passed away
   if (!cols.results.some((c) => c.name === "show_dead")) await env.DB.prepare("ALTER TABLE trees ADD COLUMN show_dead INTEGER").run();
   if (!cols.results.some((c) => c.name === "pass_lock")) await env.DB.prepare("ALTER TABLE trees ADD COLUMN pass_lock TEXT").run();
+  if (!cols.results.some((c) => c.name === "pass_kind")) await env.DB.prepare("ALTER TABLE trees ADD COLUMN pass_kind TEXT").run();
   // handing a tree to another account: hand_to = who it's offered to, until they accept; hand_keep = 1 keeps the old owner as a co-owner
   for (const c of ["hand_to", "hand_at"]) if (!cols.results.some((x) => x.name === c)) await env.DB.prepare("ALTER TABLE trees ADD COLUMN " + c + " TEXT").run();
   if (!cols.results.some((c) => c.name === "hand_keep")) await env.DB.prepare("ALTER TABLE trees ADD COLUMN hand_keep INTEGER").run();
@@ -806,10 +807,10 @@ async function appLogout(request, env, user) {
 // the trees this account owns, for the app's "which tree?" choice
 async function appTrees(env, user) {
   if (!user) return json({ error: "signed_out" }, 401);
-  const { results } = await env.DB.prepare("SELECT id, version, updated_at, data, pass_lock FROM trees WHERE owner_id = ? AND deleted_at IS NULL ORDER BY updated_at DESC LIMIT 50").bind(user.id).all();
+  const { results } = await env.DB.prepare("SELECT id, version, updated_at, data, pass_lock, pass_kind FROM trees WHERE owner_id = ? AND deleted_at IS NULL ORDER BY updated_at DESC LIMIT 50").bind(user.id).all();
   return json({ ok: true, email: user.email, name: user.name || "", trees: results.map((r) => {
     const d = safeJson(r.data);
-    return { id: r.id, title: (d && d.title) || "Family tree", people: d && Array.isArray(d.people) ? d.people.filter((p) => p && !p.c && !p.u).length : 0, version: r.version, at: r.updated_at, ...(r.pass_lock ? { locked: true } : {}) };
+    return { id: r.id, title: (d && d.title) || "Family tree", people: d && Array.isArray(d.people) ? d.people.filter((p) => p && !p.c && !p.u).length : 0, version: r.version, at: r.updated_at, ...(r.pass_lock ? { locked: true, lock: r.pass_kind === "pin" || r.pass_kind === "pattern" ? r.pass_kind : "passphrase" } : {}) };
   }) });
 }
 
@@ -1171,7 +1172,7 @@ async function treePage(env, ctx, user) {
   let swapped = false;
   let html = template.replace(DATA_RE, (m, a, b) => { swapped = true; return a + safe + b; });
   if (!swapped) return json({ error: "template" }, 500); // never fall back to another tree's data
-  html = html.replace("<head>", "<head>\n" + siteTag({ mode: ctx.mode, version: row.version, base: ctx.base, legacyOwner: !!ctx.legacyOwner, files: canFiles(env, ctx) ? await usage(env, ctx.tree) : null, ...(await plusSite(env, row, user)), ...(row.pass_lock && ctx.primary ? { plock: 1 } : {}), user: user ? { email: user.email, name: user.name || "", ...(user.totp_on ? { two: true } : {}) } : null, ...(ctx.member ? { role: ctx.member.role, me: ctx.member.person || null } : {}), ...(ctx.scope && ctx.mode !== "owner" ? { limited: 1 } : {}), ...(ctx.invite ? { invite: ctx.invite } : {}), ...(row.show_dead && (ctx.mode === "view" || ctx.mode === "owner") ? { pp: 1 } : {}), ...(ctx.coOwner ? { coOwner: true } : {}), ...(user && ctx.mode !== "local" ? await handoverFor(env, ctx.tree, user) : {}), view: startView(ctx, row) || (user && user.last_tree === ctx.base && user.last_view ? safeJson(user.last_view) : null) }));
+  html = html.replace("<head>", "<head>\n" + siteTag({ mode: ctx.mode, version: row.version, base: ctx.base, legacyOwner: !!ctx.legacyOwner, files: canFiles(env, ctx) ? await usage(env, ctx.tree) : null, ...(await plusSite(env, row, user)), ...(row.pass_lock && ctx.primary ? { plock: row.pass_kind === "pin" || row.pass_kind === "pattern" ? row.pass_kind : "passphrase" } : {}), user: user ? { email: user.email, name: user.name || "", ...(user.totp_on ? { two: true } : {}) } : null, ...(ctx.member ? { role: ctx.member.role, me: ctx.member.person || null } : {}), ...(ctx.scope && ctx.mode !== "owner" ? { limited: 1 } : {}), ...(ctx.invite ? { invite: ctx.invite } : {}), ...(row.show_dead && (ctx.mode === "view" || ctx.mode === "owner") ? { pp: 1 } : {}), ...(ctx.coOwner ? { coOwner: true } : {}), ...(user && ctx.mode !== "local" ? await handoverFor(env, ctx.tree, user) : {}), view: startView(ctx, row) || (user && user.last_tree === ctx.base && user.last_view ? safeJson(user.last_view) : null) }));
   const hdrs = privateHeaders("text/html; charset=utf-8");
   if (row.pass_lock && ctx.primary) hdrs["x-fr-nocache"] = "1"; // the offline copy must not hold a locked tree
   return new Response(html, { headers: hdrs });
@@ -1195,36 +1196,52 @@ async function treeOpen(env, ctx, user) {
   return !!u;
 }
 
-function lockGate(ctx) {
+// what kind of lock a tree has: a passphrase, a number passcode ("pin") or a swipe "pattern"
+async function lockKind(env, tree) {
+  const r = await env.DB.prepare("SELECT pass_kind FROM trees WHERE id = ?").bind(tree).first();
+  return r && (r.pass_kind === "pin" || r.pass_kind === "pattern") ? r.pass_kind : "passphrase";
+}
+// does this secret fit the kind? A passcode is 4-12 digits; a pattern is "pattern:" and 4-9 different dots 0-8
+function lockSecretOk(kind, s) {
+  if (kind === "pin") return /^\d{4,12}$/.test(s);
+  if (kind === "pattern") { const m = /^pattern:(\d(?:-\d){3,8})$/.exec(s); if (!m) return false; const a = m[1].split("-"); return a.every((x) => +x < 9) && new Set(a).size === a.length; }
+  return s.length >= 6 && s.length <= 200;
+}
+
+function lockGate(ctx, kind = "passphrase") {
+  const WORD = kind === "pin" ? "passcode" : kind === "pattern" ? "pattern" : "passphrase";
   const body = `<h1>This tree is locked</h1>
-<p class="sub">Type its passphrase to open it. While it is locked, share links and invites to this tree are paused.</p>
+<p class="sub">${kind === "pattern" ? "Draw its pattern" : kind === "pin" ? "Enter its passcode" : "Type its passphrase"} to open it. While it is locked, share links and invites to this tree are paused.</p>
 <form id="f" novalidate autocomplete="off">
-<label>Passphrase<input type="password" id="pp" autocomplete="off" spellcheck="false" autofocus required></label>
+${kind === "passphrase" ? `<label>Passphrase<input type="password" id="pp" autocomplete="off" spellcheck="false" autofocus required></label>` : `<div id="pad"></div>`}
 <p class="err" id="err" role="alert"></p>
-<button class="btn pri full" type="submit">Open the tree</button>
+${kind === "passphrase" ? `<button class="btn pri full" type="submit">Open the tree</button>` : ""}
 <a class="btn full" href="/account" style="margin-top:10px">My trees</a>
 </form>
-<details style="margin-top:14px"><summary class="sub" style="cursor:pointer">Forgot the passphrase?</summary>
+<details style="margin-top:14px"><summary class="sub" style="cursor:pointer">Forgot the ${WORD}?</summary>
 <p class="sub" style="font-size:13px">Type your account password to turn the lock off. The tree is not scrambled, so nothing is lost.</p>
 <form id="g" novalidate><label>Account password<input type="password" id="ap" autocomplete="current-password"></label><label id="cw" hidden>Code from your app<input type="text" id="ac" autocomplete="one-time-code"></label><p class="err" id="err2" role="alert"></p><button class="btn full" type="submit">Turn the lock off</button></form></details>`;
   const base = JSON.stringify(ctx.base).replace(/</g, "\\u003c");
   const script = `${POST_JSON}
 var B=${base},f=document.getElementById("f"),g=document.getElementById("g");
-f.onsubmit=async function(e){e.preventDefault();var er=document.getElementById("err");er.textContent="";try{await post(B+"/api/unlock",{passphrase:document.getElementById("pp").value});location.reload()}catch(x){er.textContent=x.message}};
+var K=${JSON.stringify(kind)};
+async function tryOpen(v,pad){var er=document.getElementById("err");er.textContent="";try{await post(B+"/api/unlock",{passphrase:v});location.reload()}catch(x){er.textContent=x.message;if(pad)pad.reset()}}
+f.onsubmit=function(e){e.preventDefault();if(K==="passphrase")tryOpen(document.getElementById("pp").value)};
+if(K!=="passphrase"){var pad=FrLock.mount(document.getElementById("pad"),K,function(v){tryOpen(v,pad)},{hint:K==="pin"?"Enter the passcode, then press ✓.":"Draw the pattern."});if(pad.focus)pad.focus()}
 g.onsubmit=async function(e){e.preventDefault();var er=document.getElementById("err2");er.textContent="";try{await post(B+"/api/passlock",{action:"off",password:document.getElementById("ap").value,code:document.getElementById("ac").value});location.reload()}catch(x){if(x.data&&x.data.need_code)document.getElementById("cw").hidden=false;er.textContent=x.message}};`;
-  return shell("Locked tree", body, script, false, 200);
+  return shell("Locked tree", body, script, false, 200, false, kind === "passphrase" ? "" : '<script src="/site/lockpad.js"></script>');
 }
 
 async function passLockRoute(request, env, ctx, url, user, rest) {
   const body = await readJson(request, url);
-  const row = await env.DB.prepare("SELECT pass_lock FROM trees WHERE id = ?").bind(ctx.tree).first();
+  const row = await env.DB.prepare("SELECT pass_lock, pass_kind FROM trees WHERE id = ?").bind(ctx.tree).first();
   if (!row) return json({ error: "not_found" }, 404);
   const open = await treeOpen(env, ctx, user);
   if (rest === "/api/unlock") {
     if (!row.pass_lock) return json({ ok: true });
     const key = "unl:" + ctx.tree + ":" + user.id;
     if (await tooMany(env, key, 8)) return json({ error: "Too many tries. Wait 15 minutes and try again." }, 429);
-    if (!(await checkPassword(String(body.passphrase || ""), row.pass_lock))) { await failed(env, key); return json({ error: "That passphrase isn't right." }, 401); }
+    if (!(await checkPassword(String(body.passphrase || ""), row.pass_lock))) { await failed(env, key); return json({ error: (row.pass_kind === "pin" ? "That passcode" : row.pass_kind === "pattern" ? "That pattern" : "That passphrase") + " isn't right." }, 401); }
     const exp = new Date(Date.now() + UNLOCK_HOURS * 36e5).toISOString();
     await env.DB.batch([
       env.DB.prepare("DELETE FROM tree_unlocks WHERE expires_at < ?").bind(now()),
@@ -1240,9 +1257,8 @@ async function passLockRoute(request, env, ctx, url, user, rest) {
   // "off" also works from the locked page, for a forgotten passphrase.
   const act = String(body.action || "");
   if (act !== "on" && act !== "change" && act !== "off") return json({ error: "action" }, 400);
-  if (!open && act !== "off") return json({ error: "tree_locked" }, 403);
-  if (act === "on" && row.pass_lock) return json({ error: "That tree already has a passphrase." }, 409);
-  if (act !== "on" && !row.pass_lock) return json({ error: "That tree has no passphrase." }, 409);
+  if (act === "on" && row.pass_lock) return json({ error: "That tree already has a lock." }, 409);
+  if (act !== "on" && !row.pass_lock) return json({ error: "That tree has no lock." }, 409);
   const key = "lock:u:" + user.id;
   if (await tooMany(env, key, 10)) return json({ error: "Too many tries. Wait 15 minutes and try again." }, 429);
   const u = await totpUser(env, user.id);
@@ -1251,17 +1267,18 @@ async function passLockRoute(request, env, ctx, url, user, rest) {
   if (u.totp_on && !(await secondFactor(env, u, body.code))) { await failed(env, key); return json({ error: "That code isn't right. Type the newest code from your app, or your recovery code.", need_code: true }, 401); }
   if (act === "off") {
     await env.DB.batch([
-      env.DB.prepare("UPDATE trees SET pass_lock = NULL WHERE id = ?").bind(ctx.tree),
+      env.DB.prepare("UPDATE trees SET pass_lock = NULL, pass_kind = NULL WHERE id = ?").bind(ctx.tree),
       env.DB.prepare("DELETE FROM tree_unlocks WHERE tree_id = ?").bind(ctx.tree),
     ]);
     return json({ ok: true });
   }
   const pp = String(body.passphrase || "");
-  if (pp.length < 6 || pp.length > 200) return json({ error: "Use a passphrase of at least 6 characters." }, 400);
+  const kind = body.kind === "pin" || body.kind === "pattern" ? body.kind : "passphrase";
+  if (!lockSecretOk(kind, pp)) return json({ error: kind === "pin" ? "Use a passcode of 4 to 12 digits." : kind === "pattern" ? "Join at least 4 different dots." : "Use a passphrase of at least 6 characters." }, 400);
   const hash = await hashPassword(pp);
   const exp = new Date(Date.now() + UNLOCK_HOURS * 36e5).toISOString();
   await env.DB.batch([
-    env.DB.prepare("UPDATE trees SET pass_lock = ? WHERE id = ?").bind(hash, ctx.tree),
+    env.DB.prepare("UPDATE trees SET pass_lock = ?, pass_kind = ? WHERE id = ?").bind(hash, kind, ctx.tree),
     env.DB.prepare("DELETE FROM tree_unlocks WHERE tree_id = ?").bind(ctx.tree),
     env.DB.prepare("INSERT INTO tree_unlocks (sid, tree_id, expires_at) VALUES (?, ?, ?)").bind(user.sid, ctx.tree, exp),
   ]);
@@ -1409,7 +1426,7 @@ function keepOutOfSearch(request, res) {
 function siteTag(site) {
   return ICONS + '\n<script>window.__SITE=' + JSON.stringify({ ...site, iq: IQ }).replace(/</g, "\\u003c") + ';</script>\n'
     + '<script src="/site/plus.js"></script><script src="/site/phone-more.js" defer></script><script src="/site/addfile.js" defer></script>'
-    + '<script src="/site/i18n.js"></script><script src="/site/applock.js"></script><script src="/site/share.js" defer></script><script src="/site/install.js" defer></script><link rel="stylesheet" href="/site/share.css"><link rel="stylesheet" href="/site/phone.css"><link rel="stylesheet" href="/site/phone-sys.css"><link rel="stylesheet" href="/site/phone-media.css"><link rel="stylesheet" href="/site/phone2.css">'
+    + '<script src="/site/i18n.js"></script><script src="/site/applock.js"></script><script src="/site/lockpad.js"></script><script src="/site/share.js" defer></script><script src="/site/install.js" defer></script><link rel="stylesheet" href="/site/share.css"><link rel="stylesheet" href="/site/phone.css"><link rel="stylesheet" href="/site/phone-sys.css"><link rel="stylesheet" href="/site/phone-media.css"><link rel="stylesheet" href="/site/phone2.css">'
     + '<script src="/site/dates.js" defer></script><script src="/site/places.js" defer></script><script src="/site/map.js" defer></script><script src="/site/photos.js" defer></script><script src="/site/voice.js" defer></script><script src="/site/interview.js" defer></script><script src="/site/poster.js" defer></script><script src="/site/reports.js" defer></script><script src="/site/tour.js" defer></script><script src="/site/views.js" defer></script><script src="/site/treebar.js" defer></script><script src="/site/visfloat.js" defer></script><script src="/site/phone.js" defer></script><script src="/site/phone-sys.js" defer></script><script src="/site/phone-media.js" defer></script><script src="/site/phone2.js" defer></script><script src="/site/phone-nav.js" defer></script><script src="/site/linkdrag.js" defer></script><link rel="stylesheet" href="/site/linkdrag.css"><script src="/site/sever.js" defer></script><link rel="stylesheet" href="/site/sever.css"><script src="/site/phone-add.js" defer></script><script src="/site/phone-tour.js" defer></script><script src="/site/qr.js" defer></script><script src="/site/requests.js" defer></script><script src="/site/importx.js" defer></script><script src="/site/bulk.js" defer></script><script src="/site/modes.js" defer></script><script src="/site/years.js" defer></script><script src="/site/charts.js" defer></script><script src="/site/descent.js" defer></script><script src="/site/records.js" defer></script><script src="/site/scan.js" defer></script><script src="/site/drop.js" defer></script><script src="/site/recent.js" defer></script><script src="/site/customs.js" defer></script><script src="/site/graves.js" defer></script><script src="/site/palette.js" defer></script><script src="/site/restore.js" defer></script>';
 }
 
@@ -2249,7 +2266,7 @@ async function acceptHandover(request, env, url, user) {
   const count = await env.DB.prepare("SELECT COUNT(*) AS n FROM trees WHERE owner_id = ? AND deleted_at IS NULL").bind(user.id).first();
   if (count.n >= 50) return json({ error: "You already have 50 trees. Delete one first, then accept." }, 400);
   // only if nothing changed in the meantime (same old owner, still offered to this account)
-  const res = await env.DB.prepare("UPDATE trees SET owner_id = ?, hand_to = NULL, hand_at = NULL, hand_keep = NULL, pass_lock = NULL WHERE id = ? AND hand_to = ? AND owner_id IS ?").bind(user.id, id, user.id, t.owner_id).run();
+  const res = await env.DB.prepare("UPDATE trees SET owner_id = ?, hand_to = NULL, hand_at = NULL, hand_keep = NULL, pass_lock = NULL, pass_kind = NULL WHERE id = ? AND hand_to = ? AND owner_id IS ?").bind(user.id, id, user.id, t.owner_id).run();
   if (!res.meta || res.meta.changes !== 1) return json({ error: "This handover has been cancelled or has run out." }, 409);
   const tt = now(), steps = [
     // the new owner no longer needs an invite to their own tree; the old owner stays on as a co-owner if they chose to
@@ -2738,7 +2755,7 @@ async function accountPage(env, user, admin = false) {
   const cut = new Date(Date.now() - KEEP_DELETED_DAYS * 864e5).toISOString();
   const gone = await env.DB.prepare("SELECT id FROM trees WHERE owner_id = ? AND deleted_at IS NOT NULL AND deleted_at < ? AND id != ?").bind(user.id, cut, FAMILY).all();
   for (const g of gone.results) await purgeTree(env, g.id); // files and backups in R2 too
-  const { results } = await env.DB.prepare("SELECT id, data, updated_at, deleted_at FROM trees WHERE owner_id = ? ORDER BY updated_at DESC").bind(user.id).all();
+  const { results } = await env.DB.prepare("SELECT id, data, updated_at, deleted_at, pass_lock, pass_kind FROM trees WHERE owner_id = ? ORDER BY updated_at DESC").bind(user.id).all();
   const live = results.filter((t) => !t.deleted_at), binned = results.filter((t) => t.deleted_at && t.deleted_at >= cut);
   // trees other people invited this account to
   const shared = (await env.DB.prepare("SELECT m.tree_id, m.role, t.data, t.updated_at FROM members m JOIN trees t ON t.id = m.tree_id WHERE m.user_id = ? AND m.removed_at IS NULL AND m.joined_at IS NOT NULL AND t.deleted_at IS NULL AND (t.owner_id IS NULL OR t.owner_id != ?) ORDER BY t.updated_at DESC").bind(user.id, user.id).all()).results;
@@ -2747,11 +2764,12 @@ async function accountPage(env, user, admin = false) {
   const offers = (await env.DB.prepare("SELECT t.id, t.data, t.hand_keep, u.name, u.email FROM trees t LEFT JOIN users u ON u.id = t.owner_id WHERE t.hand_to = ? AND t.hand_at > ? AND t.deleted_at IS NULL").bind(user.id, handCutoff()).all()).results;
   const offerItems = offers.map((t) => `<li><div><b>${escHtml(shownTitle(t.id, t.data))}</b><small>${escHtml(t.name || (t.email || "").split("@")[0] || "The owner")} wants to hand this tree to you. You'd become its owner${t.hand_keep ? ", and they'd stay on as a co-owner" : ""}.</small></div><span class="acts"><button class="btn ghost" type="button" data-hdecline="${escHtml(t.id)}">Decline</button><button class="btn pri" type="button" data-haccept="${escHtml(t.id)}">Accept</button></span></li>`).join("");
   const sharedItems = shared.map((t) => `<li><div><b>${escHtml(shownTitle(t.tree_id, t.data))}</b><small>${ROLE_SHORT[t.role] || "Can view"} · Last saved ${escHtml(t.updated_at.slice(0, 10))}</small></div><span class="acts"><button class="btn ghost danger" type="button" data-leave="${escHtml(t.tree_id)}">Leave</button><a class="btn" href="/t/${escHtml(t.tree_id)}">Open</a></span></li>`).join("");
-  const items = live.map((t) => `<li><div><b>${escHtml(shownTitle(t.id, t.data))}</b><small>Last saved ${escHtml(t.updated_at.slice(0, 10))}</small></div><span class="acts"><button class="btn ghost" type="button" data-rename="${escHtml(t.id)}">Rename</button><a class="btn ghost danger" href="/account/delete-tree/${escHtml(t.id)}">Delete</a><a class="btn" href="/t/${escHtml(t.id)}">Open</a></span></li>`).join("");
+  const items = live.map((t) => `<li><div><b>${escHtml(shownTitle(t.id, t.data))}</b><small>${t.pass_lock ? "🔒 Locked with a " + (t.pass_kind === "pin" ? "passcode" : t.pass_kind === "pattern" ? "pattern" : "passphrase") + " · " : ""}Last saved ${escHtml(t.updated_at.slice(0, 10))}</small></div><span class="acts"><button class="btn ghost" type="button" data-rename="${escHtml(t.id)}">Rename</button><button class="btn ghost" type="button" data-lock="${escHtml(t.id)}" data-kind="${t.pass_lock ? (t.pass_kind === "pin" || t.pass_kind === "pattern" ? t.pass_kind : "passphrase") : ""}">${t.pass_lock ? "Lock settings" : "Lock"}</button><a class="btn ghost danger" href="/account/delete-tree/${escHtml(t.id)}">Delete</a><a class="btn" href="/t/${escHtml(t.id)}">Open</a></span></li>`).join("");
   const bin = binned.map((t) => { const left = Math.max(1, Math.ceil((Date.parse(t.deleted_at) + KEEP_DELETED_DAYS * 864e5 - Date.now()) / 864e5)); return `<li><div><b>${escHtml(shownTitle(t.id, t.data))}</b><small>Deleted ${escHtml(t.deleted_at.slice(0, 10))}. Gone for good in ${left} day${left === 1 ? "" : "s"}.</small></div><span class="acts"><a class="btn ghost danger" href="/account/delete-tree/${escHtml(t.id)}">Delete now</a><button class="btn" type="button" data-restore="${escHtml(t.id)}">Bring back</button></span></li>`; }).join("");
   const body = `
 <div class="top"><span>Signed in as ${escHtml(user.email)}</span><button type="button" id="out">Log out</button></div>
 <h1>My trees</h1>
+<style>ul.trees li.lockp{display:block;padding:12px 2px 18px}.lp label{display:block;margin:10px 0 0;font-size:14px}.lp .seg{display:flex;gap:6px;margin:10px 0}.lp .seg button{flex:1;height:40px;border:1px solid var(--line);background:var(--card);color:var(--ink);border-radius:6px;font:500 14px Inter,system-ui,sans-serif;cursor:pointer}.lp .seg button[aria-pressed=true]{background:var(--fern);border-color:var(--fern);color:var(--fern-ink)}.lp .lpt{margin:0;color:var(--muted);font-size:14px}.lp .lpb{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}.lp .lpi input{margin-top:8px}.lp .lnk{background:none;border:0;color:var(--fern);text-decoration:underline;cursor:pointer;font:inherit;padding:0}</style>
 ${offerItems ? `<h2 class="binh" style="margin-top:6px">Waiting for you</h2><ul class="trees">${offerItems}</ul>` : ""}
 <form id="nf" class="namef"><label>Your name<input type="text" name="name" maxlength="80" value="${escHtml(user.name || "")}" placeholder="How your name shows in the menu" autocomplete="name"></label><button class="btn" type="submit">Save name</button></form>
 <p class="sub">Open a tree to edit it, or to share it with a view-only or edit link.</p>
@@ -2774,12 +2792,33 @@ const i=f.querySelector("input");i.value=old;nm.replaceWith(f);b.hidden=true;i.f
 const done=t=>{nm.textContent=t;f.replaceWith(nm);b.hidden=false};
 f.querySelector("[type=button]").onclick=()=>done(old);
 f.onsubmit=async e=>{e.preventDefault();const t=i.value.trim();if(!t||t===old)return done(old);f.querySelector("[type=submit]").disabled=true;try{const j=await post("/t/"+b.dataset.rename+"/api/title",{title:t});done(j.title)}catch(x){err.textContent=x.message;f.querySelector("[type=submit]").disabled=false}}});
+var TWO=${user.totp_on ? 1 : 0};
+document.querySelectorAll("[data-lock]").forEach(function(b){b.onclick=function(){
+var li=b.closest("li"),nx=li.nextElementSibling;if(nx&&nx.classList.contains("lockp")){nx.remove();return}
+var id=b.dataset.lock,cur=b.dataset.kind,kind=cur||"passphrase",secret="",NAMES={passphrase:"passphrase",pin:"passcode",pattern:"pattern"};
+var p=document.createElement("li");p.className="lockp";p.innerHTML='<div class="lp"></div>';li.after(p);var box=p.firstChild;
+box.innerHTML='<p class="lpt"></p><div class="seg" role="group" aria-label="Kind of lock"><button type="button" data-k="passphrase">Passphrase</button><button type="button" data-k="pin">Passcode</button><button type="button" data-k="pattern">Pattern</button></div><div class="lpi"></div><label>Your account password<input type="password" class="lpw" autocomplete="current-password"></label>'+(TWO?'<label>Code from your app<input type="text" class="lpc" inputmode="numeric" autocomplete="one-time-code"></label>':'')+'<p class="err lpe" role="alert"></p><div class="lpb"></div>';
+var t=box.querySelector(".lpt"),inp=box.querySelector(".lpi"),e=box.querySelector(".lpe"),bb=box.querySelector(".lpb"),segs=box.querySelectorAll(".seg button");
+t.textContent=cur?"This tree is locked with a "+NAMES[cur]+". Pick a new lock to change it, or remove the lock. While it is locked, share links and invites to it are paused.":"Ask for a passphrase, a number passcode or a swipe pattern before this tree opens in your account. While it is locked, share links and invites to it are paused. Nothing is deleted.";
+function inputs(){secret="";inp.textContent="";e.textContent="";segs.forEach(function(s){s.setAttribute("aria-pressed",s.dataset.k===kind?"true":"false")});
+if(kind==="passphrase"){inp.innerHTML='<input type="password" class="p1" placeholder="Passphrase (at least 6 characters)" autocomplete="new-password" aria-label="Passphrase"><input type="password" class="p2" placeholder="Type it again" autocomplete="new-password" aria-label="Type the passphrase again">';return}
+FrLock.setup(inp,kind,function(s){secret=s;inp.innerHTML='<p class="frl-msg">✓ '+(kind==="pin"?"Passcode":"Pattern")+' ready. <button type="button" class="lnk">Choose another</button></p>';inp.querySelector(".lnk").onclick=inputs})}
+segs.forEach(function(s){s.onclick=function(){kind=s.dataset.k;inputs()}});
+function pw(){return{password:box.querySelector(".lpw").value,code:TWO?box.querySelector(".lpc").value:""}}
+async function run(body,btn){e.textContent="";if(!body.password){e.textContent="Type your account password to confirm.";return}btn.disabled=true;try{await post("/t/"+id+"/api/passlock",body);location.reload()}catch(x){e.textContent=x.message;btn.disabled=false}}
+var go=document.createElement("button");go.type="button";go.className="btn pri";go.textContent=cur?"Change the lock":"Turn the lock on";
+go.onclick=function(){var s=secret;if(kind==="passphrase"){var a=inp.querySelector(".p1").value,c=inp.querySelector(".p2").value;if(a.length<6){e.textContent="Use at least 6 characters. A few ordinary words in a row is a good passphrase.";return}if(a!==c){e.textContent="The two passphrases don't match.";return}s=a}else if(!s){e.textContent=kind==="pin"?"Enter the passcode twice first.":"Draw the pattern twice first.";return}
+var o=pw();o.action=cur?"change":"on";o.kind=kind;o.passphrase=s;run(o,go)};
+bb.appendChild(go);
+if(cur){var rm=document.createElement("button");rm.type="button";rm.className="btn ghost danger";rm.textContent="Remove the lock";rm.onclick=function(){var o=pw();o.action="off";run(o,rm)};bb.appendChild(rm)}
+var cl=document.createElement("button");cl.type="button";cl.className="btn ghost";cl.textContent="Cancel";cl.onclick=function(){p.remove()};bb.appendChild(cl);
+inputs();}});
 document.querySelectorAll("[data-leave]").forEach(b=>b.onclick=async()=>{const li=b.closest("li");if(b.dataset.sure!=="1"){b.dataset.sure="1";b.textContent="Leave? Press again";setTimeout(()=>{b.dataset.sure="";b.textContent="Leave"},4000);return}b.disabled=true;try{await post("/api/members/leave",{tree:b.dataset.leave});li.remove()}catch(x){err.textContent=x.message;b.disabled=false}});
 document.querySelectorAll("[data-haccept]").forEach(b=>b.onclick=async()=>{if(b.dataset.sure!=="1"){b.dataset.sure="1";b.textContent="Accept? Press again";setTimeout(()=>{b.dataset.sure="";b.textContent="Accept"},4000);return}b.disabled=true;try{const j=await post("/api/handover/accept",{tree:b.dataset.haccept});location.href=j.url}catch(x){err.textContent=x.message;b.disabled=false}});
 document.querySelectorAll("[data-hdecline]").forEach(b=>b.onclick=async()=>{b.disabled=true;try{await post("/api/handover/decline",{tree:b.dataset.hdecline});b.closest("li").remove()}catch(x){err.textContent=x.message;b.disabled=false}});
 document.querySelectorAll("[data-restore]").forEach(b=>b.onclick=async()=>{b.disabled=true;try{await post("/api/trees/restore",{id:b.dataset.restore});location.reload()}catch(x){err.textContent=x.message;b.disabled=false}});
 const nf=document.getElementById("nf");nf.onsubmit=async e=>{e.preventDefault();const b=nf.querySelector("button");b.disabled=true;try{await post("/api/me",{name:nf.name.value});b.textContent="Saved";setTimeout(()=>{b.textContent="Save name";b.disabled=false},1500)}catch(x){err.textContent=x.message;b.disabled=false}};`;
-  return shell("My trees", body, script, true);
+  return shell("My trees", body, script, true, 200, false, '<script src="/site/lockpad.js"></script>');
 }
 
 // ---- deleting an account (My trees > Delete account, or Settings > General) ----
@@ -2862,7 +2901,7 @@ async function deleteAccount(request, env, url, user) {
   for (const tr of plan.trees) {
     if (tr.heir) {
       await env.DB.batch([
-        env.DB.prepare("UPDATE trees SET owner_id = ?, hand_to = NULL, hand_at = NULL, hand_keep = NULL, pass_lock = NULL WHERE id = ? AND owner_id = ?").bind(tr.heir.id, tr.id, user.id),
+        env.DB.prepare("UPDATE trees SET owner_id = ?, hand_to = NULL, hand_at = NULL, hand_keep = NULL, pass_lock = NULL, pass_kind = NULL WHERE id = ? AND owner_id = ?").bind(tr.heir.id, tr.id, user.id),
         env.DB.prepare("UPDATE members SET removed_at = ?, invite = NULL WHERE id = ?").bind(t, tr.heir.mid),
       ]);
     } else await purgeTree(env, tr.id);
