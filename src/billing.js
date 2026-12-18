@@ -21,7 +21,7 @@ export const FREE_CAP = 20 * 1024 * 1024;        // free: file space per account
 export const FREE_MAX = 10 * 1024 * 1024;        // free: one file
 export const PLUS_CAP = 10 * 1024 * 1024 * 1024; // Plus: 10 GB
 export const PLUS_MAX = 50 * 1024 * 1024;        // Plus: one file
-export const PLAN_MEMBERS = 10;                  // relatives who can share one Plus plan (besides the owner)
+export const PLAN_MEMBERS = 3;                   // relatives who can share one Plus plan (besides the owner)
 export const PRICES = { month: { cents: 1900, label: "$19", per: "month" }, year: { cents: 14900, label: "$149", per: "year" } };
 
 export const FREE_PEOPLE = 50;                   // free: people in one tree (a tree already over this keeps everyone; it just can't grow)
@@ -195,7 +195,7 @@ async function checkout(request, env, url, user, H) {
   const base = {
     mode: "subscription", customer, client_reference_id: user.id,
     success_url: url.origin + "/plus?done={CHECKOUT_SESSION_ID}", cancel_url: url.origin + "/plus",
-    line_items: { 0: { quantity: 1, price_data: { currency: "usd", unit_amount: price.cents, recurring: { interval }, tax_behavior: "exclusive", product_data: { name: "Family Remnants Plus", description: "10 GB of file storage, up to 10 relatives on one plan, early access to new features" } } } },
+    line_items: { 0: { quantity: 1, price_data: { currency: "usd", unit_amount: price.cents, recurring: { interval }, tax_behavior: "exclusive", product_data: { name: "Family Remnants Plus", description: "10 GB of file storage, up to 3 relatives on one plan, early access to new features" } } } },
     subscription_data: { metadata: { user_id: user.id } },
     allow_promotion_codes: true, billing_address_collection: "auto",
     tax_id_collection: { enabled: true }, customer_update: { address: "auto", name: "auto" },
