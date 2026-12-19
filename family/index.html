@@ -148,7 +148,8 @@ html.thfade,html.thfade *,html.thfade *::before,html.thfade *::after{transition:
 @media(min-width:901px){.view.tpg{padding-left:12px;padding-right:12px}.main:has(.view.tpg) .modeg{right:12px}}
 .stage{position:relative;flex:1;min-height:460px;overflow:hidden;background:var(--paper);border:1px solid var(--frame);border-radius:8px;box-shadow:inset 0 0 0 6px var(--paper),inset 0 0 0 7px color-mix(in srgb,var(--frame) 55%,transparent);cursor:grab;touch-action:none;user-select:none}
 .stage.grab{cursor:grabbing}
-.world{position:absolute;left:0;top:0;transform-origin:0 0;will-change:transform}
+.world{position:absolute;left:0;top:0;transform-origin:0 0}
+.world.cammove,.world.cammove .box{will-change:transform}
 .stitle{position:absolute;left:0;right:0;top:0;padding:16px 0 26px;text-align:center;pointer-events:none;z-index:5;background:linear-gradient(var(--paper) 55%,transparent)}
 .stitle h2{margin:0;font:600 26px/1.1 "Source Serif 4",Georgia,serif}
 .stitle .tag{font:italic 14px "Source Serif 4",serif;color:var(--mute);margin-top:4px;display:flex;align-items:center;justify-content:center;gap:12px}
@@ -161,7 +162,7 @@ html.thfade,html.thfade *,html.thfade *::before,html.thfade *::after{transition:
 .glab{position:absolute;display:flex;justify-content:center;pointer-events:none;z-index:1;transition:opacity .4s ease}
 .glab.wait{opacity:0;transition:none}
 .pill{background:var(--fern);color:var(--fernink);font-size:12px;font-weight:600;padding:4px 16px;border-radius:12px;white-space:nowrap}
-.box{position:absolute;z-index:2;border:1px solid var(--sc,var(--frame));background:var(--card);padding:6px 12px;cursor:pointer;text-align:center;border-radius:12px;display:flex;flex-direction:column;justify-content:center;transition:background .18s,outline-color .18s;will-change:transform;--pw:46px}
+.box{position:absolute;z-index:2;border:1px solid var(--sc,var(--frame));background:var(--card);padding:6px 12px;cursor:pointer;text-align:center;border-radius:12px;display:flex;flex-direction:column;justify-content:center;transition:background .18s,outline-color .18s;--pw:46px}
 .box::before{content:"";position:absolute;inset:3px;border:1px solid color-mix(in srgb,var(--sc,var(--frame)) 40%,transparent);border-radius:9px;pointer-events:none}
 .box.sf .sd{background:light-dark(#eeb3cc,#c98aa6)!important}
 .box.sm .sd{background:light-dark(#a9c6ea,#7f9fc7)!important}
@@ -1526,6 +1527,8 @@ function applyCam(animate) {
   const now = performance.now(), from = camNow(now); camGo = animate && !RM() ? { a: from, b: { x: cam.x, y: cam.y, z: cam.z }, t0: now } : null;
   w.style.transition = animate && !RM() ? 'transform .8s cubic-bezier(.22,.8,.24,1)' : 'none';
   w.style.transform = `translate(${cam.x}px,${cam.y}px) scale(${cam.z})`;
+  /* GPU layer only while moving; once still, drop it so the browser re-draws text at the current zoom (crisp, not a stretched bitmap) */
+  w.classList.add('cammove'); clearTimeout(applyCam.t); applyCam.t = setTimeout(() => w.classList.remove('cammove'), animate && !RM() ? 950 : 200);
 }
 /* where the camera is right now, part way through a glide (same .8s cubic-bezier(.22,.8,.24,1) as the CSS transition above) */
 let camGo = null;
