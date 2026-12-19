@@ -36,6 +36,7 @@ export const PLUS_FEATURES = {
   charts: "Ladder, Ring and Starburst charts and the fan chart",
   map: "Map of places, heat map and migration views",
   voice: "Voice memories and interview prompts",
+  recipes: "Family recipes with photos of handwritten cards",
   present: "Present mode for a TV",
   scanner: "Document scanner",
   bulk: "Bulk edit and imports from Ancestry and MyHeritage",

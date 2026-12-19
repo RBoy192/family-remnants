@@ -26,6 +26,7 @@
     ['.side .nav[data-page="fan"]', "charts"],
     ['.side .nav[data-page="map"]', "map"],
     ['.side .nav[data-page="interview"], [data-vmrec]', "voice"],
+    ['[data-rcadd]', "recipes"],
     ['#pmB, .side .nav[data-page="kids"]', "present"],
     ["#repB", "book"],
     ["#scanB", "scanner"],
