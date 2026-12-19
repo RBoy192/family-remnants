@@ -33,7 +33,6 @@ export const FREE_INVITES = 10;                  // free: relatives invited by r
 export const PLUS_FEATURES = {
   book: "Family book and printable reports",
   backups: "Weekly backups and earlier versions",
-  apps: "Offline desktop and Android apps",
   charts: "Ladder, Ring and Starburst charts and the fan chart",
   map: "Map of places, heat map and migration views",
   voice: "Voice memories and interview prompts",
