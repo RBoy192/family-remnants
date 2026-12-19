@@ -9,7 +9,7 @@
 <title>Family archive</title>
 <meta name="claude:search" content="A family archive app with a sidebar of family branches and an hourglass family tree in the middle, drawn like a framed heirloom chart: older generations above the chosen person, children and grandchildren below, and the tree animates to re-centre on anyone clicked. People can search relatives, open anyone's details, edit names, dates, places and notes, add missing parents, and save changes for everyone. Also called a genealogy app, pedigree chart or ancestry tree.">
 <link rel="preconnect" href="https://fonts.googleapis.com" data-keep><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin data-keep>
-<link href="https://fonts.googleapis.com/css2?family=Source+Serif+4:ital,opsz,wght@0,8..60,400;0,8..60,600;1,8..60,400&family=Inter:wght@400;500;600&display=swap" rel="stylesheet" data-keep>
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@500;600&family=Source+Serif+4:ital,opsz,wght@0,8..60,400;0,8..60,600;1,8..60,400&family=Inter:wght@400;500;600&display=swap" rel="stylesheet" data-keep>
 <style data-keep>
 /* VOICE: calm, archival, quietly proud; a tool that feels like an heirloom.
    IDEA: the printed "Our Family Tree" chart, framed on paper, living inside a working archive app.
@@ -928,11 +928,12 @@ form.ed[data-auto] .chk{margin:6px 0 0}
 #gmodal.xwide{width:min(820px,calc(100vw - 32px))}
 /* floating "Add…" list that fades in beside a clicked name: no card behind it, drawn on the background beneath the boxes (person asked Dec 19) */
 .nmenu{position:absolute;z-index:1;display:flex;flex-direction:column;align-items:flex-start;gap:1px;pointer-events:none}
-.nmenu>*{opacity:0;transform:translateY(4px);animation:nmIn .34s ease forwards;animation-delay:calc(var(--i)*120ms)}
-.nmenu.nmout>*{animation:nmOut .18s ease forwards;animation-delay:0s}
-.nmenu .nmh{font:italic 600 14px "Source Serif 4",Georgia,serif;color:var(--mute);padding:2px 8px;text-shadow:0 0 5px var(--paper),0 0 5px var(--paper),0 0 9px var(--paper)}
-.nmenu button{pointer-events:auto;background:none;border:0;margin:0;padding:3px 8px;font:600 14px "Inter",system-ui,sans-serif;color:var(--ink);cursor:pointer;border-radius:6px;text-align:left;text-shadow:0 0 5px var(--paper),0 0 5px var(--paper),0 0 9px var(--paper)}
-.nmenu button:hover,.nmenu button:focus-visible{color:var(--fern);background:color-mix(in srgb,var(--fern) 10%,transparent)}
+.nmenu>*{opacity:0;transform:translateY(4px);animation:nmIn .46s ease forwards;animation-delay:calc(var(--i)*150ms)}
+.nmenu.nmout>*{animation:nmOut .27s ease forwards;animation-delay:0s}
+.nmenu .nmh,.nmenu button{font:500 20px/1.25 "Cormorant Garamond","Source Serif 4",Georgia,serif;letter-spacing:.02em;background:linear-gradient(180deg,light-dark(#c99a4b,#fbe6bc),light-dark(#8f6420,#dba764));-webkit-background-clip:text;background-clip:text;color:transparent;-webkit-text-fill-color:transparent;filter:drop-shadow(0 0 4px var(--paper)) drop-shadow(0 0 7px var(--paper))}
+.nmenu .nmh{font-weight:600;padding:2px 8px}
+.nmenu button{pointer-events:auto;border:0;margin:0;padding:2px 8px;cursor:pointer;border-radius:6px;text-align:left;font-weight:600}
+.nmenu button:hover,.nmenu button:focus-visible{filter:drop-shadow(0 0 4px var(--paper)) drop-shadow(0 0 8px light-dark(#dba764,#fbe6bc))}
 @keyframes nmIn{to{opacity:1;transform:none}}
 @keyframes nmOut{to{opacity:0}}
 @media (prefers-reduced-motion:reduce){.nmenu>*{animation-duration:.01s;animation-delay:0s}}
@@ -3923,10 +3924,10 @@ async function srvGo(v, btn) {
 /* right-click menu */
 /* floating Add… list beside a clicked name: Father / Mother / Sibling / Spouse fade in one after another, with no card behind them, in free background space (never over a card) */
 let nmT = 0;
-function nmHide(fast) { clearTimeout(nmT); const m = $('nmenu'); if (!m) return; if (fast) { m.remove(); return; } m.id = ''; m.classList.add('nmout'); setTimeout(() => m.remove(), 200); }
+function nmHide(fast) { clearTimeout(nmT); const m = $('nmenu'); if (!m) return; if (fast) { m.remove(); return; } m.id = ''; m.classList.add('nmout'); setTimeout(() => m.remove(), 290); }
 function nmShow(id) {
   nmHide(true); const p = P.get(id); if (!p || p.c || isPh(id) || ui.page !== 'tree' || (typeof RO !== 'undefined' && RO)) return;
-  const rows = [['f', 'Father', 'parent', !p.f], ['m', 'Mother', 'parent', !p.m], ['sibling', 'Sibling', 'sibling', true], ['spouse', 'Spouse', 'spouse', true]].filter(r => r[3] && ownCtx(id, r[2]));
+  const rows = [['f', 'Father', 'parent', !p.f], ['m', 'Mother', 'parent', !p.m], ['sibling', 'Sibling', 'sibling', true], ['spouse', 'Spouse', 'spouse', true], ['child', 'Child', 'child', true]].filter(r => r[3] && ownCtx(id, r[2]));
   if (!rows.length) return;
   nmT = setTimeout(() => {
     const it = SC && SC.items.get(id), w = $('world'); if (!it || !w || ui.sel !== id) return;
