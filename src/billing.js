@@ -44,6 +44,7 @@ export const PLUS_FEATURES = {
   coowners: "Co-owners and handing a tree over",
   extras: "Extras: lines of descent, all families and the relationship finder",
   tools: "History and undo, find duplicates, family customs and the passphrase lock",
+  sources: "Sources on facts: where a name, date or place came from",
   invites: "More than " + FREE_INVITES + " invited relatives",
 };
 export const PLUS_ONLY = Object.keys(PLUS_FEATURES);

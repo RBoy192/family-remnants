@@ -216,7 +216,7 @@
     var face = {}, own = {};
     (F.state.people || []).forEach(function (q) {
       (q.docs || []).forEach(function (d) {
-        if (!F.fileImg(d) || d.gs || d.vm) return;
+        if (!F.fileImg(d) || d.gs || d.sr || d.vm) return;
         if (!own[q.id]) own[q.id] = d;
         (Array.isArray(d.tg) ? d.tg : []).forEach(function (t) { if (t && t.p && !face[t.p]) face[t.p] = { d: d, t: t }; });
       });

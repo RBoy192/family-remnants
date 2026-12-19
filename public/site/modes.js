@@ -129,7 +129,7 @@
   function photoStyle(id) {
     var p = F.P.get(id);
     if (!p) return "";
-    var d = (p.docs || []).find(function (x) { return F.fileImg(x) && !x.gs && !(Array.isArray(x.tg) && x.tg.length > 1); });
+    var d = (p.docs || []).find(function (x) { return F.fileImg(x) && !x.gs && !x.sr && !(Array.isArray(x.tg) && x.tg.length > 1); });
     if (d) return "background-image:url(&quot;" + esc(F.fileUrl(d)) + "&quot;)";
     var hit = null;
     F.state.people.some(function (q) {
