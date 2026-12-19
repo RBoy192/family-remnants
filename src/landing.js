@@ -274,7 +274,7 @@ ${feats}
 </section>
 
 <section id="plans" aria-labelledby="plH">
-<h2 id="plH">Start free. Add Plus if your tree grows.</h2>
+<h2 id="plH">Start free.</h2>
 <p class="intro">Building your tree, sharing it and keeping it safe is free, and it stays that way. If you end up with a big family, a lot of photos or a taste for charts and books, Plus is there. Cancel whenever you like.</p>
 <div class="grid plans">
 ${plans}
