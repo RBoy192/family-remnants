@@ -11,7 +11,7 @@
  *     To move a feature in or out of Plus, change PLUS_FEATURES / EARLY in src/billing.js and its row in MAP here.
  *   - guards "Add a person" when a free tree is full (the server enforces the same limit when saving).
  *   - turns any answer 402 { plus } from the server (backups, versions, co-owners, invites, people) into the same window.
- * The server is the real gate for backups, versions, co-owners, invites, apps, files and people. Charts, map, reports, scanner and
+ * The server is the real gate for backups, versions, co-owners, invites, files and people. Charts, map, reports, scanner and
  * the other features that run in the browser are gated here, so they are a friendly lock, not a vault.
  */
 (function () {
@@ -31,7 +31,6 @@
     ["#scanB", "scanner"],
     ["#bulkB", "bulk"],
     ["#bkB, #verB", "backups"],
-    ["#dlB", "apps"],
     ['#ldB, .side .nav[data-page="all"], #relB', "extras"],
     ["#histB, #dupB, #cuB, #lockB", "tools"]
   ];

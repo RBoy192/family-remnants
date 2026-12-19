@@ -865,7 +865,6 @@ async function appLogin(request, env) {
     const full = await totpUser(env, u.id);
     if ((await secondFactor(env, full, body.code)) !== "app") { await failed(env, "2f:u:" + u.id); return json({ error: "That code isn't right. Check the newest code in your authenticator app.", two: true }, 401); }
   }
-  if (!(await planFor(env, u.id)).plus) return json({ error: "The offline apps are part of Family Remnants Plus. You can get Plus at familyremnants.com/plus.", plus: "apps", upgrade: "/plus" }, 402);
   const token = newKey() + newKey();
   await env.DB.prepare("INSERT INTO sessions (id, user_id, created_at, expires_at) VALUES (?, ?, ?, ?)")
     .bind(await sha256(token), u.id, now(), new Date(Date.now() + APP_TOKEN_DAYS * 864e5).toISOString()).run();

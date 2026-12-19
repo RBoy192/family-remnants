@@ -51,7 +51,7 @@ ${CTA}`,
     title: "Download Family Remnants for Windows, Mac, Android and iPhone",
     desc: "Get the Family Remnants family tree app for Windows, Mac and Android, or add it to your iPhone. Works offline and syncs across your devices with Plus, or use it online for free.",
     h1: "Download Family Remnants",
-    lead: "Use Family Remnants on the web, or install it on your computer or phone. The apps work without an internet connection, and you can log in to keep all your devices in sync. The offline apps are part of Family Remnants Plus; the website is free.",
+    lead: "Use Family Remnants on the web, or install it on your computer or phone. The apps work without an internet connection, and you can log in to keep all your devices in sync.",
     body: `
 <h2>Pick your device</h2>
 <div class="dlgrid">
