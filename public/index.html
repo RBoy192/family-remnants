@@ -930,7 +930,7 @@ form.ed[data-auto] .chk{margin:6px 0 0}
 .nmenu{position:absolute;z-index:1;display:flex;flex-direction:column;align-items:flex-start;gap:1px;pointer-events:none}
 .nmenu>*{opacity:0;transform:translateY(4px);animation:nmIn .46s ease forwards;animation-delay:calc(var(--i)*150ms)}
 .nmenu.nmout>*{animation:nmOut .27s ease forwards;animation-delay:0s}
-.nmenu .nmh,.nmenu button{font:500 20px/1.25 "Cormorant Garamond","Source Serif 4",Georgia,serif;letter-spacing:.02em;background:linear-gradient(180deg,light-dark(#c99a4b,#fbe6bc),light-dark(#8f6420,#dba764));-webkit-background-clip:text;background-clip:text;color:transparent;-webkit-text-fill-color:transparent;filter:drop-shadow(0 0 4px var(--paper)) drop-shadow(0 0 7px var(--paper))}
+.nmenu .nmh,.nmenu button{font:600 20px/1.25 "Cormorant Garamond","Source Serif 4",Georgia,serif;letter-spacing:.02em;background:linear-gradient(180deg,light-dark(#a8741f,#fbe6bc),light-dark(#76500f,#dba764));-webkit-background-clip:text;background-clip:text;color:transparent;-webkit-text-fill-color:transparent;filter:drop-shadow(0 0 4px var(--paper)) drop-shadow(0 0 7px var(--paper))}
 .nmenu .nmh{font-weight:600;padding:2px 8px}
 .nmenu button{pointer-events:auto;border:0;margin:0;padding:2px 8px;cursor:pointer;border-radius:6px;text-align:left;font-weight:600}
 .nmenu button:hover,.nmenu button:focus-visible{filter:drop-shadow(0 0 4px var(--paper)) drop-shadow(0 0 8px light-dark(#dba764,#fbe6bc))}
@@ -3937,11 +3937,17 @@ function nmShow(id) {
     const W = m.offsetWidth, H = m.offsetHeight, g = 14, segs = [];
     for (const l of SC.lines || []) String(l.d || '').replace(/([MHV])\s*([-\d.e]+)(?:\s+([-\d.e]+))?/g, (a, c, u, v) => { segs.push([c, +u, v == null ? null : +v]); return a; });
     const lines = []; { let x = 0, y = 0; for (const [c, a, b] of segs) { if (c === 'M') { x = a; y = b; } else if (c === 'H') { lines.push({ x: Math.min(x, a), y, w: Math.abs(a - x), h: 0 }); x = a; } else { lines.push({ x, y: Math.min(y, a), w: 0, h: Math.abs(a - y) }); y = a; } } }
-    const over = (r, x, y, m2) => x < r.x + r.w + m2 && x + W > r.x - m2 && y < r.y + r.h + m2 && y + H > r.y - m2;
-    const cards = [...SC.items.values()].map(o => ({ x: o.x, y: o.y, w: o.w, h: o.h }));
-    const R = it.x + it.w + g, L = it.x - g - W, T = it.y - g - H, B = it.y + it.h + g, cy = it.y + it.h / 2 - H / 2, cx = it.x + it.w / 2 - W / 2;
-    const cs = []; for (const dy of [0, -40, 40, -80, 80, -130, 130]) { cs.push([R, cy + dy], [L, cy + dy]); } for (const dx of [0, -60, 60, -120, 120]) cs.push([cx + dx, B], [cx + dx, T]);
-    const ok = cs.find(([x, y]) => !cards.some(r => over(r, x, y, 6)) && !lines.some(r => over(r, x, y, 3))) || cs.find(([x, y]) => !cards.some(r => over(r, x, y, 6))) || [R, cy];
+    /* every card actually on screen (real, placeholder "Add…" boxes, hover previews), measured from the page so widened boxes count too, in the menu's own coordinates */
+    m.style.left = '0px'; m.style.top = '0px'; const o = m.getBoundingClientRect(), z = o.width / (W || 1) || 1;
+    const cards = [...w.querySelectorAll('.box, #qa > *, #qaM > *')].filter(e => e !== m && !m.contains(e)).map(e => { const r = e.getBoundingClientRect(); return { x: (r.left - o.left) / z, y: (r.top - o.top) / z, w: r.width / z, h: r.height / z }; }).filter(r => r.w > 0 && r.h > 0);
+    const hit = (r, x, y, mg) => x < r.x + r.w + mg && x + W > r.x - mg && y < r.y + r.h + mg && y + H > r.y - mg;
+    const area = (r, x, y) => Math.max(0, Math.min(x + W, r.x + r.w) - Math.max(x, r.x)) * Math.max(0, Math.min(y + H, r.y + r.h) - Math.max(y, r.y));
+    const cs = [], cx = it.x + it.w / 2 - W / 2, cy = it.y + it.h / 2 - H / 2;
+    for (let d = 0; d <= 420; d += 30) for (const dy of [0, -d, d]) for (const dx of [0, -d, d]) {
+      cs.push([it.x + it.w + g + (dx > 0 ? dx : 0), cy + dy], [it.x - g - W - (dx > 0 ? dx : 0), cy + dy], [cx + dx, it.y + it.h + g + (dy > 0 ? dy : 0)], [cx + dx, it.y - g - H - (dy > 0 ? dy : 0)]);
+    }
+    const sc = ([x, y]) => cards.reduce((t, r) => t + (hit(r, x, y, 8) ? 1e6 + area(r, x, y) : 0), 0) + lines.filter(r => hit(r, x, y, 3)).length * 1e3 + Math.hypot(x - cx, y - cy) / 100;
+    let ok = cs[0], best = Infinity; for (const c of cs) { const v = sc(c); if (v < best) { best = v; ok = c; } }
     m.style.left = ok[0] + 'px'; m.style.top = ok[1] + 'px'; m.style.visibility = '';
   }, 520);
 }
