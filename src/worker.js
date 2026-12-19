@@ -167,6 +167,7 @@ async function route(request, env) {
   if (lower === "/api/recovery/confirm" && method === "POST") return confirmRecovery(request, env, url, user);
   if (lower === "/admin") return !user ? toLogin(url) : (await isAdmin(env, user)) ? adminPage(env, user) : messagePage(403, "Site owner only", "This page is only for the site's owner.", user);
   if (lower === "/api/admin/reset" && method === "POST") return makeReset(request, env, url, user);
+  if (lower === "/api/admin/delete" && method === "POST") return adminDeleteUser(request, env, url, user);
   if (lower === "/api/admin/art" && method === "POST") return makeArt(request, env, url, user);
   if (lower.startsWith("/api/admin/art/") && method === "GET") return getArt(env, user, path.slice(15));
   if (lower.startsWith("/reset/") && method === "GET") return resetPage(env, path.slice(7), user);
@@ -1096,6 +1097,20 @@ async function makeReset(request, env, url, user) {
     env.DB.prepare("INSERT INTO resets (id, user_id, created_at, expires_at, created_by) VALUES (?, ?, ?, ?, ?)").bind(await sha256(token), target.id, t, expires, user.email),
   ]);
   return json({ ok: true, url: url.origin + "/reset/" + token, expires });
+}
+
+// /admin > Delete account: the site owner removes someone's account (same wipe as self-delete, no password asked of them)
+async function adminDeleteUser(request, env, url, user) {
+  if (!user || !(await isAdmin(env, user))) return json({ error: "Only the site's owner can do this." }, 403);
+  const body = await readJson(request, url);
+  const target = await env.DB.prepare("SELECT id, email FROM users WHERE id = ?").bind(String(body.user || "")).first();
+  if (!target) return json({ error: "That account doesn't exist." }, 404);
+  if (target.id === user.id) return json({ error: "Use Delete account on your own account page for yourself." }, 400);
+  if (String(body.confirm || "").trim().toLowerCase() !== target.email.toLowerCase()) return json({ error: "Type the account's email to confirm." }, 400);
+  const plan = await accountPlan(env, target);
+  if (plan.family) return json({ error: "This account owns the main family tree. Hand the tree over first." }, 400);
+  await wipeAccount(env, target, false);
+  return json({ ok: true });
 }
 
 async function findReset(env, token) {
@@ -3414,10 +3429,19 @@ async function adminStats(env) {
 <p class="sub">Visits count page loads of the front page and /start, one number a day. Nothing about who visited is kept${vall.since ? ", and counting began " + vall.since : ""}. Each account's last login is in the list below.</p>`;
 }
 
+function agoText(iso) {
+  const d = Math.floor((Date.now() - Date.parse(iso)) / 864e5);
+  const n = (k, w) => k + " " + w + (k === 1 ? "" : "s") + " ago";
+  if (!(d >= 1)) return "today";
+  if (d < 31) return n(d, "day");
+  if (d < 365) return n(Math.floor(d / 30), "month");
+  return n(Math.floor(d / 365), "year");
+}
+
 async function adminPage(env, user) {
   const stats = await adminStats(env);
   const { results } = await env.DB.prepare("SELECT id, email, name, created_at, recovery, recovery_ok, COALESCE(last_login, (SELECT MAX(s.created_at) FROM sessions s WHERE s.user_id = users.id)) AS ll FROM users ORDER BY created_at DESC").all();
-  const items = results.map((u) => `<li data-q="${escHtml((u.name || "") + " " + u.email).toLowerCase()}"><div><b>${escHtml(u.name || u.email)}</b><small>${escHtml(u.email)} · joined ${escHtml(u.created_at.slice(0, 10))} · last login ${u.ll ? escHtml(u.ll.slice(0, 16).replace("T", " ")) + " UTC" : "not recorded yet"} · ${u.recovery && u.recovery_ok ? "recovery code saved" : "no recovery code saved yet"}</small></div><span class="acts"><button class="btn" type="button" data-reset="${escHtml(u.id)}" data-email="${escHtml(u.email)}">Make reset link</button></span></li>`).join("");
+  const items = results.map((u) => `<li data-q="${escHtml((u.name || "") + " " + u.email).toLowerCase()}"><div><b>${escHtml(u.name || u.email)}</b><small>${escHtml(u.email)} · joined ${escHtml(u.created_at.slice(0, 10))} · ${u.ll ? `<span title="${escHtml(u.ll.slice(0, 16).replace("T", " "))} UTC">last logged in ${escHtml(agoText(u.ll))}</span>` : "last login not recorded yet"} · ${u.recovery && u.recovery_ok ? "recovery code saved" : "no recovery code saved yet"}</small></div><span class="acts"><button class="btn" type="button" data-reset="${escHtml(u.id)}" data-email="${escHtml(u.email)}">Make reset link</button>${u.id === user.id ? "" : `<button class="btn ghost danger" type="button" data-del="${escHtml(u.id)}" data-email="${escHtml(u.email)}">Delete account</button>`}</span></li>`).join("");
   const body = `
 <div class="top"><a href="/account">← My trees</a><span>Site owner</span></div>
 ${stats}
@@ -3429,6 +3453,11 @@ ${stats}
   const script = `${POST_JSON}
 const err=document.getElementById("err");
 document.getElementById("q").oninput=e=>{const v=e.target.value.trim().toLowerCase();document.querySelectorAll("li[data-q]").forEach(li=>{li.hidden=!!v&&!li.dataset.q.includes(v);const n=li.nextElementSibling;if(n&&n.classList.contains("rbox"))n.hidden=li.hidden})};
+document.querySelectorAll("[data-del]").forEach(b=>b.onclick=async()=>{const em=b.dataset.email;
+const v=prompt("This permanently deletes "+em+" and any trees only they own. It can't be undone.\\n\\nType their email to confirm:");
+if(v===null)return;b.disabled=true;err.textContent="";
+try{await post("/api/admin/delete",{user:b.dataset.del,confirm:v});b.closest("li").remove()}
+catch(x){err.textContent=x.message;b.disabled=false}});
 document.querySelectorAll("[data-reset]").forEach(b=>b.onclick=async()=>{b.disabled=true;err.textContent="";
 try{const j=await post("/api/admin/reset",{user:b.dataset.reset});const li=b.closest("li");let box=li.nextElementSibling;
 if(!box||!box.classList.contains("rbox")){box=document.createElement("li");box.className="rbox";box.style.display="block";li.after(box)}
