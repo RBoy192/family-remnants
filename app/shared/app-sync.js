@@ -170,6 +170,15 @@
 
   async function chooseView(root, auth, auto) {
     remember(auth);
+    // switching account: build the tree choice out of sight and only show it if something needs the person
+    // (a locked tree, no trees yet, or an error); otherwise the page just reloads into the main tree
+    var real = root, shown = !auto;
+    function reveal() { if (!shown) { shown = true; real.textContent = ""; real.appendChild(root); } }
+    if (auto) {
+      real.textContent = "";
+      real.appendChild(h("p", { class: "fr-intro", text: "Switching to " + (auth.name || auth.email) + "…", style: "text-align:center;margin:28px 0" }));
+      root = h("div");
+    }
     var trees = [];
     try { trees = (await call("/api/app/trees", {}, auth.token)).trees || []; } catch (x) {}
     var work = hasWork(), pick = work && !trees.length ? "new" : (trees[0] ? trees[0].id : "new");
@@ -206,7 +215,7 @@
         try { cur = await call("/t/" + id + "/api/latest?v=0", {}, auth.token); }
         catch (x) {
           if (!(x.j && x.j.error === "tree_locked")) throw x;
-          await askPass(root, auth.token, id); // locked tree: the passphrase first, then the same request again
+          reveal(); await askPass(root, auth.token, id); // locked tree: the passphrase first, then the same request again
           cur = await call("/t/" + id + "/api/latest?v=0", {}, auth.token);
         }
         if (!cur.data || !cur.version) throw new Error("load");
@@ -216,6 +225,7 @@
         putLocal(LINK_KEY, JSON.stringify({ token: auth.token, email: auth.email, name: auth.name || "", treeId: id, title: title }));
         location.reload();
       } catch (x) {
+        reveal();
         if (x.message === "cancelled") { chooseView(root, auth); return; }
         e.textContent = x.offline ? "No internet connection." : "That didn't work (" + ((x.j && x.j.error) || x.message) + "). Try again.";
         go.disabled = false; go.textContent = "Start syncing";
@@ -224,7 +234,7 @@
     root.appendChild(h("div", { class: "fr-acts" }, [go]));
     root.appendChild(e);
     // switching account: straight into that account's default (newest) tree, no question
-    if (auto && trees.length) go.click();
+    if (auto && trees.length) go.click(); else reveal();
   }
 
   function statusView(root) {
