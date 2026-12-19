@@ -9,7 +9,7 @@
 <title>Family archive</title>
 <meta name="claude:search" content="A family archive app with a sidebar of family branches and an hourglass family tree in the middle, drawn like a framed heirloom chart: older generations above the chosen person, children and grandchildren below, and the tree animates to re-centre on anyone clicked. People can search relatives, open anyone's details, edit names, dates, places and notes, add missing parents, and save changes for everyone. Also called a genealogy app, pedigree chart or ancestry tree.">
 <link rel="preconnect" href="https://fonts.googleapis.com" data-keep><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin data-keep>
-<link href="https://fonts.googleapis.com/css2?family=Source+Serif+4:ital,opsz,wght@0,8..60,400;0,8..60,600;1,8..60,400&family=Inter:wght@400;500;600&display=swap" rel="stylesheet" data-keep>
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@500;600&family=Source+Serif+4:ital,opsz,wght@0,8..60,400;0,8..60,600;1,8..60,400&family=Inter:wght@400;500;600&display=swap" rel="stylesheet" data-keep>
 <style data-keep>
 /* VOICE: calm, archival, quietly proud; a tool that feels like an heirloom.
    IDEA: the printed "Our Family Tree" chart, framed on paper, living inside a working archive app.
@@ -926,6 +926,17 @@ form.ed[data-auto] .chk{margin:6px 0 0}
 #modal .setcols>section+section{margin-top:18px}
 #gmodal.wide{width:min(600px,calc(100vw - 32px))}
 #gmodal.xwide{width:min(820px,calc(100vw - 32px))}
+/* floating "Add…" list that fades in beside a clicked name: no card behind it, drawn on the background beneath the boxes (person asked Dec 19) */
+.nmenu{position:absolute;z-index:1;display:flex;flex-direction:column;align-items:flex-start;gap:1px;pointer-events:none}
+.nmenu>*{opacity:0;transform:translateY(4px);animation:nmIn .46s ease forwards;animation-delay:calc(var(--i)*150ms)}
+.nmenu.nmout>*{animation:nmOut .27s ease forwards;animation-delay:0s}
+.nmenu .nmh,.nmenu button{font:500 20px/1.25 "Cormorant Garamond","Source Serif 4",Georgia,serif;letter-spacing:.02em;background:linear-gradient(180deg,light-dark(#c99a4b,#fbe6bc),light-dark(#8f6420,#dba764));-webkit-background-clip:text;background-clip:text;color:transparent;-webkit-text-fill-color:transparent;filter:drop-shadow(0 0 4px var(--paper)) drop-shadow(0 0 7px var(--paper))}
+.nmenu .nmh{font-weight:600;padding:2px 8px}
+.nmenu button{pointer-events:auto;border:0;margin:0;padding:2px 8px;cursor:pointer;border-radius:6px;text-align:left;font-weight:600}
+.nmenu button:hover,.nmenu button:focus-visible{filter:drop-shadow(0 0 4px var(--paper)) drop-shadow(0 0 8px light-dark(#dba764,#fbe6bc))}
+@keyframes nmIn{to{opacity:1;transform:none}}
+@keyframes nmOut{to{opacity:0}}
+@media (prefers-reduced-motion:reduce){.nmenu>*{animation-duration:.01s;animation-delay:0s}}
 .ctx{position:fixed;z-index:80;min-width:210px;background:var(--card);border:1px solid var(--line);border-radius:10px;box-shadow:0 12px 32px rgb(16 24 40/.18);padding:4px;display:flex;flex-direction:column}
 .ctx .ctxh{font:600 13px "Source Serif 4",serif;padding:6px 10px 4px;color:var(--mute)}
 .ctx button{border:0;background:none;text-align:left;padding:8px 10px;border-radius:7px;cursor:pointer;font-size:13.5px}
@@ -1574,7 +1585,7 @@ function zoomBy(dir) {
 }
 // drag to pan, wheel to pan, ctrl+wheel to zoom
 let drag = null;
-document.addEventListener('pointerdown', e => { const s = e.target.closest('#stage'); if (!s || e.target.closest('.box,.zb,.homeb,.qa,.mm,.legend,.hlbar,.dupcmp,.vt-pill')) return; drag = { x: e.clientX, y: e.clientY, cx: cam.x, cy: cam.y, moved: false }; s.setPointerCapture?.(e.pointerId); s.classList.add('grab'); });
+document.addEventListener('pointerdown', e => { const s = e.target.closest('#stage'); if (!s || e.target.closest('.box,.nmenu,.zb,.homeb,.qa,.mm,.legend,.hlbar,.dupcmp,.vt-pill')) return; drag = { x: e.clientX, y: e.clientY, cx: cam.x, cy: cam.y, moved: false }; s.setPointerCapture?.(e.pointerId); s.classList.add('grab'); });
 document.addEventListener('pointermove', e => { if (!drag) return; const dx = e.clientX - drag.x, dy = e.clientY - drag.y; if (Math.abs(dx) + Math.abs(dy) > 3) drag.moved = true; cam.x = drag.cx + dx; cam.y = drag.cy + dy; applyCam(false); });
 document.addEventListener('pointerup', () => { if (drag) { lastMoved = drag.moved; $('stage')?.classList.remove('grab'); drag = null; } });
 document.addEventListener('wheel', e => { const s = e.target.closest && e.target.closest('#stage'); if (!s) return; if (e.target.closest('.fr-rc,.rc-in')) return; /* Recent changes list scrolls itself, the tree must not zoom */ e.preventDefault();
@@ -2470,7 +2481,7 @@ document.addEventListener('click', e => {
   if (t.dataset.dounlink) { doUnlink(t.dataset.dounlink, t.dataset.a, t.dataset.b); return; }
   if (t.dataset.nounlink) { const r = t.closest('.rrow'); r?.classList.remove('ask'); t.closest('.rask')?.remove(); r?.querySelector('.rx')?.focus(); return; }
   if (t.dataset.go) { select(t.dataset.go, true); return; }
-  if (t.dataset.id && t.classList.contains('box')) { shiftPick = e.shiftKey; try { select(t.dataset.id, true, t.dataset.k); } finally { shiftPick = false; } return; }
+  if (t.dataset.id && t.classList.contains('box')) { shiftPick = e.shiftKey; try { select(t.dataset.id, true, t.dataset.k, true); } finally { shiftPick = false; } return; }
   if (t.dataset.id && t.tagName === 'TR') { select(t.dataset.id, false); return; }
   if (t.dataset.vd || t.dataset.hd) { stepView(t.dataset.vd ? 'v' : 'h', +(t.dataset.vd || t.dataset.hd)); return; }
   if (t.id === 'modeB' || t.id === 'modeG' || t.id === 'mMode') { setTheme(effectiveTheme() === 'dark' ? lastLight() : 'dark'); return; }
@@ -3679,18 +3690,19 @@ function foldAround(id) {
 }
 /* Shift+click on a card must not start a text selection */
 document.addEventListener('mousedown', e => { if (e.shiftKey && e.target.closest && e.target.closest('.box[data-id]')) e.preventDefault(); });
-function select(id, move, key) {
+function select(id, move, key, tap) {
   if (isPh(id)) { hideQA(); showPane(); openDrawer(id, 'edit'); return; }
   /* on the fan chart, picking someone (search, relatives, timeline...) puts them in the middle of the fan instead of leaving for the tree */
   if (ui.page === 'fan' && P.has(id)) { ui.sel = id; fanGo(id, true); if (dview || wide()) { showPane(); openDrawer(id); } return; }
   const again = ui.sel === id && lastPick.id === id && Date.now() - lastPick.t > 550; lastPick = { id, t: Date.now() };
-  afterPick(id);
+  afterPick(id); nmHide(true);
   ui.sel = id;
   document.querySelectorAll('.box[data-id],tr[data-id]').forEach(e => e.classList.toggle('on', e.dataset.id === id));
   openDrawer(id, 'view', undefined, true);
   if (move && ui.page === 'tree') {
     if (SC && SC.items.has(id)) { if (again && !shiftPick && expanded.includes(id)) foldAround(id); else growAround(id, shiftPick); panToNode(id, id); }   // already on the tree: just glide the view to it
     else focusOn(id, null);                                                 // not drawn yet (search, details links): build its branch
+    if (tap) nmShow(id);
   }
 }
 document.addEventListener('submit', e => {
@@ -3910,6 +3922,32 @@ async function srvGo(v, btn) {
 }
 
 /* right-click menu */
+/* floating Add… list beside a clicked name: Father / Mother / Sibling / Spouse fade in one after another, with no card behind them, in free background space (never over a card) */
+let nmT = 0;
+function nmHide(fast) { clearTimeout(nmT); const m = $('nmenu'); if (!m) return; if (fast) { m.remove(); return; } m.id = ''; m.classList.add('nmout'); setTimeout(() => m.remove(), 290); }
+function nmShow(id) {
+  nmHide(true); const p = P.get(id); if (!p || p.c || isPh(id) || ui.page !== 'tree' || (typeof RO !== 'undefined' && RO)) return;
+  const rows = [['f', 'Father', 'parent', !p.f], ['m', 'Mother', 'parent', !p.m], ['sibling', 'Sibling', 'sibling', true], ['spouse', 'Spouse', 'spouse', true], ['child', 'Child', 'child', true]].filter(r => r[3] && ownCtx(id, r[2]));
+  if (!rows.length) return;
+  nmT = setTimeout(() => {
+    const it = SC && SC.items.get(id), w = $('world'); if (!it || !w || ui.sel !== id) return;
+    const m = document.createElement('div'); m.id = 'nmenu'; m.className = 'nmenu'; m.setAttribute('role', 'menu');
+    m.innerHTML = `<div class="nmh" style="--i:0">Add…</div>` + rows.map((r, i) => `<button type="button" role="menuitem" data-nm="${r[0]}" style="--i:${i + 1}">${r[1]}</button>`).join('');
+    m.style.visibility = 'hidden'; w.appendChild(m);
+    const W = m.offsetWidth, H = m.offsetHeight, g = 14, segs = [];
+    for (const l of SC.lines || []) String(l.d || '').replace(/([MHV])\s*([-\d.e]+)(?:\s+([-\d.e]+))?/g, (a, c, u, v) => { segs.push([c, +u, v == null ? null : +v]); return a; });
+    const lines = []; { let x = 0, y = 0; for (const [c, a, b] of segs) { if (c === 'M') { x = a; y = b; } else if (c === 'H') { lines.push({ x: Math.min(x, a), y, w: Math.abs(a - x), h: 0 }); x = a; } else { lines.push({ x, y: Math.min(y, a), w: 0, h: Math.abs(a - y) }); y = a; } } }
+    const over = (r, x, y, m2) => x < r.x + r.w + m2 && x + W > r.x - m2 && y < r.y + r.h + m2 && y + H > r.y - m2;
+    const cards = [...SC.items.values()].map(o => ({ x: o.x, y: o.y, w: o.w, h: o.h }));
+    const R = it.x + it.w + g, L = it.x - g - W, T = it.y - g - H, B = it.y + it.h + g, cy = it.y + it.h / 2 - H / 2, cx = it.x + it.w / 2 - W / 2;
+    const cs = []; for (const dy of [0, -40, 40, -80, 80, -130, 130]) { cs.push([R, cy + dy], [L, cy + dy]); } for (const dx of [0, -60, 60, -120, 120]) cs.push([cx + dx, B], [cx + dx, T]);
+    const ok = cs.find(([x, y]) => !cards.some(r => over(r, x, y, 6)) && !lines.some(r => over(r, x, y, 3))) || cs.find(([x, y]) => !cards.some(r => over(r, x, y, 6))) || [R, cy];
+    m.style.left = ok[0] + 'px'; m.style.top = ok[1] + 'px'; m.style.visibility = '';
+  }, 520);
+}
+document.addEventListener('pointerdown', e => { if ($('nmenu') && !(e.target.closest && e.target.closest('.nmenu'))) nmHide(); }, true);
+document.addEventListener('keydown', e => { if (e.key === 'Escape') nmHide(); });
+document.addEventListener('click', e => { const b = e.target.closest && e.target.closest('.nmenu [data-nm]'); if (!b) return; e.stopPropagation(); const k = b.dataset.nm, id = ui.sel; nmHide(true); if (!P.has(id)) return; showPane(); openDrawer(id, 'add', k); }, true);
 function hideCtx() { $('ctx')?.remove(); }
 function showCtx(id, x, y) {
   hideCtx(); const p = P.get(id); if (!p) return;

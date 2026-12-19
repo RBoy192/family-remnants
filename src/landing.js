@@ -74,6 +74,7 @@ nav{display:flex;align-items:center;gap:10px}
 .btn:hover{background:var(--hover)}
 .pri{background:var(--fern);border-color:var(--fern);color:var(--fern-ink)}.pri:hover{background:var(--fern);filter:brightness(1.08)}
 .theme{width:44px;padding:0}.theme svg{width:18px;height:18px}
+.grid.plans{grid-template-columns:repeat(2,1fr);max-width:820px}.plan .price{font:600 1.2rem "Source Serif 4",Georgia,serif;color:var(--ink);margin:0 0 8px}.plan ul{margin:12px 0 0;padding-left:1.1em;color:var(--muted);font-size:.96rem}.plan li{margin:4px 0}.plan.plus{border-color:var(--gold)}
 .hero{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,.85fr);gap:40px;align-items:center;padding:40px 0 56px}
 h1{font:600 clamp(2rem,4.6vw,3.1rem)/1.12 "Source Serif 4",Georgia,serif;margin:0 0 16px;letter-spacing:-.01em}
 .lead{font-size:1.13rem;color:var(--muted);margin:0 0 26px;max-width:34em}
@@ -157,9 +158,14 @@ const FEATURES = [
 ];
 
 
+const PLANS = [
+  ["Free", "$0, for as long as you like", "Everything you need to start your family's story and share it with the people who matter.", ["Trees of up to 50 people", "Share by link, or invite up to 10 relatives", "Room for your stories, photos and documents (20 MB)", "Bring your tree in or take it out any time with GEDCOM", "All the privacy and sharing controls", "Apps for your computer and phone"]],
+  ["Plus", "$19 a month, or $199 a year", "For when your tree outgrows the basics and you want more room to dig in.", ["A tree as big as your family", "10 GB for photos, scans and recordings", "A printable family book, reports and weekly backups", "Fan chart, ladder, ring and starburst views, a map and a timeline", "Voice memories, interview questions and a document scanner", "Share Plus with two relatives, and try new tools first"]],
+];
+
 const FAQ = [
   ["Is Family Remnants really private?", "Your trees are private and only you and the people you invite or send a link to can open them."],
-  ["Is Family Remnants free?", "Yes. Making an account, building your tree, sharing it with family and exporting it are free. Plus is an optional plan ($19 a month or $199 a year) with more storage, bigger trees and extras such as reports, charts and a map."],
+  ["Is Family Remnants free?", "Yes. You can make an account, build your tree, share it with family and export it without paying anything. If you want trees past 50 people, 10 GB of space for photos and recordings, or extras like the family book, charts and a map, Plus is $19 a month or $199 a year, and you can cancel any time."],
   ["Who can see my family tree?", "Only you, and the people you give a share link or invite to. You can limit a link to chosen people, and switch it off at any time."],
   ["Are living relatives protected?", "Yes. View links leave out dates, places, notes and files, and a privacy option hides living people's details from exports and printouts."],
   ["Can relatives help build the tree?", "Yes. Send them an edit link or an invite. They give their name before they start, so every change in the history shows who made it."],
@@ -199,7 +205,7 @@ ${icons}
 <div class="wrap">
 <header class="top">
 <a class="brand" href="/" aria-label="Family Remnants home"><img src="/logo.svg" alt="" width="40" height="40"><span>Family Remnants</span></a>
-<nav aria-label="Site"><a class="navl hide-m" href="/how-it-works">How it works</a><a class="navl hide-m" href="/download">Download</a><a class="navl hide-m" href="/guides">Guides</a><a class="btn hide-s" href="/login">Log in</a><a class="btn pri" href="/signup">Create free account</a><button class="btn theme" id="themeB" type="button" aria-label="Switch light or dark mode" title="Light or dark mode"></button></nav>
+<nav aria-label="Site"><a class="navl hide-m" href="/how-it-works">How it works</a><a class="navl hide-m" href="/#plans">Plans</a><a class="navl hide-m" href="/download">Download</a><a class="navl hide-m" href="/guides">Guides</a><a class="btn hide-s" href="/login">Log in</a><a class="btn pri" href="/signup">Create free account</a><button class="btn theme" id="themeB" type="button" aria-label="Switch light or dark mode" title="Light or dark mode"></button></nav>
 </header>`;
 }
 
@@ -238,6 +244,7 @@ export function landingHtml({ icons, themeHead, themeBtn }) {
   const hero = `<h1>The private family tree builder</h1>
 <p class="lead">Family Remnants is a privacy-focused family tree builder, free to start. Keep your family's stories and documents together, share only what you choose with the relatives who can help, and keep living people protected.</p>`;
   const priv = PRIVACY.map(([h, p]) => `<div class="feat"><h3>${esc(h)}</h3><p>${esc(p)}</p></div>`).join("\n");
+  const plans = PLANS.map(([n, pr, d, l], i) => `<div class="feat plan${i ? " plus" : ""}"><h3>${esc(n)}</h3><p class="price">${esc(pr)}</p><p>${esc(d)}</p><ul>${l.map((x) => `<li>${esc(x)}</li>`).join("")}</ul></div>`).join("\n");
   const feats = FEATURES.map(([h, p]) => `<div class="feat"><h3>${esc(h)}</h3><p>${esc(p)}</p></div>`).join("\n");
   return `${head}
 <main>
@@ -245,7 +252,7 @@ export function landingHtml({ icons, themeHead, themeBtn }) {
 <div>
 ${hero}
 <div class="ctas"><a class="btn pri" href="/start">Start your family tree</a><a class="btn" href="/how-it-works">See how it works</a></div>
-<p class="small">Free to start, with an optional Plus plan. Use it in your browser or <a href="/download">download the app</a>. <a href="/start">Try it</a> before you make an account.</p>
+<p class="small">Free to start, with <a href="/plus">Plus</a> if you want more later. Use it in your browser or <a href="/download">download the app</a>. <a href="/start">Try it</a> before you make an account.</p>
 </div>
 ${chart}
 </div>
@@ -264,6 +271,15 @@ ${priv}
 <div class="grid">
 ${feats}
 </div>
+</section>
+
+<section id="plans" aria-labelledby="plH">
+<h2 id="plH">Start free.</h2>
+<p class="intro">Building your tree, sharing it and keeping it safe is free, and it stays that way. If you end up with a big family, a lot of photos or a taste for charts and books, Plus is there. Cancel whenever you like.</p>
+<div class="grid plans">
+${plans}
+</div>
+<div class="ctas" style="margin-top:20px"><a class="btn pri" href="/start">Start your tree</a><a class="btn" href="/plus">Take a look at Plus</a></div>
 </section>
 
 <section id="how" aria-labelledby="hH">
