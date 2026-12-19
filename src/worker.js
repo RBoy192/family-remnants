@@ -66,7 +66,8 @@ const appCors = (origin) => ({
 const hasBearer = (request) => /^Bearer \S{20,200}$/i.test(request.headers.get("authorization") || "");
 
 export default {
-  async fetch(request, env) {
+  async fetch(request, env, ctx) {
+    if (ctx && request.method === "GET" && env.DB) { const pn = new URL(request.url).pathname; if (pn === "/" || pn === "/start") ctx.waitUntil(countVisit(env, pn).catch(() => {})); }
     FAMILY_TITLE = env.FAMILY_TITLE || "";
     const origin = request.headers.get("origin") || "";
     const app = APP_ORIGINS.has(origin);
@@ -569,6 +570,7 @@ async function db(env) {
   ]);
   const ucols = await env.DB.prepare("PRAGMA table_info(users)").all();
   if (!ucols.results.some((c) => c.name === "name")) await env.DB.prepare("ALTER TABLE users ADD COLUMN name TEXT").run();
+  if (!ucols.results.some((c) => c.name === "last_login")) await env.DB.prepare("ALTER TABLE users ADD COLUMN last_login TEXT").run();
   if (!ucols.results.some((c) => c.name === "last_tree")) await env.DB.prepare("ALTER TABLE users ADD COLUMN last_tree TEXT").run();
   if (!ucols.results.some((c) => c.name === "last_view")) await env.DB.prepare("ALTER TABLE users ADD COLUMN last_view TEXT").run();
   // recovery = hash of the account's recovery code; recovery_ok = when they confirmed they saved it
@@ -714,7 +716,17 @@ async function currentUser(request, env) {
     .bind(await sha256(token), now()).first();
 }
 
+// Visitor count for /admin: one number per day per page, nothing about who (no cookie, no address, no browser details).
+async function countVisit(env, pn) {
+  await env.DB.prepare("CREATE TABLE IF NOT EXISTS visits (day TEXT NOT NULL, path TEXT NOT NULL, n INTEGER NOT NULL DEFAULT 0, PRIMARY KEY (day, path))").run();
+  await env.DB.prepare("INSERT INTO visits (day, path, n) VALUES (?, ?, 1) ON CONFLICT(day, path) DO UPDATE SET n = n + 1").bind(new Date().toISOString().slice(0, 10), pn).run();
+}
+async function markLogin(env, userId) {
+  try { await env.DB.prepare("UPDATE users SET last_login = ? WHERE id = ?").bind(now(), userId).run(); } catch {}
+}
+
 async function startSession(env, userId) {
+  await markLogin(env, userId);
   const token = newKey() + newKey();
   const expires = new Date(Date.now() + SESSION_DAYS * 864e5);
   await env.DB.prepare("INSERT INTO sessions (id, user_id, created_at, expires_at) VALUES (?, ?, ?, ?)")
@@ -866,6 +878,7 @@ async function appLogin(request, env) {
     if ((await secondFactor(env, full, body.code)) !== "app") { await failed(env, "2f:u:" + u.id); return json({ error: "That code isn't right. Check the newest code in your authenticator app.", two: true }, 401); }
   }
   const token = newKey() + newKey();
+  await markLogin(env, u.id);
   await env.DB.prepare("INSERT INTO sessions (id, user_id, created_at, expires_at) VALUES (?, ?, ?, ?)")
     .bind(await sha256(token), u.id, now(), new Date(Date.now() + APP_TOKEN_DAYS * 864e5).toISOString()).run();
   return json({ ok: true, token, email: u.email, name: u.name || "" });
@@ -3376,11 +3389,38 @@ catch(x){err.textContent=x.message;b.disabled=false}});`;
   return shell("Set a new password", body, script, false, 200, true);
 }
 
+async function adminStats(env) {
+  await db(env);
+  await env.DB.prepare("CREATE TABLE IF NOT EXISTS visits (day TEXT NOT NULL, path TEXT NOT NULL, n INTEGER NOT NULL DEFAULT 0, PRIMARY KEY (day, path))").run();
+  const day = (d) => new Date(Date.now() - d * 864e5).toISOString();
+  const one = async (sql, ...b) => (await env.DB.prepare(sql).bind(...b).first()) || {};
+  const live = "('active','trialing','past_due')";
+  const [u, nu, nu30, subs, shared, trees, v7, v30, vall, today] = await Promise.all([
+    one("SELECT COUNT(*) c FROM users"),
+    one("SELECT COUNT(*) c FROM users WHERE created_at >= ?", day(7)),
+    one("SELECT COUNT(*) c FROM users WHERE created_at >= ?", day(30)),
+    one(`SELECT COUNT(*) c FROM billing WHERE status IN ${live}`),
+    one(`SELECT COUNT(*) c FROM plan_members WHERE owner_id IN (SELECT user_id FROM billing WHERE status IN ${live})`),
+    one("SELECT COUNT(*) c FROM trees WHERE deleted_at IS NULL"),
+    one("SELECT COALESCE(SUM(n),0) c FROM visits WHERE day >= ?", day(6).slice(0, 10)),
+    one("SELECT COALESCE(SUM(n),0) c FROM visits WHERE day >= ?", day(29).slice(0, 10)),
+    one("SELECT COALESCE(SUM(n),0) c, MIN(day) since FROM visits"),
+    one("SELECT COALESCE(SUM(n),0) c FROM visits WHERE day = ?", day(0).slice(0, 10)),
+  ]);
+  const tile = (n, label, note) => `<div class="stat"><b>${Number(n) || 0}</b><span>${escHtml(label)}</span>${note ? `<small>${escHtml(note)}</small>` : ""}</div>`;
+  return `<style>.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;margin:0 0 22px}.stat{border:1px solid var(--line,#d9d4c7);border-radius:10px;padding:12px 14px;display:flex;flex-direction:column;gap:2px}.stat b{font:600 1.7rem/1.1 "Source Serif 4",Georgia,serif}.stat span{font-size:.85rem}.stat small{font-size:.75rem;opacity:.7}</style>
+<h1>Site numbers</h1>
+<div class="stats">${tile(u.c, "Accounts", nu.c + " new this week · " + nu30.c + " in 30 days")}${tile(subs.c, "Plus subscribers", shared.c + " people they share Plus with")}${tile(trees.c, "Trees")}${tile(v7.c, "Visits, last 7 days", today.c + " today · " + v30.c + " in 30 days")}</div>
+<p class="sub">Visits count page loads of the front page and /start, one number a day. Nothing about who visited is kept${vall.since ? ", and counting began " + vall.since : ""}. Each account's last login is in the list below.</p>`;
+}
+
 async function adminPage(env, user) {
-  const { results } = await env.DB.prepare("SELECT id, email, name, created_at, recovery, recovery_ok FROM users ORDER BY created_at DESC").all();
-  const items = results.map((u) => `<li data-q="${escHtml((u.name || "") + " " + u.email).toLowerCase()}"><div><b>${escHtml(u.name || u.email)}</b><small>${escHtml(u.email)} · joined ${escHtml(u.created_at.slice(0, 10))} · ${u.recovery && u.recovery_ok ? "recovery code saved" : "no recovery code saved yet"}</small></div><span class="acts"><button class="btn" type="button" data-reset="${escHtml(u.id)}" data-email="${escHtml(u.email)}">Make reset link</button></span></li>`).join("");
+  const stats = await adminStats(env);
+  const { results } = await env.DB.prepare("SELECT id, email, name, created_at, recovery, recovery_ok, COALESCE(last_login, (SELECT MAX(s.created_at) FROM sessions s WHERE s.user_id = users.id)) AS ll FROM users ORDER BY created_at DESC").all();
+  const items = results.map((u) => `<li data-q="${escHtml((u.name || "") + " " + u.email).toLowerCase()}"><div><b>${escHtml(u.name || u.email)}</b><small>${escHtml(u.email)} · joined ${escHtml(u.created_at.slice(0, 10))} · last login ${u.ll ? escHtml(u.ll.slice(0, 16).replace("T", " ")) + " UTC" : "not recorded yet"} · ${u.recovery && u.recovery_ok ? "recovery code saved" : "no recovery code saved yet"}</small></div><span class="acts"><button class="btn" type="button" data-reset="${escHtml(u.id)}" data-email="${escHtml(u.email)}">Make reset link</button></span></li>`).join("");
   const body = `
 <div class="top"><a href="/account">← My trees</a><span>Site owner</span></div>
+${stats}
 <h1>Password reset links</h1>
 <p class="sub">For someone who forgot their password and lost their recovery code. Make a link and send it to them yourself, by text or in person. It works once, for ${RESET_HOURS} hours. Only make one for someone you're sure is the account's owner.</p>
 <label class="filter">Find an account<input type="search" id="q" autocomplete="off" placeholder="Name or email"></label>
