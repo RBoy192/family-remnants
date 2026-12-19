@@ -925,6 +925,16 @@ form.ed[data-auto] .chk{margin:6px 0 0}
 #modal .setcols>section+section{margin-top:18px}
 #gmodal.wide{width:min(600px,calc(100vw - 32px))}
 #gmodal.xwide{width:min(820px,calc(100vw - 32px))}
+/* floating "Add…" list that fades in beside a clicked name: no card behind it, drawn on the background beneath the boxes (person asked Dec 19) */
+.nmenu{position:absolute;z-index:1;display:flex;flex-direction:column;align-items:flex-start;gap:1px;pointer-events:none}
+.nmenu>*{opacity:0;transform:translateY(4px);animation:nmIn .34s ease forwards;animation-delay:calc(var(--i)*120ms)}
+.nmenu.nmout>*{animation:nmOut .18s ease forwards;animation-delay:0s}
+.nmenu .nmh{font:italic 600 14px "Source Serif 4",Georgia,serif;color:var(--mute);padding:2px 8px;text-shadow:0 0 5px var(--paper),0 0 5px var(--paper),0 0 9px var(--paper)}
+.nmenu button{pointer-events:auto;background:none;border:0;margin:0;padding:3px 8px;font:600 14px "Inter",system-ui,sans-serif;color:var(--ink);cursor:pointer;border-radius:6px;text-align:left;text-shadow:0 0 5px var(--paper),0 0 5px var(--paper),0 0 9px var(--paper)}
+.nmenu button:hover,.nmenu button:focus-visible{color:var(--fern);background:color-mix(in srgb,var(--fern) 10%,transparent)}
+@keyframes nmIn{to{opacity:1;transform:none}}
+@keyframes nmOut{to{opacity:0}}
+@media (prefers-reduced-motion:reduce){.nmenu>*{animation-duration:.01s;animation-delay:0s}}
 .ctx{position:fixed;z-index:80;min-width:210px;background:var(--card);border:1px solid var(--line);border-radius:10px;box-shadow:0 12px 32px rgb(16 24 40/.18);padding:4px;display:flex;flex-direction:column}
 .ctx .ctxh{font:600 13px "Source Serif 4",serif;padding:6px 10px 4px;color:var(--mute)}
 .ctx button{border:0;background:none;text-align:left;padding:8px 10px;border-radius:7px;cursor:pointer;font-size:13.5px}
@@ -1573,7 +1583,7 @@ function zoomBy(dir) {
 }
 // drag to pan, wheel to pan, ctrl+wheel to zoom
 let drag = null;
-document.addEventListener('pointerdown', e => { const s = e.target.closest('#stage'); if (!s || e.target.closest('.box,.zb,.homeb,.qa,.mm,.legend,.hlbar,.dupcmp,.vt-pill')) return; drag = { x: e.clientX, y: e.clientY, cx: cam.x, cy: cam.y, moved: false }; s.setPointerCapture?.(e.pointerId); s.classList.add('grab'); });
+document.addEventListener('pointerdown', e => { const s = e.target.closest('#stage'); if (!s || e.target.closest('.box,.nmenu,.zb,.homeb,.qa,.mm,.legend,.hlbar,.dupcmp,.vt-pill')) return; drag = { x: e.clientX, y: e.clientY, cx: cam.x, cy: cam.y, moved: false }; s.setPointerCapture?.(e.pointerId); s.classList.add('grab'); });
 document.addEventListener('pointermove', e => { if (!drag) return; const dx = e.clientX - drag.x, dy = e.clientY - drag.y; if (Math.abs(dx) + Math.abs(dy) > 3) drag.moved = true; cam.x = drag.cx + dx; cam.y = drag.cy + dy; applyCam(false); });
 document.addEventListener('pointerup', () => { if (drag) { lastMoved = drag.moved; $('stage')?.classList.remove('grab'); drag = null; } });
 document.addEventListener('wheel', e => { const s = e.target.closest && e.target.closest('#stage'); if (!s) return; if (e.target.closest('.fr-rc,.rc-in')) return; /* Recent changes list scrolls itself, the tree must not zoom */ e.preventDefault();
@@ -3685,13 +3695,14 @@ function select(id, move, key, tap) {
   const again = ui.sel === id && lastPick.id === id && Date.now() - lastPick.t > 550; lastPick = { id, t: Date.now() };
   /* phones: tapping a name on the tree only selects it; tapping the selected name again slides the details up */
   const shut = !wide() && tap && !$('drawer').classList.contains('open'), reveal = shut && ui.sel === id;
-  afterPick(id);
+  afterPick(id); nmHide(true);
   ui.sel = id;
   document.querySelectorAll('.box[data-id],tr[data-id]').forEach(e => e.classList.toggle('on', e.dataset.id === id));
   if (!shut || reveal) openDrawer(id, 'view', undefined, true);
   if (move && ui.page === 'tree') {
     if (SC && SC.items.has(id)) { if (reveal) panToNode(id, id); else if (again && !shiftPick && expanded.includes(id)) foldAround(id); else growAround(id, shiftPick); panToNode(id, id); }   // already on the tree: just glide the view to it
     else focusOn(id, null);                                                 // not drawn yet (search, details links): build its branch
+    if (tap && !shut) nmShow(id);
   }
 }
 document.addEventListener('submit', e => {
@@ -3911,6 +3922,32 @@ async function srvGo(v, btn) {
 }
 
 /* right-click menu */
+/* floating Add… list beside a clicked name: Father / Mother / Sibling / Spouse fade in one after another, with no card behind them, in free background space (never over a card) */
+let nmT = 0;
+function nmHide(fast) { clearTimeout(nmT); const m = $('nmenu'); if (!m) return; if (fast) { m.remove(); return; } m.id = ''; m.classList.add('nmout'); setTimeout(() => m.remove(), 200); }
+function nmShow(id) {
+  nmHide(true); const p = P.get(id); if (!p || p.c || isPh(id) || ui.page !== 'tree' || (typeof RO !== 'undefined' && RO)) return;
+  const rows = [['f', 'Father', 'parent', !p.f], ['m', 'Mother', 'parent', !p.m], ['sibling', 'Sibling', 'sibling', true], ['spouse', 'Spouse', 'spouse', true]].filter(r => r[3] && ownCtx(id, r[2]));
+  if (!rows.length) return;
+  nmT = setTimeout(() => {
+    const it = SC && SC.items.get(id), w = $('world'); if (!it || !w || ui.sel !== id) return;
+    const m = document.createElement('div'); m.id = 'nmenu'; m.className = 'nmenu'; m.setAttribute('role', 'menu');
+    m.innerHTML = `<div class="nmh" style="--i:0">Add…</div>` + rows.map((r, i) => `<button type="button" role="menuitem" data-nm="${r[0]}" style="--i:${i + 1}">${r[1]}</button>`).join('');
+    m.style.visibility = 'hidden'; w.appendChild(m);
+    const W = m.offsetWidth, H = m.offsetHeight, g = 14, segs = [];
+    for (const l of SC.lines || []) String(l.d || '').replace(/([MHV])\s*([-\d.e]+)(?:\s+([-\d.e]+))?/g, (a, c, u, v) => { segs.push([c, +u, v == null ? null : +v]); return a; });
+    const lines = []; { let x = 0, y = 0; for (const [c, a, b] of segs) { if (c === 'M') { x = a; y = b; } else if (c === 'H') { lines.push({ x: Math.min(x, a), y, w: Math.abs(a - x), h: 0 }); x = a; } else { lines.push({ x, y: Math.min(y, a), w: 0, h: Math.abs(a - y) }); y = a; } } }
+    const over = (r, x, y, m2) => x < r.x + r.w + m2 && x + W > r.x - m2 && y < r.y + r.h + m2 && y + H > r.y - m2;
+    const cards = [...SC.items.values()].map(o => ({ x: o.x, y: o.y, w: o.w, h: o.h }));
+    const R = it.x + it.w + g, L = it.x - g - W, T = it.y - g - H, B = it.y + it.h + g, cy = it.y + it.h / 2 - H / 2, cx = it.x + it.w / 2 - W / 2;
+    const cs = []; for (const dy of [0, -40, 40, -80, 80, -130, 130]) { cs.push([R, cy + dy], [L, cy + dy]); } for (const dx of [0, -60, 60, -120, 120]) cs.push([cx + dx, B], [cx + dx, T]);
+    const ok = cs.find(([x, y]) => !cards.some(r => over(r, x, y, 6)) && !lines.some(r => over(r, x, y, 3))) || cs.find(([x, y]) => !cards.some(r => over(r, x, y, 6))) || [R, cy];
+    m.style.left = ok[0] + 'px'; m.style.top = ok[1] + 'px'; m.style.visibility = '';
+  }, 520);
+}
+document.addEventListener('pointerdown', e => { if ($('nmenu') && !(e.target.closest && e.target.closest('.nmenu'))) nmHide(); }, true);
+document.addEventListener('keydown', e => { if (e.key === 'Escape') nmHide(); });
+document.addEventListener('click', e => { const b = e.target.closest && e.target.closest('.nmenu [data-nm]'); if (!b) return; e.stopPropagation(); const k = b.dataset.nm, id = ui.sel; nmHide(true); if (!P.has(id)) return; showPane(); openDrawer(id, 'add', k); }, true);
 function hideCtx() { $('ctx')?.remove(); }
 function showCtx(id, x, y) {
   hideCtx(); const p = P.get(id); if (!p) return;
