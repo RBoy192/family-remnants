@@ -159,13 +159,13 @@ const FEATURES = [
 
 
 const PLANS = [
-  ["Free", "$0", "Everything you need to build and share a family tree.", ["Trees of up to 50 people", "Share with family by link or invite (up to 10 invited relatives)", "Stories, photos and documents (20 MB of file space)", "GEDCOM import and export", "Every privacy and sharing control", "Offline apps for computer and phone"]],
-  ["Plus", "$19 a month, or $199 a year", "More room, and the extras for serious family historians.", ["Trees with no size limit", "10 GB of file space", "Family book, printable reports and weekly backups", "Fan chart, ladder, ring and starburst charts, map and timeline", "Voice memories, interview prompts and the document scanner", "Share Plus with 2 others, and early access to new tools"]],
+  ["Free", "$0, for as long as you like", "Everything you need to start your family's story and share it with the people who matter.", ["Trees of up to 50 people", "Share by link, or invite up to 10 relatives", "Room for your stories, photos and documents (20 MB)", "Bring your tree in or take it out any time with GEDCOM", "All the privacy and sharing controls", "Apps for your computer and phone"]],
+  ["Plus", "$19 a month, or $199 a year", "For when your tree outgrows the basics and you want more room to dig in.", ["A tree as big as your family", "10 GB for photos, scans and recordings", "A printable family book, reports and weekly backups", "Fan chart, ladder, ring and starburst views, a map and a timeline", "Voice memories, interview questions and a document scanner", "Share Plus with two relatives, and try new tools first"]],
 ];
 
 const FAQ = [
   ["Is Family Remnants really private?", "Your trees are private and only you and the people you invite or send a link to can open them."],
-  ["Is Family Remnants free?", "Yes. Making an account, building your tree, sharing it with family and exporting it are free. Plus is an optional subscription ($19 a month or $199 a year, cancel any time) with trees past 50 people, 10 GB of file space, bigger trees and extras such as reports, charts and a map."],
+  ["Is Family Remnants free?", "Yes. You can make an account, build your tree, share it with family and export it without paying anything. If you want trees past 50 people, 10 GB of space for photos and recordings, or extras like the family book, charts and a map, Plus is $19 a month or $199 a year, and you can cancel any time."],
   ["Who can see my family tree?", "Only you, and the people you give a share link or invite to. You can limit a link to chosen people, and switch it off at any time."],
   ["Are living relatives protected?", "Yes. View links leave out dates, places, notes and files, and a privacy option hides living people's details from exports and printouts."],
   ["Can relatives help build the tree?", "Yes. Send them an edit link or an invite. They give their name before they start, so every change in the history shows who made it."],
@@ -252,7 +252,7 @@ export function landingHtml({ icons, themeHead, themeBtn }) {
 <div>
 ${hero}
 <div class="ctas"><a class="btn pri" href="/start">Start your family tree</a><a class="btn" href="/how-it-works">See how it works</a></div>
-<p class="small">Free to start, with an optional <a href="/plus">Plus plan</a> from $19 a month. Use it in your browser or <a href="/download">download the app</a>. <a href="/start">Try it</a> before you make an account.</p>
+<p class="small">Free to start, with <a href="/plus">Plus</a> if you want more later. Use it in your browser or <a href="/download">download the app</a>. <a href="/start">Try it</a> before you make an account.</p>
 </div>
 ${chart}
 </div>
@@ -274,12 +274,12 @@ ${feats}
 </section>
 
 <section id="plans" aria-labelledby="plH">
-<h2 id="plH">Free to start, Plus when you need more</h2>
-<p class="intro">Building, sharing and keeping your tree is free. Plus is an optional subscription for bigger trees, more file space and extra tools. Cancel any time.</p>
+<h2 id="plH">Start free. Add Plus if your tree grows.</h2>
+<p class="intro">Building your tree, sharing it and keeping it safe is free, and it stays that way. If you end up with a big family, a lot of photos or a taste for charts and books, Plus is there. Cancel whenever you like.</p>
 <div class="grid plans">
 ${plans}
 </div>
-<div class="ctas" style="margin-top:20px"><a class="btn pri" href="/start">Start free</a><a class="btn" href="/plus">See what Plus includes</a></div>
+<div class="ctas" style="margin-top:20px"><a class="btn pri" href="/start">Start your tree</a><a class="btn" href="/plus">Take a look at Plus</a></div>
 </section>
 
 <section id="how" aria-labelledby="hH">
