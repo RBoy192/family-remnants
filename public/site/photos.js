@@ -8,12 +8,12 @@
   if (S.mode === "view" || !F || !F.docs) return;
   var esc = F.esc, r4 = function (n) { return Math.round(Math.max(0, Math.min(1, n)) * 1e4) / 1e4; };
 
-  function photosOf(id) { var p = F.P.get(id); return ((p && p.docs) || []).filter(function (d) { return F.fileImg(d) && !d.gs; }); }
+  function photosOf(id) { var p = F.P.get(id); return ((p && p.docs) || []).filter(function (d) { return F.fileImg(d) && !d.gs && !d.sr; }); }
   function taggedIn(id) { // photos on other people's cards where this person is tagged
     var out = [];
     F.state.people.forEach(function (q) {
       if (q.id === id) return;
-      (q.docs || []).forEach(function (d) { if (!F.fileImg(d) || d.gs || !Array.isArray(d.tg)) return; var t = d.tg.find(function (t) { return t.p === id; }); if (t) out.push({ owner: q.id, d: d, t: t }); });
+      (q.docs || []).forEach(function (d) { if (!F.fileImg(d) || d.gs || d.sr || !Array.isArray(d.tg)) return; var t = d.tg.find(function (t) { return t.p === id; }); if (t) out.push({ owner: q.id, d: d, t: t }); });
     });
     return out;
   }

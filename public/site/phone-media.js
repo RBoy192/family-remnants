@@ -128,7 +128,7 @@
 
   /* ---------------- full-screen photo swiper ---------------- */
   var sw = null, bypass = false;
-  function photosOf(id) { var p = F.P.get(id); return ((p && p.docs) || []).filter(function (d) { return F.fileImg(d) && !d.gs; }); }
+  function photosOf(id) { var p = F.P.get(id); return ((p && p.docs) || []).filter(function (d) { return F.fileImg(d) && !d.gs && !d.sr; }); }
   function openSwipe(owner, did) {
     var list = photosOf(owner); if (!list.length) return false;
     var idx = Math.max(0, list.findIndex(function (d) { return d.id === did; }));

@@ -1472,7 +1472,7 @@ function picFor(id) {
   if (!PICX) {
     const face = {}, own = {};
     for (const q of state.people) for (const d of q.docs || []) {
-      if (!fileImg(d) || d.gs || d.vm) continue;
+      if (!fileImg(d) || d.gs || d.sr || d.vm) continue;
       if (!own[q.id]) own[q.id] = d;
       for (const t of Array.isArray(d.tg) ? d.tg : []) if (t && t.p && !face[t.p]) face[t.p] = { d, t };
     }
@@ -4725,9 +4725,9 @@ function bookHTML(ids, st, title) {
   const ref = q => { const Q = P.get(q); if (!Q || Q.c) return ''; return (Q.u ? '<i>Name not recorded</i>' : esc(Q.n)) + (num.has(q) ? ` <span class="ref">${num.get(q)}</span>` : ''); };
   const rel = (t, a) => a.length ? `<div class="rl"><h4>${t}</h4><p>${a.join(', ')}</p></div>` : '';
   const pages = ids.map((x, i) => {
-    const p = P.get(x), img = (p.docs || []).find(d => fileImg(d) && !d.gs), a = ageTxt(p);
+    const p = P.get(x), img = (p.docs || []).find(d => fileImg(d) && !d.gs && !d.sr), a = ageTxt(p);
     const facts = [['Known as', p.k], ['Also written', p.ns], ['Born', [p.b, p.pl].filter(Boolean).join(', ')], ['Died', [p.dd, p.dp].filter(Boolean).join(', ') || (p.d ? DW() : '')], [p.dd ? 'Lived to' : 'Age', a ? parseInt(a) + (p.dd ? ' years' : '') : ''], ['Parents age at birth', parentAges(x)]].filter(f => f[1]);
-    const stories = st ? (p.docs || []).filter(d => (d.t || d.x) && !d.gs).map(d => `<div class="st"><h4>${esc(d.t || 'Story')}</h4>${d.x ? `<p>${esc(d.x).replace(/\n/g, '<br>')}</p>` : ''}</div>`).join('') : '';
+    const stories = st ? (p.docs || []).filter(d => (d.t || d.x) && !d.gs && !d.sr).map(d => `<div class="st"><h4>${esc(d.t || 'Story')}</h4>${d.x ? `<p>${esc(d.x).replace(/\n/g, '<br>')}</p>` : ''}</div>`).join('') : '';
     return `<section class="pg"><div class="no">${i + 1}</div>${img ? `<img src="${esc(fileUrl(img))}" alt="">` : ''}<h2>${esc(p.n)}</h2><p class="rt">${esc(relTo(x))}</p>${facts.length ? `<dl>${facts.map(([k, v]) => `<dt>${k}</dt><dd>${esc(v)}</dd>`).join('')}</dl>` : ''}${p.nt ? `<p class="nt">${esc(p.nt).replace(/\n/g, '<br>')}</p>` : ''}${stories}
     <div class="rels">${rel('Parents', parents(x).map(q => ref(q) + (parentWord(x, q) ? ` (${parentWord(x, q)})` : '')))}${rel(partners(x).length > 1 ? 'Husbands and wives' : 'Husband or wife', partners(x).map(([q]) => ref(q) + (stNote(x, q) ? ` (${stNote(x, q)})` : '')))}${rel('Children', children(x).sort(byYr).map(q => ref(q) + (childWord(q, x) ? ` (${childWord(q, x)})` : '')))}${rel('Siblings', siblings(x).sort(byYr).map(ref))}</div></section>`;
   }).join('');
