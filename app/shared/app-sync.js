@@ -437,7 +437,18 @@
         } else {
           var un = await T.event.listen("update-progress", function (ev) {
             var p = ev.payload || {};
-            if (p.stage === "installing") say(kind === "windows" ? "Installing… the program will close and open again in a moment." : "Opening the installer…");
+            if (p.stage === "installing" && kind === "windows") {
+              // the installer has no window of its own, so this bar is an estimate that eases towards the end;
+              // the program closes and reopens by itself when the install is really done
+              var t0 = Date.now(); bar.style.display = "block";
+              (function tick() {
+                if (!busy) return;
+                var pc = Math.min(95, 95 * (1 - Math.exp(-(Date.now() - t0) / 9000)));
+                bar.firstChild.style.width = pc + "%"; mySess.pct = pc;
+                say("Installing… " + Math.round(pc) + "%. The program closes and opens again when it's done.");
+                setTimeout(tick, 250);
+              })();
+            } else if (p.stage === "installing") say("Opening the installer…");
             else progress(p.done || 0, p.total || 0);
           });
           try { await T.core.invoke("install_update", { kind: kind, sha256: item.sha256 }); } finally { try { un(); } catch (x) {} }
