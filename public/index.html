@@ -3780,6 +3780,16 @@ $('q').addEventListener('input', () => {
 $('q').addEventListener('keydown', e => { if (e.key === 'Enter') { const b = $('hits').querySelector('button'); if (b) b.click(); } });
 $('hits').addEventListener('click', () => { $('hits').classList.remove('open'); $('q').value = ''; });
 document.addEventListener('keydown', e => { if (e.key === 'Escape') { $('hits').classList.remove('open'); if ($('gmodal').classList.contains('open')) return; if ($('modal').classList.contains('open')) closeSettings(); else closeDrawer(); } });
+/* Esc with nothing else open (no card selected, no dialog, menu or typing) opens Settings; while Settings is open the handler above closes it */
+let escBusy = false;
+document.addEventListener('keydown', e => {
+  if (e.key !== 'Escape') return;
+  const t = e.target, typing = t && (/^(INPUT|TEXTAREA|SELECT)$/.test(t.tagName) || t.isContentEditable);
+  const shown = x => { const c = getComputedStyle(x); return c.display !== 'none' && c.visibility !== 'hidden' && c.opacity !== '0' && x.getAttribute('aria-hidden') !== 'true' && x.getClientRects().length > 0; };
+  const dlg = !!document.querySelector('.modal.open,.scrim.open,#hits.open') || [...document.querySelectorAll('[role="dialog"]:not(.tourc),#ctx,#nmenu,.kp-box,dialog[open]')].some(shown);
+  escBusy = !!(typing || dlg || ui.sel || e.defaultPrevented || e.ctrlKey || e.metaKey || e.altKey || e.shiftKey);
+}, true);
+document.addEventListener('keydown', e => { if (e.key === 'Escape' && !escBusy && !e.defaultPrevented) { e.preventDefault(); openSettings(); } });
 
 /* ===== added features: menu, quick add, trail, relationships, keys, history, tour, phone, mini-map, fit, gliding lines, life dates, this month, stories, duplicates, statistics, fan chart, change log ===== */
 function yr(s) { return (String(s || '').match(/\d{4}/) || [])[0] || ''; }
