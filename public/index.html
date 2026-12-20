@@ -2639,12 +2639,13 @@ function echoSpine(items, c) {
 function echoRows(items, shift) {
   const all = [...items.values()], ds = [...new Set(all.map(i => i.d))].sort((a, b) => a - b); if (!ds.length) return;
   const BIG = 4000, top0 = Math.min(...all.filter(i => i.d === ds[0]).map(i => i.y)), old = new Map(), rows = ds.map(d => all.filter(i => i.d === d));
-  rows.forEach((row, n) => { old.set(ds[n], Math.min(...row.map(i => i.y))); for (const i of row) i.y = top0 + n * BIG; });
+  const off = new Map();   /* a zig-zag's lower siblings keep their half step below the rest of their row */
+  rows.forEach((row, n) => { const t = Math.min(...row.map(i => i.y)); old.set(ds[n], t); for (const i of row) { off.set(i, i.y - t); i.y = top0 + n * BIG + off.get(i); } });
   let L = []; items.__raw = 1; try { L = sceneLines(items); } finally { delete items.__raw; }
   const need = new Map();
   for (const l of L) for (const m of String(l.d).matchAll(/M(-?[\d.]+) (-?[\d.]+)H/g)) { const y = +m[2], n = Math.ceil((y - top0) / BIG - 1e-9), dep = top0 + n * BIG - y; if (dep > 0 && dep < BIG / 2) need.set(n, Math.max(need.get(n) || 0, dep)); }
   let y = top0;
-  rows.forEach((row, n) => { if (n) y += Math.max(34, (need.get(n) || 0) + 12); for (const i of row) i.y = y; shift.set(ds[n], (shift.get(ds[n]) || 0) + y - old.get(ds[n])); y += Math.max(...row.map(i => i.h)); });
+  rows.forEach((row, n) => { if (n) y += Math.max(34, (need.get(n) || 0) + 12); for (const i of row) i.y = y + off.get(i); shift.set(ds[n], (shift.get(ds[n]) || 0) + y - old.get(ds[n])); y += Math.max(...row.map(i => off.get(i) + i.h)); });
 }
 function computeScene() {
   pMemo = new Map();
