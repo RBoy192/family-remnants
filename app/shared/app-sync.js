@@ -464,10 +464,10 @@
   var bannerGone = false;
   function banner() {
     if (!update || bannerGone || document.getElementById("updBanner")) return;
-    var t = h("div", { id: "updBanner", role: "status", style: "position:fixed;left:50%;top:12px;transform:translateX(-50%);z-index:99999;display:flex;gap:10px;align-items:center;max-width:calc(100vw - 24px);background:#1f2a24;color:#fff;padding:8px 8px 8px 16px;border-radius:12px;font:500 14px Inter,system-ui,sans-serif;box-shadow:0 8px 28px rgba(0,0,0,.35)" }, [
-      h("span", { text: "Update available" + (update.build ? ": version 1.0." + update.build : ""), style: "min-width:0" }),
-      h("button", { type: "button", text: "Update now", style: "border:0;border-radius:8px;padding:7px 12px;font:inherit;background:#fff;color:#1f2a24;cursor:pointer;white-space:nowrap", onclick: function () { t.remove(); openUpdate(); } }),
-      h("button", { type: "button", "aria-label": "Hide", text: "✕", style: "border:0;border-radius:8px;padding:7px 10px;font:inherit;background:transparent;color:#fff;cursor:pointer;opacity:.8", onclick: function () { bannerGone = true; t.remove(); } })]);
+    var t = h("div", { id: "updBanner", role: "status", style: "position:fixed;left:50%;top:12px;transform:translateX(-50%);z-index:99999;display:flex;gap:12px;align-items:center;box-sizing:border-box;width:max-content;max-width:calc(100vw - 24px);background:#1f2a24;color:#fff;padding:10px 10px 10px 18px;border-radius:12px;font:500 14px Inter,system-ui,sans-serif;box-shadow:0 8px 28px rgba(0,0,0,.35)" }, [
+      h("span", { text: "Update available" + (update.build ? ": version 1.0." + update.build : ""), style: "min-width:0;flex:1 1 auto;line-height:1.3" }),
+      h("button", { type: "button", text: "Update now", style: "flex:none;box-sizing:border-box;width:auto;min-height:40px;border:0;border-radius:10px;padding:0 18px;font:inherit;font-weight:600;background:#fff;color:#1f2a24;cursor:pointer;white-space:nowrap", onclick: function () { t.remove(); openUpdate(); } }),
+      h("button", { type: "button", "aria-label": "Hide", text: "✕", style: "flex:none;box-sizing:border-box;width:40px;min-height:40px;border:0;border-radius:10px;padding:0;font:inherit;background:transparent;color:#fff;cursor:pointer;opacity:.8", onclick: function () { bannerGone = true; t.remove(); } })]);
     document.body.appendChild(t);
   }
   async function checkUpdate() {
