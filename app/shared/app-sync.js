@@ -471,13 +471,16 @@
     document.body.appendChild(t);
   }
   async function checkUpdate() {
-    if (!MY_BUILD) return; // a local test build has no number
+    if (!MY_BUILD) return "current"; // a local test build has no number
     try {
       var r = await fetch(SERVER + "/app-version.json?t=" + Date.now(), { cache: "no-store", credentials: "omit" });
       var j = await r.json();
-      if (j && Number(j.build) > MY_BUILD && /^https:\/\//.test(j.url || "")) { update = j; showUpdate(); maybeOpen(); }
-    } catch (e) { /* offline: try again later */ }
+      if (j && Number(j.build) > MY_BUILD && /^https:\/\//.test(j.url || "")) { update = j; showUpdate(); maybeOpen(); return "new"; }
+      return "current";
+    } catch (e) { /* offline: try again later */ return "offline"; }
   }
+  // Settings > General > Check for updates
+  window.__frCheckUpdate = function () { return MY_BUILD ? checkUpdate().then(function (r) { if (r === "new") { openUpdate(); } return r; }) : Promise.resolve("current"); };
   // ---- Android: a notification when an update is ready, even with the app closed ----
   var AU = (function () { var C = window.Capacitor; return (C && C.isNativePlatform && C.isNativePlatform() && C.Plugins && C.Plugins.AppUpdate) || null; })();
   var wantOpen = false;
