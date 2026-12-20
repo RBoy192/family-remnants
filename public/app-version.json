@@ -1,9 +1,16 @@
 {
-  "build": 1034,
+  "build": 1036,
   "url": "https://familyremnants.com/download",
   "notes": "Pictures now show when you are logged in, right-click a person to Add a file, an update bar at the top, new colour themes, and the Mac app",
-  "at": "2026-12-20T19:40:29Z",
+  "at": "2026-12-20T20:12:45Z",
   "log": [
+    {
+      "build": 1036,
+      "changes": [
+        "App account menu: Log out replaces the Synced: email item",
+        "Compact chart keeps Zig-zag: rows remember the half step lower siblings sit at"
+      ]
+    },
     {
       "build": 1034,
       "changes": [
