@@ -237,6 +237,17 @@
     if (auto && trees.length) go.click(); else reveal();
   }
 
+  // log out of the current account; the tree stays on this device as an ordinary offline tree
+  async function logOut() {
+    var st = state();
+    try { await call("/api/app/logout", { method: "POST", body: {} }, link.token); } catch (x) {}
+    forget(link.email); // the other accounts stay on this device
+    if (st) putLocal("fr-app-keep", JSON.stringify({ data: st }));
+    putLocal(DRAFTS[0], JSON.stringify({ base: S.starterHash, data: st, dirty: 1 }));
+    dropLocal(LINK_KEY); dropLocal(TREE_KEY);
+    location.reload();
+  }
+
   function statusView(root) {
     root.textContent = "";
     root.appendChild(h("h2", { text: "Synced with familyremnants.com" }));
@@ -252,17 +263,7 @@
     if (accounts().length < 5) root.appendChild(h("div", { class: "fr-acts", style: "margin-top:10px" }, [h("button", { type: "button", class: "btn", text: "Add another account", onclick: function () { loginView(root, "Add another account", true); } })]));
     root.appendChild(note);
     var out = h("button", { type: "button", class: "btn", text: "Log out and keep working offline" });
-    out.addEventListener("click", async function () {
-      out.disabled = true;
-      var st = state();
-      try { await call("/api/app/logout", { method: "POST", body: {} }, link.token); } catch (x) {}
-      forget(link.email); // the other accounts stay on this device
-      // the tree stays on this device as an ordinary offline tree
-      if (st) putLocal("fr-app-keep", JSON.stringify({ data: st }));
-      putLocal(DRAFTS[0], JSON.stringify({ base: S.starterHash, data: st, dirty: 1 }));
-      dropLocal(LINK_KEY); dropLocal(TREE_KEY);
-      location.reload();
-    });
+    out.addEventListener("click", function () { out.disabled = true; logOut(); });
     root.appendChild(h("div", { class: "fr-acts" }, [out]));
   }
 
@@ -272,6 +273,7 @@
 
   // ---- the menu entry (the account menu is built by share.js after the page loads) ----
   var ICON = '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 11a8 8 0 0 0-14.5-4.5L4 8"/><path d="M4 4v4h4"/><path d="M4 13a8 8 0 0 0 14.5 4.5L20 16"/><path d="M20 20v-4h-4"/></svg>';
+  var LOGOUT_ICON = '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><path d="M16 17l5-5-5-5"/><path d="M21 12H9"/></svg>';
   // other accounts in the side menu: a Switch button and ✕ beside each, and "Add another account"
   function switchConfirm(a) {
     var nm = a.name || a.email.split("@")[0];
@@ -321,8 +323,8 @@
   function place() {
     var acct = document.getElementById("acctD");
     if (!acct || document.getElementById("syncB")) return !!document.getElementById("syncB");
-    var b = h("button", { class: "nav", id: "syncB", type: "button", onclick: openFromMenu });
-    b.innerHTML = ICON; b.appendChild(document.createTextNode(link ? "Synced: " + (link.email || "account") : "Log in to sync"));
+    var b = h("button", { class: "nav", id: "syncB", type: "button", onclick: function () { if (link) { b.disabled = true; logOut(); } else openFromMenu(); } });
+    b.innerHTML = link ? LOGOUT_ICON : ICON; b.appendChild(document.createTextNode(link ? "Log out" : "Log in to sync"));
     var set = document.getElementById("setB");
     if (set && set.parentNode === acct) acct.insertBefore(b, set.nextSibling); else acct.appendChild(b);
     if (link) remember({ token: link.token, email: link.email, name: link.name });
