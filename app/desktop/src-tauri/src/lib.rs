@@ -7,7 +7,7 @@ mod update;
 use tauri::{AppHandle, Emitter};
 
 // kind is "windows" or "mac". The file always comes from familyremnants.com and must match the checksum
-// the website lists for it. On Windows the installer then runs by itself (progress only) and reopens the program.
+// the website lists for it. On Windows the installer then runs by itself with no window (the popup shows the progress) and reopens the program.
 #[tauri::command]
 async fn install_update(app: AppHandle, kind: String, sha256: String) -> Result<(), String> {
     let name = match kind.as_str() {
@@ -29,11 +29,13 @@ async fn install_update(app: AppHandle, kind: String, sha256: String) -> Result<
     let _ = app.emit("update-progress", serde_json::json!({ "stage": "installing" }));
     if kind == "windows" {
         std::process::Command::new(&dest)
-            .args(["/P", "/UPDATE", "/R"])
+            .args(["/S", "/UPDATE", "/R"])
             .spawn()
             .map_err(|e| format!("Could not start the installer: {e}"))?;
-        std::thread::sleep(std::time::Duration::from_millis(1200));
-        app.exit(0);
+        // The installer runs with no window of its own; the popup shows the progress. It closes this program
+        // itself when it is ready to replace the files, then opens the new one. If that never happens, say so.
+        std::thread::sleep(std::time::Duration::from_secs(120));
+        return Err("The installer did not finish. Close the program, then run the update again.".into());
     } else {
         std::process::Command::new("open")
             .arg(&dest)
