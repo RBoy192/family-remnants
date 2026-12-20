@@ -3938,7 +3938,7 @@ async function srvGo(v, btn) {
 let nmT = 0;
 function nmHide(fast) { clearTimeout(nmT); const m = $('nmenu'); if (!m) return; if (fast) { m.remove(); return; } m.id = ''; m.classList.add('nmout'); setTimeout(() => m.remove(), 290); }
 function nmShow(id) {
-  nmHide(true); const p = P.get(id); if (!p || p.c || isPh(id) || ui.page !== 'tree' || (typeof RO !== 'undefined' && RO)) return;
+  nmHide(true); if (window.__SITE && window.__SITE.offline || window.Capacitor) return; const p = P.get(id); if (!p || p.c || isPh(id) || ui.page !== 'tree' || (typeof RO !== 'undefined' && RO)) return;
   const rows = [['f', 'Father', 'parent', !p.f], ['m', 'Mother', 'parent', !p.m], ['sibling', 'Sibling', 'sibling', true], ['spouse', 'Spouse', 'spouse', true], ['child', 'Child', 'child', true]].filter(r => r[3] && ownCtx(id, r[2]));
   if (!rows.length) return;
   nmT = setTimeout(() => {
