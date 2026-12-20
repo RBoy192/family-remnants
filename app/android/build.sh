@@ -25,6 +25,9 @@ package com.familyremnants.app;
 import android.graphics.Color;
 import android.os.Bundle;
 import android.view.View;
+import android.webkit.RenderProcessGoneDetail;
+import android.webkit.WebView;
+import com.getcapacitor.WebViewListener;
 import androidx.core.graphics.Insets;
 import androidx.core.view.ViewCompat;
 import androidx.core.view.WindowCompat;
@@ -32,6 +35,54 @@ import androidx.core.view.WindowInsetsCompat;
 import com.getcapacitor.BridgeActivity;
 
 public class MainActivity extends BridgeActivity {
+  private boolean hooked = false;
+  private long lastFix = 0;
+
+  /* if Android throws the page's renderer away in the background, start the screen over instead of showing nothing */
+  @Override
+  public void onStart() {
+    super.onStart();
+    if (!hooked && getBridge() != null) {
+      hooked = true;
+      getBridge().addWebViewListener(new WebViewListener() {
+        @Override
+        public boolean onRenderProcessGone(WebView view, RenderProcessGoneDetail detail) {
+          runOnUiThread(() -> recreate());
+          return true;
+        }
+      });
+    }
+  }
+
+  /* coming back from another app or a dark screen: repaint, and if the page is gone or empty, load it again */
+  @Override
+  public void onResume() {
+    super.onResume();
+    if (getBridge() == null) return;
+    final WebView wv = getBridge().getWebView();
+    if (wv == null) return;
+    wv.postDelayed(() -> {
+      wv.invalidate();
+      final boolean[] answered = { false };
+      try {
+        wv.evaluateJavascript("(function(){var b=document.body;return !!(b&&b.children.length>0&&location.href.indexOf('about:')!==0)})()", v -> {
+          answered[0] = true;
+          if (!"true".equals(v)) fixPage(wv);
+        });
+      } catch (Exception e) { fixPage(wv); }
+      wv.postDelayed(() -> { if (!answered[0]) fixPage(wv); }, 2500);
+    }, 300);
+  }
+
+  private void fixPage(WebView wv) {
+    long now = System.currentTimeMillis();
+    if (now - lastFix < 8000) return;
+    lastFix = now;
+    String u = wv.getUrl();
+    if (u == null || u.startsWith("about:")) wv.loadUrl(getBridge().getServerUrl());
+    else wv.reload();
+  }
+
   @Override
   public void onCreate(Bundle savedInstanceState) {
     registerPlugin(AppUpdatePlugin.class);
