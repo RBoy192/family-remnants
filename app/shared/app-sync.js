@@ -488,12 +488,22 @@
       h("button", { type: "button", "aria-label": "Hide", text: "✕", style: "flex:none;box-sizing:border-box;width:40px;min-height:40px;border:0;border-radius:10px;padding:0;font:inherit;background:transparent;color:#fff;cursor:pointer;opacity:.8", onclick: function () { bannerGone = true; t.remove(); } })]);
     document.body.appendChild(t);
   }
+  // A new version turned up while the app is open: show the update window once per version, without a restart.
+  // If another window is open (or an update is already downloading) the banner and menu button stay as the cue.
+  var announced = 0;
+  function announce() {
+    if (!update || announced === Number(update.build)) return;
+    if ((modal && modal.classList.contains("open")) || (upd && upd.busy())) return;
+    announced = Number(update.build);
+    var b = document.getElementById("updBanner"); if (b) b.remove();
+    openUpdate();
+  }
   async function checkUpdate() {
     if (!MY_BUILD) return "current"; // a local test build has no number
     try {
       var r = await fetch(SERVER + "/app-version.json?t=" + Date.now(), { cache: "no-store", credentials: "omit" });
       var j = await r.json();
-      if (j && Number(j.build) > MY_BUILD && /^https:\/\//.test(j.url || "")) { update = j; showUpdate(); maybeOpen(); return "new"; }
+      if (j && Number(j.build) > MY_BUILD && /^https:\/\//.test(j.url || "")) { update = j; showUpdate(); maybeOpen(); announce(); return "new"; }
       return "current";
     } catch (e) { /* offline: try again later */ return "offline"; }
   }
@@ -540,7 +550,12 @@
     }, 9000);
   }
   window.addEventListener("online", checkUpdate);
-  setInterval(checkUpdate, 6 * 3600e3);
+  // an open app notices a new version within minutes, and straight away when it comes back into view
+  var lastCheck = 0;
+  function soon() { if (Date.now() - lastCheck > 60e3) { lastCheck = Date.now(); checkUpdate(); } }
+  setInterval(function () { if (!document.hidden) soon(); }, 10 * 60e3);
+  document.addEventListener("visibilitychange", function () { if (!document.hidden) soon(); });
+  window.addEventListener("focus", soon);
   setTimeout(function () { checkUpdate(); setTimeout(showUpdate, 2500); }, 4000);
 
   // the website says the sign-in no longer works (signed out elsewhere, or the token expired)
