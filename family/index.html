@@ -621,7 +621,7 @@ svg.hidh path{fill:none;stroke-width:2.3;stroke-linecap:round}
 /* UI size (Settings > UI size): zooms the menus, panes, dialogs and buttons, never the tree itself (it has its own zoom). vw/vh lengths are divided by the zoom so zoomed panes still fit the screen. */
 html.uiz .side,html.uiz .mbar,html.uiz .drawer,html.uiz .modal,html.uiz .toast,html.uiz .ctx,html.uiz .tourc,html.uiz .stab,html.uiz .dtab,html.uiz .modeg,html.uiz #view>:not(.stage),html.uiz .stage>:not(.world):not(#qaM):not(#qaU),html.uiz .fr-box{zoom:var(--uiz)}
 html.uiz .modal{width:min(420px,calc(100vw / var(--uiz) - 32px))}
-html.uiz #modal{width:min(480px,calc(100vw / var(--uiz) - 32px))}
+html.uiz #modal{width:min(720px,calc(100vw / var(--uiz) - 32px))}
 html.uiz #modal,html.uiz #gmodal{max-height:calc(88vh / var(--uiz))}
 html.uiz #gmodal.wide{width:min(600px,calc(100vw / var(--uiz) - 32px))}
 html.uiz #gmodal.xwide{width:min(820px,calc(100vw / var(--uiz) - 32px))}
@@ -926,8 +926,9 @@ form.ed[data-auto] .chk{margin:6px 0 0}
 .plist{position:absolute;left:0;right:0;top:calc(100% + 4px);z-index:90;background:var(--card);border:1px solid var(--line);border-radius:10px;box-shadow:0 12px 32px rgb(16 24 40/.18);padding:4px;display:flex;flex-direction:column;max-height:260px;overflow:auto}
 .plist button{border:0;background:none;text-align:left;padding:8px 10px;border-radius:7px;cursor:pointer;font-size:14px;color:var(--ink)}
 .plist button:hover,.plist button[aria-selected=true]{background:var(--sel)}
-/* Settings: one narrow column */
-#modal{width:min(480px,calc(100vw - 32px))}
+/* Settings: 720px wide, sections flow in two columns on wide screens */
+#modal{width:min(720px,calc(100vw - 32px))}
+@media(min-width:760px){#modal .setcols{column-count:2;column-gap:36px}#modal .setcols>section{break-inside:avoid}#modal .setcols>section+section{margin-top:0}#modal .setcols>section{margin-bottom:18px}#modal #setp-a11y>section{break-inside:auto}}
 #modal .setcols>section{break-inside:avoid;padding-bottom:2px}
 #modal .setcols>section>:first-child{margin-top:0!important}
 #modal .setcols>section+section{margin-top:18px}
