@@ -16,7 +16,11 @@
  */
 (function () {
   "use strict";
-  var S = window.__SITE || {}, X = S.plus || { on: true, lock: {}, people: 50, start: 0, early: [], invites: 10 };
+  var S = window.__SITE || {};
+  // The desktop and Android apps have no server-sent plan: they are locked unless the signed-in account has Plus
+  // (app-offline.js puts that in S.plus). The website always gets S.plus from the server.
+  var APPLOCK = {}; ["book","backups","charts","map","voice","recipes","present","scanner","bulk","timeline","coowners","extras","tools","sources","invites"].forEach(function (k) { APPLOCK[k] = 1; });
+  var X = S.plus || (S.offline ? { on: false, lock: APPLOCK, people: 50, start: 0, early: [], invites: 10 } : { on: true, lock: {}, people: 50, start: 0, early: [], invites: 10 });
   var on = !!X.on;
   var FR = window.FRPlus = { on: on, can: function (k) { return on || !(k in (X.lock || {})); } };
 
@@ -57,6 +61,9 @@
       document.head.appendChild(st);
     }
     var ov = document.createElement("div"); ov.id = "plusOv"; ov.setAttribute("role", "dialog"); ov.setAttribute("aria-modal", "true"); ov.setAttribute("aria-label", "Family Remnants Plus");
+    if (S.offline) {
+      ov.innerHTML = '<div class="po" style="height:auto;max-width:460px;padding:28px 26px"><button class="px" type="button" aria-label="Close" title="Close">\u2715</button><h2 style="margin:0 0 10px;font:600 22px \'Source Serif 4\',Georgia,serif">This is part of Family Remnants Plus</h2><p style="margin:0;font:400 15px/1.5 Inter,system-ui,sans-serif">Get Plus on familyremnants.com, then log in to this app with the same account (Log in to sync) and it unlocks here too.</p></div>';
+    } else
     ov.innerHTML = '<div class="po"><button class="px" type="button" aria-label="Close" title="Close">\u2715</button><iframe src="/plus?embed=1'+(why ? "&why=" + encodeURIComponent(why) : "")+'" title="Family Remnants Plus"></iframe></div>';
     var closing = false;
     var close = function () { if (closing) return; closing = true; document.removeEventListener("keydown", key, true); ov.classList.add("out"); setTimeout(function () { ov.remove(); window.removeEventListener("message", onMsg); }, 200); };

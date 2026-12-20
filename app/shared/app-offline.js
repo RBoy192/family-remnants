@@ -20,6 +20,9 @@
     var S0 = window.__SITE;
     S0.mode = "owner"; S0.base = "/t/" + link.treeId; S0.version = cache.version;
     S0.user = { email: link.email || "", name: link.name || link.email || "Account" };
+    // Plus: the cached answer from the last time this account was online; refreshed below, reloads if it changed
+    var cachedPlus = false; try { cachedPlus = localStorage.getItem("fr-app-plus:" + String(link.email || "").toLowerCase()) === "1"; } catch (e) {}
+    if (cachedPlus) S0.plus = { on: true, lock: {}, people: 50, start: 0, early: [], invites: 10 };
     window.__frTreeText = cache.text.replace(/</g, "\\u003c"); // the same escaping the website uses, so edits made offline line up with it
   }
   function keep(version, text) {
@@ -89,6 +92,12 @@
     // how much of the account's file space is used (the page shows file features only when it knows this)
     window.fetch("/t/" + link.treeId + "/api/files/usage").then(function (r) { return r.ok ? r.json() : null; })
       .then(function (j) { if (j && j.cap) window.__SITE.files = j; }).catch(function () {});
+    window.fetch("/api/app/plan").then(function (r) { return r.ok ? r.json() : null; }).then(function (j) {
+      if (!j || typeof j.plus !== "boolean") return;
+      var k = "fr-app-plus:" + String(link.email || "").toLowerCase(), was = localStorage.getItem(k) === "1";
+      localStorage.setItem(k, j.plus ? "1" : "0");
+      if (was !== j.plus) location.reload();
+    }).catch(function () {});
     window.__frFilePath = function (href) { try { var u = new URL(href, location.href); return u.origin === location.origin && FILE_PATH.test(u.pathname) ? u.pathname : ""; } catch (e) { return ""; } };
   }
 

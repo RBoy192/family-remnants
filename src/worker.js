@@ -141,6 +141,7 @@ async function route(request, env) {
   if (lower === "/api/app/login" && method === "POST") return appLogin(request, env);
   if (lower === "/api/app/logout" && method === "POST") return appLogout(request, env, user);
   if (lower === "/api/app/trees" && method === "GET") return appTrees(env, user);
+  if (lower === "/api/app/plan" && method === "GET") return user ? json({ ok: true, plus: !!(await planFor(env, user.id)).plus }) : json({ error: "signed_out" }, 401);
   if (lower === "/api/signup" && method === "POST") return signup(request, env, url);
   if (lower === "/api/login" && method === "POST") return login(request, env, url);
   if (lower === "/api/login/code" && method === "POST") return loginCode(request, env, url);
