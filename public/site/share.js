@@ -1975,7 +1975,12 @@
     sum.addEventListener("click", function (e) { e.preventDefault(); if (d.open && !d.classList.contains("fr-closing")) shut(); else { d.classList.remove("fr-closing"); open(); } });
     if (keep) return;
     wrap.addEventListener("click", function (e) { if (e.target.closest && e.target.closest("button,a")) setTimeout(shut, 60); });
-    document.addEventListener("pointerdown", function (e) { if (d.open && !d.contains(e.target)) shut(); }, true);
+    // close only on a real tap outside: a swipe or scroll that starts outside the menu (a fast flick up the panel) must not shut it
+    var dn = null;
+    document.addEventListener("pointerdown", function (e) { dn = d.open && !d.contains(e.target) ? { x: e.clientX, y: e.clientY, t: Date.now(), id: e.pointerId } : null; }, true);
+    document.addEventListener("pointermove", function (e) { if (dn && e.pointerId === dn.id && Math.abs(e.clientX - dn.x) + Math.abs(e.clientY - dn.y) > 10) dn = null; }, true);
+    document.addEventListener("pointercancel", function () { dn = null; }, true);
+    document.addEventListener("pointerup", function (e) { var t = dn; dn = null; if (t && e.pointerId === t.id && d.open && !d.contains(e.target) && Date.now() - t.t < 600) shut(); }, true);
     document.addEventListener("keydown", function (e) { if (e.key === "Escape" && d.open && d.contains(document.activeElement)) { shut(); sum.focus(); } });
   }
   function slideTools() { slideMenu(document.getElementById("acctD")); slideMenu(document.getElementById("extrasD"), true); slideMenu(document.getElementById("moreD"), true); }
