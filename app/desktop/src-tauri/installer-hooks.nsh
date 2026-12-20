@@ -14,7 +14,7 @@
       Pop $0
       Pop $1
       ${If} $0 == "0"
-        MessageBox MB_RETRYCANCEL|MB_ICONEXCLAMATION "Family Remnants is still open.$\r$\n$\r$\nPlease close every Family Remnants window (also check the taskbar tray and Task Manager), then click Retry to continue the installation." IDRETRY frcheck /SD IDCANCEL
+        MessageBox MB_RETRYCANCEL|MB_ICONEXCLAMATION "Family Remnants is still open.$\r$\n$\r$\nPlease close every Family Remnants window (also check the taskbar tray and Task Manager), then click Retry to continue the installation." /SD IDCANCEL IDRETRY frcheck
         Abort
       ${EndIf}
     ${EndIf}
