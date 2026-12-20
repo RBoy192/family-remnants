@@ -1,9 +1,17 @@
 {
-  "build": 1036,
+  "build": 1041,
   "url": "https://familyremnants.com/download",
   "notes": "Pictures now show when you are logged in, right-click a person to Add a file, an update bar at the top, new colour themes, and the Mac app",
-  "at": "2026-12-20T20:12:45Z",
+  "at": "2026-12-20T20:58:38Z",
   "log": [
+    {
+      "build": 1041,
+      "changes": [
+        "Fix Windows installer hook: MessageBox /SD must come before the return check",
+        "Settings panel 1.5x wider (720px) with two-column tabs",
+        "Update popup shows install progress; Windows installer runs without its own window"
+      ]
+    },
     {
       "build": 1036,
       "changes": [
