@@ -328,6 +328,7 @@ table.hh .num{text-align:right;font-variant-numeric:tabular-nums}
 .modal p{margin:0 0 16px;color:var(--mute)}
 .seg{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:4px;background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:4px}
 .seg button{height:40px;border:0;border-radius:9px;background:none;cursor:pointer;font-weight:500;transition:background .18s,box-shadow .18s}
+.seg.lorg button{height:auto;padding:8px 6px 9px;display:flex;flex-direction:column;align-items:center;gap:6px}.lpv svg{display:block;width:100%;max-width:150px;height:auto;color:var(--mute)}.lorg button[aria-pressed=true] .lpv svg{color:var(--fern)}
 .seg button[aria-pressed=true]{background:var(--card);box-shadow:0 1px 3px rgb(16 24 40/.12)}
 .stp{display:flex;align-items:center;gap:8px;padding:6px 0}
 .stp>div{flex:1;font-size:14px}
@@ -807,8 +808,9 @@ html.a11ylp :focus-visible{outline:3px solid var(--fern);outline-offset:2px}
   <section>
   <div class="sth">Tree direction</div>
   <div class="seg" role="group" aria-label="Tree direction" style="grid-template-columns:repeat(2,minmax(0,1fr))"><button type="button" data-ldir="down">Ancestors on top</button><button type="button" data-ldir="up">Ancestors below</button></div>
-  <div class="sth">Large families<small style="display:block;margin-top:2px">How children are arranged when a row gets crowded. Zig-zag sets every second sibling half a step lower. Compact chart uses small boxes and tight spacing, with each ancestor straight above their own child.</small></div>
-  <div class="seg" role="group" aria-label="Large families" style="grid-template-columns:repeat(3,minmax(0,1fr))"><button type="button" data-lorg="zigzag">Zig-zag</button><button type="button" data-lorg="row">One row</button><button type="button" data-lorg="echo">Compact chart</button></div>
+  <div class="sth">Large families<small style="display:block;margin-top:2px">How children are arranged when a row gets crowded. Zig-zag sets every second sibling half a step lower; One row keeps every family on one line. Compact chart, below, makes either one use small boxes and tight spacing, with each ancestor straight above their own child.</small></div>
+  <div class="seg lorg" role="group" aria-label="Large families" style="grid-template-columns:repeat(2,minmax(0,1fr))"><button type="button" data-lorg="zigzag"><span class="lpv" data-lpv="zigzag" aria-hidden="true"></span>Zig-zag</button><button type="button" data-lorg="row"><span class="lpv" data-lpv="row" aria-hidden="true"></span>One row</button></div>
+  <label class="stp" style="cursor:pointer"><div>Compact chart<small>Small boxes and tight spacing, with Zig-zag or One row.</small></div><input type="checkbox" id="cmpC" class="stc"></label>
   <label class="stp" style="cursor:pointer;margin-top:6px"><div>Blood relatives only<small>Hides in-laws' families. Husbands and wives stay beside their partner.</small></div><input type="checkbox" id="bloodC" class="stc"></label>
   </section>
   <section>
@@ -876,6 +878,11 @@ html.a11ylp :focus-visible{outline:3px solid var(--fern);outline-offset:2px}
   <div style="font-size:12.5px;color:var(--mute);margin:18px 0 4px">Your name, shown in the change log</div>
   <form class="ed" data-own="1" onsubmit="return false"><input type="text" id="whoI" placeholder="Optional" autocomplete="name" aria-label="Your name"></form>
   <div class="acts" style="margin:18px 0 0"><button class="btn" type="button" id="tourB">Show the tour again</button></div>
+  </section>
+  <section>
+  <div style="font-size:12.5px;color:var(--mute);margin:18px 0 4px">Updates</div>
+  <div class="acts" style="margin:6px 0 0"><button class="btn" type="button" id="updChk">Check for updates</button></div>
+  <small id="updMsg" role="status" aria-live="polite" style="display:block;margin-top:8px;color:var(--mute)"></small>
   </section>
   </div>
 </div>
@@ -2595,7 +2602,7 @@ let ECHO = false;
 const EW = 120, EH = 54, EG = 12;
 function echoW(bw) { return Math.round(EW * (bw || look().bw || 170) / 170); }   /* Box width in Settings scales the compact boxes too (Usual = 120px) */
 function echoSize(items) { const w = echoW(); for (const i of items.values()) { i.x += (i.w - w) / 2; i.w = w; i.h = EH; } }
-function bwText(v) { v = +v || 170; const w = orgMode() === 'echo' ? echoW(v) : v; return (v === 170 ? 'Usual, ' : '') + w + ' px'; }
+function bwText(v) { v = +v || 170; const w = cmpOn() ? echoW(v) : v; return (v === 170 ? 'Usual, ' : '') + w + ' px'; }
 function echoPar(items, k) { if (!k.id) return []; const p = P.get(k.id); return [(p.f && items.get(p.f)) || items.get(`+f:${k.id}`), (p.m && items.get(p.m)) || items.get(`+m:${k.id}`)].filter(q => q && q.d === k.d - 1); }
 /* from the selected person up, the parent on the inside stands straight above their child and the other parent stands beside them on the outside, so the line of ancestors runs straight up. Anyone else on an ancestors' row moves out past them */
 function echoSpine(items, c) {
@@ -2640,7 +2647,7 @@ function echoRows(items, shift) {
 }
 function computeScene() {
   pMemo = new Map();
-  ECHO = orgMode() === 'echo'; XG = ECHO ? EG : 14; document.documentElement.classList.toggle('org-echo', ECHO);
+  ECHO = cmpOn(); XG = ECHO ? EG : 14; document.documentElement.classList.toggle('org-echo', ECHO);
   try {
     SQUEEZE = false;   /* the candidate layouts are compared as packed; only the one kept is then tightened (settle), which keeps a click quick */
     seatMode = 0; stagTry = false; nestOn = false; zzOn = 0; let best = computeScene0(), seat = 0;
@@ -2650,7 +2657,7 @@ function computeScene() {
       if (bc > 200) for (const m of [1, 2]) { seatMode = m; const s = computeScene0(), c = sceneCost(s); if (c < bc - 150) { best = s; bc = c; seat = m; } }
     }
     /* zig-zag: lay the tree out again with big families on two levels, and keep that only when it is narrower and no line crosses a box or another line more than before */
-    if (orgMode() !== 'row' && !ECHO && best.items.size <= 400) {
+    if (orgMode() !== 'row' && best.items.size <= 400) {
       const a = sceneStats(best); let got = 0;
       for (const lvl of [2, 1]) {   /* every family first; if that would cross a line, then the big families only */
         zzOn = lvl; seatMode = seat; const s = computeScene0();
@@ -2892,8 +2899,9 @@ function snapStacks(items) {
   }
 }
 /* how families are arranged (Settings > Tree > Large families): 'echo' Compact chart is the default (person, Dec 11); 'zigzag' puts every second sibling of a family of 3 or more half a step lower; 'row' keeps every family on one row */
-const ORG_DEFAULT = 'echo';
-function orgMode() { const o = look().org; return o === 'row' || o === 'zigzag' || o === 'echo' ? o : ORG_DEFAULT; }   /* old saved 'stack' / 'stagger' choices fall back to the default (person dropped two columns, Dec 10) */
+const ORG_DEFAULT = 'row';
+function orgMode() { return look().org === 'zigzag' ? 'zigzag' : ORG_DEFAULT; }   /* Zig-zag or One row; Compact chart is its own on/off switch (person, Dec 20) */
+function cmpOn() { const L = look(); if (L.cmp != null) return !!L.cmp; return !(L.org === 'row' || L.org === 'zigzag'); }   /* before the switch existed, 'echo' (the default) meant compact, row and zigzag meant not */   /* old saved 'stack' / 'stagger' choices fall back to the default (person dropped two columns, Dec 10) */
 let stagTry = false, stagUsed = false, stagPar = 1, nestOn = false, nestFloor = true, zzOn = false;
 function stackKids(items, c) {
   const shift = new Map(), rows = [...new Set([...items.values()].map(i => i.d))].sort((a, b) => a - b), mode = orgMode(), cd = c ? c.d : 0;
@@ -2906,7 +2914,7 @@ function stackKids(items, c) {
     if (row.length && floor > -Infinity) { const t0 = Math.min(...row.map(i => i.y)); if (t0 < floor) { for (const i of row) i.y += floor - t0; acc += floor - t0; } }   /* rows under a nested stack start below it */
     shift.set(d, acc);
     const crowd = row.length > STACK_ROW;   /* zig-zag is for every family of 3 or more (person asked Dec 10: "make all siblings zigzag"; two columns and stacks dropped, person asked); level 1 is the fallback for crowded rows only */
-    if (mode === 'row' || mode === 'echo' || !zzOn || (!crowd && zzOn !== 2)) continue;
+    if (mode === 'row' || !zzOn || (!crowd && zzOn !== 2)) continue;
     const fams = new Map();
     for (const i of row) { const k = sibKey(i); if (k === i.key) continue; if (!fams.has(k)) fams.set(k, []); fams.get(k).push(i); }
     const lh = Math.max(...row.map(i => i.h)) + 16, top = Math.min(...row.map(i => i.y)), LG = lh + 34;
@@ -3619,7 +3627,7 @@ function drawGrow(prev, sc) {
   const world = $('world'); const oldPaths = new Set(prev.lines.map(l => l.d));
   const gone = [...prev.items.values()].filter(i => !sc.items.has(i.key));
   world.innerHTML = (RM() ? '' : gone.map(i => boxHTML(i).replace('class="box', 'class="box ghost').replace(/ data-id="[^"]*"/, '').replace(/ data-addfor="[^"]*"/, '')).join('')) + sceneHTML(sc); SC = sc;
-  if (RM()) return;
+  if (RM() || LIVEADJ) return;
   world.querySelectorAll('.box.ghost').forEach(g => { const a = g.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 280, easing: 'ease-out', fill: 'forwards' }); a.onfinish = () => g.remove(); });
   const ease = 'cubic-bezier(.25,.8,.25,1)'; let moved = gone.length > 0;
   world.querySelectorAll('.box:not(.ghost)').forEach(el => {
@@ -5122,6 +5130,34 @@ function flipHome(h) { if (h && dirUp()) h.dir = h.dir === 'up' ? 'down' : h.dir
 /* line styles chosen in Settings */
 var LTYPES = [['mar', 'Married', 'var(--fern)'], ['sep', 'Separated', '#b07a72'], ['divd', 'Divorced or annulled', '#9a5a52'], ['wid', 'Widowed', '#7d8597'], ['unm', 'Engaged or partners', '#3f6b4f'], ['kid', 'Parents and children', '#9b7b56'], ['sib', 'Siblings, parents not shown', '#8f86b8'], ['nb', 'Step, adoptive or foster', '#9b7b56'], ['ph', 'Missing parent', '#a8a29a']];
 var LDASH = { solid: 'none', dashed: '6 4', dotted: '0.1 5', dashdot: '11 3 2 3' };
+/* Settings that apply while you drag or tap them (person, Dec 20). Box width and Text size redraw the tree on every move of the slider (once per frame, without the slide animation); Surnames and Name order only rewrite the names on the cards, so nothing moves. */
+let LIVEADJ = false, liveRaf = 0;
+function liveLook(t) {
+  const L = look(); if (t.id === 'bwR') { L.bw = +t.value; if ($('bwV')) $('bwV').textContent = bwText(t.value); } else { L.tz = +t.value / 100; if ($('tzV')) $('tzV').textContent = t.value + '%'; }
+  saveLook(); lookCSS();
+  if (liveRaf || ui.page !== 'tree') return;
+  liveRaf = requestAnimationFrame(() => { liveRaf = 0; LIVEADJ = true; try { redrawTree(); } finally { LIVEADJ = false; } });
+}
+function nmInner(p) { return esc(label(p)) + HON(p) + (p.d ? '<svg class="rip" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" role="img" aria-label="' + esc(DW()) + '"><path d="M7 20V10a5 5 0 0 1 10 0v10"/><path d="M4.5 20h15"/></svg>' : ''); }
+function namesOnly() {
+  if (ui.page !== 'tree' || !SC || !$('world')) { render(false); return; }
+  document.querySelectorAll('#world .box[data-id]').forEach(el => { const p = P.get(el.dataset.id), nm = el.querySelector('.nm'); if (!p || !nm || p.u || p.c) return; nm.innerHTML = nmInner(p); el.title = label(p); });
+}
+/* General > Check for updates: the apps compare their version with the server's; the website looks for newer copies of its own files */
+async function checkForUpdates() {
+  const m = $('updMsg'), b = $('updChk'); if (!m) return; b.disabled = true; m.textContent = 'Checking…';
+  const done = (t, go) => { m.textContent = t; if (go) { const g = document.createElement('button'); g.type = 'button'; g.className = 'btn'; g.id = 'updGo'; g.textContent = 'Reload now'; g.style.marginLeft = '8px'; m.appendChild(g); } b.disabled = false; };
+  try {
+    if (window.__frCheckUpdate) { const r = await window.__frCheckUpdate(); if (r === 'new') { done('A newer version of the app is ready.'); } else if (r === 'current') done('You have the latest version.'); else done('Could not reach the server. Check your connection and try again.'); return; }
+    try { const reg = navigator.serviceWorker && await navigator.serviceWorker.getRegistration(); if (reg) await reg.update(); } catch (x) {}
+    let newer = false;
+    for (const u of ['/site/share.js', '/site/share.css', '/site/phone.js']) {
+      const fresh = await fetch(u, { cache: 'no-store' }); if (!fresh.ok) throw 0;
+      const kept = await fetch(u, { cache: 'force-cache' }); if (kept.ok && (await fresh.text()) !== (await kept.text())) { newer = true; break; }
+    }
+    done(newer ? 'A newer version of Family Remnants is ready.' : 'You have the latest version.', newer);
+  } catch (e) { done('Could not reach the server. Check your connection and try again.'); }
+}
 function lookCSS() {
   const L = look(); let css = `#world .box .nm{font-size:${(15 * L.tz).toFixed(1)}px}#world .box.focus .nm{font-size:${(18 * L.tz).toFixed(1)}px}#world .box .ln{font-size:${(12 * L.tz).toFixed(1)}px}html.org-echo #world .box .nm,html.org-echo #world .box.focus .nm{font-size:${(12.5 * L.tz).toFixed(1)}px}html.org-echo #world .box .ln{font-size:${(9.5 * L.tz).toFixed(1)}px}`;
   if (L.dead === 'faded') css += `#world .box:has(.rip):not(.on){opacity:.68}#world .box:has(.rip) .nm{color:var(--mute)}`;
@@ -5170,10 +5206,20 @@ document.addEventListener('keydown', e => {
   const j = { ArrowRight: i + 1, ArrowLeft: i - 1, Home: 0, End: all.length - 1 }[e.key]; if (j == null) return;
   e.preventDefault(); setTab(all[(j + all.length) % all.length].dataset.settab, true);
 });
+/* the little pictures above Zig-zag and One row: a parent over five children, drawn small or tight when Compact chart is on */
+function lprev(mode, cmp) {
+  const w = cmp ? 11 : 15, h = cmp ? 8 : 12, g = cmp ? 3 : 6, n = 5, tot = n * w + (n - 1) * g, x0 = (100 - tot) / 2, pw = cmp ? 11 : 15, ph = h, py = 3;
+  const dy = mode === 'zigzag' ? (cmp ? 9 : 14) : 0, ky = py + ph + (cmp ? 8 : 10), bar = ky - 4;
+  let r = `<rect x="${50 - pw / 2}" y="${py}" width="${pw}" height="${ph}" rx="2" fill="currentColor" opacity=".55"/><path d="M50 ${py + ph}V${bar}M${x0 + w / 2} ${bar}H${x0 + tot - w / 2}" fill="none" stroke="currentColor" stroke-width="1.2"/>`;
+  for (let i = 0; i < n; i++) { const x = x0 + i * (w + g), y = ky + (i % 2 ? dy : 0); r += `<path d="M${x + w / 2} ${bar}V${y}" stroke="currentColor" stroke-width="1.2" fill="none"/><rect x="${x}" y="${y}" width="${w}" height="${h}" rx="2" fill="none" stroke="currentColor" stroke-width="1.5"/>`; }
+  return `<svg viewBox="0 0 100 ${ky + dy + h + 3}" role="presentation">${r}</svg>`;
+}
 function syncLook() {
   const L = look();
   document.querySelectorAll('[data-ldir]').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.ldir === L.dir)));
   document.querySelectorAll('[data-lorg]').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.lorg === orgMode())));
+  if ($('cmpC')) $('cmpC').checked = cmpOn();
+  document.querySelectorAll('[data-lpv]').forEach(e => { e.innerHTML = lprev(e.dataset.lpv, cmpOn()); });
   document.querySelectorAll('[data-ldead]').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.ldead === L.dead)));
   document.querySelectorAll('[data-lord]').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.lord === (L.ord || 'as'))));
   document.querySelectorAll('[data-lsur]').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.lsur === L.sur)));
@@ -5269,10 +5315,12 @@ document.addEventListener('click', e => {
   if ((b = q('[data-fsort]'))) { filesSort = b.dataset.fsort; render(false); return; }
   if ((b = q('[data-vu]'))) { VIEW.u = Math.min(100, Math.max(0, VU() + +b.dataset.vu)); try { localStorage.setItem(VK, JSON.stringify(VIEW)); } catch (x) {} showView(); syncLook(); redrawTree(); return; }
   if ((b = q('[data-lorg]'))) { look().org = b.dataset.lorg; saveLook(); syncLook(); if (ui.page === 'tree') render(true); return; }
+  if (q('#updChk')) { checkForUpdates(); return; }
+  if (q('#updGo')) { try { location.reload(); } catch (x) {} return; }
   if ((b = q('[data-ldir]'))) { look().dir = b.dataset.ldir; saveLook(); syncLook(); if (ui.page === 'tree') render(true); return; }
   if ((b = q('[data-ldead]'))) { look().dead = b.dataset.ldead; saveLook(); syncLook(); lookCSS(); return; }
-  if ((b = q('[data-lord]'))) { look().ord = b.dataset.lord; saveLook(); syncLook(); render(ui.page === 'tree'); return; }
-  if ((b = q('[data-lsur]'))) { look().sur = b.dataset.lsur; saveLook(); syncLook(); render(ui.page === 'tree'); return; }
+  if ((b = q('[data-lord]'))) { look().ord = b.dataset.lord; saveLook(); syncLook(); namesOnly(); return; }
+  if ((b = q('[data-lsur]'))) { look().sur = b.dataset.lsur; saveLook(); syncLook(); namesOnly(); return; }
   if (q('#cfB')) { cfDialog(); return; }
   if (q('[data-lsreset]')) { look().lines = {}; saveLook(); lookCSS(); lineRows(); return; }
 });
@@ -5281,9 +5329,10 @@ document.addEventListener('change', e => {
   if (t.dataset && t.dataset.cardf) { const L = look(); L.card = Object.assign({}, L.card, { [t.dataset.cardf]: t.checked ? 1 : 0 }); saveLook(); redrawTree(); return; }
   if (t.id === 'bloodC') { look().blood = t.checked ? 1 : 0; saveLook(); redrawTree(); return; }
   if (t.dataset && t.dataset.lsk) { const L = look(); L.lines = L.lines || {}; const o = L.lines[t.dataset.lsk] = L.lines[t.dataset.lsk] || {}; if (t.value) o[t.dataset.lsp] = t.value; else delete o[t.dataset.lsp]; saveLook(); lookCSS(); return; }
-  if (t.id === 'bwR' || t.id === 'tzR') { const L = look(); if (t.id === 'bwR') L.bw = +t.value; else L.tz = +t.value / 100; saveLook(); syncLook(); lookCSS(); redrawTree(); }
+  if (t.id === 'cmpC') { look().cmp = t.checked ? 1 : 0; saveLook(); syncLook(); if ($('bwV') && $('bwR')) $('bwV').textContent = bwText($('bwR').value); if (ui.page === 'tree') render(true); return; }
+  if (t.id === 'bwR' || t.id === 'tzR') { liveLook(t); }   /* already applied while the slider moved; this just makes sure the final value is kept */
 });
-document.addEventListener('input', e => { const t = e.target; if (t && t.id === 'bwR' && $('bwV')) $('bwV').textContent = bwText(t.value); if (t && t.id === 'tzR' && $('tzV')) $('tzV').textContent = t.value + '%'; });   /* the number under Box width and Text size follows the slider while it moves */
+document.addEventListener('input', e => { const t = e.target; if (t && (t.id === 'bwR' || t.id === 'tzR')) liveLook(t); });   /* the number under Box width and Text size follows the slider while it moves */
 document.addEventListener('input', e => { const t = e.target; if (t && t.dataset && t.dataset.lsk && t.type === 'color') { const L = look(); L.lines = L.lines || {}; (L.lines[t.dataset.lsk] = L.lines[t.dataset.lsk] || {}).c = t.value; saveLook(); lookCSS(); } });
 lookCSS(); syncLook();
 /* UI size (Settings > UI size), saved on this device in family-archive-look.uiz. The head script sets html.uiz and --uiz before the page draws; at 50% a small bar offers the way back. */
