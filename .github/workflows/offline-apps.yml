@@ -1,17 +1,16 @@
 name: Offline apps (Windows, Mac, Android)
 
 # Builds the desktop program and the Android app from the same tree page the website serves.
-# To keep build minutes down this runs only when:
-#   - app files (app/**) change on main: builds Windows, Android and Mac and publishes a release,
-#   - a pull request changes app files: builds Windows + Android and runs the emulator test, no release,
-#   - someone starts it by hand (Actions > Offline apps > Run workflow): same as a main build.
-# Website-only changes (public/, src/) do not build the apps. After a big website change, start a build by hand
-# to put the new page into the apps.
+# To keep build minutes down this runs only:
+#   - every night at midnight US Eastern (05:00 UTC), and only if main has new commits since the last app release
+#     (the bot's own "App build N is out" commits do not count); otherwise the night is skipped,
+#   - when someone starts it by hand (Actions > Offline apps > Run workflow): always builds and releases,
+#   - on a pull request that changes app files: builds Windows + Android and runs the emulator test, no release.
+# Merging to main does not build the apps by itself.
 on:
   workflow_dispatch:
-  push:
-    branches: [main]
-    paths: ["app/**"]
+  schedule:
+    - cron: "0 5 * * *"
   pull_request:
     paths: ["app/**", ".github/workflows/offline-apps.yml"]
 
@@ -23,7 +22,29 @@ concurrency:
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
+  gate:
+    # nightly runs build only when main moved since the last release
+    runs-on: ubuntu-latest
+    outputs:
+      build: ${{ steps.g.outputs.build }}
+    steps:
+      - uses: actions/checkout@v4
+        with: { fetch-depth: 0 }
+      - id: g
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          if [ "${{ github.event_name }}" != "schedule" ]; then echo "build=true" >> "$GITHUB_OUTPUT"; exit 0; fi
+          last=$(gh api "repos/${{ github.repository }}/releases/latest" --jq .target_commitish 2>/dev/null || true)
+          if [ -z "$last" ] || ! git cat-file -e "$last^{commit}" 2>/dev/null; then
+            echo "No usable last release; building"; echo "build=true" >> "$GITHUB_OUTPUT"; exit 0
+          fi
+          n=$(git log --no-merges --invert-grep --grep='^App build' --format=%H "$last..origin/main" | wc -l)
+          echo "$n new commit(s) on main since the last app release"
+          if [ "$n" -gt 0 ]; then echo "build=true" >> "$GITHUB_OUTPUT"; else echo "build=false" >> "$GITHUB_OUTPUT"; fi
   windows:
+    needs: gate
+    if: ${{ needs.gate.outputs.build == 'true' }}
     runs-on: windows-latest
     timeout-minutes: 60
     steps:
@@ -60,7 +81,8 @@ jobs:
 
   mac:
     # Apple Silicon Mac installer; the release does not wait for it (a Mac runner can take a while to free up)
-    if: ${{ github.event_name != 'pull_request' }}
+    needs: gate
+    if: ${{ github.event_name != 'pull_request' && needs.gate.outputs.build == 'true' }}
     runs-on: macos-latest
     timeout-minutes: 60
     steps:
@@ -96,6 +118,8 @@ jobs:
           if-no-files-found: error
 
   android:
+    needs: gate
+    if: ${{ needs.gate.outputs.build == 'true' }}
     runs-on: ubuntu-latest
     timeout-minutes: 40
     steps:
@@ -134,7 +158,7 @@ jobs:
 
   android-smoke:
     # starts the apk in a phone emulator and takes a picture, so a blank or crashing app is caught here
-    if: ${{ github.event_name != 'push' }}
+    if: ${{ github.event_name == 'pull_request' }}
     needs: android
     runs-on: ubuntu-latest
     steps:
