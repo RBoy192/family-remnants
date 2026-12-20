@@ -392,7 +392,12 @@
       say("Downloading… " + mb(done) + (total ? " of " + mb(total) : ""));
     }
     root.appendChild(h("h2", { text: "Update available", style: "margin:0 0 6px;font:600 20px var(--serif, Georgia, serif)" }));
-    root.appendChild(h("p", { text: "Version 1.0." + update.build + " is ready." + (update.notes ? " New: " + update.notes + "." : ""), style: "margin:0 0 8px;font-size:14px" }));
+    // every change since the installed version, newest first, as bullets (falls back to the one-line note)
+    var lines = [];
+    (update.log || []).forEach(function (e) { if (Number(e.build) > MY_BUILD) (e.changes || []).forEach(function (c) { if (c && lines.indexOf(c) < 0) lines.push(c); }); });
+    if (!lines.length && update.notes) lines.push(update.notes);
+    root.appendChild(h("p", { text: "Version 1.0." + update.build + " is ready." + (lines.length ? " What's new:" : ""), style: "margin:0 0 6px;font-size:14px" }));
+    if (lines.length) root.appendChild(h("ul", { style: "margin:0 0 10px;padding-left:20px;font-size:13.5px;line-height:1.45;max-height:min(40vh,260px);overflow:auto" }, lines.map(function (c) { return h("li", { text: c.replace(/[. ]+$/, ""), style: "margin:2px 0" }); })));
     if (note) root.appendChild(h("p", { text: note, style: "margin:0;font-size:13px;color:var(--mute)" }));
     if (!kind) { root.appendChild(h("p", { text: "This device can't update itself yet.", style: "color:#b3261e;font-size:13px" })); root.appendChild(h("div", { class: "fr-acts" }, [later])); return; }
     root.appendChild(bar); root.appendChild(status); root.appendChild(extra);
