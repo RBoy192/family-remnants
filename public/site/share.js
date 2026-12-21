@@ -998,7 +998,7 @@
   // Settings > Account (first tab): who is signed in, switching accounts, My trees, apps, security, log out, delete
   function fillAccountTab() {
     var p = document.getElementById("setp-acct"); if (!p || p.getAttribute("data-fr")) return; p.setAttribute("data-fr", "1");
-    function sec(title, kids) { return h("section", {}, [h("div", { class: "fr-sech", text: title }) ].concat(kids)); }
+    function sec(title, kids) { return h("section", {}, [h("div", { class: "sth", text: title }) ].concat(kids)); }
     function row(label, note, el) { return h("div", { class: "fr-arow" }, [h("div", {}, [h("b", { text: label }), h("small", { text: note })]), el]); }
     function lnk(t, href, cls, blank) { var a = h("a", { class: "btn " + (cls || "ghost"), href: href, text: t }); if (blank) { a.target = "_blank"; a.rel = "noopener"; } return a; }
     if (!S.user) {
@@ -1007,8 +1007,8 @@
       return;
     }
     var nm = displayName();
-    p.appendChild(sec("Signed in", [h("div", { class: "fr-me" }, [h("span", { class: "fr-av big", "aria-hidden": "true", text: nm.charAt(0).toUpperCase() }),
-      h("span", { class: "fr-accn" }, [h("b", { text: nm }), h("small", { text: S.user.email })])])]));
+    p.insertBefore(sec("Signed in", [h("div", { class: "fr-me" }, [h("span", { class: "fr-av big", "aria-hidden": "true", text: nm.charAt(0).toUpperCase() }),
+      h("span", { class: "fr-accn" }, [h("b", { text: nm }), h("small", { text: S.user.email })])])]), p.firstChild);
     if (S.offline) {
       p.appendChild(sec("Account", [h("div", { class: "acts", style: "margin:0" }, [h("button", { type: "button", class: "btn ghost", text: "Log out", onclick: function () { logOut(); } })])]));
       return;
