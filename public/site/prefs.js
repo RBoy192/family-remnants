@@ -283,6 +283,37 @@
   function sideNames() { var X = F(), a = "First side", b = "Second side"; try { a = X.sideName("s"); b = X.sideName("z"); } catch (e) {} return [a, b]; }
   function views() { return savedViews().map(function (v) { return v.n; }); }
 
+
+  /* ---------- Side menu: show or hide items (key family-archive-sidehide, a list of keys) ---------- */
+  var SH = "family-archive-sidehide";
+  var SIDE_GROUPS = [["g:rooted", ".side .grp.rooted", "Quick access"], ["g:days", ".side .grp.days", "This month"], ["g:br", ".side .grp.br", "Family sides"], ["g:reach", ".side .grp.reach", "Visibility"]];
+  var SIDE_BOXES = [["d:extrasD", "#extrasD", "Extras menu"], ["d:moreD", "#moreD", "Tools menu"]];
+  function shGet() { try { var a = JSON.parse(localStorage.getItem(SH) || "[]"); return Array.isArray(a) ? a.filter(function (x) { return typeof x === "string"; }) : []; } catch (e) { return []; } }
+  function shSet(a) { try { if (a.length) localStorage.setItem(SH, JSON.stringify(a)); else localStorage.removeItem(SH); } catch (e) {} }
+  function shSel(k) {
+    var t = k.charAt(0), v = k.slice(2).replace(/[^\w-]/g, "");
+    if (t === "p") return '.side .nav[data-page="' + v + '"]';
+    if (t === "i" || t === "d") return ".side #" + v;
+    for (var i = 0; i < SIDE_GROUPS.length; i++) if (SIDE_GROUPS[i][0] === k) return SIDE_GROUPS[i][1];
+    return "";
+  }
+  function shApply() {
+    var el = $("frSideHide"); if (!el) { el = document.createElement("style"); el.id = "frSideHide"; document.head.appendChild(el); }
+    el.textContent = shGet().map(shSel).filter(Boolean).map(function (s) { return s + "{display:none!important}"; }).join("\n");
+  }
+  function shItems() {
+    var out = [], seen = {};
+    function add(k, label) { if (k && label && !seen[k]) { seen[k] = 1; out.push([k, label]); } }
+    var txt = function (b) { return (b.textContent || "").replace(/[›\s]+$/, "").replace(/\s+/g, " ").trim(); };
+    document.querySelectorAll(".side .nav[data-page]").forEach(function (b) { var pg = b.getAttribute("data-page"); if (pg !== "tree") add("p:" + pg, txt(b)); });
+    var rel = $("relB"); if (rel) add("i:relB", txt(rel));
+    ["shareB", "xB", "histB", "verB", "bkB", "lockB", "dupB"].forEach(function (id) { var b = $(id); if (b) add("i:" + id, txt(b)); });
+    SIDE_BOXES.forEach(function (x) { if ($(x[1].slice(1))) add(x[0], x[2]); });
+    SIDE_GROUPS.forEach(function (g) { if (document.querySelector(g[1])) add(g[0], g[2]); });
+    return out;
+  }
+  shApply();
+
   var BUILD = {
     sv: function () {
       var vs = views(), o = '<select id="pfSV" aria-label="' + esc(T("Saved view")) + '"' + (P.sv === "view" ? "" : " hidden") + ">" + (vs.length ? "" : '<option value="">' + esc(T("No saved views yet")) + "</option>") +
@@ -322,6 +353,11 @@
         '<p class="pfn">' + esc(T("Hiding also hides ages, since an age gives the date away.")) + "</p>" +
         chk("pfLvx", "Hide living people’s details in exports", "Ticks “Hide details of living people” each time you export or print.", !!P.lvx));
     },
+    sm: function () {
+      var hid = shGet(), items = shItems(); if (!items.length) return "";
+      return sec("sm", "Side menu", "Tick what you want to see in the side menu on the left. Hidden things stay available from the search bar (Ctrl or Cmd + K).",
+        items.map(function (it, i) { return chk("pfSm" + i, it[1], "", hid.indexOf(it[0]) < 0).replace("<input ", '<input data-smk="' + esc(it[0]) + '" '); }).join(""));
+    },
     lite: function () {
       return sec("lite", "Lite mode", "",
         chk("pfLite", "Lite mode", (liteAuto() ? "For older phones and slow computers. Turns off shadows, fades and photos on cards, and holds back the extra tools until you open a menu, so the tree draws and moves faster. It was turned on for you because this device looks slow." : "For older phones and slow computers. Turns off shadows, fades and photos on cards, and holds back the extra tools until you open a menu, so the tree draws and moves faster."), liteOn()));
@@ -343,7 +379,7 @@
         '<div class="acts" style="margin:8px 0 0"><button class="btn" type="button" id="pfBkNow">' + esc(T("Download a backup now")) + "</button></div>");
     }
   };
-  var WHERE = { gen: ["sv", "cdel", "nw", "lv", "snd", "nf", "bk"], tree: ["df", "nm"], look: ["lite"] };
+  var WHERE = { gen: ["sv", "cdel", "nw", "lv", "snd", "nf", "bk", "sm"], tree: ["df", "nm"], look: ["lite"] };
 
   function build() {
     Object.keys(WHERE).forEach(function (tab) {
@@ -386,7 +422,8 @@
     lv: function () { P.lv = DEF.lv; P.lvx = 0; try { localStorage.removeItem("family-archive-private"); } catch (e) {} redraw(); },
     lite: function () { setLite(false); },
     nf: function () { setKey("nfc", "app"); setKey("nfr", "app"); setKey("nfe", "off"); },
-    bk: function () { P.bk = 0; }
+    bk: function () { P.bk = 0; },
+    sm: function () { shSet([]); shApply(); }
   };
 
   document.addEventListener("click", function (e) {
@@ -412,6 +449,7 @@
       document.querySelectorAll("#privC,#bookPriv").forEach(function (c) { c.checked = !!t.checked; });
     }
     else if (t.id === "pfBk") { P.bk = t.checked ? 1 : 0; save(); if (t.checked) { var o = bkGet(); if (!o.last) { o.last = Date.now(); bkSet(o); } } rebuild("bk"); }
+    else if (t.dataset && t.dataset.smk) { var h = shGet(), k = t.dataset.smk, i = h.indexOf(k); if (t.checked && i >= 0) h.splice(i, 1); else if (!t.checked && i < 0) h.push(k); shSet(h); shApply(); }
     else if (t.id === "pfSV") { P.sview = t.value; save(); }
   });
   document.addEventListener("input", function (e) {
@@ -422,7 +460,7 @@
     build();
     /* the sections show the live saved views and side names each time Settings opens */
     var m = $("modal");
-    if (m && window.MutationObserver) new MutationObserver(function () { if (m.classList.contains("open")) { rebuild("sv"); rebuild("nw"); rebuild("bk"); } }).observe(m, { attributes: true, attributeFilter: ["class"] });
+    if (m && window.MutationObserver) new MutationObserver(function () { if (m.classList.contains("open")) { rebuild("sv"); rebuild("nw"); rebuild("bk"); rebuild("sm"); } }).observe(m, { attributes: true, attributeFilter: ["class"] });
     if (P.lvx) try { localStorage.setItem("family-archive-private", "1"); } catch (e) {}
     /* an old tab keeps "lite" in step with another tab */
     window.addEventListener("storage", function (e) { if (e.key === LITE) document.documentElement.classList.toggle("lite", liteOn()); });
