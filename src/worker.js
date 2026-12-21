@@ -1896,8 +1896,10 @@ async function listVersions(env, ctx) {
 async function getVersion(env, ctx, v) {
   if (ctx.mode !== "owner" && ctx.mode !== "edit") return json({ error: "not_writer" }, 403);
   if (ctx.scope) return json({ error: "limited" }, 403);
-  if (!(await treePlus(env, ctx.tree))) return plusNeeded("backups", "Going back to an earlier version is part of Family Remnants Plus.");
   const row = await env.DB.prepare("SELECT data FROM versions WHERE tree_id = ? AND version = ?").bind(ctx.tree, v).first();
+  // the owner's browser may always read a still-readable old version of a tree that has become a Vault, to scramble it (vaultOld); going back stays Plus
+  const sweep = ctx.primary && row && !isVaultText(row.data) && (await isVaultTree(env, ctx.tree));
+  if (!sweep && !(await treePlus(env, ctx.tree))) return plusNeeded("backups", "Going back to an earlier version is part of Family Remnants Plus.");
   if (!row) return json({ error: "not_found" }, 404);
   return new Response('{"version":' + v + ',"data":' + row.data + "}", { headers: privateHeaders("application/json; charset=utf-8") });
 }
