@@ -136,7 +136,7 @@ function sidebar() {
   const named = state.people.filter(p => !p.u && !p.c).length;
   $('count').textContent = `${named} people, ${state.title || NM.count}`;
   const gaps = gapList().length;
-  $('gapct').textContent = gaps; renderDays();
+  $('gapct').textContent = gaps; $('gapct').style.display = gaps ? '' : 'none'; renderDays();
   const rootIds = jumpIds(); $('roots').parentElement.style.display = rootIds.length ? '' : 'none';
   $('roots').innerHTML = rootIds.map(id => { const p = P.get(id); return `<button class="nav${ui.page === 'tree' && ui.root === id ? ' on' : ''}" data-root="${id}" data-qj="1" type="button"><span class="dot" style="background:${tone(p)}"></span><span class="qjn">${esc(label(p))}</span><span class="qjx" role="button" tabindex="0" data-qjx="${id}" aria-label="Remove ${esc(label(p))} from Quick access" title="Remove from Quick access">×</span></button>`; }).join('');
   for (const [k, el] of [['s', 'brs'], ['z', 'brz']]) $(el).innerHTML = BR[k].map(([n, t, nk]) => { const p = findByName(n, nk); if (!p) return ''; return `<button class="nav${ui.page === 'homes' && ui.branch === p.id ? ' on' : ''}" data-branch="${p.id}" type="button"><span class="dot" style="background:${tone(p)}"></span><span>${esc(t)}</span><span class="ct">${desc(p.id)}</span></button>`; }).join('');
