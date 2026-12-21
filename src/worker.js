@@ -41,6 +41,7 @@ import { requestRoute } from "./requests.js";
 import { notifyOwners, notifyPrefs, saveNotify } from "./notify.js";
 import { newSecret, checkCode, otpauthUri } from "./totp.js";
 import { billingRoute, limitsFor, planFor, endForDeletion, accountBlock, FREE_CAP, FREE_MAX, PLUS_FEATURES, EARLY, FREE_PEOPLE, FREE_INVITES, START_PEOPLE } from "./billing.js";
+import { isVaultText, cleanEnvelope, cleanKeys, VAULT_HEAD } from "./vault.js";
 import { CLOUDS, cloudReady, authUrl, exchange, refresh as cloudRefresh, revoke as cloudRevoke, upload as cloudUpload, seal, unseal, backupName } from "./cloud.js";
 
 const APEX = "familyremnants.com";
@@ -277,6 +278,9 @@ async function route(request, env) {
   }
 
   const rest = path.slice(ctx.base.length);
+  // a Vault tree (end-to-end encrypted) can't be read by the site, so what needs reading is switched off (vaultGuard)
+  const isVault = await isVaultTree(env, ctx.tree);
+  if (isVault) { const g = vaultGuard(ctx, rest, method, user); if (g) return g; }
   // while a tree has a passphrase lock, links, invites and co-owner access to it are paused (nothing is deleted; turning the lock off brings them back)
   if (!ctx.primary && (await passLocked(env, ctx.tree))) {
     return method === "GET" && (rest === "" || rest === "/index.html")
@@ -297,8 +301,9 @@ async function route(request, env) {
     // accounts without a saved recovery code are asked to save one before carrying on
     if (user && needsCode(user)) return toRecovery(url);
     if (user && user.last_tree !== ctx.base) await env.DB.prepare("UPDATE users SET last_tree = ?, last_view = NULL WHERE id = ?").bind(ctx.base, user.id).run();
-    return treePage(env, ctx, user);
+    return treePage(env, ctx, user, url);
   }
+  if (rest === "/api/vault" && method === "POST") return vaultTree(request, env, ctx, url, user);
   if (rest === "/api/save" && method === "POST") return saveTree(request, env, ctx, url, guestName(request, ctx));
   if (rest === "/api/files" && method === "POST") return uploadFile(request, env, ctx, url, guestName(request, ctx));
   if (rest === "/api/files/usage" && method === "GET") return fileUsage(env, ctx);
@@ -398,7 +403,7 @@ async function runBackups(env) {
   const due = new Date(Date.now() - BACKUP_EVERY_MS).toISOString();
   const rows = await env.DB.prepare(
     "SELECT t.id, t.version, (SELECT b.version FROM backups b WHERE b.tree_id = t.id ORDER BY b.created_at DESC LIMIT 1) AS bv, " +
-    "(SELECT MAX(b.created_at) FROM backups b WHERE b.tree_id = t.id) AS bt FROM trees t WHERE t.deleted_at IS NULL AND t.owner_id IS NOT NULL"
+    "(SELECT MAX(b.created_at) FROM backups b WHERE b.tree_id = t.id) AS bt FROM trees t WHERE t.deleted_at IS NULL AND t.owner_id IS NOT NULL AND substr(t.data, 1, 10) != '" + VAULT_HEAD + "'"
   ).all();
   let n = 0;
   for (const r of rows.results) {
@@ -625,6 +630,8 @@ async function db(env) {
   if (!cols.results.some((c) => c.name === "show_dead")) await env.DB.prepare("ALTER TABLE trees ADD COLUMN show_dead INTEGER").run();
   if (!cols.results.some((c) => c.name === "pass_lock")) await env.DB.prepare("ALTER TABLE trees ADD COLUMN pass_lock TEXT").run();
   if (!cols.results.some((c) => c.name === "pass_kind")) await env.DB.prepare("ALTER TABLE trees ADD COLUMN pass_kind TEXT").run();
+  // Vault trees (src/vault.js): the tree key wrapped by the passphrase and by the recovery key (JSON); the tree itself is scrambled in trees.data
+  if (!cols.results.some((c) => c.name === "vault")) await env.DB.prepare("ALTER TABLE trees ADD COLUMN vault TEXT").run();
   // handing a tree to another account: hand_to = who it's offered to, until they accept; hand_keep = 1 keeps the old owner as a co-owner
   for (const c of ["hand_to", "hand_at"]) if (!cols.results.some((x) => x.name === c)) await env.DB.prepare("ALTER TABLE trees ADD COLUMN " + c + " TEXT").run();
   if (!cols.results.some((c) => c.name === "hand_keep")) await env.DB.prepare("ALTER TABLE trees ADD COLUMN hand_keep INTEGER").run();
@@ -652,7 +659,7 @@ function treeFrom(html) {
 
 // The family tree starts from the copy inside family/index.html (built from page/ by tools/build-page.mjs).
 async function loadTree(env, id) {
-  const q = () => env.DB.prepare("SELECT version, data, owner_id, deleted_at, show_dead, pass_lock FROM trees WHERE id = ?").bind(id).first();
+  const q = () => env.DB.prepare("SELECT version, data, owner_id, deleted_at, show_dead, pass_lock, vault, hand_to FROM trees WHERE id = ?").bind(id).first();
   let row = await q();
   if (!row && id === FAMILY) {
     const t = now();
@@ -683,6 +690,7 @@ function familyPage(env) {
 function shownTitle(id, text) { const t = treeTitle(text); return id === FAMILY && t === "Family tree" && FAMILY_TITLE ? FAMILY_TITLE : t; }
 
 function treeTitle(text) {
+  if (isVaultText(text)) return "Vault tree";
   try { const d = JSON.parse(text); return d.title || "Family tree"; } catch { return "Family tree"; }
 }
 
@@ -917,7 +925,7 @@ async function appLogout(request, env, user) {
 async function appTrees(env, user) {
   if (!user) return json({ error: "signed_out" }, 401);
   const { results } = await env.DB.prepare("SELECT id, version, updated_at, data, pass_lock, pass_kind FROM trees WHERE owner_id = ? AND deleted_at IS NULL ORDER BY updated_at DESC LIMIT 50").bind(user.id).all();
-  return json({ ok: true, email: user.email, name: user.name || "", trees: results.map((r) => {
+  return json({ ok: true, email: user.email, name: user.name || "", trees: results.filter((r) => !isVaultText(r.data)).map((r) => { // Vault trees can't open in the apps (they hold no passphrase)
     const d = safeJson(r.data);
     return { id: r.id, title: (d && d.title) || "Family tree", people: d && Array.isArray(d.people) ? d.people.filter((p) => p && !p.c && !p.u).length : 0, version: r.version, at: r.updated_at, ...(r.pass_lock ? { locked: true, lock: r.pass_kind === "pin" || r.pass_kind === "pattern" ? r.pass_kind : "passphrase" } : {}) };
   }) });
@@ -1306,19 +1314,23 @@ async function plusSite(env, row, user) {
   return { plus: { on: plus, lock: PLUS_FEATURES, people: FREE_PEOPLE, start: user ? 0 : START_PEOPLE, early: EARLY, invites: FREE_INVITES } };
 }
 
-async function treePage(env, ctx, user) {
+async function treePage(env, ctx, user, url) {
   let row = await loadTree(env, ctx.tree);
   if (!row) return messagePage(404, "Tree not found", "This tree no longer exists.", user);
+  // a Vault tree: a small page asks for the passphrase (or reads the key from the link's #), opens the tree in the browser,
+  // then fetches this same page (?frpage=1) with a blank tree in it and writes the opened tree over it
+  const vault = isVaultText(row.data);
+  if (vault && !(url && url.searchParams.get("frpage") === "1")) return vaultGate(ctx, row, user);
   if (env.FILES && row.data.includes('"fd":"data:')) row = (await moveEmbeddedFiles(env, ctx.tree, row)) || row;
   const template = ctx.tree === FAMILY ? familyPage(env) : starterHtml;
   // view links get only what their page shows (names and who is related to whom), so hidden details never reach the browser
-  const safe = outData(ctx, row.data, !!row.show_dead).replace(/</g, "\\u003c");
+  const safe = (vault ? VAULT_STUB : outData(ctx, row.data, !!row.show_dead)).replace(/</g, "\\u003c");
   let swapped = false;
   let html = template.replace(DATA_RE, (m, a, b) => { swapped = true; return a + safe + b; });
   if (!swapped) return json({ error: "template" }, 500); // never fall back to another tree's data
-  html = html.replace("<head>", "<head>\n" + siteTag({ mode: ctx.mode, version: row.version, base: ctx.base, legacyOwner: !!ctx.legacyOwner, files: canFiles(env, ctx) ? await usage(env, ctx.tree) : null, ...(await plusSite(env, row, user)), ...(row.pass_lock && ctx.primary ? { plock: row.pass_kind === "pin" || row.pass_kind === "pattern" ? row.pass_kind : "passphrase" } : {}), user: user ? { email: user.email, name: user.name || "", ...(user.totp_on ? { two: true } : {}), ...(ctx.mode === "owner" ? { notify: await notifyPrefs(env, user.id) } : {}) } : null, ...(ctx.member ? { role: ctx.member.role, me: ctx.member.person || null } : {}), ...(ctx.scope && ctx.mode !== "owner" ? { limited: 1 } : {}), ...(ctx.invite ? { invite: ctx.invite } : {}), ...(row.show_dead && (ctx.mode === "view" || ctx.mode === "owner") ? { pp: 1 } : {}), ...(ctx.coOwner ? { coOwner: true } : {}), ...(user && ctx.mode !== "local" ? await handoverFor(env, ctx.tree, user) : {}), view: startView(ctx, row) || (user && user.last_tree === ctx.base && user.last_view ? safeJson(user.last_view) : null) }));
+  html = html.replace("<head>", "<head>\n" + siteTag({ mode: ctx.mode, version: row.version, base: ctx.base, legacyOwner: !!ctx.legacyOwner, ...(vault ? { vault: 1 } : {}), files: !vault && canFiles(env, ctx) ? await usage(env, ctx.tree) : null, ...(await plusSite(env, row, user)), ...(row.pass_lock && ctx.primary ? { plock: row.pass_kind === "pin" || row.pass_kind === "pattern" ? row.pass_kind : "passphrase" } : {}), user: user ? { email: user.email, name: user.name || "", ...(user.totp_on ? { two: true } : {}), ...(ctx.mode === "owner" ? { notify: await notifyPrefs(env, user.id) } : {}) } : null, ...(ctx.member ? { role: ctx.member.role, me: ctx.member.person || null } : {}), ...(ctx.scope && ctx.mode !== "owner" ? { limited: 1 } : {}), ...(ctx.invite ? { invite: ctx.invite } : {}), ...(row.show_dead && (ctx.mode === "view" || ctx.mode === "owner") ? { pp: 1 } : {}), ...(ctx.coOwner ? { coOwner: true } : {}), ...(user && ctx.mode !== "local" ? await handoverFor(env, ctx.tree, user) : {}), view: startView(ctx, row) || (user && user.last_tree === ctx.base && user.last_view ? safeJson(user.last_view) : null) }));
   const hdrs = privateHeaders("text/html; charset=utf-8");
-  if (row.pass_lock && ctx.primary) hdrs["x-fr-nocache"] = "1"; // the offline copy must not hold a locked tree
+  if ((row.pass_lock && ctx.primary) || vault) hdrs["x-fr-nocache"] = "1"; // the offline copy must not hold a locked tree
   return new Response(html, { headers: hdrs });
 }
 
@@ -1582,7 +1594,7 @@ function vs(html) { return html.replace(/(src|href)="(\/site\/[\w.\/-]+\.(?:js|c
 function siteTag(site) {
   return vs(lateSplit(ICONS + '\n<script>window.__SITE=' + JSON.stringify({ ...site, iq: IQ }).replace(/</g, "\\u003c") + ';</script>\n'
     + '<script src="/site/prefs.js"></script><script src="/site/shortcuts.js"></script><script src="/site/plus.js"></script><script src="/site/phone-more.js" defer></script><script src="/site/addfile.js" defer></script>'
-    + '<script src="/site/i18n.js"></script><script src="/site/applock.js"></script><script src="/site/lockpad.js"></script><script src="/site/share.js" defer></script><script src="/site/langbar.js" defer></script><script src="/site/install.js" defer></script><link rel="stylesheet" href="/site/share.css"><link rel="stylesheet" href="/site/phone.css"><link rel="stylesheet" href="/site/phone-sys.css"><link rel="stylesheet" href="/site/phone-media.css"><link rel="stylesheet" href="/site/phone2.css">'
+    + '<script src="/site/vault.js"></script><script src="/site/i18n.js"></script><script src="/site/applock.js"></script><script src="/site/lockpad.js"></script><script src="/site/share.js" defer></script><script src="/site/langbar.js" defer></script><script src="/site/install.js" defer></script><link rel="stylesheet" href="/site/share.css"><link rel="stylesheet" href="/site/phone.css"><link rel="stylesheet" href="/site/phone-sys.css"><link rel="stylesheet" href="/site/phone-media.css"><link rel="stylesheet" href="/site/phone2.css">'
     + '<script src="/site/dates.js" defer></script><script src="/site/places.js" defer></script><script src="/site/map.js" defer></script><script src="/site/photos.js" defer></script><script src="/site/voice.js" defer></script><script src="/site/recipes.js" defer></script><script src="/site/interview.js" defer></script><script src="/site/poster.js" defer></script><script src="/site/reports.js" defer></script><script src="/site/tour.js" defer></script><script src="/site/onboard.js" defer></script><script src="/site/twostep-nudge.js" defer></script><script src="/site/views.js" defer></script><script src="/site/treebar.js" defer></script><script src="/site/visfloat.js" defer></script><script src="/site/phone.js" defer></script><script src="/site/phone-sys.js" defer></script><script src="/site/phone-media.js" defer></script><script src="/site/phone2.js" defer></script><script src="/site/phone-nav.js" defer></script><script src="/site/linkdrag.js" defer></script><link rel="stylesheet" href="/site/linkdrag.css"><script src="/site/sever.js" defer></script><link rel="stylesheet" href="/site/sever.css"><script src="/site/phone-add.js" defer></script><script src="/site/phone-tour.js" defer></script><script src="/site/qr.js" defer></script><script src="/site/requests.js" defer></script><script src="/site/importx.js" defer></script><script src="/site/bulk.js" defer></script><script src="/site/modes.js" defer></script><script src="/site/years.js" defer></script><script src="/site/charts.js" defer></script><script src="/site/descent.js" defer></script><script src="/site/records.js" defer></script><script src="/site/scan.js" defer></script><script src="/site/drop.js" defer></script><script src="/site/recent.js" defer></script><script src="/site/customs.js" defer></script><script src="/site/graves.js" defer></script><script src="/site/sources.js" defer></script><script src="/site/palette.js" defer></script><script src="/site/restore.js" defer></script>'));
 }
 
@@ -1605,6 +1617,9 @@ async function saveTree(request, env, ctx, url, cookieName = "") {
     if (!who) return json({ error: "need_name" }, 401);
     ctx = { ...ctx, by: who + " (edit link)" };
   }
+  // a Vault tree arrives already scrambled by the browser; a readable tree is never written over it (vaultSave)
+  if (await isVaultTree(env, ctx.tree)) return vaultSave(env, ctx, body);
+  if (body.enc !== undefined) return json({ error: "not_vault" }, 409);
   clampDocTitles(body.data);
   // a page opened before files moved to storage still sends them inside the tree: store them and keep a reference
   if (env.FILES && body.data && Array.isArray(body.data.people)) await storeEmbedded(env, ctx.tree, body.data, ctx.by);
@@ -1655,6 +1670,144 @@ async function saveTree(request, env, ctx, url, cookieName = "") {
   return json({ ok: true, version: next, ...(trimmed ? { trimmed: true, data: outData(ctx, text) } : {}), ...(canFiles(env, ctx) ? { files: await usage(env, ctx.tree) } : {}) });
 }
 
+// ---- Vault trees (end-to-end encrypted; src/vault.js, browser side public/site/vault.js) -----------------------
+// The site holds only a scrambled tree and the tree's key wrapped by a passphrase and a recovery key, so it can't read, filter,
+// merge, back up or print the tree. Everything that needs to read it is switched off here. Relatives open it from a share
+// link whose "#" part carries the key (never sent to the site); there are no per-person limits, every link sees everything.
+async function isVaultTree(env, tree) {
+  const r = await env.DB.prepare("SELECT substr(data, 1, 10) AS h FROM trees WHERE id = ?").bind(tree).first();
+  return !!r && r.h === VAULT_HEAD;
+}
+const VAULT_OFF = "This is a Vault tree, so the site can't read it and can't do that. Everything stays scrambled in the browser.";
+function vaultGuard(ctx, rest, method, user) {
+  const page = rest === "" || rest === "/index.html";
+  // only the owner and plain view/edit share links open a Vault tree: invites, co-owners, limited links and ask links need the site to read it
+  const viaLink = ctx.base.startsWith("/s/") && !ctx.scope && !ctx.legacyOwner && (ctx.mode === "view" || ctx.mode === "edit");
+  if (!ctx.primary && !viaLink) {
+    return page && method === "GET"
+      ? messagePage(403, "This is a Vault tree", "It is scrambled so only people with its key can read it. Ask its owner for a Vault share link, which carries the key.", user)
+      : json({ error: "vault" }, 403);
+  }
+  if (/^\/api\/(requests|comments)(\/|$)/.test(rest) && method === "GET") return json(rest.startsWith("/api/requests") ? { requests: [] } : { comments: [] });
+  if (/^\/api\/(fork|speak|privacy|members|cloud|backups|handover|requests|comments|files|title)(\/|$)/.test(rest) || rest.startsWith("/cloud/")) return json({ error: VAULT_OFF }, 403);
+  return null;
+}
+
+// a blank tree the page starts from while the real one is still scrambled; the gate writes the opened tree over it
+const VAULT_STUB = '{"v":1,"people":[{"id":"START","n":"Your name","s":"","sd":"s"}],"fams":[],"start":"START","wife":"","title":"Family tree"}';
+
+function vaultGate(ctx, row, user) {
+  const owner = ctx.primary === true;
+  const body = `<h1>This is a Vault tree</h1>
+<p class="sub" data-i18n-skip>${owner ? "Type its passphrase to open it. The passphrase is used in your browser and never sent to the site." : "This tree is scrambled so only people with its key can read it. Opening it with the full link, including the part after the #, unlocks it."}</p>
+<p class="err" id="err" role="alert"></p>
+${owner ? `<form id="f" novalidate autocomplete="off">
+<label>Passphrase<input type="password" id="pp" autocomplete="off" spellcheck="false" autofocus required></label>
+<button class="btn pri full" type="submit" id="go">Open the tree</button>
+</form>
+<details style="margin-top:14px"><summary class="sub" style="cursor:pointer">Forgot the passphrase?</summary>
+<p class="sub" style="font-size:13px">Type your recovery key instead. After it opens the tree, set a new passphrase from Tools. If you have lost both, nobody can open this tree, not even us.</p>
+<form id="g" novalidate autocomplete="off"><label>Recovery key<input type="text" id="rk" autocomplete="off" spellcheck="false" autocapitalize="characters"></label><button class="btn full" type="submit" id="go2">Open with the recovery key</button></form></details>
+<a class="btn full" href="/account" style="margin-top:14px">My trees</a>` : ""}
+<script type="application/json" id="fr-env">${row.data}</script>
+${owner && row.vault ? `<script type="application/json" id="fr-keys">${row.vault}</script>` : ""}`;
+  const gate = JSON.stringify({ base: ctx.base, version: row.version, owner }).replace(/</g, "\\u003c");
+  const res = shell("Vault tree", body, "", false, 200, false, `<script>window.__VAULTGATE=${gate};</script><script src="/site/vault.js"></script>`);
+  const h = new Headers(res.headers); h.set("x-fr-nocache", "1");
+  return new Response(res.body, { status: res.status, headers: h });
+}
+
+// A save to a Vault tree: only the owner and edit links, and only a scrambled tree. The site can't merge, so the
+// page's version number decides (a stale save is refused and the page folds in the newer copy itself).
+async function vaultSave(env, ctx, body) {
+  if (ctx.scope || (ctx.mode !== "owner" && ctx.mode !== "edit")) return json({ error: "not_writer" }, 403);
+  const text = cleanEnvelope(body.enc);
+  if (!text) return json({ error: "bad_tree" }, 400);
+  const base = Number(body.base) || 0, next = base + 1, t = now();
+  // the free people limit still applies; the browser says how many people it holds (the site can't count them)
+  const n = Math.max(0, Math.min(1_000_000, Math.floor(Number(body.n) || 0)));
+  if (n > FREE_PEOPLE) {
+    const prev = await env.DB.prepare("SELECT note FROM versions WHERE tree_id = ? AND version = ?").bind(ctx.tree, base).first();
+    const was = prev && /^n:(\d+)$/.test(prev.note || "") ? Number(prev.note.slice(2)) : 0;
+    if (n > was && !(await treePlus(env, ctx.tree))) return plusNeeded("people", "A free tree holds up to " + FREE_PEOPLE + " people. Plus lets it grow past that.");
+  }
+  const res = await env.DB.prepare("UPDATE trees SET version = ?, data = ?, updated_at = ?, updated_by = ? WHERE id = ? AND version = ? AND substr(data, 1, 10) = ?")
+    .bind(next, text, t, ctx.by, ctx.tree, base, VAULT_HEAD).run();
+  if (res.meta.changes !== 1) return json({ error: (await isVaultTree(env, ctx.tree)) ? "conflict" : "unvaulted" }, 409);
+  await env.DB.batch([
+    env.DB.prepare("INSERT OR REPLACE INTO versions (tree_id, version, data, saved_at, saved_by, note) VALUES (?, ?, ?, ?, ?, ?)").bind(ctx.tree, next, text, t, ctx.by, "n:" + n),
+    env.DB.prepare("DELETE FROM versions WHERE tree_id = ? AND version <= ?").bind(ctx.tree, next - KEEP_VERSIONS),
+  ]);
+  return json({ ok: true, version: next });
+}
+
+// Turn the vault on, change its passphrase or recovery key, replace the tree key, or turn it off (the owner, with the account password).
+// The browser makes every key and scrambles the tree; the site only checks shapes. Turning it on or replacing the key deletes everything
+// the site kept in readable form (earlier versions, backups, comments, suggestions, links, invites, co-owners).
+async function vaultTree(request, env, ctx, url, user) {
+  if (!ctx.primary || ctx.mode !== "owner" || !user) return json({ error: "not_owner" }, 403);
+  const body = await readJson(request, url);
+  const key = "vault:u:" + user.id;
+  if (await tooMany(env, key, 10)) return json({ error: "Too many tries. Wait 15 minutes and try again." }, 429);
+  const u = await totpUser(env, user.id);
+  const pw = await env.DB.prepare("SELECT pass FROM users WHERE id = ?").bind(user.id).first();
+  if (!pw || !(await checkPassword(String(body.password || ""), pw.pass))) { await failed(env, key); return json({ error: "That password isn't right." }, 401); }
+  if (u.totp_on && !(await secondFactor(env, u, body.code))) { await failed(env, key); return json({ error: "That code isn't right. Type the newest code from your app, or your recovery code." }, 401); }
+  const row = await loadTree(env, ctx.tree);
+  if (!row) return json({ error: "not_found" }, 404);
+  const was = isVaultText(row.data), act = String(body.action || "");
+  if (Number(body.base) !== row.version) return json({ error: "conflict" }, 409);
+  const next = row.version + 1, t = now();
+  let text, keys = null, note;
+  if (act === "change") { // new passphrase and/or recovery key for the same tree key: nothing else changes
+    if (!was) return json({ error: "not_vault" }, 409);
+    keys = cleanKeys(body.vault);
+    if (!keys) return json({ error: "bad_tree" }, 400);
+    await env.DB.prepare("UPDATE trees SET vault = ? WHERE id = ?").bind(keys, ctx.tree).run();
+    return json({ ok: true, version: row.version });
+  }
+  if (act === "on" || act === "rekey") {
+    if ((act === "on") === was) return json({ error: was ? "already_vault" : "not_vault" }, 409);
+    text = cleanEnvelope(body.enc); keys = cleanKeys(body.vault);
+    if (!text || !keys) return json({ error: "bad_tree" }, 400);
+    if (act === "on") {
+      if (row.pass_lock) return json({ error: "Turn off Lock this tree first, then turn the vault on." }, 409);
+      if (row.hand_to) return json({ error: "Cancel the offer to hand this tree over first." }, 409);
+      const f = await env.DB.prepare("SELECT COUNT(*) AS n FROM files WHERE tree_id = ? AND orphaned_at IS NULL").bind(ctx.tree).first();
+      if (f && f.n > 0) return json({ error: "has_files", n: f.n }, 409);
+    }
+    note = act === "on" ? "Vault turned on" : "Vault key replaced";
+  } else if (act === "off") {
+    if (!was) return json({ error: "not_vault" }, 409);
+    clampDocTitles(body.data);
+    text = checkTree(body.data);
+    if (!text) return json({ error: "bad_tree" }, 400);
+    note = "Vault turned off";
+  } else return json({ error: "action" }, 400);
+  const n = Math.max(0, Math.min(1_000_000, Math.floor(Number(body.n) || 0)));
+  const res = await env.DB.prepare("UPDATE trees SET version = ?, data = ?, vault = ?, updated_at = ?, updated_by = ?, show_dead = NULL WHERE id = ? AND version = ?")
+    .bind(next, text, act === "off" ? null : keys, t, ctx.by, ctx.tree, row.version).run();
+  if (res.meta.changes !== 1) return json({ error: "conflict" }, 409);
+  // earlier versions are scrambled with the old key (or readable and now outdated): start the history again
+  const gone = ["DELETE FROM versions WHERE tree_id = ?1"];
+  if (act !== "off") gone.push("DELETE FROM backups WHERE tree_id = ?1", "DELETE FROM comments WHERE tree_id = ?1", "DELETE FROM cloud_trees WHERE tree_id = ?1");
+  await env.DB.batch(gone.map((q) => env.DB.prepare(q).bind(ctx.tree)).concat([
+    env.DB.prepare("INSERT INTO versions (tree_id, version, data, saved_at, saved_by, note) VALUES (?, ?, ?, ?, ?, ?)").bind(ctx.tree, next, text, t, ctx.by, act === "off" ? note : "n:" + n),
+  ]));
+  if (act !== "off") {
+    await env.DB.batch([
+      env.DB.prepare("UPDATE links SET revoked_at = ? WHERE tree_id = ? AND revoked_at IS NULL").bind(t, ctx.tree),
+      env.DB.prepare("UPDATE members SET removed_at = ? WHERE tree_id = ? AND removed_at IS NULL").bind(t, ctx.tree),
+    ]);
+    try { await env.DB.prepare("DELETE FROM requests WHERE tree_id = ?").bind(ctx.tree).run(); } catch {}
+    await dropPrefix(env, "backups/" + ctx.tree + "/");
+  } else {
+    // links made while it was a vault carried the key in their address; they are meaningless now, so end them
+    await env.DB.prepare("UPDATE links SET revoked_at = ? WHERE tree_id = ? AND revoked_at IS NULL").bind(t, ctx.tree).run();
+  }
+  return json({ ok: true, version: next });
+}
+
 // the last change a save carries, from the tree's own change log
 function noteOf(data) {
   const log = data && Array.isArray(data.log) ? data.log : [];
@@ -1678,7 +1831,7 @@ async function listVersions(env, ctx) {
     if (!b.includes("@")) return b === "starting copy" ? "" : b;
     return ctx.mode === "owner" ? b : "Tree owner";
   };
-  return json({ versions: results.map((r) => ({ v: r.version, t: r.saved_at, by: who(r), note: r.note || "" })) });
+  return json({ versions: results.map((r) => ({ v: r.version, t: r.saved_at, by: who(r), note: /^n:\d+$/.test(r.note || "") ? "" : r.note || "" })) });
 }
 
 async function getVersion(env, ctx, v) {
@@ -1701,6 +1854,7 @@ async function latestTree(request, env, ctx, url) {
   if (cur.version === have) return json({ version: cur.version });
   const row = await env.DB.prepare("SELECT version, data, updated_by, updated_at, show_dead FROM trees WHERE id = ?").bind(ctx.tree).first();
   if (!row) return json({ error: "gone" }, 404);
+  if (isVaultText(row.data)) return json({ version: row.version, data: safeJson(row.data), by: "", at: row.updated_at }); // still scrambled: the browser opens it
   // updated_by can be an email; only say who for people who can see the tree's history anyway
   // view links get the same trimmed copy their page was served (names and family links only)
   return json({ version: row.version, data: outData(ctx, row.data, !!row.show_dead), by: ctx.mode === "view" ? "" : shortBy(row.updated_by), at: row.updated_at });
@@ -1719,6 +1873,7 @@ async function renameTree(request, env, ctx, url) {
   if (!title) return json({ error: "Give the tree a name." }, 400);
   const row = await loadTree(env, ctx.tree);
   if (!row) return json({ error: "not_found" }, 404);
+  if (isVaultText(row.data)) return json({ error: "A Vault tree can't be renamed from here. Rename it inside the tree." }, 409);
   const data = safeJson(row.data); if (!data) return json({ error: "bad_tree" }, 500);
   data.title = title; data.tt = 1;
   const text = JSON.stringify(data), next = row.version + 1, t = now();
@@ -2153,6 +2308,8 @@ async function makeLink(request, env, ctx, url) {
   let from = null;
   const row = await loadTree(env, ctx.tree);
   const data = row && safeJson(row.data);
+  // a Vault tree can't be read by the site, so a link can't be limited, start at a person, or be an ask link
+  if (row && isVaultText(row.data) && (mode === "ask" || (start != null && start !== "") || scope != null || setScope)) return json({ error: "A Vault tree's links open the whole tree. Limiting a link or starting it at one person needs the site to read the tree." }, 400);
   if (start != null && start !== "") {
     from = String(start);
     if (!START_RE.test(from)) return json({ error: "start" }, 400);
@@ -2970,7 +3127,7 @@ async function accountPage(env, user, admin = false) {
   const offerItems = offers.map((t) => `<li><div><b>${escHtml(shownTitle(t.id, t.data))}</b><small>${escHtml(t.name || (t.email || "").split("@")[0] || "The owner")} wants to hand this tree to you. You'd become its owner${t.hand_keep ? ", and they'd stay on as a co-owner" : ""}.</small></div><span class="acts"><button class="btn ghost" type="button" data-hdecline="${escHtml(t.id)}">Decline</button><button class="btn pri" type="button" data-haccept="${escHtml(t.id)}">Accept</button></span></li>`).join("");
   const sharedItems = shared.map((t) => `<li><div><b>${escHtml(shownTitle(t.tree_id, t.data))}</b><small>${ROLE_SHORT[t.role] || "Can view"} · Last saved ${escHtml(t.updated_at.slice(0, 10))}</small></div><span class="acts"><button class="btn ghost danger" type="button" data-leave="${escHtml(t.tree_id)}">Leave</button><a class="btn" href="/t/${escHtml(t.tree_id)}">Open</a></span></li>`).join("");
   const hasPlus = !!(await planFor(env, user.id)).plus;
-  const items = live.map((t) => `<li><div><b>${escHtml(shownTitle(t.id, t.data))}</b><small>${t.pass_lock ? "<span>🔒 Locked with a " + (t.pass_kind === "pin" ? "passcode" : t.pass_kind === "pattern" ? "pattern" : "passphrase") + "</span>" : ""}${t.created_at ? "<span>Started " + escHtml(t.created_at.slice(0, 10)) + "</span>" : ""}<span>Last saved ${escHtml(t.updated_at.slice(0, 10))}</span></small></div><span class="acts"><button class="btn ghost" type="button" data-rename="${escHtml(t.id)}">Rename</button><button class="btn ghost" type="button" data-lock="${escHtml(t.id)}" data-kind="${t.pass_lock ? (t.pass_kind === "pin" || t.pass_kind === "pattern" ? t.pass_kind : "passphrase") : ""}"${!t.pass_lock && !hasPlus ? ' data-plusgate="1" aria-disabled="true" data-tip="Get Plus to use this"' : ""}>${t.pass_lock ? "Lock settings" : "Lock"}</button><a class="btn ghost danger" href="/account/delete-tree/${escHtml(t.id)}">Delete</a><a class="btn" href="/t/${escHtml(t.id)}">Open</a></span></li>`).join("");
+  const items = live.map((t) => `<li><div><b>${escHtml(shownTitle(t.id, t.data))}</b><small>${isVaultText(t.data) ? "<span>🔐 Vault tree</span>" : ""}${t.pass_lock ? "<span>🔒 Locked with a " + (t.pass_kind === "pin" ? "passcode" : t.pass_kind === "pattern" ? "pattern" : "passphrase") + "</span>" : ""}${t.created_at ? "<span>Started " + escHtml(t.created_at.slice(0, 10)) + "</span>" : ""}<span>Last saved ${escHtml(t.updated_at.slice(0, 10))}</span></small></div><span class="acts"><button class="btn ghost" type="button" data-rename="${escHtml(t.id)}">Rename</button><button class="btn ghost" type="button" data-lock="${escHtml(t.id)}" data-kind="${t.pass_lock ? (t.pass_kind === "pin" || t.pass_kind === "pattern" ? t.pass_kind : "passphrase") : ""}"${!t.pass_lock && !hasPlus ? ' data-plusgate="1" aria-disabled="true" data-tip="Get Plus to use this"' : ""}>${t.pass_lock ? "Lock settings" : "Lock"}</button><a class="btn ghost danger" href="/account/delete-tree/${escHtml(t.id)}">Delete</a><a class="btn" href="/t/${escHtml(t.id)}">Open</a></span></li>`).join("");
   const bin = binned.map((t) => { const left = Math.max(1, Math.ceil((Date.parse(t.deleted_at) + KEEP_DELETED_DAYS * 864e5 - Date.now()) / 864e5)); return `<li><div><b>${escHtml(shownTitle(t.id, t.data))}</b><small>Deleted ${escHtml(t.deleted_at.slice(0, 10))}. Gone for good in ${left} day${left === 1 ? "" : "s"}.</small></div><span class="acts"><a class="btn ghost danger" href="/account/delete-tree/${escHtml(t.id)}">Delete now</a><button class="btn" type="button" data-restore="${escHtml(t.id)}">Bring back</button></span></li>`; }).join("");
   const body = `
 <div class="top"><span>Signed in as ${escHtml(user.email)}</span><button type="button" id="out">Log out</button></div>
@@ -3159,6 +3316,7 @@ async function exportOwnTree(env, user, id) {
   if (!user) return json({ error: "signed_out" }, 401);
   const t = await env.DB.prepare("SELECT id, data FROM trees WHERE id = ? AND owner_id = ? AND deleted_at IS NULL").bind(id, user.id).first();
   if (!t) return json({ error: "not_found" }, 404);
+  if (isVaultText(t.data)) return json({ error: "A Vault tree is exported from inside the tree (Tools > Import or export), where it can be opened." }, 409);
   const name = (shownTitle(t.id, t.data).replace(/[^A-Za-z0-9 _-]+/g, "").trim().replace(/\s+/g, "-").slice(0, 60) || "family-tree") + "-backup.json";
   return new Response(JSON.stringify(JSON.parse(t.data), null, 1), { headers: { ...privateHeaders("application/json; charset=utf-8"), "content-disposition": 'attachment; filename="' + name + '"' } });
 }
