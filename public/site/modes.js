@@ -803,7 +803,7 @@
     }
     var t = e.target, typing = t && (/^(INPUT|TEXTAREA|SELECT)$/.test(t.tagName) || t.isContentEditable);
     if (typing || e.ctrlKey || e.metaKey || e.altKey || document.querySelector(".modal.open")) return;
-    if ((e.key === "t" || e.key === "T") && F.ui.page === "tree") { e.preventDefault(); e.stopImmediatePropagation(); pmStart(); }
+    if ((window.__frKeys ? window.__frKeys.is("present", e) : (e.key === "t" || e.key === "T")) && F.ui.page === "tree") { e.preventDefault(); e.stopImmediatePropagation(); pmStart(); }
   }, true);
   /* panning, pinching and the wheel stay on so the tree can be explored; double-click and right-click (which lead to details and
      the edit menu) are shut, and a touch on the tree hands the tour over to the person */

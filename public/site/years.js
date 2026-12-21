@@ -289,7 +289,7 @@
     var t = e.target, typing = t && (/^(INPUT|TEXTAREA|SELECT)$/.test(t.tagName) && t.id !== "tsR" || t.isContentEditable);
     if (typing || e.ctrlKey || e.metaKey || e.altKey || document.querySelector(".modal.open") || F.ui.page !== "tree") return;
     if (e.key === "Escape" && on && !$("ctx")) { setOn(false); return; }
-    if ((e.key === "y" || e.key === "Y") && (!t || t.id !== "tsR")) { e.preventDefault(); setOn(!on, true); }
+    if ((window.__frKeys ? window.__frKeys.is("years", e) : (e.key === "y" || e.key === "Y")) && (!t || t.id !== "tsR")) { e.preventDefault(); setOn(!on, true); }
   });
   /* a new or edited person changes the years */
   F.yearsMode = function () { return on ? Y : 0; };
