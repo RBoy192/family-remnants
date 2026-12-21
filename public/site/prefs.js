@@ -362,7 +362,7 @@
       if (!menu.hidden) { close(); return; }
       var k = shKey(cur); if (!k) return;
       menu.innerHTML = '<button type="button" role="menuitem" data-a="unpin"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 4h6l-1 6 3 3v2H7v-2l3-3zM12 15v6"/><path d="M4 4l16 16"/></svg>' + esc(T("Unpin from side menu")) + '</button>' +
-        '<button type="button" role="menuitem" data-a="set">' + esc(T("Side menu settings")) + '</button><small>' + esc(T("You can bring it back in Settings, General, Side menu.")) + "</small>";
+        '<button type="button" role="menuitem" data-a="set">' + esc(T("Side menu settings")) + '</button>';
       var r = btn.getBoundingClientRect(); menu.hidden = false;
       menu.style.top = Math.min(r.bottom + 4, innerHeight - menu.offsetHeight - 8) + "px"; menu.style.left = Math.min(r.left, innerWidth - menu.offsetWidth - 8) + "px";
       menu.dataset.k = k;
