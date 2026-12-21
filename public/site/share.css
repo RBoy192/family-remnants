@@ -373,3 +373,18 @@ html.fr-lite.fr-ppsel #drawer .rel.docs{display:block!important}
 .fr-pvart .m{color:var(--mute)}
 @media (max-width:700px){.fr-box.fr-pvbox{padding:20px 16px 16px}.fr-pv{grid-template-columns:1fr;gap:16px}.fr-pvtxt h2{font-size:24px}}
 .fr-pvtxt .fr-note{margin:10px 0 0}
+/* Settings > Account tab */
+#setp-acct .fr-sech{font-size:12.5px;color:var(--mute);margin:0 0 6px}
+#setp-acct .fr-me{display:flex;align-items:center;gap:12px}
+#setp-acct .fr-av.big{width:40px;height:40px;font-size:18px}
+#setp-acct .fr-anote{font-size:12.5px;margin:0 0 8px}
+#setp-acct .fr-arow{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:6px 0}
+#setp-acct .fr-arow>div{min-width:0;display:flex;flex-direction:column;line-height:1.3}
+#setp-acct .fr-arow small{font-size:12px;color:var(--mute)}
+#setp-acct .fr-arow .btn{flex:none;text-decoration:none}
+#setp-acct .fr-setaccs .nav{display:flex;align-items:center;gap:10px;width:100%;padding:8px 4px;border:0;background:none;color:var(--ink);font:500 13.5px Inter,sans-serif;cursor:pointer;text-align:left}
+#setp-acct .fr-setaccs .nav:hover{background:var(--panel)}
+#setp-acct .fr-setaccs .fr-accgo{padding-left:0}
+#setp-acct>section{margin-bottom:18px}
+#setp-acct .fr-arow a.btn.ghost{color:var(--fern);font-weight:600}
+@media(max-width:420px){#modal .setabs button{padding:9px 3px 10px;font-size:11px}}

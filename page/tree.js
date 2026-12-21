@@ -4055,7 +4055,7 @@ function setTab(k, focus) {
 document.addEventListener('click', e => { const b = e.target.closest && e.target.closest('#modal [data-settab]'); if (b) setTab(b.dataset.settab, false); });
 document.addEventListener('keydown', e => {
   const b = e.target.closest && e.target.closest('#modal [data-settab]'); if (!b) return;
-  const all = [...document.querySelectorAll('#modal [data-settab]')], i = all.indexOf(b);
+  const all = [...document.querySelectorAll('#modal [data-settab]')].filter(x => !x.hidden), i = all.indexOf(b);
   const j = { ArrowRight: i + 1, ArrowLeft: i - 1, Home: 0, End: all.length - 1 }[e.key]; if (j == null) return;
   e.preventDefault(); setTab(all[(j + all.length) % all.length].dataset.settab, true);
 });
