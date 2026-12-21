@@ -51,6 +51,9 @@
     + ".fro-coach{position:fixed;left:50%;bottom:26px;transform:translateX(-50%);z-index:9400;background:var(--card);color:var(--ink);border:1px solid var(--line);border-radius:16px;padding:16px 20px;width:min(560px,92vw);box-shadow:0 10px 40px #0003;font:14px/1.5 Inter,sans-serif;animation:frostep .6s .5s both}"
     + ".fro-coach b{display:block;font:600 18px 'Source Serif 4',Georgia,serif;margin-bottom:4px}.fro-coach span{color:var(--mute)}.fro-coach .qs{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}"
     + ".fro-coach .qs button{border:1px solid var(--fern);color:var(--fern);background:none;border-radius:99px;padding:6px 13px;font:13px Inter,sans-serif;cursor:pointer}.fro-coach .x{position:absolute;top:8px;right:10px;border:0;background:none;color:var(--mute);font-size:20px;cursor:pointer;line-height:1}"
+    + "@keyframes frop{0%,100%{box-shadow:0 0 0 0 color-mix(in srgb,var(--fern) 55%,transparent)}50%{box-shadow:0 0 0 7px color-mix(in srgb,var(--fern) 0%,transparent)}}"
+    + ".fro-pulse{border-radius:12px;outline:2px solid var(--fern);outline-offset:6px}.fro-pb{border-color:var(--fern)!important;color:var(--fern)!important;animation:frop 1.3s ease-in-out infinite}"
+    + ".fro-ah{font:13px/1.4 Inter,sans-serif;color:var(--fern);margin:0 0 8px}"
     + ".fro-sc{position:fixed;inset:0;z-index:9500;background:rgba(15,20,18,.35);display:flex;align-items:center;justify-content:center;padding:16px;animation:froin .3s ease}.fro-sc.out{opacity:0;transition:opacity .3s}"
     + ".fro-sb{width:min(520px,100%);max-height:calc(100vh - 32px);overflow:auto;background:var(--card);color:var(--ink);border:1px solid var(--line);border-radius:18px;padding:26px 26px 22px;box-shadow:0 20px 60px #0004;font:14px/1.5 Inter,system-ui,sans-serif;animation:frostep .4s ease}"
     + ".fro-sb h2{font:600 26px/1.2 'Source Serif 4',Georgia,serif;margin:6px 0 6px}.fro-sb p{color:var(--mute);margin:0 0 16px}.fro-sb .fro-go{margin-top:20px}.fro-lbl{font-size:12.5px;color:var(--mute);margin:16px 0 6px}"
@@ -176,12 +179,35 @@
     sc.addEventListener("keydown", function (e) { if (e.key === "Escape") end(); });
     page(0);
   }
+  /* Opens the details pane on you (even when it is tucked away), scrolls to "Add a relative" and pulses the Sibling and Spouse buttons until one is used. */
+  function showAdd() {
+    var id = F.state.start;
+    try { F.select(id, true); } catch (x) {}
+    try { F.openDrawer(id); F.showPane(); } catch (x) {}
+    var live = true, scrolled = false, t0 = Date.now();
+    function apply() {
+      var box = document.querySelector("#dbody .addrel"); if (!box || box.classList.contains("fro-pulse")) return;
+      box.classList.add("fro-pulse");
+      [].forEach.call(box.querySelectorAll("button"), function (b) { if (/sibling|spouse/i.test(b.getAttribute("data-role") || "")) b.classList.add("fro-pb"); });
+      var hint = document.createElement("div"); hint.className = "fro-ah"; hint.textContent = T("Pick Sibling to add a brother or sister, or Spouse to add a partner."); box.insertBefore(hint, box.querySelector(".ar"));
+      if (!scrolled) { scrolled = true; try { box.scrollIntoView({ block: "center", behavior: "smooth" }); } catch (x) { box.scrollIntoView(); } }
+    }
+    /* the pane can redraw itself just after opening, so the highlight is put back until the person picks one (or 20 seconds pass) */
+    var iv = setInterval(function () { if (!live || Date.now() - t0 > 20000) return stop(); apply(); }, 250);
+    function stop() {
+      live = false; clearInterval(iv);
+      [].forEach.call(document.querySelectorAll(".fro-pulse"), function (e) { e.classList.remove("fro-pulse"); });
+      [].forEach.call(document.querySelectorAll(".fro-pb"), function (e) { e.classList.remove("fro-pb"); });
+      [].forEach.call(document.querySelectorAll(".fro-ah"), function (e) { e.remove(); });
+    }
+    document.addEventListener("click", function (e) { if (e.target.closest && e.target.closest("#dbody .addrel button")) stop(); }, true);
+  }
   function coach() {
     var c = document.createElement("div"); c.className = "fro-coach"; c.setAttribute("role", "status");
     c.innerHTML = "<button class=\"x\" type=\"button\" aria-label=\"" + esc(T("Close")) + "\">×</button><b>" + T("Welcome,") + " " + esc(first()) + ". " + T("This is your tree.") + "</b><span>" + T("Add more people from the details pane, or try something first:") + "</span><div class=\"qs\"><button type=\"button\" data-a=\"add\">" + T("Add a sibling or partner") + "</button><button type=\"button\" data-a=\"tour\">" + T("Take the 1-minute tour") + "</button></div>";
     c.addEventListener("click", function (e) {
       var t = e.target.closest("button"); if (!t) return;
-      if (t.dataset.a === "add") { var s = F.state; try { F.openDrawer(s.start); } catch (x) {} }
+      if (t.dataset.a === "add") showAdd();
       else if (t.dataset.a === "tour" && window.__frTour) window.__frTour.open();
       c.remove();
     });
