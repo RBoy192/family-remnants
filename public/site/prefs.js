@@ -259,14 +259,11 @@
       var cm = a[1] && Array.isArray(a[1].comments) ? a[1].comments.filter(function (c) { return !c.done; }).length : 0;
       if (!rq && !cm) return;
       try { localStorage.setItem(K, String(Date.now())); } catch (e) {}
-      var bits = [];
-      if (rq) bits.push(rq + (rq === 1 ? " suggested change is" : " suggested changes are"));
-      if (cm) bits.push(cm + (cm === 1 ? " open comment is" : " open comments are"));
       var btn = [];
       if (rq && $("rqB")) btn.push(["See suggestions", function () { $("rqB").click(); }, 1]);
       if (cm && $("cmB")) btn.push([rq ? "See comments" : "See comments", function () { $("cmB").click(); }, !rq]);
       btn.push(["Not now", function () {}]);
-      nudge("pfNote", bits.join(" and ") + " waiting for you.", btn);
+      nudge("pfNote", rq && cm ? "Suggested changes waiting for you: " + rq + ". Open comments: " + cm : rq ? "Suggested changes waiting for you: " + rq : "Open comments waiting for you: " + cm, btn);
     });
   }
 
@@ -327,7 +324,7 @@
     },
     lite: function () {
       return sec("lite", "Lite mode", "",
-        chk("pfLite", "Lite mode", "For older phones and slow computers. Turns off shadows, fades and photos on cards, and holds back the extra tools until you open a menu, so the tree draws and moves faster." + (liteAuto() ? " It was turned on for you because this device looks slow." : ""), liteOn()));
+        chk("pfLite", "Lite mode", (liteAuto() ? "For older phones and slow computers. Turns off shadows, fades and photos on cards, and holds back the extra tools until you open a menu, so the tree draws and moves faster. It was turned on for you because this device looks slow." : "For older phones and slow computers. Turns off shadows, fades and photos on cards, and holds back the extra tools until you open a menu, so the tree draws and moves faster."), liteOn()));
     },
     nf: function () {
       if (!owner()) return "";
