@@ -66,7 +66,7 @@
   function esc(s) { return String(s).replace(/[&<>"]/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", "\"": "&quot;" }[c]; }); }
   function first() { return (A.n.split(/\s+/)[0]) || T("friend"); }
   function bday() {
-    var y = (A.y || "").replace(/\D/g, "").slice(0, 4); if (!y) return "";
+    var y = (A.y || "").replace(/\D/g, "").slice(0, 4); if (y.length !== 4 || +y > NOW || +y < 1850) return "";
     var d = (A.d || "").replace(/\D/g, ""), m = A.m;
     return [m && d ? +d : "", m, y].filter(Boolean).join(" ");
   }
@@ -110,6 +110,7 @@
     return v;
   }
   function bdErr(t) { var e = root.querySelector("#fro-err"); if (e) { e.textContent = t; e.style.display = t ? "block" : "none"; } }
+  function validBd() { var y = A.y, d = +A.d; if (y && (y.length !== 4 || +y > NOW || +y < 1850)) return false; if (A.d && (!d || d > dim())) return false; return true; }
   function okBirthday() {
     if (step !== 1) return true;
     var d = +A.d, y = A.y;
@@ -124,6 +125,7 @@
     var pm = q("#fro-pm"), pf = q("#fro-pf");
     pm.querySelector("b").innerHTML = esc(A.mn.trim() || T("Mother")) + (A.md ? STONE : ""); pm.classList.toggle("empty", !A.mn.trim());
     pf.querySelector("b").innerHTML = esc(A.fn.trim() || T("Father")) + (A.fd ? STONE : ""); pf.classList.toggle("empty", !A.fn.trim());
+    var cb = root.querySelector(".fro-btn[data-next]"); if (cb && step === 1) { var bad = !validBd(); cb.disabled = bad; cb.style.opacity = bad ? ".45" : ""; cb.style.cursor = bad ? "not-allowed" : ""; }
     q("#fro-par").classList.toggle("on", step >= 2); q("#fro-stem").classList.toggle("on", step >= 2);
   }
 
