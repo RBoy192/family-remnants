@@ -441,6 +441,7 @@
   }
 
   function auto() {
+    if (window.__frOnboard && window.__frOnboard.active) return;
     var st = get(), old = null; try { old = localStorage.getItem(OLD); } catch (e) {}
     if (!st.seen && (fresh() || !old)) return picker();
     if ((st.seen || 0) < NEWV && !fresh()) hello();
