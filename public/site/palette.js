@@ -214,9 +214,9 @@
     d.innerHTML = '<div class="kp-box" role="dialog" aria-modal="true" aria-label="' + esc(T("Quick find and commands")) + '">'
       + '<div class="kp-top">' + SV('<circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/>')
       + '<input id="kpIn" class="kp-in" type="text" role="combobox" aria-expanded="true" aria-controls="kpList" aria-autocomplete="list" autocomplete="off" autocapitalize="off" spellcheck="false" enterkeyhint="go" placeholder="' + esc(T("Find a person, page, tool or setting")) + '" aria-label="' + esc(T("Find a person, page, tool or setting")) + '">'
-      + '<span class="kp-k" aria-hidden="true">' + kbd(["Esc"]) + "</span></div>"
+      + '<span class="kp-k nokeys-h" aria-hidden="true">' + kbd(["Esc"]) + "</span></div>"
       + '<div class="kp-list" id="kpList" role="listbox" aria-label="' + esc(T("Results")) + '"></div>'
-      + '<div class="kp-foot" aria-hidden="true"><span>' + kbd(["↑", "↓"]) + " " + esc(T("Move")) + "</span><span>" + kbd(["↵"]) + " " + esc(T("Open")) + '</span><span class="kp-hide">' + kbd(KEYS) + " " + esc(T("Open this any time")) + "</span></div></div>";
+      + '<div class="kp-foot nokeys-h" aria-hidden="true"><span>' + kbd(["↑", "↓"]) + " " + esc(T("Move")) + "</span><span>" + kbd(["↵"]) + " " + esc(T("Open")) + '</span><span class="kp-hide">' + kbd(KEYS) + " " + esc(T("Open this any time")) + "</span></div></div>";
     document.body.appendChild(d);
     paint();
     var inp = $("kpIn"); inp.focus();
