@@ -314,6 +314,66 @@
   }
   shApply();
 
+  /* ---------- Side menu: a ⋯ button fades in at the end of a row on hover; its menu unpins (hides) the row ---------- */
+  var SHIDS = { relB: 1, shareB: 1, xB: 1, histB: 1, verB: 1, bkB: 1, lockB: 1, dupB: 1 };
+  function shKey(el) {
+    if (!el) return "";
+    if (el.matches("summary") && el.parentNode && (el.parentNode.id === "extrasD" || el.parentNode.id === "moreD")) return "d:" + el.parentNode.id;
+    if (el.matches(".nav[data-page]")) { var pg = el.getAttribute("data-page"); return pg === "tree" ? "" : "p:" + pg; }
+    if (el.matches(".nav") && SHIDS[el.id]) return "i:" + el.id;
+    if (el.matches(".grp h2")) { var g = el.closest(".grp"); for (var i = 0; i < SIDE_GROUPS.length; i++) if (g && g.matches(SIDE_GROUPS[i][1].replace(".side ", ""))) return SIDE_GROUPS[i][0]; }
+    return "";
+  }
+  function shDots() {
+    var side = document.querySelector(".side"); if (!side || !window.matchMedia || !matchMedia("(hover:hover)").matches) return;
+    var st = document.createElement("style");
+    st.textContent = "#frDots{position:fixed;z-index:60;width:26px;height:26px;border:0;border-radius:7px;background:var(--card);color:var(--mute);box-shadow:0 0 0 1px var(--line);display:grid;place-items:center;cursor:pointer;opacity:0;pointer-events:none;transition:opacity .12s ease}" +
+      "#frDots.on{opacity:1;pointer-events:auto}#frDots:hover,#frDots:focus-visible{color:var(--ink)}" +
+      "#frDm{position:fixed;z-index:61;min-width:210px;padding:6px;border-radius:10px;background:var(--card);color:var(--ink);box-shadow:0 0 0 1px var(--line),0 8px 24px rgb(0 0 0/.18);font-size:14px}" +
+      "#frDm[hidden]{display:none}#frDm button{display:flex;gap:8px;align-items:center;width:100%;min-height:36px;padding:0 10px;border:0;border-radius:7px;background:none;color:inherit;font:inherit;text-align:left;cursor:pointer}#frDm button:hover{background:var(--panel)}" +
+      "#frDm small{display:block;padding:4px 10px 6px;color:var(--mute);font-size:12px}";
+    document.head.appendChild(st);
+    var btn = document.createElement("button"); btn.id = "frDots"; btn.type = "button"; btn.setAttribute("aria-label", T("Options for this menu item")); btn.setAttribute("aria-haspopup", "menu");
+    btn.innerHTML = '<svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><circle cx="5" cy="12" r="1.8"/><circle cx="12" cy="12" r="1.8"/><circle cx="19" cy="12" r="1.8"/></svg>';
+    var menu = document.createElement("div"); menu.id = "frDm"; menu.hidden = true; menu.setAttribute("role", "menu");
+    document.body.appendChild(btn); document.body.appendChild(menu);
+    var cur = null, hideT = 0;
+    function place(el) {
+      var r = el.getBoundingClientRect(), x = r.right - 32, b = el.querySelector("button,.chev");
+      if (b && b !== el) { var br = b.getBoundingClientRect(); if (br.width && br.left > r.left + 40) x = br.left - 30; }
+      else if (el.matches("summary")) { var ch = el.querySelector(".chev"); if (ch) x = ch.getBoundingClientRect().left - 30; }
+      btn.style.left = Math.max(r.left, x) + "px"; btn.style.top = (r.top + (r.height - 26) / 2) + "px";
+    }
+    function show(el) { clearTimeout(hideT); cur = el; place(el); btn.classList.add("on"); }
+    function hide() { clearTimeout(hideT); hideT = setTimeout(function () { if (menu.hidden) btn.classList.remove("on"); }, 160); }
+    function close() { menu.hidden = true; btn.classList.remove("on"); }
+    side.addEventListener("mouseover", function (e) {
+      var el = e.target.closest && e.target.closest(".nav, .grp h2");
+      if (el && shKey(el)) show(el);
+    });
+    side.addEventListener("mouseout", function (e) { if (!(e.relatedTarget && e.relatedTarget.closest && e.relatedTarget.closest("#frDots"))) hide(); });
+    btn.addEventListener("mouseenter", function () { clearTimeout(hideT); });
+    btn.addEventListener("mouseleave", hide);
+    side.addEventListener("scroll", close, true);
+    document.addEventListener("click", function (e) { if (!e.target.closest || !e.target.closest("#frDots, #frDm")) close(); }, true);
+    document.addEventListener("keydown", function (e) { if (e.key === "Escape" && !menu.hidden) { close(); } });
+    btn.addEventListener("click", function (e) {
+      e.preventDefault(); e.stopPropagation();
+      if (!menu.hidden) { close(); return; }
+      var k = shKey(cur); if (!k) return;
+      menu.innerHTML = '<button type="button" role="menuitem" data-a="unpin"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 4h6l-1 6 3 3v2H7v-2l3-3zM12 15v6"/><path d="M4 4l16 16"/></svg>' + esc(T("Unpin from side menu")) + '</button>' +
+        '<button type="button" role="menuitem" data-a="set">' + esc(T("Side menu settings")) + '</button><small>' + esc(T("You can bring it back in Settings, General, Side menu.")) + "</small>";
+      var r = btn.getBoundingClientRect(); menu.hidden = false;
+      menu.style.top = Math.min(r.bottom + 4, innerHeight - menu.offsetHeight - 8) + "px"; menu.style.left = Math.min(r.left, innerWidth - menu.offsetWidth - 8) + "px";
+      menu.dataset.k = k;
+    });
+    menu.addEventListener("click", function (e) {
+      var b = e.target.closest("button"); if (!b) return; var k = menu.dataset.k;
+      if (b.dataset.a === "unpin") { var h = shGet(); if (h.indexOf(k) < 0) h.push(k); shSet(h); shApply(); close(); }
+      else { close(); var sb = $("setB"); if (sb) sb.click(); setTimeout(function () { var t = $("sett-gen"); if (t) t.click(); }, 60); }
+    });
+  }
+
   var BUILD = {
     sv: function () {
       var vs = views(), o = '<select id="pfSV" aria-label="' + esc(T("Saved view")) + '"' + (P.sv === "view" ? "" : " hidden") + ">" + (vs.length ? "" : '<option value="">' + esc(T("No saved views yet")) + "</option>") +
@@ -457,7 +517,7 @@
   });
 
   ready(function () {
-    build();
+    build(); shDots();
     /* the sections show the live saved views and side names each time Settings opens */
     var m = $("modal");
     if (m && window.MutationObserver) new MutationObserver(function () { if (m.classList.contains("open")) { rebuild("sv"); rebuild("nw"); rebuild("bk"); rebuild("sm"); } }).observe(m, { attributes: true, attributeFilter: ["class"] });
