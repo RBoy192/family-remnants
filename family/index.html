@@ -863,7 +863,7 @@ html.a11ylp :focus-visible{outline:3px solid var(--fern);outline-offset:2px}
   <div class="seg" role="group" aria-label="Colours for colour blindness" style="grid-template-columns:repeat(2,minmax(0,1fr))"><button type="button" data-acv="none" style="grid-column:1/-1">Usual colours</button><button type="button" data-acv="dan">Deuteranomaly</button><button type="button" data-acv="pan">Protanomaly</button><button type="button" data-acv="pro">Protanopia</button><button type="button" data-acv="deu">Deuteranopia</button></div>
   <label class="stp" style="cursor:pointer;margin-top:6px"><div>Symbols for women and men<small>Shows &#9792; and &#9794; on each box, so it doesn't rely on colour.</small></div><input type="checkbox" id="a11yS" class="stc"></label>
   <label class="stp" style="cursor:pointer"><div>High contrast<small>Darker text, borders and lines.</small></div><input type="checkbox" id="a11yH" class="stc"></label>
-  <label class="stp" style="cursor:pointer"><div>Strong keyboard outline<small>A bold outline shows where you are. Arrow keys move between relatives, Enter opens details.</small></div><input type="checkbox" id="a11yF" class="stc"></label>
+  <label class="stp nokeys-h" style="cursor:pointer"><div>Strong keyboard outline<small>A bold outline shows where you are. Arrow keys move between relatives, Enter opens details.</small></div><input type="checkbox" id="a11yF" class="stc"></label>
   <label class="stp" style="cursor:pointer"><div>Read names aloud<small>Says the name and relationship of whoever you select. Screen readers hear this too.</small></div><input type="checkbox" id="a11yR" class="stc"></label>
   <label class="stp" style="cursor:pointer"><div>Less motion<small>Turns off sliding and fading.</small></div><input type="checkbox" id="a11yM" class="stc"></label>
   </section>
@@ -4188,7 +4188,7 @@ function kbTo0(id, key) {
 function pulse(id) { const el = document.querySelector(`#world .box[data-id="${CSS.escape(id)}"]`); if (!el) return; el.classList.remove('pulse'); void el.offsetWidth; el.classList.add('pulse'); setTimeout(() => el.classList.remove('pulse'), 1900); }
 
 /* first-visit tour */
-const TOUR = [['Welcome to the family archive', 'Click any name to open their relatives. Click the same name again to fold them away.'], ['Details and quick actions', 'Double-click a name for its details. Right-click a name for quick actions, or hover over it for + buttons to add relatives.'], ['Moving around', 'Scroll to zoom and drag to move. The fit button next to the zoom buttons shows the whole tree. Arrow keys walk between relatives.'], ['Make it yours', 'Pin the side panels, and choose how far the tree reaches, in Settings. Press Save for everyone when you are done.']];
+const TOUR = [['Welcome to the family archive', 'Click any name to open their relatives. Click the same name again to fold them away.'], ['Details and quick actions', 'Double-click a name for its details. Right-click a name for quick actions, or hover over it for + buttons to add relatives.'], ['Moving around', 'Scroll to zoom and drag to move. The fit button next to the zoom buttons shows the whole tree.'], ['Make it yours', 'Pin the side panels, and choose how far the tree reaches, in Settings. Press Save for everyone when you are done.']];
 function tour(i) { if (window.__frTour) { $('tourC')?.remove(); return window.__frTour.open(); } $('tourC')?.remove(); if (i >= TOUR.length) { try { localStorage.setItem('family-archive-tour', '1'); } catch (e) {} return; } const c = document.createElement('div'); c.id = 'tourC'; c.className = 'tourc'; c.setAttribute('role', 'dialog'); c.innerHTML = `<small>${i + 1} of ${TOUR.length}</small><h3>${TOUR[i][0]}</h3><p>${TOUR[i][1]}</p><div class="acts"><button class="btn pri" type="button" data-tour="${i + 1}">${i + 1 < TOUR.length ? 'Next' : 'Done'}</button><button class="btn ghost" type="button" data-tour="99">Skip</button></div>`; document.body.appendChild(c); }
 /* the chaptered tour (public/site/tour.js) decides for itself: chapter menu on a first visit, a What's new note for people who saw the old tour */
 try { setTimeout(() => { if (window.__frTour) window.__frTour.auto(); else if (!localStorage.getItem('family-archive-tour')) tour(0); }, 1400); } catch (e) {}
@@ -5308,7 +5308,7 @@ document.addEventListener('click', e => {
   if ((b = t.closest('[data-fyes]'))) { delFile(b.dataset.fyes); return; }
   if ((b = t.closest('[data-fno]'))) { const c = b.closest('.fla'); if (c && c.dataset.keep != null) c.innerHTML = c.dataset.keep; return; }
 });
-const DROPTXT = 'Drop a file here, or paste one with <b>Ctrl+V</b>';
+const DROPTXT = (window.matchMedia&&matchMedia("(max-width:900px), (hover:none) and (pointer:coarse)").matches) ? 'Drop a file here' : 'Drop a file here, or paste one with <b>Ctrl+V</b>';
 function filesView() {
   const ds = allDocs(), k = filesSort, srt = { date: (a, b) => b.t - a.t, name: (a, b) => (a.d.t || '').localeCompare(b.d.t || ''), type: (a, b) => a.ty.localeCompare(b.ty), size: (a, b) => b.sz - a.sz, person: (a, b) => label(a.p).localeCompare(label(b.p)) }[k];
   const kb = n => n > 1048576 ? (n / 1048576).toFixed(1) + ' MB' : n > 1024 ? Math.round(n / 1024) + ' KB' : n + ' B';
