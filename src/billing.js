@@ -39,7 +39,7 @@ export const PLUS_FEATURES = {
   recipes: "Family recipes with photos of handwritten cards",
   present: "Present mode for a TV",
   scanner: "Document scanner",
-  bulk: "Bulk edit and imports from Ancestry and MyHeritage",
+  bulk: "Bulk edit",
   timeline: "Timeline, statistics and the Years slider",
   coowners: "Co-owners and handing a tree over",
   extras: "Extras: lines of descent, all families and the relationship finder",

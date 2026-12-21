@@ -43,9 +43,9 @@ export const MORE_PAGES = {
 <li>Open <b>Tools</b> in the side menu and choose <b>Import or export</b>.</li>
 <li>Choose the .ged file, or the .zip as it came.</li>
 <li>Read the match check. It lists who is in the file and lets you untick anyone you don't want, and if you are adding to a tree that already has people, it shows who looks like the same person so nobody is doubled.</li>
-<li>Confirm. Then run <b>Find duplicates</b> from Tools to tidy anything left over.</li>
+<li>Confirm. Then look the tree over for anyone who got doubled up.</li>
 </ol>
-<div class="tip"><p><b>Good to know:</b> importing a file that came from Ancestry is part of the optional Plus plan. A GEDCOM file from most other programs imports free. Exporting your tree back out as GEDCOM is always free.</p></div>
+<div class="tip"><p><b>Good to know:</b> importing an Ancestry file is free, and so is exporting your tree back out as GEDCOM whenever you like.</p></div>
 <h2>What comes across, and what doesn't</h2>
 <p><b>Comes across:</b> names (including married and alternate names), sex, births, deaths, burials, baptisms, marriages and divorces, places, occupations, residences, parents, partners and children (including adopted, step and foster links where Ancestry marks them), and notes you typed into the tree.</p>
 <p><b>Does not come across:</b></p>
@@ -60,7 +60,7 @@ export const MORE_PAGES = {
 <p>Many people keep doing record research on Ancestry and use Family Remnants for the family's own tree: the stories, photos and relatives who should see it, and nobody else. When you find something new, add it in either place, or export from Ancestry again and use the match check to bring in only what is new.</p>
 ${CTA}`,
     faq: [
-      ["Can I move my tree from Ancestry for free?", "Downloading your tree from Ancestry is free for the tree's owner. Importing a file that came from Ancestry into Family Remnants is part of the optional Plus plan, and importing from most other programs is free."],
+      ["Can I move my tree from Ancestry for free?", "Yes. Downloading your tree from Ancestry is free for the tree's owner, and importing the file into Family Remnants is free too. A free tree has a limit on how many people it holds, and the optional Plus plan removes it."],
       ["Do my photos come across from Ancestry?", "No. A GEDCOM file contains text only, so photos and documents have to be saved from Ancestry and attached to each person here."],
       ["Will my tree on Ancestry change?", "No. Exporting only makes a copy, and your tree on Ancestry stays as it is."],
       ["Are you affiliated with Ancestry?", "No. Family Remnants is an independent site."],
@@ -138,7 +138,7 @@ ${CTA}`,
 <li>In Family Remnants, open Tools, then <b>Import or export</b>, and choose the file.</li>
 <li>You'll see a match check before anything is added, so people already in your tree aren't duplicated.</li>
 </ol>
-<p>Imports from Ancestry and MyHeritage exports work the same way, though those two are part of the optional Plus plan. <a href="/guides/import-gedcom">More on GEDCOM</a>, or the <a href="/guides/move-from-ancestry">guide to moving from Ancestry</a>.</p>
+<p>Imports from Ancestry and MyHeritage exports work the same way. <a href="/guides/import-gedcom">More on GEDCOM</a>, or the <a href="/guides/move-from-ancestry">guide to moving from Ancestry</a>.</p>
 <h2>What you get</h2>
 <ul>
 <li>An hourglass tree that opens on whoever you pick, and a <a href="/guides/family-fan-chart">fan chart</a>.</li>
