@@ -1,9 +1,10 @@
 # Family archive
 
 - `src/landing.js`: the public front page at familyremnants.com (the only page search engines may list), plus robots.txt and sitemap.xml. Every other page sends `X-Robots-Tag: noindex`.
-- `public/index.html`: the blank starter tree at `/start`. Visitors' trees stay in their own browser.
+- `page/tree.html` and `page/tree.js`: the one source of the tree page (markup and styles, and the script). Edit these, never the generated files below. `node tools/build-page.mjs` builds them (the deploy and the app build run it too; `NO_MIN=1` leaves the script readable).
+- `public/index.html`: generated from `page/`, not in git. The blank starter tree at `/start`. Visitors' trees stay in their own browser.
 - `public/og.png`: the picture shown when the site is shared on social media or in chat apps.
-- `family/index.html`: the family tree page. Not a public file. `src/worker.js` serves it at `/t/family` only to its owner's account, or through a share link.
+- `family/index.html`: generated from `page/`, not in git. The family tree page. Not a public file. `src/worker.js` serves it at `/t/family` only to its owner's account, or through a share link.
 - `public/site/i18n.js` + `public/site/i18n/<code>.json`: the language picker (globe beside light/dark, and Settings > Appearance > Language) and the 27 translations. The code stays in English; i18n.js swaps the words on screen for exact matches in the chosen dictionary and never touches family data. New interface text: add the English as a key in each JSON file (missing keys show in English) and bump `V` in i18n.js.
 - `src/front-i18n.js` + `public/site/i18n/front/<code>.json`: the front page and guides in 27 more languages at their own addresses (`/es/`, `/ar/how-it-works`, `/zh-hans/guides/import-gedcom`), with hreflang links and sitemap entries. Pieces of text keep their links as numbered tags (`<1>Try it</1>`). New or changed front page text stays English until its piece is added to each JSON file; `keys(html)` lists a page's pieces.
 - `public/site/prefs.js`: ten everyday settings kept on the device (start-up view, date format, name on cards, sound and vibration, deleting, new-person defaults, living-people privacy, Lite mode, notifications, backup reminder). It adds its own sections to Settings and answers `window.__frPrefs` for the tree page. Notification emails live in `src/notify.js` (`users.notify`, `POST /api/me/notify`).

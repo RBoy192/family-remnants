@@ -6,6 +6,7 @@
     "deploy": "wrangler deploy"
   },
   "devDependencies": {
+    "terser": "^5.51.4",
     "wrangler": "^4.60.0"
   }
 }

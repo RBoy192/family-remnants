@@ -1,8 +1,9 @@
 {
   "name": "family-archive",
   "main": "src/worker.js",
-  // Writes src/build-id.js (a fingerprint of public/site) so add-on files can be cached for a year under a new address on every deploy.
-  "build": { "command": "node tools/stamp.mjs" },
+  // First builds the tree page from page/ (family/index.html, public/index.html and public/site/tree.js are not kept in git), then
+  // writes src/build-id.js (a fingerprint of public/site) so add-on files can be cached for a year under a new address on every deploy.
+  "build": { "command": "node tools/build-page.mjs && node tools/stamp.mjs" },
   "compatibility_date": "2026-12-01",
   // Every request goes through src/worker.js first, so tree pages are never
   // handed out as plain files. Public pages still come from ./public.

@@ -2,8 +2,10 @@
 
 Run before and after any change to how the tree is laid out:
 
-    git show origin/main:family/index.html > /tmp/old.html
-    tools/gap-check/check.sh /tmp/old.html family/index.html
+    GAP_DATA=/path/to/family-data.json tools/gap-check/check.sh origin/main work
+
+Both sides can be a git ref (the page built from `page/` at that ref), `work` (your working tree), or an older one-file `.html` page.
+The family's real tree is not in this repo; GAP_DATA swaps it into both pages (the people ids in cases.py come from it).
 
 It opens both pages in headless Chromium (Playwright), walks 450 views (Compact chart, Zig-zag
 and One row; 30 start people; view distances 1/1/1 to 3/3/2; 0-3 random clicks, a third of them

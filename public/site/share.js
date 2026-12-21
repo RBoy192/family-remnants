@@ -1167,8 +1167,8 @@
 
   // redraw any "Space used" bar on screen (spaceBar comes from the tree page)
   function spaceRefresh() {
-    if (typeof window.spaceBar !== "function") return;
-    document.querySelectorAll(".spc").forEach(function (el) { var t = document.createElement("div"); t.innerHTML = window.spaceBar(); if (t.firstChild) el.replaceWith(t.firstChild); });
+    if (!window.__fr || typeof window.__fr.spaceBar !== "function") return;
+    document.querySelectorAll(".spc").forEach(function (el) { var t = document.createElement("div"); t.innerHTML = window.__fr.spaceBar(); if (t.firstChild) el.replaceWith(t.firstChild); });
   }
 
   // ---- view-only links: no editing at all ----
