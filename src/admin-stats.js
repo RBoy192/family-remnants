@@ -1,0 +1,253 @@
+// The site owner's "Site numbers" page (/admin): counts, charts and a few plain-language hints about
+// how the site is doing and where people get stuck.
+//
+// Privacy: everything here is an aggregate. Visits are one number per page per day. Alongside that we keep
+// one number per day for a coarse device type (phone, tablet, computer, bot), the browser's main language and the
+// kind of site a visit came from (search, social, direct, other). No cookie, no address, no browser string, no
+// referrer address and nothing about who a visitor is is ever stored, and nothing leaves our own database
+// (no third-party analytics).
+
+const PAGES = new Set(["/", "/start", "/signup", "/login", "/download", "/privacy", "/terms", "/how-it-works", "/guides"]);
+const LANDING = new Set(["/", "/start"]);
+
+let ready = false;
+async function schema(env) {
+  if (ready) return;
+  await env.DB.batch([
+    env.DB.prepare("CREATE TABLE IF NOT EXISTS visits (day TEXT NOT NULL, path TEXT NOT NULL, n INTEGER NOT NULL DEFAULT 0, PRIMARY KEY (day, path))"),
+    // kind = device | lang | source, val = the coarse value, one count per day
+    env.DB.prepare("CREATE TABLE IF NOT EXISTS visit_mix (day TEXT NOT NULL, kind TEXT NOT NULL, val TEXT NOT NULL, n INTEGER NOT NULL DEFAULT 0, PRIMARY KEY (day, kind, val))"),
+    // name = a thing that happened (share link opened, invite opened), one count per day
+    env.DB.prepare("CREATE TABLE IF NOT EXISTS events (day TEXT NOT NULL, name TEXT NOT NULL, n INTEGER NOT NULL DEFAULT 0, PRIMARY KEY (day, name))"),
+  ]);
+  ready = true;
+}
+
+export function deviceKind(ua) {
+  ua = String(ua || "");
+  if (!ua || /bot|crawl|spider|slurp|preview|facebookexternalhit|headless|monitor|lighthouse|python-requests|curl\/|wget/i.test(ua)) return "bot";
+  if (/iPad|Tablet|PlayBook|Silk/i.test(ua) || (/Android/i.test(ua) && !/Mobile/i.test(ua))) return "tablet";
+  if (/Mobi|iPhone|iPod|Android/i.test(ua)) return "phone";
+  return "computer";
+}
+export function langKind(al) {
+  const m = /^\s*([a-z]{2,3})(?:[-_;,\s]|$)/i.exec(String(al || ""));
+  return m ? m[1].toLowerCase() : "none";
+}
+export function sourceKind(ref, host) {
+  if (!ref) return "direct";
+  let h = "";
+  try { h = new URL(ref).hostname.toLowerCase(); } catch { return "direct"; }
+  if (h === host || h.endsWith("." + host)) return "internal";
+  if (/(^|\.)(google|bing|duckduckgo|yahoo|ecosia|brave|yandex|baidu|kagi|startpage|qwant)\./.test(h)) return "search";
+  if (/(^|\.)(facebook|instagram|twitter|x|t|reddit|linkedin|pinterest|tiktok|youtube|youtu|whatsapp|telegram|snapchat|threads|bsky|mastodon)\.(com|co|me|be|app|social)$/.test(h) || h === "t.co" || h === "l.facebook.com") return "social";
+  return "other";
+}
+
+// called for every GET; cheap, runs after the response is on its way
+export async function trackVisit(env, request) {
+  const url = new URL(request.url), pn = url.pathname.replace(/(.)\/+$/, "$1");
+  const day = new Date().toISOString().slice(0, 10);
+  const listed = PAGES.has(pn) || /^\/guides\/[\w-]+$/.test(pn);
+  const opened = /^\/s\/[\w-]{16,}$/.test(pn) ? "share-link-opened" : /^\/i\/[\w-]{16,}$/.test(pn) ? "invite-opened" : "";
+  if (!listed && !opened) return;
+  await schema(env);
+  const st = [];
+  if (listed) st.push(env.DB.prepare("INSERT INTO visits (day, path, n) VALUES (?, ?, 1) ON CONFLICT(day, path) DO UPDATE SET n = n + 1").bind(day, pn));
+  if (opened) st.push(env.DB.prepare("INSERT INTO events (day, name, n) VALUES (?, ?, 1) ON CONFLICT(day, name) DO UPDATE SET n = n + 1").bind(day, opened));
+  if (LANDING.has(pn)) {
+    const dev = deviceKind(request.headers.get("user-agent"));
+    const mix = (kind, val) => env.DB.prepare("INSERT INTO visit_mix (day, kind, val, n) VALUES (?, ?, ?, 1) ON CONFLICT(day, kind, val) DO UPDATE SET n = n + 1").bind(day, kind, val);
+    st.push(mix("device", dev));
+    if (dev !== "bot") { st.push(mix("lang", langKind(request.headers.get("accept-language")))); st.push(mix("source", sourceKind(request.headers.get("referer"), url.hostname.toLowerCase()))); }
+  }
+  await env.DB.batch(st);
+}
+
+// ---- drawing helpers (inline SVG and plain HTML, no libraries) ----------------------------------------------------
+
+const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+const fmt = (n) => Number(n || 0).toLocaleString("en-US");
+const pct = (a, b) => (b > 0 ? Math.round((a / b) * 100) : 0);
+const niceMax = (m) => { if (m <= 4) return 4; const p = Math.pow(10, Math.floor(Math.log10(m))), f = m / p; return (f <= 1 ? 1 : f <= 2 ? 2 : f <= 5 ? 5 : 10) * p; };
+const shortDay = (d) => new Date(d + "T00:00:00Z").toLocaleDateString("en-US", { month: "short", day: "numeric", timeZone: "UTC" });
+
+// bars over time; days = [{d:"2026-12-01", v:3}]
+function barChart(title, days, unit) {
+  const W = 600, H = 150, L = 30, B = 20, T = 8, R = 4, n = days.length;
+  const mx = niceMax(Math.max(0, ...days.map((x) => x.v))), bw = (W - L - R) / n, ih = H - B - T;
+  const total = days.reduce((s, x) => s + x.v, 0);
+  let g = "";
+  for (const f of [0, 0.5, 1]) { const y = T + ih - ih * f; g += `<line x1="${L}" x2="${W - R}" y1="${y}" y2="${y}" class="gl"/><text x="${L - 4}" y="${y + 3}" class="ax" text-anchor="end">${fmt(Math.round(mx * f))}</text>`; }
+  days.forEach((x, i) => {
+    const h = (x.v / mx) * ih, bx = L + i * bw;
+    g += `<rect x="${bx + 1}" y="${T + ih - h}" width="${Math.max(1, bw - 2)}" height="${Math.max(h, x.v ? 1.5 : 0)}" rx="1.5" class="bar"><title>${esc(shortDay(x.d))}: ${fmt(x.v)} ${esc(unit)}</title></rect>`;
+  });
+  [0, Math.floor((n - 1) / 2), n - 1].forEach((i, k) => { g += `<text x="${L + i * bw + (k === 0 ? 0 : k === 2 ? bw : bw / 2)}" y="${H - 5}" class="ax" text-anchor="${k === 0 ? "start" : k === 2 ? "end" : "middle"}">${esc(shortDay(days[i].d))}</text>`; });
+  return `<figure class="ch"><figcaption><b>${esc(title)}</b><span>${fmt(total)} in ${n} days</span></figcaption><svg viewBox="0 0 ${W} ${H}" role="img" aria-label="${esc(title)}: ${fmt(total)} in the last ${n} days" preserveAspectRatio="none">${g}</svg></figure>`;
+}
+
+// horizontal bars as HTML so the numbers stay real text; rows = [{label, n, note?}]
+function hbars(rows, opt = {}) {
+  const top = Math.max(1, ...rows.map((r) => r.n)), base = opt.base || 0;
+  if (!rows.length || !rows.some((r) => r.n)) return `<p class="empty2">Nothing yet.</p>`;
+  return `<ul class="hb">${rows.map((r) => `<li><span class="hl">${esc(r.label)}</span><span class="hr"><i style="width:${Math.max(r.n ? 2 : 0, Math.round((r.n / top) * 100))}%"></i></span><span class="hn">${fmt(r.n)}${base ? ` <small>${pct(r.n, base)}%</small>` : ""}${r.note ? ` <small>${esc(r.note)}</small>` : ""}</span></li>`).join("")}</ul>`;
+}
+
+const LANGS = { en: "English", es: "Spanish", fr: "French", de: "German", pt: "Portuguese", it: "Italian", ar: "Arabic", fa: "Persian", ur: "Urdu", hi: "Hindi", bn: "Bengali", tr: "Turkish", ru: "Russian", uk: "Ukrainian", pl: "Polish", nl: "Dutch", zh: "Chinese", ja: "Japanese", ko: "Korean", vi: "Vietnamese", id: "Indonesian", th: "Thai", he: "Hebrew", sv: "Swedish", el: "Greek", ro: "Romanian", cs: "Czech", hu: "Hungarian", tl: "Filipino", fil: "Filipino", ku: "Kurdish", none: "Not sent" };
+const SRC = { direct: "Typed or bookmarked", search: "Search engine", social: "Social sites", other: "Other websites", internal: "From our own pages" };
+const DEV = { phone: "Phone", tablet: "Tablet", computer: "Computer", bot: "Bots and previews" };
+const PATHN = { "/": "Front page", "/start": "Starter tree (/start)", "/signup": "Sign-up page", "/login": "Log-in page", "/download": "Download page", "/privacy": "Privacy policy", "/terms": "Terms", "/how-it-works": "How it works", "/guides": "Guides index" };
+
+export async function adminStats(env, ensureSchema) {
+  if (ensureSchema) await ensureSchema(env);
+  await schema(env);
+  const DAYS = 30, today = new Date();
+  const dayStr = (k) => new Date(today.getTime() - k * 864e5).toISOString().slice(0, 10);
+  const since = dayStr(DAYS - 1), since7 = dayStr(6), iso = (k) => new Date(today.getTime() - k * 864e5).toISOString();
+  const safe = async (p, d) => { try { return await p; } catch { return d; } };
+  const one = (sql, ...b) => safe(env.DB.prepare(sql).bind(...b).first().then((r) => r || {}), {});
+  const all = (sql, ...b) => safe(env.DB.prepare(sql).bind(...b).all().then((r) => r.results || []), []);
+  const live = "('active','trialing','past_due')";
+
+  const [users, signupDays, treeDays, visitDays, pathRows, mixRows, eventRows, sizeRows, treeOwners, subs, shared, billRows, linkRows, memberRows, comments, reqRows, fileRow, backupRow, cloudRows, totpRow, passRow, retRow, vAll, deadRow, sharedOwners] = await Promise.all([
+    all("SELECT created_at, recovery_ok, totp_on, COALESCE(last_login, (SELECT MAX(s.created_at) FROM sessions s WHERE s.user_id = users.id)) AS ll, (SELECT COUNT(*) FROM trees t WHERE t.owner_id = users.id AND t.deleted_at IS NULL) AS nt FROM users"),
+    all("SELECT substr(created_at,1,10) d, COUNT(*) c FROM users WHERE created_at >= ? GROUP BY d", since),
+    all("SELECT substr(created_at,1,10) d, COUNT(*) c FROM trees WHERE created_at >= ? AND deleted_at IS NULL GROUP BY d", since),
+    all("SELECT day d, SUM(n) c FROM visits WHERE day >= ? AND path IN ('/','/start') GROUP BY day", since),
+    all("SELECT path, SUM(n) c FROM visits WHERE day >= ? GROUP BY path ORDER BY c DESC", since),
+    all("SELECT kind, val, SUM(n) c FROM visit_mix WHERE day >= ? GROUP BY kind, val ORDER BY c DESC", since),
+    all("SELECT name, SUM(n) c FROM events WHERE day >= ? GROUP BY name", since),
+    all("SELECT json_array_length(json_extract(data,'$.people')) n FROM trees WHERE deleted_at IS NULL LIMIT 3000"),
+    all("SELECT owner_id, COUNT(*) c FROM trees WHERE deleted_at IS NULL AND owner_id IS NOT NULL GROUP BY owner_id"),
+    one(`SELECT COUNT(*) c FROM billing WHERE status IN ${live}`),
+    one(`SELECT COUNT(*) c FROM plan_members WHERE owner_id IN (SELECT user_id FROM billing WHERE status IN ${live})`),
+    all("SELECT status, interval, COUNT(*) c FROM billing GROUP BY status, interval"),
+    all("SELECT mode, COUNT(*) c FROM links WHERE revoked_at IS NULL AND (expires_at IS NULL OR expires_at > ?) GROUP BY mode", iso(0)),
+    all("SELECT role, COUNT(*) c, SUM(CASE WHEN user_id IS NOT NULL THEN 1 ELSE 0 END) joined FROM members WHERE removed_at IS NULL GROUP BY role"),
+    one("SELECT COUNT(*) c FROM comments WHERE deleted_at IS NULL"),
+    all("SELECT status, COUNT(*) c FROM requests GROUP BY status"),
+    one("SELECT COUNT(*) c, COALESCE(SUM(size),0) b FROM files"),
+    one("SELECT COUNT(*) c, COALESCE(SUM(CASE WHEN created_at >= ? THEN 1 ELSE 0 END),0) w FROM backups", iso(7)),
+    all("SELECT provider, COUNT(*) c FROM cloud_links GROUP BY provider"),
+    one("SELECT COUNT(*) c FROM users WHERE totp_on IS NOT NULL"),
+    one("SELECT COUNT(*) c FROM trees WHERE deleted_at IS NULL AND pass_lock IS NOT NULL"),
+    one("SELECT COUNT(*) c FROM users WHERE julianday(COALESCE(last_login, created_at)) - julianday(created_at) >= 1"),
+    one("SELECT MIN(day) since FROM visits"),
+    one("SELECT COUNT(*) c FROM trees WHERE deleted_at IS NOT NULL"),
+    one("SELECT COUNT(DISTINCT t.owner_id) c FROM trees t WHERE t.deleted_at IS NULL AND (EXISTS (SELECT 1 FROM links l WHERE l.tree_id = t.id AND l.revoked_at IS NULL AND l.mode IN ('view','edit')) OR EXISTS (SELECT 1 FROM members m WHERE m.tree_id = t.id AND m.removed_at IS NULL))"),
+  ]);
+
+  // ---- series
+  const series = (rows) => { const m = new Map(rows.map((r) => [r.d, Number(r.c) || 0])); return Array.from({ length: DAYS }, (_, i) => { const d = dayStr(DAYS - 1 - i); return { d, v: m.get(d) || 0 }; }); };
+  const vSeries = series(visitDays), sSeries = series(signupDays), tSeries = series(treeDays);
+  const sum = (s, from) => s.filter((x) => x.d >= from).reduce((a, x) => a + x.v, 0);
+  const v7 = sum(vSeries, since7), v30 = sum(vSeries, since), s7 = sum(sSeries, since7), s30 = sum(sSeries, since);
+  const vToday = vSeries[DAYS - 1].v;
+
+  // ---- people
+  const nUsers = users.length;
+  const ago = (iso0) => (iso0 ? (Date.now() - Date.parse(iso0)) / 864e5 : Infinity);
+  const act1 = users.filter((u) => ago(u.ll) < 1).length, act7 = users.filter((u) => ago(u.ll) < 7).length, act30 = users.filter((u) => ago(u.ll) < 30).length;
+  const withTree = users.filter((u) => u.nt > 0).length;
+  const recov = users.filter((u) => u.recovery_ok).length;
+  const trees = treeOwners.reduce((a, r) => a + r.c, 0);
+  const sizes = sizeRows.map((r) => Number(r.n) || 0);
+  const treeCount = sizes.length || trees;
+  const totalPeople = sizes.reduce((a, b) => a + b, 0);
+  const median = sizes.length ? [...sizes].sort((a, b) => a - b)[Math.floor(sizes.length / 2)] : 0;
+  const bucket = (lo, hi) => sizes.filter((n) => n >= lo && n <= hi).length;
+  const sizeBars = [{ label: "Empty or 1 person", n: bucket(0, 1) }, { label: "2 to 9 people", n: bucket(2, 9) }, { label: "10 to 49 people", n: bucket(10, 49) }, { label: "50 to 199 people", n: bucket(50, 199) }, { label: "200 or more", n: bucket(200, 1e9) }];
+  const noTree = nUsers - withTree;
+
+  // ---- mix
+  const mix = (kind) => mixRows.filter((r) => r.kind === kind).map((r) => ({ val: r.val, n: Number(r.c) || 0 }));
+  const dev = mix("device"), devTot = dev.reduce((a, r) => a + r.n, 0), devHuman = devTot - (dev.find((r) => r.val === "bot") || { n: 0 }).n;
+  const lang = mix("lang").sort((a, b) => b.n - a.n), langTot = lang.reduce((a, r) => a + r.n, 0);
+  const langTop = lang.slice(0, 8).map((r) => ({ label: LANGS[r.val] || r.val.toUpperCase(), n: r.n }));
+  const langRest = lang.slice(8).reduce((a, r) => a + r.n, 0); if (langRest) langTop.push({ label: "Everything else", n: langRest });
+  const src = mix("source").filter((r) => r.val !== "internal"), srcTot = src.reduce((a, r) => a + r.n, 0);
+  const phoneShare = pct((dev.find((r) => r.val === "phone") || { n: 0 }).n + (dev.find((r) => r.val === "tablet") || { n: 0 }).n, devHuman);
+  const botShare = pct((dev.find((r) => r.val === "bot") || { n: 0 }).n, devTot);
+
+  // ---- pages & events
+  const pv = (p) => Number((pathRows.find((r) => r.path === p) || {}).c) || 0;
+  const ev = (nm) => Number((eventRows.find((r) => r.name === nm) || {}).c) || 0;
+  const pageBars = pathRows.slice(0, 10).map((r) => ({ label: PATHN[r.path] || r.path, n: Number(r.c) || 0 }));
+
+  // ---- journey of an account
+  const funnelAcc = [
+    { label: "Made an account", n: nUsers },
+    { label: "Made a tree", n: withTree },
+    { label: "Tree has 10 or more people", n: (await one("SELECT COUNT(DISTINCT owner_id) c FROM trees WHERE deleted_at IS NULL AND owner_id IS NOT NULL AND json_array_length(json_extract(data,'$.people')) >= 10")).c || 0 },
+    { label: "Shared it or invited a relative", n: sharedOwners.c || 0 },
+    { label: "Came back on another day", n: retRow.c || 0 },
+    { label: "Saved a recovery code", n: recov },
+    { label: "Turned on two-step sign-in", n: totpRow.c || 0 },
+  ];
+  const funnelWeb = [
+    { label: "Front page and /start visits", n: v30 },
+    { label: "Sign-up page views", n: pv("/signup") },
+    { label: "Accounts made", n: s30 },
+  ];
+
+  // ---- links / sharing
+  const linkMode = (m) => Number((linkRows.find((r) => r.mode === m) || {}).c) || 0;
+  const roleN = (r) => memberRows.find((x) => x.role === r) || {};
+  const memTotal = memberRows.reduce((a, r) => a + r.c, 0), memJoined = memberRows.reduce((a, r) => a + (Number(r.joined) || 0), 0);
+  const reqN = (s) => Number((reqRows.find((r) => r.status === s) || {}).c) || 0;
+
+  // ---- plus
+  const billBars = billRows.filter((r) => r.status && r.status !== "none").map((r) => ({ label: r.status + (r.interval ? " · " + r.interval : ""), n: r.c }));
+
+  // ---- hints: what the numbers suggest
+  const hints = [];
+  if (nUsers >= 3 && noTree / nUsers >= 0.2) hints.push(`${pct(noTree, nUsers)}% of accounts (${noTree}) never made a tree. A shorter first step, or a reminder email, could bring them back.`);
+  if (nUsers >= 3 && pct(retRow.c || 0, nUsers) < 50) hints.push(`Only ${pct(retRow.c || 0, nUsers)}% of accounts came back on a later day. What they do in the first visit matters most.`);
+  if (pv("/signup") >= 10 && s30 / pv("/signup") < 0.15) hints.push(`${fmt(pv("/signup"))} people opened the sign-up page but only ${fmt(s30)} made an account (${pct(s30, pv("/signup"))}%). Check the sign-up form for friction.`);
+  if (v30 >= 20 && s30 / v30 < 0.03) hints.push(`${pct(s30, v30)}% of front page visits turn into accounts (${fmt(s30)} of ${fmt(v30)}). The front page is the biggest lever for growth.`);
+  if (devHuman >= 10 && phoneShare >= 40) hints.push(`${phoneShare}% of real visitors are on a phone or tablet, so the phone version deserves equal care.`);
+  if (devTot >= 20 && botShare >= 30) hints.push(`${botShare}% of landing-page visits are bots or link previews, so the visits number overstates real people.`);
+  if (langTot >= 10) { const non = lang.filter((r) => r.val !== "en" && r.val !== "none").reduce((a, r) => a + r.n, 0); if (pct(non, langTot) >= 25) hints.push(`${pct(non, langTot)}% of visitors browse in a language other than English. The language picker and translated guides are worth keeping polished.`); }
+  if (srcTot >= 10 && pct((src.find((r) => r.val === "direct") || { n: 0 }).n, srcTot) >= 70) hints.push(`${pct((src.find((r) => r.val === "direct") || { n: 0 }).n, srcTot)}% of visits come with no referrer (typed, bookmarked or from an app). Few arrive from search or social sites yet.`);
+  if (nUsers >= 3 && (sharedOwners.c || 0) / Math.max(1, withTree) < 0.5) hints.push(`Only ${sharedOwners.c || 0} of ${withTree} account owners with a tree have shared it. Trees grow when relatives are invited.`);
+  if (memTotal && memJoined / memTotal < 0.5) hints.push(`${memTotal - memJoined} of ${memTotal} invited relatives haven't joined yet. A nudge or an easier invite message may help.`);
+  if (reqN("open")) hints.push(`${reqN("open")} suggested change${reqN("open") === 1 ? " is" : "s are"} waiting for an owner to review.`);
+  if (nUsers >= 3 && pct(recov, nUsers) < 80) hints.push(`${nUsers - recov} account${nUsers - recov === 1 ? " hasn't" : "s haven't"} saved a recovery code. They are the ones who will need a reset link.`);
+  if (!hints.length) hints.push("Nothing stands out yet. More visits and accounts will make these hints sharper.");
+
+  const tile = (n, label, note) => `<div class="stat"><b>${typeof n === "string" ? esc(n) : fmt(n)}</b><span>${esc(label)}</span>${note ? `<small>${esc(note)}</small>` : ""}</div>`;
+  const sec = (h, inner, sub) => `<section class="ss"><h2>${esc(h)}</h2>${sub ? `<p class="ssub">${esc(sub)}</p>` : ""}${inner}</section>`;
+  const css = `<style>
+.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;margin:0 0 22px}.stat{border:1px solid var(--line,#d9d4c7);border-radius:10px;padding:12px 14px;display:flex;flex-direction:column;gap:2px}.stat b{font:600 1.7rem/1.1 "Source Serif 4",Georgia,serif}.stat span{font-size:.85rem}.stat small{font-size:.75rem;opacity:.7}
+.ss{margin:26px 0 0}.ss h2{font:600 1.2rem "Source Serif 4",Georgia,serif;margin:0 0 2px}.ssub{color:var(--muted);font-size:.85rem;margin:0 0 10px}
+.grid2{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:18px 26px}
+.ch{margin:0 0 14px}.ch figcaption{display:flex;justify-content:space-between;gap:8px;font-size:.85rem;margin:0 0 4px}.ch figcaption span{color:var(--muted)}.ch svg{width:100%;height:150px;display:block}
+.ch .bar{fill:var(--fern)}.ch .gl{stroke:var(--line);stroke-width:1}.ch .ax{fill:var(--muted);font:10px Inter,system-ui,sans-serif}
+.hb{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:7px}.hb li{display:grid;grid-template-columns:minmax(90px,38%) 1fr auto;gap:8px;align-items:center;font-size:.86rem}
+.hl{overflow:hidden;text-overflow:ellipsis}.hr{height:10px;border-radius:5px;background:color-mix(in srgb,var(--line) 70%,transparent);overflow:hidden}.hr i{display:block;height:100%;border-radius:5px;background:var(--fern)}
+.hn{font-variant-numeric:tabular-nums;text-align:right;white-space:nowrap}.hn small,.empty2{color:var(--muted);font-size:.78rem}
+.hints{margin:0;padding:0;list-style:none;display:flex;flex-direction:column;gap:8px}.hints li{border-left:3px solid var(--gold);background:var(--paper);padding:8px 12px;border-radius:0 8px 8px 0;font-size:.9rem}
+.h3{font:600 .9rem Inter,system-ui,sans-serif;margin:0 0 8px;color:var(--muted)}.sm{font-size:.8rem;color:var(--muted);margin:6px 0 0}
+</style>`;
+  return `${css}
+<h1>Site numbers</h1>
+<div class="stats">${tile(nUsers, "Accounts", s7 + " new this week · " + s30 + " in 30 days")}${tile(act7, "Active this week", act1 + " today · " + act30 + " in 30 days")}${tile(subs.c || 0, "Plus subscribers", (shared.c || 0) + " people they share Plus with")}${tile(treeCount, "Trees", fmt(totalPeople) + " people in all · median " + median)}${tile(v7, "Visits, last 7 days", vToday + " today · " + fmt(v30) + " in 30 days")}${tile(pct(s30, v30) + "%", "Visit to account", s30 + " accounts from " + fmt(v30) + " visits, 30 days")}</div>
+${sec("What the numbers suggest", `<ul class="hints">${hints.map((h) => `<li>${esc(h)}</li>`).join("")}</ul>`)}
+${sec("The last 30 days", `<div class="grid2">${barChart("Visits to the front page and /start", vSeries, "visits")}${barChart("New accounts", sSeries, "accounts")}${barChart("New trees", tSeries, "trees")}</div>`)}
+${sec("Where visits come from", `<div class="grid2"><div><h3 class="h3">Device</h3>${hbars(dev.map((r) => ({ label: DEV[r.val] || r.val, n: r.n })), { base: devTot })}</div><div><h3 class="h3">How they arrived</h3>${hbars(src.map((r) => ({ label: SRC[r.val] || r.val, n: r.n })), { base: srcTot })}</div><div><h3 class="h3">Browser language</h3>${hbars(langTop, { base: langTot })}</div></div>`, "Last 30 days, front page and /start. Bots and link previews are left out of the language and arrival numbers.")}
+${sec("Pages people open", hbars(pageBars) + (ev("share-link-opened") || ev("invite-opened") ? `<p class="sm">Also in 30 days: ${fmt(ev("share-link-opened"))} share link${ev("share-link-opened") === 1 ? "" : "s"} opened and ${fmt(ev("invite-opened"))} invite${ev("invite-opened") === 1 ? "" : "s"} opened.</p>` : ""), "Page loads in the last 30 days.")}
+${sec("From visit to account", hbars(funnelWeb, { base: funnelWeb[0].n }), "Last 30 days. Each step counts page loads or accounts, not the same people, so read it as a rough guide.")}
+${sec("What accounts do after joining", hbars(funnelAcc, { base: funnelAcc[0].n }), "All accounts. Each step counts how many reached it.")}
+<div class="grid2">
+${sec("When accounts last logged in", hbars([{ label: "Today", n: act1 }, { label: "In the last week", n: act7 - act1 }, { label: "In the last month", n: act30 - act7 }, { label: "A month ago or more", n: nUsers - act30 }]), "")}
+${sec("How big the trees are", hbars(sizeBars, { base: treeCount }), noTree ? noTree + " accounts have no tree yet." : "")}
+</div>
+${sec("Sharing and working together", hbars([{ label: "View links on", n: linkMode("view") }, { label: "Edit links on", n: linkMode("edit") }, { label: "Ask-a-relative links on", n: linkMode("ask") }, { label: "Invited, viewing", n: Number(roleN("view").c) || 0 }, { label: "Invited, own details", n: Number(roleN("own").c) || 0 }, { label: "Invited, editing", n: Number(roleN("edit").c) || 0 }, { label: "Comments on people", n: comments.c || 0 }, { label: "Suggested changes waiting", n: reqN("open") }]), memTotal ? `${memJoined} of ${memTotal} invited relatives have joined.` : "")}
+<div class="grid2">
+${sec("Safety and keeping things", hbars([{ label: "Recovery code saved", n: recov }, { label: "Two-step sign-in on", n: totpRow.c || 0 }, { label: "Trees with a passphrase", n: passRow.c || 0 }].map((r) => r), { base: nUsers }), "Out of all accounts, except passphrases, which count trees.")}
+${sec("Files and backups", hbars([{ label: "Attached files", n: fileRow.c || 0, note: ((fileRow.b || 0) / 1048576).toFixed(1) + " MB" }, { label: "Backups kept", n: backupRow.c || 0, note: (backupRow.w || 0) + " this week" }, ...cloudRows.map((r) => ({ label: "Linked to " + r.provider, n: r.c })), { label: "Trees in the bin", n: deadRow.c || 0 }]), "")}
+</div>
+${billBars.length ? sec("Plus", hbars(billBars)) : ""}
+<p class="sub" style="margin-top:24px">Visits count page loads. Besides one number per page per day, we keep one number per day for the device type (phone, tablet, computer, bot), the browser's main language and whether a visit came from search, a social site or neither. Nothing about who visited is kept, and no outside analytics service is used${vAll.since ? ". Counting of visits began " + vAll.since : ""}. Each account's last login is in the list below.</p>`;
+}
