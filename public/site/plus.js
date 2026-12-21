@@ -49,7 +49,7 @@
   // The Plus page opens over the tree like Settings does: blurred background, the page in a frame (/plus?embed=1)
   FR.open = function (why) {
     if (document.getElementById("plusOv")) return;
-    if (typeof closeG === "function") { try { closeG(); } catch (e) {} }
+    if (window.__fr && window.__fr.closeG) { try { window.__fr.closeG(); } catch (e) {} }
     if (!document.getElementById("plusOvCss")) {
       var st = document.createElement("style"); st.id = "plusOvCss";
       st.textContent = "#plusOv{position:fixed;inset:0;z-index:2000;display:flex;align-items:center;justify-content:center;padding:20px;background:rgba(15,18,24,.38);-webkit-backdrop-filter:blur(7px);backdrop-filter:blur(7px);animation:plusIn .18s ease-out;transition:opacity .18s ease,background-color .18s ease,backdrop-filter .18s ease,-webkit-backdrop-filter .18s ease}"
@@ -95,11 +95,11 @@
     if (S.mode === "local" && !S.user) {
       var h = "<h2>Your starter tree is full</h2><p>The starter tree holds " + X.start + " people. Create a free account to keep going. Everything you have added comes with you.</p>"
         + '<div class="acts" style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn pri" type="button" data-plusacct>Create a free account</button><button class="btn" type="button" data-plusno>Not now</button></div>';
-      if (typeof openG === "function") {
-        openG(h);
+      if (window.__fr && window.__fr.openG) {
+        window.__fr.openG(h);
         var a = document.querySelector("#gBody [data-plusacct]"), n = document.querySelector("#gBody [data-plusno]");
         if (a) a.onclick = function () { if (window.__frAccount) window.__frAccount("signup"); else location.href = "/signup?next=" + encodeURIComponent(location.pathname); };
-        if (n) n.onclick = function () { if (typeof closeG === "function") closeG(); };
+        if (n) n.onclick = function () { if (window.__fr && window.__fr.closeG) window.__fr.closeG(); };
       }
     } else FR.lock("people", "A free tree holds up to " + X.people + " people. Everyone already in it stays, and you can keep editing. Plus lets it grow past that.");
   }
