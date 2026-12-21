@@ -1,3 +1,3 @@
 // Written by tools/stamp.mjs on every deploy; do not edit.
-export const BUILD = "fb7cc49f51";
-export const TREE = "5fc368f13e";
+export const BUILD = "039f7801ce";
+export const TREE = "4a8c4e3855";
