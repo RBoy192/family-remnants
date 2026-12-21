@@ -153,8 +153,8 @@
   var lockKey = null;
   var panel = null; // "backups": the same pop-up shows the Backups page
   var lockOpen = false;
-  function openBackups() { openShare(null, false, "backups"); }
-  function openLockPanel() { openShare(null, false, "lock"); }
+  function openBackups() { openShare(null, false, "backups"); if (window.__frGo) window.__frGo("#frShareH"); }
+  function openLockPanel() { openShare(null, false, "lock"); if (window.__frGo) window.__frGo("#frShareH"); }
   function openShare(from, ask, which) {
     lockOpen = which === true;
     panel = typeof which === "string" ? which : null;

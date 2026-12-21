@@ -305,9 +305,7 @@
     var out = [], seen = {};
     function add(k, label) { if (k && label && !seen[k]) { seen[k] = 1; out.push([k, label]); } }
     var txt = function (b) { var c = b.cloneNode(true); c.querySelectorAll("svg,span,small").forEach(function (x) { x.remove(); }); return (c.textContent || "").replace(/[›\s]+$/, "").replace(/\s+/g, " ").trim(); };
-    document.querySelectorAll(".side .nav[data-page]").forEach(function (b) { var pg = b.getAttribute("data-page"); if (pg !== "tree") add("p:" + pg, txt(b)); });
-    var rel = $("relB"); if (rel) add("i:relB", txt(rel));
-    ["shareB", "xB", "histB", "verB", "bkB", "lockB", "dupB"].forEach(function (id) { var b = $(id); if (b) add("i:" + id, txt(b)); });
+    document.querySelectorAll(".side button.nav").forEach(function (b) { if (b.classList.contains("fr-hide") || b.closest("[hidden]")) return; var k = shKey(b); if (k) add(k, txt(b)); });
     SIDE_BOXES.forEach(function (x) { if ($(x[1].slice(1))) add(x[0], x[2]); });
     SIDE_GROUPS.forEach(function (g) { if (document.querySelector(g[1])) add(g[0], g[2]); });
     return out;
@@ -319,27 +317,51 @@
   (function () {
     var st = document.createElement("style");
     st.textContent = "@keyframes frBlink{0%,100%{background:transparent;box-shadow:0 0 0 0 transparent}20%,60%{background:color-mix(in srgb,var(--fern) 18%,transparent);box-shadow:0 0 0 6px color-mix(in srgb,var(--fern) 18%,transparent)}40%,80%{background:transparent;box-shadow:0 0 0 0 transparent}}" +
-      ".frblink{border-radius:8px;animation:frBlink 2s ease-in-out}@media (prefers-reduced-motion:reduce){.frblink{animation:none;background:color-mix(in srgb,var(--fern) 18%,transparent);box-shadow:0 0 0 6px color-mix(in srgb,var(--fern) 18%,transparent)}}";
+      ".frblink{border-radius:8px;animation:frBlink 1.2s ease-in-out}@media (prefers-reduced-motion:reduce){.frblink{animation:none;background:color-mix(in srgb,var(--fern) 18%,transparent);box-shadow:0 0 0 6px color-mix(in srgb,var(--fern) 18%,transparent)}}";
     document.head.appendChild(st);
-    window.__frGo = function (sel, tries, late) {
+    /* The route sequence: open the place scrolled to the top, wait 0.2s, scroll down in plain sight, then blink the heading twice.
+       window.__frGo(target, tries, late, still): still = true for things that must not scroll (cards on the tree). */
+    function scroller(el) { for (var n = el.parentElement; n && n !== document.body; n = n.parentElement) { var o = getComputedStyle(n).overflowY; if ((o === "auto" || o === "scroll") && n.scrollHeight > n.clientHeight + 4) return n; } return null; }
+    function blink(el) {
+      var hd = el.querySelector && el.querySelector(".sth, h2, h3, summary") || el;
+      hd.classList.remove("frblink"); void hd.offsetWidth; hd.classList.add("frblink");
+      setTimeout(function () { hd.classList.remove("frblink"); }, 1400);
+    }
+    function glide(box, to, done) {
+      var from = box.scrollTop, d = to - from, reduce = window.matchMedia && matchMedia("(prefers-reduced-motion: reduce)").matches;
+      if (reduce || Math.abs(d) < 4) { box.scrollTop = to; done(); return; }
+      var t0 = 0, dur = Math.min(1100, 500 + Math.abs(d) * 0.6);
+      (function step(t) {
+        if (!t0) t0 = t; var k = Math.min(1, (t - t0) / dur), e = k < .5 ? 2 * k * k : 1 - Math.pow(-2 * k + 2, 2) / 2;
+        box.scrollTop = from + d * e; if (k < 1) requestAnimationFrame(step); else done();
+      })(performance.now());
+    }
+    window.__frGo = function (sel, tries, late, still) {
       var el = typeof sel === "string" ? document.querySelector(sel) : sel;
-      /* Settings rebuilds some sections as it opens, so wait a moment and look the section up again */
-      if (el && !late) { setTimeout(function () { window.__frGo(sel, tries || 0, 1); }, 120); return; }
-      if (!el || !el.getClientRects().length) { if ((tries || 0) < 12) setTimeout(function () { window.__frGo(sel, (tries || 0) + 1, late); }, 60); return; }
-      var reduce = window.matchMedia && matchMedia("(prefers-reduced-motion: reduce)").matches;
-      try { el.scrollIntoView({ block: "center", behavior: reduce ? "auto" : "smooth" }); } catch (e) { el.scrollIntoView(); }
-      el.classList.remove("frblink"); void el.offsetWidth; el.classList.add("frblink");
-      setTimeout(function () { el.classList.remove("frblink"); }, 2200);
+      if (el && !late) {
+        var bx0 = !still && scroller(el); if (bx0) bx0.scrollTop = 0;
+        /* Settings rebuilds some sections as it opens, so wait 0.2s and look the section up again */
+        setTimeout(function () { window.__frGo(sel, tries || 0, 1, still); }, 200); return;
+      }
+      if (!el || !el.getClientRects().length) { if ((tries || 0) < 12) setTimeout(function () { window.__frGo(sel, (tries || 0) + 1, late, still); }, 60); return; }
+      var box = !still && scroller(el);
+      if (box) {
+        var br = box.getBoundingClientRect(), er = el.getBoundingClientRect();
+        glide(box, Math.max(0, box.scrollTop + (er.top - br.top) - Math.min(80, br.height * .15)), function () { blink(el); });
+      } else blink(el);
     };
   })();
 
   /* ---------- Side menu: a ⋯ button fades in at the end of a row on hover; its menu unpins (hides) the row ---------- */
-  var SHIDS = { relB: 1, shareB: 1, xB: 1, histB: 1, verB: 1, bkB: 1, lockB: 1, dupB: 1 };
+  var NOHIDE = { setB: 1, modeB: 1, newB: 1, bookB: 1, saveB: 1 };
   function shKey(el) {
     if (!el) return "";
     if (el.matches("summary") && el.parentNode && (el.parentNode.id === "extrasD" || el.parentNode.id === "moreD")) return "d:" + el.parentNode.id;
-    if (el.matches(".nav[data-page]")) { var pg = el.getAttribute("data-page"); return pg === "tree" ? "" : "p:" + pg; }
-    if (el.matches(".nav") && SHIDS[el.id]) return "i:" + el.id;
+    if (el.matches(".nav") && !el.matches("summary") && !el.closest("#acctD, .fr-acct") && !NOHIDE[el.id]) {
+      var pg = el.getAttribute("data-page"); if (pg) return "p:" + pg;
+      if (el.id && /^[\w-]+$/.test(el.id)) return "i:" + el.id;
+      return "";
+    }
     if (el.matches(".grp h2")) { var g = el.closest(".grp"); for (var i = 0; i < SIDE_GROUPS.length; i++) if (g && g.matches(SIDE_GROUPS[i][1].replace(".side ", ""))) return SIDE_GROUPS[i][0]; }
     return "";
   }
@@ -435,7 +457,9 @@
     sm: function () {
       var hid = shGet(), items = shItems(); if (!items.length) return "";
       return sec("sm", "Side menu", "Tick what you want to see in the side menu on the left. Hidden things stay available from the search bar (Ctrl or Cmd + K).",
-        items.map(function (it, i) { return chk("pfSm" + i, it[1], "", hid.indexOf(it[0]) < 0).replace("<input ", '<input data-smk="' + esc(it[0]) + '" '); }).join(""));
+        items.map(function (it, i) { return chk("pfSm" + i, it[1], "", hid.indexOf(it[0]) < 0).replace("<input ", '<input data-smk="' + esc(it[0]) + '" '); }).join("") +
+        '<div class="acts" style="margin:8px 0 0"><button class="btn" type="button" data-small="1">' + esc(T("Unpin everything")) + "</button></div>" +
+        '<p class="pfn">' + esc(T("Settings stays in the account menu (or press Esc), and the search box stays.")) + "</p>");
     },
     lite: function () {
       return sec("lite", "Lite mode", "",
@@ -515,7 +539,8 @@
       var nb = $("modal") && $("modal").querySelector('[data-pr="' + k + '"]'); if (nb) { nb.textContent = T("Done"); setTimeout(function () { nb.textContent = T("Reset"); }, 1200); }
       return;
     }
-    if (t.closest("#pfBkNow")) backupNow();
+    if (t.closest("#pfBkNow")) { backupNow(); return; }
+    if (t.closest("#modal [data-small]")) { shSet(shItems().map(function (x) { return x[0]; })); shApply(); rebuild("sm"); }
   });
   document.addEventListener("change", function (e) {
     var t = e.target; if (!t || !t.id) return;

@@ -172,7 +172,7 @@
   function paintSet() {
     var sec = $("ptSet"); if (!sec) return;
     var wakeOK = !!navigator.wakeLock;
-    sec.innerHTML = '<div style="font-size:12.5px;color:var(--mute);margin:18px 0 4px">' + esc(T("On this phone")) + "</div>"
+    sec.innerHTML = '<div class="sth">' + esc(T("On this phone")) + "</div>"
       + (wakeOK ? '<label class="stp" style="cursor:pointer"><div>' + esc(T("Keep the screen awake")) + "<small>" + esc(T("While the tree is open, so it doesn’t go dark on the table. Present mode always does this.")) + '</small></div><input type="checkbox" id="ptWake" style="width:20px;height:20px;accent-color:var(--fern);cursor:pointer"' + (opts().wake ? " checked" : "") + "></label>" : "")
       + lockRow()
       + (window.__frPhoneMedia && window.__frPhoneMedia.settingsHTML ? window.__frPhoneMedia.settingsHTML() : "");
@@ -204,7 +204,7 @@
     L.canBio().then(function (ok) { var b = $("ptLkBio"); if (b && ok) b.hidden = false; });
     setTimeout(function () { var f = document.querySelector("#ptLkF input"); if (f) f.focus(); }, 60);
   }
-  function done() { F.closeG(); paintSet(); if (F.openSettings) F.openSettings("gen"); }
+  function done() { F.closeG(); paintSet(); if (F.openSettings) F.openSettings("gen", "#ptSet"); }
   function lockErr(t) { var e = $("ptLkE"); if (e) e.textContent = t; }
   async function lockSubmit(f) {
     var L = window.__frLock, v = Object.fromEntries(new FormData(f)), mode = f.dataset.mode;
