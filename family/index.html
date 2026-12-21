@@ -42,7 +42,7 @@ html.thfade,html.thfade *,html.thfade *::before,html.thfade *::after{transition:
 .side{width:280px;flex:none;background:var(--panel);border-right:1px solid var(--line);padding:22px 16px 16px;display:flex;flex-direction:column;gap:18px;overflow:auto}
 .brand{font:600 22px/1.1 "Source Serif 4",Georgia,serif;padding:0 8px}
 .brand small{display:block;font:400 12.5px "Inter",sans-serif;color:var(--mute);margin-top:4px}
-h1.renh{cursor:pointer;border-radius:6px}h1.renh:hover,h1.renh:focus-visible{text-decoration:underline dotted;text-decoration-thickness:1px;text-underline-offset:6px}
+h1.renh{cursor:text;border-radius:6px;outline:none}h1.renh:focus{background:var(--bg);box-shadow:0 0 0 1.5px var(--fern);text-decoration:none;padding:0 6px;margin:0 -6px}h1.renh:hover,h1.renh:focus-visible{text-decoration:underline dotted;text-decoration-thickness:1px;text-underline-offset:6px}
 .brand small.renm{cursor:pointer;border-radius:4px}.brand small.renm:hover,.brand small.renm:focus-visible{color:var(--ink);text-decoration:underline dotted;text-underline-offset:3px}
 .search{position:relative;padding:0 4px}
 .search input{width:100%;height:42px;border:1px solid var(--line);border-radius:10px;padding:0 12px;background:var(--card);font-size:16px}
@@ -1536,7 +1536,7 @@ function boxHTML(n) {
 let lastL = null, O = { x: 0, y: 0 }, cam = { x: 0, y: 0, z: 1 }, camInit = false;
 /* a name the owner typed for the tree (state.tt marks it) replaces the "<person>'s family tree" heading; owners click the heading to rename */
 const customTitle = () => (state.tt && state.title ? state.title : '');
-const ttAttr = () => (window.__SITE && window.__SITE.mode === 'owner' ? ' class="renh" tabindex="0" role="button" title="Rename this tree"' : '');
+const ttAttr = () => (window.__SITE && window.__SITE.mode === 'owner' ? ' class="renh" tabindex="0" title="Click to rename this tree"' : '');
 function treeView() {
   const rp = P.get(ui.root), pp = primaryPartner(ui.root);
   const who = pp ? `${first(rp)} & ${first(P.get(pp))}` : first(rp);
@@ -3981,7 +3981,7 @@ async function srvGo(v, btn) {
 let nmT = 0;
 function nmHide(fast) { clearTimeout(nmT); const m = $('nmenu'); if (!m) return; if (fast) { m.remove(); return; } m.id = ''; m.classList.add('nmout'); setTimeout(() => m.remove(), 120); }
 function nmShow(id) {
-  nmHide(true); if (window.__SITE && window.__SITE.offline || window.Capacitor) return; const p = P.get(id); if (!p || p.c || isPh(id) || ui.page !== 'tree' || (typeof RO !== 'undefined' && RO)) return;
+  nmHide(true); if (window.Capacitor) return; const p = P.get(id);   /* off on the Android app only; the Windows app and the website show it */ if (!p || p.c || isPh(id) || ui.page !== 'tree' || (typeof RO !== 'undefined' && RO)) return;
   const rows = [['f', 'Father', 'parent', !p.f], ['m', 'Mother', 'parent', !p.m], ['sibling', 'Sibling', 'sibling', true], ['spouse', 'Spouse', 'spouse', true], ['child', 'Child', 'child', true]].filter(r => r[3] && ownCtx(id, r[2]));
   if (!rows.length) return;
   nmT = setTimeout(() => {
@@ -6130,8 +6130,19 @@ if (window.__SITE && window.__SITE.mode === 'owner') {
     const i = document.querySelector('#renF input'); if (i) { i.focus(); i.select(); }
   };
   cnt.addEventListener('click', renAsk);
-  document.addEventListener('click', e => { if (e.target.closest && e.target.closest('#treeTitle.renh')) renAsk(); });
-  document.addEventListener('keydown', e => { if ((e.key === 'Enter' || e.key === ' ') && e.target.id === 'treeTitle' && e.target.classList.contains('renh')) { e.preventDefault(); renAsk(); } });
+  /* the heading itself is the text box: click it, type, Enter or click away saves, Esc cancels (like the name in the details pane) */
+  const ttEl = e => e.target && e.target.closest && e.target.closest('#treeTitle.renh');
+  const ttSave = h => {
+    h.contentEditable = 'false'; h.removeAttribute('role'); h.removeAttribute('spellcheck');
+    const t = String(h.textContent || '').replace(/[\u0000-\u001f<>]/g, '').trim().slice(0, 80);
+    const was = h.dataset.was; delete h.dataset.was;
+    if (!t || t === was) { h.textContent = was; return; }
+    h.textContent = t; const before = snapshot(); state.title = t; state.tt = 1; commit(`Renamed the tree to “${t}”`, before);
+  };
+  document.addEventListener('click', e => { const h = ttEl(e); if (!h || h.isContentEditable) return; h.dataset.was = h.textContent; h.contentEditable = 'true'; h.spellcheck = false; h.setAttribute('role', 'textbox'); h.focus(); const r = document.createRange(); r.selectNodeContents(h); const sel = getSelection(); sel.removeAllRanges(); sel.addRange(r); });
+  document.addEventListener('keydown', e => { const h = ttEl(e); if (!h) return; if (!h.isContentEditable) { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); h.click(); } return; } if (e.key === 'Enter') { e.preventDefault(); h.blur(); } else if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); h.textContent = h.dataset.was; h.blur(); } }, true);
+  document.addEventListener('focusout', e => { const h = ttEl(e); if (h && h.isContentEditable) ttSave(h); });
+  document.addEventListener('paste', e => { const h = ttEl(e); if (!h || !h.isContentEditable) return; e.preventDefault(); document.execCommand('insertText', false, (e.clipboardData.getData('text/plain') || '').replace(/\s+/g, ' ')); });
   cnt.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); renAsk(); } });
   document.addEventListener('click', e => { if (e.target.closest && e.target.closest('[data-renx]')) closeG(); });
   document.addEventListener('submit', e => {

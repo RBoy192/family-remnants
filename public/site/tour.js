@@ -64,7 +64,7 @@
         b: function () { return w("<p><b>Scroll</b> to zoom, <b>drag</b> to move around. The <b>Fit</b> button shows the whole tree at once.</p>", "<p><b>Pinch</b> to zoom and <b>drag</b> to move around. The <b>Fit</b> button shows the whole tree at once.</p>") + "<p><b>Reset view</b> at the top always takes you back to where the tree starts.</p>"; },
         show: ["Fit the tree", click("[data-fit]")] },
       { t: "Rename your tree", nw: 5, only: owner, need: "#treeTitle.renh", pre: treePage, at: function () { return $("#treeTitle"); },
-        b: function () { return "<p>" + w("<b>Click</b>", "<b>Tap</b>") + " the tree's title, the big name at the top of the tree, to rename it. Type the new name and press <b>Rename</b>.</p><p>The same name shows on <b>My trees</b> and under the logo in the side panel.</p>"; } },
+        b: function () { return "<p>" + w("<b>Click</b>", "<b>Tap</b>") + " the tree's title, the big name at the top of the tree, and type the new name right there. Press <b>Enter</b> or click away to save it, or <b>Esc</b> to cancel.</p><p>The same name shows on <b>My trees</b> and under the logo in the side panel.</p>"; } },
       { t: w("Search, then walk with the arrow keys", "Search by name"), need: "#q", pre: menu, at: function () { return shown($("#q")) ? $("#q") : $(".mbar [aria-label*='earch']"); },
         b: function () { return "<p>Type any part of a name. Search also finds nicknames, other spellings and names that only sound alike.</p>" + w("<p>On the tree, the " + k("←") + " " + k("→") + " " + k("↑") + " " + k("↓") + " keys walk from one relative to the next.</p>", ""); } },
       { t: "Quick find", nw: 3, need: "#kpB", pre: menu, at: function () { return document.getElementById("kpB"); },

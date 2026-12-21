@@ -34,6 +34,7 @@ import { splitLang, langBySlug, translate, withLangs, picker, sitemapAll } from 
 import { ownMerge, ownScope } from "./own-merge.js";
 import { parseScope, cleanScope, scopeData, scopeMerge, effective } from "./scope.js";
 import IQ from "../public/site/interview-q.json";
+import { BUILD } from "./build-id.js";
 import { requestRoute } from "./requests.js";
 import { notifyOwners, notifyPrefs, saveNotify } from "./notify.js";
 import { newSecret, checkCode, otpauthUri } from "./totp.js";
@@ -96,6 +97,14 @@ async function route(request, env) {
   if (url.hostname === "www." + APEX) {
     url.hostname = APEX;
     return Response.redirect(url.toString(), 301);
+  }
+  // add-on files asked for with the current build id never change: keep them for a year (a new deploy has a new id)
+  if ((request.method === "GET" || request.method === "HEAD") && url.pathname.startsWith("/site/") && url.searchParams.get("v") === BUILD) {
+    const res = await env.ASSETS.fetch(new Request(new URL(url.pathname, url), request));
+    if (!res.ok) return res;
+    const out = new Response(res.body, res);
+    out.headers.set("cache-control", "public, max-age=31536000, immutable");
+    return out;
   }
   const path = url.pathname.replace(/\/+$/, "") || "/";
   const lower = path.toLowerCase();
@@ -1551,11 +1560,14 @@ function keepOutOfSearch(request, res) {
   return out;
 }
 
+// /site/x.js -> /site/x.js?v=<build id>: the same address until the next deploy, so browsers keep the file (see route())
+function vs(html) { return html.replace(/(src|href)="(\/site\/[\w.\/-]+\.(?:js|css))"/g, "$1=\"$2?v=" + BUILD + "\""); }
+
 function siteTag(site) {
-  return ICONS + '\n<script>window.__SITE=' + JSON.stringify({ ...site, iq: IQ }).replace(/</g, "\\u003c") + ';</script>\n'
+  return vs(ICONS + '\n<script>window.__SITE=' + JSON.stringify({ ...site, iq: IQ }).replace(/</g, "\\u003c") + ';</script>\n'
     + '<script src="/site/prefs.js"></script><script src="/site/shortcuts.js"></script><script src="/site/plus.js"></script><script src="/site/phone-more.js" defer></script><script src="/site/addfile.js" defer></script>'
     + '<script src="/site/i18n.js"></script><script src="/site/applock.js"></script><script src="/site/lockpad.js"></script><script src="/site/share.js" defer></script><script src="/site/install.js" defer></script><link rel="stylesheet" href="/site/share.css"><link rel="stylesheet" href="/site/phone.css"><link rel="stylesheet" href="/site/phone-sys.css"><link rel="stylesheet" href="/site/phone-media.css"><link rel="stylesheet" href="/site/phone2.css">'
-    + '<script src="/site/dates.js" defer></script><script src="/site/places.js" defer></script><script src="/site/map.js" defer></script><script src="/site/photos.js" defer></script><script src="/site/voice.js" defer></script><script src="/site/recipes.js" defer></script><script src="/site/interview.js" defer></script><script src="/site/poster.js" defer></script><script src="/site/reports.js" defer></script><script src="/site/tour.js" defer></script><script src="/site/onboard.js" defer></script><script src="/site/views.js" defer></script><script src="/site/treebar.js" defer></script><script src="/site/visfloat.js" defer></script><script src="/site/phone.js" defer></script><script src="/site/phone-sys.js" defer></script><script src="/site/phone-media.js" defer></script><script src="/site/phone2.js" defer></script><script src="/site/phone-nav.js" defer></script><script src="/site/linkdrag.js" defer></script><link rel="stylesheet" href="/site/linkdrag.css"><script src="/site/sever.js" defer></script><link rel="stylesheet" href="/site/sever.css"><script src="/site/phone-add.js" defer></script><script src="/site/phone-tour.js" defer></script><script src="/site/qr.js" defer></script><script src="/site/requests.js" defer></script><script src="/site/importx.js" defer></script><script src="/site/bulk.js" defer></script><script src="/site/modes.js" defer></script><script src="/site/years.js" defer></script><script src="/site/charts.js" defer></script><script src="/site/descent.js" defer></script><script src="/site/records.js" defer></script><script src="/site/scan.js" defer></script><script src="/site/drop.js" defer></script><script src="/site/recent.js" defer></script><script src="/site/customs.js" defer></script><script src="/site/graves.js" defer></script><script src="/site/sources.js" defer></script><script src="/site/palette.js" defer></script><script src="/site/restore.js" defer></script>';
+    + '<script src="/site/dates.js" defer></script><script src="/site/places.js" defer></script><script src="/site/map.js" defer></script><script src="/site/photos.js" defer></script><script src="/site/voice.js" defer></script><script src="/site/recipes.js" defer></script><script src="/site/interview.js" defer></script><script src="/site/poster.js" defer></script><script src="/site/reports.js" defer></script><script src="/site/tour.js" defer></script><script src="/site/onboard.js" defer></script><script src="/site/views.js" defer></script><script src="/site/treebar.js" defer></script><script src="/site/visfloat.js" defer></script><script src="/site/phone.js" defer></script><script src="/site/phone-sys.js" defer></script><script src="/site/phone-media.js" defer></script><script src="/site/phone2.js" defer></script><script src="/site/phone-nav.js" defer></script><script src="/site/linkdrag.js" defer></script><link rel="stylesheet" href="/site/linkdrag.css"><script src="/site/sever.js" defer></script><link rel="stylesheet" href="/site/sever.css"><script src="/site/phone-add.js" defer></script><script src="/site/phone-tour.js" defer></script><script src="/site/qr.js" defer></script><script src="/site/requests.js" defer></script><script src="/site/importx.js" defer></script><script src="/site/bulk.js" defer></script><script src="/site/modes.js" defer></script><script src="/site/years.js" defer></script><script src="/site/charts.js" defer></script><script src="/site/descent.js" defer></script><script src="/site/records.js" defer></script><script src="/site/scan.js" defer></script><script src="/site/drop.js" defer></script><script src="/site/recent.js" defer></script><script src="/site/customs.js" defer></script><script src="/site/graves.js" defer></script><script src="/site/sources.js" defer></script><script src="/site/palette.js" defer></script><script src="/site/restore.js" defer></script>');
 }
 
 function toLogin(url) {
@@ -2787,7 +2799,7 @@ ${ICONS}
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Source+Serif+4:opsz,wght@8..60,600&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
 <script>${THEME_HEAD}</script>
-<script src="/site/i18n.js"></script><script src="/site/install.js" defer></script>
+<script src="/site/i18n.js?v=${BUILD}"></script><script src="/site/install.js?v=${BUILD}" defer></script>
 <style>${PAGE_CSS}</style></head><body><button class="theme" id="themeB" type="button" aria-label="Switch light or dark mode" title="Light or dark mode"></button><main class="card${wide ? " wide" : ""}${auth ? " auth" : ""}">
 <a href="/" aria-label="Family Remnants home"><img class="mark" src="/logo.svg" alt=""></a>
 ${body}
