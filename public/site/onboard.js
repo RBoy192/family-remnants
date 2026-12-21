@@ -152,11 +152,12 @@
     var had = !!(name || mn || fn);
     setTimeout(function () { setup(function () { if (had) coach(); }); }, 350);
   }
+  /* The groups are found by their buttons' data attributes, not their aria-labels, which are translated. */
   /* Setup box over the tree: UI size first, then colour / theme. The buttons are copies of the ones in Settings, so the
      page's own click handlers (data-uiz, data-theme, data-pal) change the look live and remember it on this device. */
   function setup(done) {
     var src = function (sel) { var e = document.querySelector(sel); return e ? e.cloneNode(true) : null; };
-    var sz = src(".uizs"), ap = src("[aria-label=\"Appearance\"]"), pg = src("[aria-label=\"Page colour\"]"), dk = src("[aria-label=\"Dark colour\"]");
+    var sz = src(".uizs"), ap = src("[role=group]:has([data-theme])"), pg = src("[role=group]:has([data-pal^=\"l:\"])"), dk = src("[role=group]:has([data-pal^=\"d:\"])");
     if (!sz || !ap || !pg || !dk) return done();
     var sc = document.createElement("div"); sc.className = "fro-sc"; sc.setAttribute("role", "dialog"); sc.setAttribute("aria-modal", "true"); sc.setAttribute("aria-label", T("A few quick choices"));
     var box = document.createElement("div"); box.className = "fro-sb"; sc.appendChild(box); document.body.appendChild(sc);
