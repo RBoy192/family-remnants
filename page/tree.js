@@ -134,7 +134,7 @@ if (!ui.branch) ui.branch = findByName('Mohamed Baqar')?.id;
 
 function sidebar() {
   const named = state.people.filter(p => !p.u && !p.c).length;
-  $('count').textContent = `${named} people, ${state.title || NM.count}`;
+  $('count').textContent = `${named} ${named === 1 ? 'person' : 'people'}, ${state.title || NM.count}`;
   const gaps = gapList().length;
   $('gapct').textContent = gaps; $('gapct').style.display = gaps ? '' : 'none'; renderDays();
   const rootIds = jumpIds(); $('roots').parentElement.style.display = rootIds.length ? '' : 'none';

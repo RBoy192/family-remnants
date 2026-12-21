@@ -1075,7 +1075,7 @@
     if (F.ui.page !== "tree" || $("chTop")) return;
     var stage = $("stage"); if (!stage) return;
     var t = document.createElement("div"); t.className = "ch-top"; t.id = "chTop"; t.setAttribute("role", "group"); t.setAttribute("aria-label", T("Tree display style")); t.setAttribute("data-keep", "");
-    t.innerHTML = TOP.map(function (x) { return '<button type="button" data-chm="' + x[0] + '" aria-pressed="false" title="' + esc(x[0] === "boxes" ? T("Normal family tree") : T("Draw the family as a " + x[1].toLowerCase())) + '">' + esc(T(x[1])) + "</button>"; }).join("");
+    t.innerHTML = TOP.map(function (x) { return '<button type="button" data-chm="' + x[0] + '" aria-pressed="false" title="' + esc(x[0] === "boxes" ? T("Normal family tree") : T("Draw the family as a") + " " + x[1]) + '">' + esc(T(x[1])) + "</button>"; }).join("");
     t.addEventListener("pointerdown", function (e) { e.stopPropagation(); });
     t.addEventListener("wheel", function (e) { e.stopPropagation(); }, { passive: true });
     stage.appendChild(t); syncTop();
