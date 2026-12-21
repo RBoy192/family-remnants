@@ -27,10 +27,12 @@
     return j;
   }
 
+  // the stored files a tree points at (their ids only), so the site can drop the ones nothing uses
+  function fileIds(text) { var seen = {}, out = [], m, re = /"fk":"([a-f0-9]{32})"/g; while ((m = re.exec(text))) if (!seen[m[1]]) { seen[m[1]] = 1; out.push(m[1]); } return out; }
   // what a save sends: the tree itself, or on a Vault tree the tree scrambled in this browser (public/site/vault.js)
   async function saveBody(data, extra) {
     var b = { base: S.version };
-    if (S.vault) { b.enc = await window.__frVault.seal(JSON.stringify(data)); b.n = (data && data.people ? data.people.length : 0); } else b.data = data;
+    if (S.vault) { var tx = JSON.stringify(data); b.enc = await window.__frVault.seal(tx); b.n = (data && data.people ? data.people.length : 0); b.files = fileIds(tx); } else b.data = data;
     if (extra) for (var k in extra) b[k] = extra[k];
     return b;
   }
@@ -251,7 +253,7 @@
         body.appendChild(invites());
         body.appendChild(privacyCard());
         if (S.user && /^\/t\//.test(S.base)) body.appendChild(owners());
-      } else body.appendChild(h("div", { class: "fr-card" }, [h("b", { text: "What a Vault tree can't share" }), h("p", { text: "Invites, co-owners, limits on who sees whom, names-only views, suggested changes and comments all need the site to read the tree, so they are off. Photos and files can't be attached. To cut off someone who has a link, replace the tree's key in Tools > Vault." })]));
+      } else body.appendChild(h("div", { class: "fr-card" }, [h("b", { text: "What a Vault tree can't share" }), h("p", { text: "Invites, co-owners, limits on who sees whom, names-only views, suggested changes and comments all need the site to read the tree, so they are off. Photos and files in it are scrambled too. To cut off someone who has a link, replace the tree's key in Tools > Vault." })]));
       if (S.legacyOwner) {
         var own = linkBox(location.origin + S.base);
         body.appendChild(h("div", { class: "fr-card" }, [h("b", { text: "Your owner link" }),
@@ -687,6 +689,54 @@
 
   // ---- Vault (end-to-end encrypted tree): the tree is scrambled in this browser (public/site/vault.js; worker vaultTree, vaultSave) ----
   var VK = null;
+  // Turning the vault on, replacing its key or turning it off remakes every attached file: fetch it, scramble it (or open it, or
+  // re-scramble it with the new key) here, upload the new copy, and swap the new id into the tree text. The site deletes the old copies.
+  // mode: "enc" readable -> scrambled; "re" old key -> new key; "dec" scrambled -> readable
+  async function convertFiles(text, mode, oldKey, newKey, say) {
+    var V = window.__frVault, ids = fileIds(text), map = {}, i = 0;
+    var upURL = S.base + "/api/files";
+    for (var x = 0; x < ids.length; x++) {
+      var id = ids[x];
+      say && say((mode === "dec" ? "Opening" : "Scrambling") + " photos and files… " + (++i) + " of " + ids.length);
+      var r = await V.rawFetch(S.base + "/api/files/" + id, { credentials: "same-origin" });
+      if (!r.ok) continue; // already gone: leave the reference as it was
+      var buf = await r.arrayBuffer(), payload, type = "application/octet-stream", name = "file";
+      if (mode === "enc") {
+        type = (r.headers.get("content-type") || type).split(";")[0];
+        var cd = r.headers.get("content-disposition") || "", nm = /filename\*=UTF-8''([^;]+)/.exec(cd); try { name = nm ? decodeURIComponent(nm[1]) : name; } catch (e) {}
+        payload = await V.encFile(newKey, buf, type, name);
+      } else {
+        var d = await V.decFile(oldKey, buf);
+        if (mode === "re") payload = await V.encFile(newKey, d.bytes, d.type, d.name);
+        else { payload = d.bytes; type = d.type; name = d.name; }
+      }
+      var up = await V.rawFetch(upURL, { method: "POST", credentials: "same-origin", headers: { "content-type": mode === "dec" ? type : "application/octet-stream", "x-file-name": mode === "dec" ? encodeURIComponent(name) : "file" }, body: payload });
+      var j = {}; try { j = await up.json(); } catch (e) {}
+      if (!up.ok) throw err(j.error === "quota" ? "There isn't enough file space to remake your photos and files (they are copied first). Remove some files and try again." : j.error === "too_big" ? "A file is too big to remake." : j.error || "http_" + up.status);
+      map[id] = j.id;
+    }
+    var out = text; for (var old in map) out = out.split(old).join(map[old]);
+    return { text: out, files: fileIds(out) };
+  }
+  // Earlier versions and backups were made readable before the vault was on: scramble each one here with the tree key and send it back
+  // (worker vaultOld). The newest 50 versions are kept; anything the browser can't fetch or scramble is deleted at the end.
+  async function sweepOld(say) {
+    var V = window.__frVault, k = await V.treeKey();
+    var get = async function (u) { var r = await fetch(S.base + u, { credentials: "same-origin" }); if (!r.ok) throw err("http_" + r.status); return r; };
+    var bl = [], vl = [];
+    try { bl = (await (await get("/api/backups")).json()).backups || []; } catch (e) {}
+    try { vl = ((await (await get("/api/versions")).json()).versions || []).slice(0, 50); } catch (e) {}
+    var total = bl.length + vl.length, n = 0;
+    for (var i = 0; i < bl.length; i++) {
+      say && say("Scrambling earlier copies… " + (++n) + " of " + total);
+      try { var t = await (await get("/api/backups/" + bl[i].id)).text(); if (t.indexOf('{"vault":1') !== 0) await post(S.base + "/api/vault/old", { kind: "backup", id: bl[i].id, enc: await V.sealWith(k, t) }); } catch (e) {}
+    }
+    for (var j = 0; j < vl.length; j++) {
+      say && say("Scrambling earlier copies… " + (++n) + " of " + total);
+      try { var d = (await (await get("/api/versions/" + vl[j].v)).json()).data; if (d && !d.vault) await post(S.base + "/api/vault/old", { kind: "version", v: vl[j].v, enc: await V.sealWith(k, JSON.stringify(d)) }); } catch (e) {}
+    }
+    await post(S.base + "/api/vault/old", { done: true });
+  }
   function fillVault() {
     var V = window.__frVault, st = function () { return window.__tree && window.__tree.state; };
     heading(S.vault ? "Vault is on" : "Vault (end-to-end encrypted)", S.vault
@@ -697,8 +747,7 @@
     function authFields() { return [pwField("Your account password", "current-password"), twoFa]; }
     var msg = h("p", { class: "fr-note", role: "status" });
     function explain(e) {
-      return e.code === "has_files" ? "This tree has photos or files attached, which the site would have to store readable. Download and remove them first."
-        : e.code === "conflict" ? "The tree changed while you did this. Reload and try again."
+      return e.code === "conflict" ? "The tree changed while you did this. Reload and try again."
         : /[a-z ]{8,}/i.test(e.code || "") && !/^http_/.test(e.code) ? e.code : "That didn't work (" + (e.code || e.message) + "). Please try again.";
     }
     function wipeLocal() { try { if (window.__frDraftClear) window.__frDraftClear(); } catch (e) {} try { forgetOffline(); } catch (e) {} }
@@ -743,10 +792,16 @@
         if (!made) throw mine("Press Make my keys first.");
         if (!saved.checked || !sure.checked) { go.disabled = false; go.textContent = go.dataset.l; throw mine("Tick both boxes to continue."); }
         var o = { action: action, base: S.version, password: pwd[0].value, code: twoFa ? twoFa.value : "", vault: made.keys };
-        if (action !== "change") { o.enc = await V.sealWith(made.tk, JSON.stringify(st())); o.n = (st().people || []).length; }
+        if (action !== "change") {
+          var tx = JSON.stringify(st()), say = function (t) { msg.textContent = t; go.textContent = "Working…"; };
+          var cv = await convertFiles(tx, action === "on" ? "enc" : "re", action === "on" ? null : await V.treeKey(), made.tk, say);
+          o.enc = await V.sealWith(made.tk, cv.text); o.files = cv.files; o.n = (st().people || []).length;
+        }
         await post(S.base + "/api/vault", o);
         if (action !== "change") await V.adopt(made.tk);
-        VK = null; if (action === "on") S.vault = 1; wipeLocal(); location.reload();
+        VK = null;
+        if (action === "on") { try { await sweepOld(function (t) { msg.textContent = t; go.textContent = "Working…"; }); } catch (e) {} S.vault = 1; }
+        wipeLocal(); location.reload();
       });
       go.dataset.l = go.textContent;
       step2.appendChild(recBox);
@@ -758,19 +813,31 @@
     function currentKey() { return V.treeKey(); }
 
     if (!S.vault) {
+      var L = function (t) { return h("li", { text: t }); };
+      body.appendChild(h("h3", { text: "How it changes everyday use" }));
       body.appendChild(h("ul", { class: "fr-note" }, [
-        h("li", { text: "You choose a passphrase and get a recovery key. If you lose both, the tree is gone for good: nobody, including us, can reset it." }),
-        h("li", { text: "Turning it on deletes earlier versions, backups, comments and suggestions the site holds in readable form, and switches off every share link, invite, Ask a relative link and co-owner." }),
-        h("li", { text: "Stays working: building and editing, History (as scrambled copies), syncing between your own devices, and share links that carry the key. Everyone with a link sees the whole tree." }),
-        h("li", { text: "Stops: hiding living people on links, limiting what a relative sees, invites with roles, co-owners, suggested changes, comments, weekly backups, printed books made by the site, and the offline apps for this tree." }),
-        h("li", { text: "Photos and files can't be attached, and a tree that has some can't be turned into a Vault tree until they are removed. Copies already in your Google Drive stay as they were." }),
-        h("li", { text: "A readable copy of the tree stays on the devices where you opened it before. Clear them yourself if they are shared." }),
+        L("Everything is scrambled and unscrambled on your own devices, locally in your browser. The site never receives your passphrase or key, and never holds a readable copy."),
+        L("It is a little slower. Opening the tree takes a moment longer (the passphrase is checked slowly on purpose), the tree is decrypted every time you open it, and every save scrambles the whole tree again. Photos, audio and documents are decrypted each time they are shown, so pages with many pictures load more slowly, and very large trees feel it most."),
+        L("You type the passphrase when you open the tree on a new device or after closing the tab. Your device forgets the key when the tab closes, or when you press Lock now."),
+        L("Relatives need a share link that carries the key, so send it privately. Everyone with that link sees the whole tree. Invites with roles and limits on who sees whom aren't possible."),
+        L("Backups and earlier versions are kept, scrambled. Download opens them for you. Weekly backups need Plus, as before."),
+      ]));
+      body.appendChild(h("h3", { text: "What happens when you turn it on" }));
+      body.appendChild(h("ul", { class: "fr-note" }, [
+        L("Your existing backups, your newest 50 saved versions and every attached photo and file are scrambled in your browser with the new key and kept. Files are copied first, so you need some free file space for a moment. This can take a few minutes for a big tree, and you must stay on this page."),
+        L("Older versions, comments and suggestions the site holds readable are deleted, and every share link, invite, Ask a relative link and co-owner is switched off."),
+        L("Stops working for this tree: hiding living people on links, suggested changes, comments, printed books made by the site, and the offline apps. Copies already in your Google Drive stay as they were. A readable copy of the tree may remain on devices where you opened it before."),
+        L("If you lose both the passphrase and the recovery key, the tree and its files are gone for good. Nobody, including us, can reset it."),
       ]));
       keyForm("on").forEach(function (el) { body.appendChild(el); });
       body.appendChild(msg);
       return;
     }
     body.appendChild(h("div", { class: "fr-acts" }, [btn("Lock now", function () { V.forget(); location.reload(); }, "pri")]));
+    if (S.vaultOld) { // an earlier turn-on was interrupted, or some copies were left readable
+      var sb = btn("Scramble them now", async function () { sb.disabled = true; try { await sweepOld(function (t) { msg.textContent = t; }); S.vaultOld = 0; location.reload(); } catch (e) { sb.disabled = false; msg.textContent = explain(e); } }, "pri");
+      body.appendChild(h("div", { class: "fr-card" }, [h("b", { text: S.vaultOld + " earlier copies are still readable on the site" }), h("p", { text: "Some saved versions or backups from before the vault was turned on have not been scrambled yet. This scrambles the newest ones and deletes the rest." }), h("div", { class: "fr-acts" }, [sb])]));
+    }
     body.appendChild(h("p", { class: "fr-note", text: "Lock now forgets the key in this tab. Closing the tab does the same." }));
     body.appendChild(h("h3", { text: "Change the passphrase" }));
     body.appendChild(h("p", { class: "fr-note", text: "This also gives you a new recovery key; the old one stops working. It works from a recovery-key sign-in too, if you forgot the passphrase." }));
@@ -780,10 +847,11 @@
     keyForm("rekey").forEach(function (el) { body.appendChild(el); });
     var pb = authFields();
     body.appendChild(h("h3", { text: "Turn the Vault off" }));
-    body.appendChild(h("p", { class: "fr-note", text: "The tree is stored readable again, so the site can once more share it with limits, back it up and print it. Share links made as a Vault are switched off, and earlier versions are cleared." }));
+    body.appendChild(h("p", { class: "fr-note", text: "The tree is stored readable again, so the site can once more share it with limits, back it up and print it. Share links made as a Vault are switched off, and earlier versions and backups are cleared, because only the vault's key could open them. Download any backup you want first." }));
     body.appendChild(h("div", { class: "fr-cards" }, [h("div", { class: "fr-card" }, pb.filter(Boolean))]));
     body.appendChild(h("div", { class: "fr-acts" }, [run("Turn the Vault off", async function () {
-      await post(S.base + "/api/vault", { action: "off", base: S.version, password: pb[0].value, code: twoFa ? twoFa.value : "", data: st(), n: (st().people || []).length });
+      var cv = await convertFiles(JSON.stringify(st()), "dec", await V.treeKey(), null, function (t) { msg.textContent = t; });
+      await post(S.base + "/api/vault", { action: "off", base: S.version, password: pb[0].value, code: twoFa ? twoFa.value : "", data: JSON.parse(cv.text), files: cv.files, n: (st().people || []).length });
       V.forget(); S.vault = 0; wipeLocal(); location.reload();
     }, "")]));
     body.appendChild(msg);
@@ -919,6 +987,17 @@
       if (j.next) list.appendChild(h("p", { class: "fr-note", text: "Next automatic backup: " + fmtWhen(j.next) + " (only if the tree has changed)." }));
       j.backups.forEach(function (b) {
         var a = h("a", { class: "btn", href: S.base + "/api/backups/" + b.id, download: "", text: "Download" });
+        if (S.vault) { // a Vault backup is scrambled: open it here, then save the readable file
+          a = btn("Download", async function () {
+            a.disabled = true;
+            try {
+              var rr = await fetch(S.base + "/api/backups/" + b.id, { credentials: "same-origin" }); if (!rr.ok) throw err("http_" + rr.status);
+              var plain = await window.__frVault.openText(await rr.text());
+              var u = document.createElement("a"); u.href = URL.createObjectURL(new Blob([plain], { type: "application/json" })); u.download = "family-tree-backup-" + String(b.at).slice(0, 10) + ".json"; u.click(); setTimeout(function () { URL.revokeObjectURL(u.href); }, 5000);
+            } catch (e) { fail(e); }
+            a.disabled = false;
+          });
+        }
         list.appendChild(h("div", { class: "fr-card fr-bk" }, [
           h("div", {}, [h("b", { text: fmtWhen(b.at) }), h("p", { text: (b.kind === "now" ? "Made by you · " : "Weekly · ") + (b.people || 0) + " people · " + fmtSize(b.size) })]),
           h("div", { class: "fr-acts" }, [a])]));
@@ -1208,7 +1287,7 @@
     var share = navBtn("shareB", ICON.share, "Share and Collaborate", openShare);
     if (S.offline) share.classList.add("fr-hide"); // the offline apps have no accounts or links to share
     var order = [share].concat(["xB", "histB", "verB", "dupB"].map(function (id) { return document.getElementById(id); }));
-    if (S.mode === "owner" && !S.offline && !S.vault) order.splice(2, 0, navBtn("bkB", ICON.backup, "Backups", openBackups));
+    if (S.mode === "owner" && !S.offline) order.splice(2, 0, navBtn("bkB", ICON.backup, "Backups", openBackups));
     if (S.mode === "owner" && !S.offline && S.base && !S.coOwner && S.base.indexOf("/t/") === 0) order.splice(S.vault ? 2 : 3, 0, navBtn("vaultB", ICON.lock, S.vault ? "Vault (on)" : "Vault", openVaultPanel));
     if (S.mode === "owner" && !S.offline && S.base && !S.coOwner && !S.vault && S.base.indexOf("/t/") === 0) order.splice(3, 0, navBtn("lockB", ICON.lock, S.plock ? "Lock this tree (on)" : "Lock this tree", openLockPanel));
     order.forEach(function (el) { if (el) tools.appendChild(el); });
