@@ -26,7 +26,7 @@ const PAGES = {
 </ul>
 
 <h2>How we use it</h2>
-<p>Only to run Family Remnants: to save your trees, show them to you and the people you share them with, and keep them backed up. We don't sell or share your information, show ads, or use tracking or analytics.</p>
+<p>Only to run Family Remnants: to save your trees, show them to you and the people you share them with, and keep them backed up. We don't sell or share your information, show ads, or use third-party trackers. We keep anonymous visit counts (which pages are viewed, and roughly what kind of device, language and arrival source), with no cookies, addresses or names attached, to see how the site is used.</p>
 
 <h2>If you pay for Plus</h2>
 <p>Payments are handled by Stripe, so your card details go to Stripe and never reach us. We keep your Stripe customer and subscription numbers, the plan you're on and when it renews, so we can switch Plus on and off. Stripe's own <a href="https://stripe.com/privacy" rel="noopener">privacy policy</a> covers what it holds. The people you add to a Plus plan are stored as email addresses until you remove them or delete your account.</p>
