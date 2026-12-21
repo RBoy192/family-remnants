@@ -49,6 +49,10 @@
     + ".fro-coach{position:fixed;left:50%;bottom:26px;transform:translateX(-50%);z-index:9400;background:var(--card);color:var(--ink);border:1px solid var(--line);border-radius:16px;padding:16px 20px;width:min(560px,92vw);box-shadow:0 10px 40px #0003;font:14px/1.5 Inter,sans-serif;animation:frostep .6s .5s both}"
     + ".fro-coach b{display:block;font:600 18px 'Source Serif 4',Georgia,serif;margin-bottom:4px}.fro-coach span{color:var(--mute)}.fro-coach .qs{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}"
     + ".fro-coach .qs button{border:1px solid var(--fern);color:var(--fern);background:none;border-radius:99px;padding:6px 13px;font:13px Inter,sans-serif;cursor:pointer}.fro-coach .x{position:absolute;top:8px;right:10px;border:0;background:none;color:var(--mute);font-size:20px;cursor:pointer;line-height:1}"
+    + ".fro-sc{position:fixed;inset:0;z-index:9500;background:rgba(15,20,18,.35);display:flex;align-items:center;justify-content:center;padding:16px;animation:froin .3s ease}.fro-sc.out{opacity:0;transition:opacity .3s}"
+    + ".fro-sb{width:min(520px,100%);max-height:calc(100vh - 32px);overflow:auto;background:var(--card);color:var(--ink);border:1px solid var(--line);border-radius:18px;padding:26px 26px 22px;box-shadow:0 20px 60px #0004;font:14px/1.5 Inter,system-ui,sans-serif;animation:frostep .4s ease}"
+    + ".fro-sb h2{font:600 26px/1.2 'Source Serif 4',Georgia,serif;margin:6px 0 6px}.fro-sb p{color:var(--mute);margin:0 0 16px}.fro-sb .fro-go{margin-top:20px}.fro-lbl{font-size:12.5px;color:var(--mute);margin:16px 0 6px}"
+    + ".fro-sdots{display:flex;gap:6px}.fro-sdots b{width:22px;height:4px;border-radius:9px;background:var(--line)}.fro-sdots b.on{background:var(--fern)}"
     + "@media(max-width:700px){.fro-live{display:none}.fro h1{font-size:27px}.fro-stage{align-items:flex-start;padding-top:30px}.fro-top{padding:max(34px,calc(env(safe-area-inset-top) + 14px)) 16px 10px}.fro-dots{top:auto;bottom:-2px;left:16px;right:16px;transform:none}.fro-dots b{flex:1}.fro-skip{font-size:13px}.fro-coach{bottom:10px;padding:12px 14px}}";
   document.head.appendChild(css);
 
@@ -118,7 +122,39 @@
       }
     }
     root.classList.add("out"); setTimeout(function () { root.remove(); }, 480);
-    if (name || mn || fn) coach();
+    var had = !!(name || mn || fn);
+    setTimeout(function () { setup(function () { if (had) coach(); }); }, 350);
+  }
+  /* Setup box over the tree: UI size first, then colour / theme. The buttons are copies of the ones in Settings, so the
+     page's own click handlers (data-uiz, data-theme, data-pal) change the look live and remember it on this device. */
+  function setup(done) {
+    var src = function (sel) { var e = document.querySelector(sel); return e ? e.cloneNode(true) : null; };
+    var sz = src(".uizs"), ap = src("[aria-label=\"Appearance\"]"), pg = src("[aria-label=\"Page colour\"]"), dk = src("[aria-label=\"Dark colour\"]");
+    if (!sz || !ap || !pg || !dk) return done();
+    var sc = document.createElement("div"); sc.className = "fro-sc"; sc.setAttribute("role", "dialog"); sc.setAttribute("aria-modal", "true"); sc.setAttribute("aria-label", T("A few quick choices"));
+    var box = document.createElement("div"); box.className = "fro-sb"; sc.appendChild(box); document.body.appendChild(sc);
+    function h(tag, cls, html) { var e = document.createElement(tag); if (cls) e.className = cls; if (html) e.innerHTML = html; return e; }
+    function page(n) {
+      box.innerHTML = ""; box.className = "fro-sb";
+      var dots = h("div", "fro-sdots", "<b class=\"on\"></b><b" + (n ? " class=\"on\"" : "") + "></b>"); box.appendChild(dots);
+      if (n === 0) {
+        box.appendChild(h("h2", "", T("How big should things look?")));
+        box.appendChild(h("p", "", T("This sizes the menus and panels. The tree keeps its own zoom. You can change it later in Settings.")));
+        box.appendChild(sz);
+      } else {
+        box.appendChild(h("h2", "", T("Pick your colours")));
+        box.appendChild(h("p", "", T("Light, dark, or a mix. Tap to try one, the page changes behind this box.")));
+        ap.style.marginBottom = "4px"; box.appendChild(ap);
+        box.appendChild(h("div", "fro-lbl", T("Page colour"))); box.appendChild(pg);
+        box.appendChild(h("div", "fro-lbl", T("Dark colour"))); box.appendChild(dk);
+      }
+      var go = h("div", "fro-go"), b = h("button", "fro-btn", n ? T("Done") : T("Next")); b.type = "button"; b.onclick = function () { if (n) end(); else page(1); };
+      var sk = h("button", "fro-ghost", T("Skip")); sk.type = "button"; sk.onclick = end; go.appendChild(b); go.appendChild(sk); box.appendChild(go);
+      b.focus();
+    }
+    function end() { sc.classList.add("out"); setTimeout(function () { sc.remove(); done(); }, 300); }
+    sc.addEventListener("keydown", function (e) { if (e.key === "Escape") end(); });
+    page(0);
   }
   function coach() {
     var c = document.createElement("div"); c.className = "fro-coach"; c.setAttribute("role", "status");
