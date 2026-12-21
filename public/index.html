@@ -3995,7 +3995,7 @@ function nmShow(id) {
     let ok = spot(it, cards, true);
     if (!ok && !NMG) {
       /* no room beside the card: ask the layout for a gap between it and the neighbour that is not its spouse, then use that gap */
-      const row = [...SC.items.values()].filter(i => i.id && i !== it && Math.abs(i.y - it.y) < 1).sort((a, b) => a.x - b.x);
+      const row = [...SC.items.values()].filter(i => i.id && i !== it && !i.ln && (i.d === it.d || Math.abs(i.y - it.y) < it.h / 2)).sort((a, b) => a.x - b.x);
       const rn = row.find(i => i.x >= it.x + it.w - 1), ln = [...row].reverse().find(i => i.x + i.w <= it.x + 1), np = q => q && !isPartner(id, q.id);
       const side = np(rn) ? 'R' : np(ln) ? 'L' : null;
       if (side) {
