@@ -1,0 +1,107 @@
+/* "View this site in <your language>?" bar for visitors whose browser speaks a language we have.
+ * Shown once, in that language, at the bottom of the page. Yes switches (front pages move to /<language>/..., the app
+ * swaps its words in place); No thanks, switching and using the language picker all stop it for good.
+ * Only the visitor's own browser setting is read (navigator.languages); nothing is sent anywhere. */
+(function () {
+  "use strict";
+  var DONE = "family-archive-langbar", KEY = "family-archive-lang";
+  // code: [question, yes, no], each written in that language; rtl codes listed after
+  var T = {
+    "zh-Hans": ["要用简体中文查看本站吗？", "切换", "不用了"],
+    hi: ["इस साइट को हिन्दी में देखें?", "हाँ", "नहीं, धन्यवाद"],
+    es: ["¿Ver este sitio en español?", "Sí", "No, gracias"],
+    ar: ["هل تريد عرض هذا الموقع بالعربية؟", "نعم", "لا، شكرًا"],
+    fr: ["Voir ce site en français ?", "Oui", "Non merci"],
+    bn: ["এই সাইটটি বাংলায় দেখবেন?", "হ্যাঁ", "না, ধন্যবাদ"],
+    pt: ["Ver este site em português?", "Sim", "Não, obrigado"],
+    id: ["Lihat situs ini dalam bahasa Indonesia?", "Ya", "Tidak, terima kasih"],
+    ur: ["کیا اس سائٹ کو اردو میں دیکھنا چاہتے ہیں؟", "جی ہاں", "نہیں، شکریہ"],
+    ru: ["Открыть сайт на русском?", "Да", "Нет, спасибо"],
+    de: ["Diese Seite auf Deutsch ansehen?", "Ja", "Nein, danke"],
+    ja: ["このサイトを日本語で表示しますか？", "はい", "いいえ"],
+    pcm: ["You wan see dis site for Pidgin?", "Yes", "No, thank you"],
+    mr: ["ही साइट मराठीत पाहायची?", "हो", "नको, धन्यवाद"],
+    vi: ["Xem trang này bằng tiếng Việt?", "Có", "Không, cảm ơn"],
+    te: ["ఈ సైట్‌ను తెలుగులో చూడాలనుకుంటున్నారా?", "అవును", "వద్దు, ధన్యవాదాలు"],
+    sw: ["Tazama tovuti hii kwa Kiswahili?", "Ndiyo", "Hapana, asante"],
+    ha: ["Kallon wannan shafin da Hausa?", "Eh", "A'a, na gode"],
+    tr: ["Bu siteyi Türkçe görüntülemek ister misiniz?", "Evet", "Hayır, teşekkürler"],
+    "pa-Arab": ["کیہ تسیں ایہہ سائٹ پنجابی وچ ویکھنا چاہندے او؟", "ہاں", "نہیں، شکریہ"],
+    tl: ["Tingnan ang site na ito sa Tagalog?", "Oo", "Hindi, salamat"],
+    ta: ["இந்தத் தளத்தைத் தமிழில் பார்க்கவா?", "ஆம்", "வேண்டாம், நன்றி"],
+    "zh-Hant-HK": ["要用繁體中文（粵語）瀏覽本網站嗎？", "切換", "不用了，謝謝"],
+    fa: ["این سایت را به فارسی ببینید؟", "بله", "نه، متشکرم"],
+    ko: ["이 사이트를 한국어로 보시겠어요?", "예", "아니요"],
+    am: ["ይህን ጣቢያ በአማርኛ ማየት ይፈልጋሉ?", "አዎ", "አይ፣ አመሰግናለሁ"],
+    th: ["ดูเว็บไซต์นี้เป็นภาษาไทยไหม", "ใช่", "ไม่ ขอบคุณ"]
+  };
+  var RTL = { ar: 1, ur: 1, "pa-Arab": 1, fa: 1 };
+
+  function get(k) { try { return localStorage.getItem(k); } catch (e) { return null; } }
+  function set(k, v) { try { localStorage.setItem(k, v); } catch (e) {} }
+
+  // browser language tag -> one of our codes, "en" for English, or "" for one we don't have
+  function match(tag) {
+    var t = String(tag || "").toLowerCase().replace(/_/g, "-"), p = t.split("-")[0];
+    if (p === "en") return "en";
+    if (p === "zh" || p === "yue") {
+      if (p === "yue" || /-(hk|mo)$/.test(t) || /-hant/.test(t) && /-hk/.test(t)) return "zh-Hant-HK";
+      return /-(hans|cn|sg)/.test(t) || t === "zh" ? "zh-Hans" : "";
+    }
+    if (p === "pa") return /-(arab|pk)/.test(t) ? "pa-Arab" : "";
+    if (p === "fil") return "tl";
+    if (p === "nb" || p === "nn") return "";
+    for (var c in T) if (c.toLowerCase() === p) return c;
+    return "";
+  }
+  // the first language in the browser's own order that we know; if that is English, say nothing
+  function wanted() {
+    var l = navigator.languages && navigator.languages.length ? navigator.languages : [navigator.language];
+    for (var i = 0; i < l.length; i++) { var c = match(l[i]); if (c) return c === "en" ? "" : c; }
+    return "";
+  }
+
+  function init() {
+    if (get(DONE)) return;
+    var front = !!document.querySelector("details.langd"), app = !!(window.__i18n && window.__i18n.set);
+    if (!front && !app) return;
+    var want = wanted();
+    if (!want || !T[want]) return;
+    var cur = "en";
+    if (front) { cur = match(document.documentElement.lang) || "en"; }
+    else { if (get(KEY) || window.__i18n.lang !== "en") return; }
+    if (cur === want) return;
+
+    var path = location.pathname, m = /^\/([a-z]{2,3}(?:-[a-z]{2,4}){0,2})(\/.*)?$/.exec(path.toLowerCase());
+    var isLangPath = !!m && m[1] !== "en" && !!document.querySelector('link[rel="alternate"][hreflang="' + (match(m[1]) || m[1]) + '"]');
+    var base = isLangPath ? (m[2] || "/") : path;
+    var slug = want.toLowerCase();
+
+    var tx = T[want], bar = document.createElement("div");
+    bar.className = "fr-langbar"; bar.setAttribute("role", "region"); bar.lang = want; bar.dir = RTL[want] ? "rtl" : "ltr";
+    bar.setAttribute("aria-label", tx[0]);
+    var q = document.createElement("span"), y = document.createElement("button"), n = document.createElement("button");
+    y.type = n.type = "button"; q.textContent = tx[0]; y.textContent = tx[1]; n.textContent = tx[2];
+    y.className = "fr-lb-y"; n.className = "fr-lb-n";
+    bar.appendChild(q); bar.appendChild(y); bar.appendChild(n);
+    var st = document.createElement("style");
+    st.textContent = ".fr-langbar{position:fixed;left:50%;bottom:calc(16px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);z-index:10040;display:flex;align-items:center;gap:10px;flex-wrap:wrap;justify-content:center;max-width:calc(100vw - 24px);padding:10px 14px;border:1px solid var(--line,#cfd3d6);border-radius:14px;background:var(--card,#fff);color:var(--ink,#1f2328);box-shadow:0 6px 24px rgba(0,0,0,.18);font:500 14px/1.35 Inter,system-ui,sans-serif}" +
+      ".fr-langbar button{font:inherit;min-height:36px;padding:0 14px;border-radius:9px;cursor:pointer;border:1px solid var(--line,#cfd3d6);background:none;color:inherit}" +
+      ".fr-langbar .fr-lb-y{background:var(--fern,#2f5d3a);border-color:var(--fern,#2f5d3a);color:var(--fernink,var(--fern-ink,#fff))}" +
+      ".fr-langbar button:focus-visible{outline:2px solid var(--fern,#2f5d3a);outline-offset:2px}" +
+      "@media(max-width:900px){.fr-langbar.fr-app{bottom:calc(76px + env(safe-area-inset-bottom,0px))}}";
+    if (app) bar.classList.add("fr-app");
+    function close() { set(DONE, "1"); bar.remove(); st.remove(); }
+    n.onclick = close;
+    y.onclick = function () {
+      set(DONE, "1");
+      if (front) { set(KEY, want); location.href = "/" + slug + (base === "/" ? "/" : base) + location.search; }
+      else { y.disabled = true; window.__i18n.set(want).then(close, function () { y.disabled = false; }); }
+    };
+    // picking a language by hand means the question is answered
+    document.addEventListener("click", function (e) { if (e.target.closest && e.target.closest(".langl a[data-lang]")) set(DONE, "1"); }, true);
+    window.addEventListener("fr-lang", close);
+    document.head.appendChild(st); document.body.appendChild(bar);
+  }
+  if (document.body) init(); else document.addEventListener("DOMContentLoaded", init);
+})();

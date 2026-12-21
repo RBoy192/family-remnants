@@ -220,6 +220,7 @@ export function footHtml(themeBtn) {
 </footer>
 </div>
 <script>${themeBtn}</script>
+<script src="/site/langbar.js" defer></script>
 </body></html>`;
 }
 
