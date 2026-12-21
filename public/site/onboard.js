@@ -21,6 +21,7 @@
   window.__frOnboard.active = true;
 
   var MONTHS = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
+  var EX = { d: 1 + Math.floor(Math.random() * 28), y: 1990 + Math.floor(Math.random() * 16) };
   var A = { n: "", d: "", m: "", y: "", mn: "", fn: "", md: false, fd: false }, step = 0, root;
   var css = document.createElement("style");
   css.textContent = ".fro{position:fixed;inset:0;z-index:9500;background:var(--paper,var(--bg));color:var(--ink);font:15px/1.5 Inter,system-ui,sans-serif;overflow:auto;animation:froin .35s ease}"
@@ -44,13 +45,14 @@
     + ".fro-stack{display:flex;flex-direction:column;align-items:center}.fro-par{display:flex;gap:14px;overflow:hidden;max-height:0;opacity:0;transition:max-height .6s,opacity .6s}.fro-par.on{max-height:120px;opacity:1}"
     + ".fro-stem{width:2px;height:0;background:var(--line);transition:height .5s}.fro-stem.on{height:22px}"
     + ".fro-pc{background:var(--card);border:1.5px solid var(--line);border-top:4px solid var(--sblue);border-radius:14px;padding:14px 10px;min-height:80px;width:158px}.fro-pc.me{width:200px;min-height:92px;border-top-color:var(--fern);padding:16px 14px}.fro-pc.m{border-top-color:var(--zochre)}"
-    + ".fro-pc b{display:block;font:600 16px 'Source Serif 4',Georgia,serif;min-height:22px;overflow-wrap:anywhere}.fro-pc.me b{font-size:19px}.fro-pc.empty b{color:var(--line)}.fro-pc em{font-style:normal;color:var(--mute);font-size:13px}"
+    + ".fro-pc b{display:block;font:600 16px 'Source Serif 4',Georgia,serif;min-height:22px;overflow-wrap:anywhere}.fro-pc.me b{font-size:19px}.fro-pc.empty b{color:var(--line)}.fro-stone{margin-left:7px;vertical-align:-2px;color:var(--mute)}.fro-pc em{font-style:normal;color:var(--mute);font-size:13px}"
     + ".fro-coach{position:fixed;left:50%;bottom:26px;transform:translateX(-50%);z-index:9400;background:var(--card);color:var(--ink);border:1px solid var(--line);border-radius:16px;padding:16px 20px;width:min(560px,92vw);box-shadow:0 10px 40px #0003;font:14px/1.5 Inter,sans-serif;animation:frostep .6s .5s both}"
     + ".fro-coach b{display:block;font:600 18px 'Source Serif 4',Georgia,serif;margin-bottom:4px}.fro-coach span{color:var(--mute)}.fro-coach .qs{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}"
     + ".fro-coach .qs button{border:1px solid var(--fern);color:var(--fern);background:none;border-radius:99px;padding:6px 13px;font:13px Inter,sans-serif;cursor:pointer}.fro-coach .x{position:absolute;top:8px;right:10px;border:0;background:none;color:var(--mute);font-size:20px;cursor:pointer;line-height:1}"
     + "@media(max-width:700px){.fro-live{display:none}.fro h1{font-size:27px}.fro-stage{align-items:flex-start;padding-top:30px}.fro-top{padding:max(34px,calc(env(safe-area-inset-top) + 14px)) 16px 10px}.fro-dots{top:auto;bottom:-2px;left:16px;right:16px;transform:none}.fro-dots b{flex:1}.fro-skip{font-size:13px}.fro-coach{bottom:10px;padding:12px 14px}}";
   document.head.appendChild(css);
 
+  var STONE = "<svg class=\"fro-stone\" viewBox=\"0 0 16 20\" width=\"13\" height=\"16\" aria-label=\"" + T("Passed away") + "\" role=\"img\"><path d=\"M2 19V8a6 6 0 0 1 12 0v11z\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.6\"/><path d=\"M8 6v6M5.5 8.5h5\" stroke=\"currentColor\" stroke-width=\"1.4\"/></svg>";
   function esc(s) { return String(s).replace(/[&<>"]/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", "\"": "&quot;" }[c]; }); }
   function first() { return (A.n.split(/\s+/)[0]) || T("friend"); }
   function bday() {
@@ -60,7 +62,7 @@
   }
   var STEPS = [
     function () { return "<h1>" + T("Let's start your family tree.") + "</h1><div style=\"height:14px\"></div><label for=\"fro-n\">" + T("What's your name?") + "</label><input id=\"fro-n\" data-k=\"n\" placeholder=\"" + esc(T("Your full name")) + "\" autocomplete=\"off\" value=\"" + esc(A.n) + "\"><div class=\"fro-go\"><button class=\"fro-btn\" data-next type=\"button\">" + T("Continue") + "</button></div>"; },
-    function () { return "<h1>" + T("Nice to meet you,") + " " + esc(first()) + ".</h1><p class=\"sub\">" + T("When's your birthday? A rough date is fine, or skip it.") + "</p><div class=\"fro-row\"><div><label for=\"fro-d\">" + T("Day") + "</label><input id=\"fro-d\" data-k=\"d\" inputmode=\"numeric\" placeholder=\"14\" value=\"" + esc(A.d) + "\"></div><div class=\"m\"><label for=\"fro-m\">" + T("Month") + "</label><select id=\"fro-m\" data-k=\"m\"><option value=\"\">—</option>" + MONTHS.map(function (m) { return "<option value=\"" + m + "\"" + (A.m === m ? " selected" : "") + ">" + T(m) + "</option>"; }).join("") + "</select></div><div><label for=\"fro-y\">" + T("Year") + "</label><input id=\"fro-y\" data-k=\"y\" inputmode=\"numeric\" placeholder=\"1990\" value=\"" + esc(A.y) + "\"></div></div><div class=\"fro-go\"><button class=\"fro-btn\" data-next type=\"button\">" + T("Continue") + "</button><button class=\"fro-ghost\" data-next type=\"button\">" + T("Skip") + "</button></div>"; },
+    function () { return "<h1>" + T("Nice to meet you,") + " " + esc(first()) + ".</h1><p class=\"sub\">" + T("When's your birthday?") + "</p><div class=\"fro-row\"><div><label for=\"fro-d\">" + T("Day") + "</label><input id=\"fro-d\" data-k=\"d\" inputmode=\"numeric\" placeholder=\"" + EX.d + "\" value=\"" + esc(A.d) + "\"></div><div class=\"m\"><label for=\"fro-m\">" + T("Month") + "</label><select id=\"fro-m\" data-k=\"m\"><option value=\"\">—</option>" + MONTHS.map(function (m) { return "<option value=\"" + m + "\"" + (A.m === m ? " selected" : "") + ">" + T(m) + "</option>"; }).join("") + "</select></div><div><label for=\"fro-y\">" + T("Year") + "</label><input id=\"fro-y\" data-k=\"y\" inputmode=\"numeric\" placeholder=\"" + EX.y + "\" value=\"" + esc(A.y) + "\"></div></div><div class=\"fro-go\"><button class=\"fro-btn\" data-next type=\"button\">" + T("Continue") + "</button><button class=\"fro-ghost\" data-next type=\"button\">" + T("Skip") + "</button></div>"; },
     function () { return "<h1>" + T("Who's your mother?") + "</h1><input id=\"fro-mn\" data-k=\"mn\" aria-label=\"" + esc(T("Mother's name")) + "\" placeholder=\"" + esc(T("Her name")) + "\" autocomplete=\"off\" value=\"" + esc(A.mn) + "\"><div class=\"fro-chips\"><button class=\"fro-chip" + (A.md ? " on" : "") + "\" data-dead=\"md\" type=\"button\">" + T("She has passed away") + "</button></div><div class=\"fro-go\"><button class=\"fro-btn\" data-next type=\"button\">" + T("Continue") + "</button><button class=\"fro-ghost\" data-next type=\"button\">" + T("Skip for now") + "</button></div>"; },
     function () { return "<h1>" + T("And your father?") + "</h1><input id=\"fro-fn\" data-k=\"fn\" aria-label=\"" + esc(T("Father's name")) + "\" placeholder=\"" + esc(T("His name")) + "\" autocomplete=\"off\" value=\"" + esc(A.fn) + "\"><div class=\"fro-chips\"><button class=\"fro-chip" + (A.fd ? " on" : "") + "\" data-dead=\"fd\" type=\"button\">" + T("He has passed away") + "</button></div><div class=\"fro-go\"><button class=\"fro-btn\" data-next type=\"button\">" + T("Grow my tree") + "</button><button class=\"fro-ghost\" data-next type=\"button\">" + T("Skip for now") + "</button></div><div class=\"fro-hint\">" + T("Next: you'll see your tree with them already in place.") + "</div>"; }
   ];
@@ -76,7 +78,7 @@
       var t = e.target.closest("button"); if (!t) return;
       if (t.hasAttribute("data-skip")) return finish();
       if (t.hasAttribute("data-next")) return next();
-      if (t.dataset.dead) { A[t.dataset.dead] = !A[t.dataset.dead]; t.classList.toggle("on", A[t.dataset.dead]); }
+      if (t.dataset.dead) { A[t.dataset.dead] = !A[t.dataset.dead]; t.classList.toggle("on", A[t.dataset.dead]); live(); }
     });
     root.addEventListener("keydown", function (e) { if (e.key === "Enter" && e.target.tagName !== "BUTTON") { e.preventDefault(); next(); } else if (e.key === "Escape") finish(); });
     show(0);
@@ -91,8 +93,8 @@
     var q = function (id) { return root.querySelector(id); };
     q("#fro-ln").textContent = A.n.trim() || T("Your name"); q("#fro-lb").textContent = bday() ? T("born") + " " + bday() : "";
     var pm = q("#fro-pm"), pf = q("#fro-pf");
-    pm.querySelector("b").textContent = A.mn.trim() || T("Mother"); pm.classList.toggle("empty", !A.mn.trim());
-    pf.querySelector("b").textContent = A.fn.trim() || T("Father"); pf.classList.toggle("empty", !A.fn.trim());
+    pm.querySelector("b").innerHTML = esc(A.mn.trim() || T("Mother")) + (A.md ? STONE : ""); pm.classList.toggle("empty", !A.mn.trim());
+    pf.querySelector("b").innerHTML = esc(A.fn.trim() || T("Father")) + (A.fd ? STONE : ""); pf.classList.toggle("empty", !A.fn.trim());
     q("#fro-par").classList.toggle("on", step >= 2); q("#fro-stem").classList.toggle("on", step >= 2);
   }
 
