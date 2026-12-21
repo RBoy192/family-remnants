@@ -2836,9 +2836,37 @@ ${body}
 
 const POST_JSON = `async function post(u,b){const r=await fetch(u,{method:"POST",headers:{"content-type":"application/json"},credentials:"same-origin",body:JSON.stringify(b||{})});let j={};try{j=await r.json()}catch(e){}if(!r.ok)throw Object.assign(new Error(j.error||"Something went wrong. Try again."),{data:j});return j}`;
 
+// Offered right after a new account's recovery code is saved: set up 2 Factor Authentication now, or skip it.
+// Uses the same /api/2fa/start and /api/2fa/enable as the account's Security page. Needs POST_JSON and qrcode.js.
+const OFFER_2FA_JS = String.raw`function offer2fa(email,next){
+var m=document.querySelector("main");[].slice.call(m.children,1).forEach(function(c){c.remove()});
+document.title="2 Factor Authentication \u00b7 Family Remnants";
+var w=document.createElement("div");
+w.innerHTML='<h1>Add 2 Factor Authentication?</h1>'
++'<div id="a0"><p class="sub">An extra lock on your account. After your password, you type a 6-digit code from an app on your phone, so someone who learns your password still can\'t get in. It takes about a minute, and you can also do it later from My trees.</p>'
++'<p class="err" id="a0e" role="alert"></p><button class="btn pri full" type="button" id="a0go">Set up 2 Factor Authentication</button><p class="alt"><button type="button" class="linkish" id="a0skip">Skip for now</button></p></div>'
++'<div id="a1" hidden><p class="stepn">1. Get a free authenticator app (such as Google Authenticator or Microsoft Authenticator), then scan this</p>'
++'<div class="qr" id="aqr" role="img" aria-label="Square code to scan with your authenticator app"></div>'
++'<details class="key"><summary>Can\'t scan it? Type this key instead</summary><div class="code" id="akey"></div></details>'
++'<form id="af" novalidate><p class="stepn">2. Type the 6-digit code the app shows</p><label class="sr" for="acode">6-digit code</label><input id="acode" type="text" inputmode="numeric" autocomplete="one-time-code" maxlength="7" placeholder="123456" required>'
++'<p class="err" id="a1e" role="alert"></p><button class="btn pri full" type="submit">Turn on 2 Factor Authentication</button></form>'
++'<p class="alt"><button type="button" class="linkish" id="a1skip">Skip for now</button></p></div>'
++'<div id="a2" hidden><div class="warn" role="note"><b>2 Factor Authentication is on.</b>Next time you log in, have your phone ready. Keep your recovery code safe too: it is how you get in if you lose your phone.</div><button class="btn pri full" type="button" id="a2go">Continue</button></div>';
+m.appendChild(w);
+var $=function(i){return document.getElementById(i)},done=function(){location.href=next||"/account"};
+$("a0skip").onclick=done;$("a1skip").onclick=done;$("a2go").onclick=done;
+$("a0go").onclick=async function(){var b=$("a0go");b.disabled=true;$("a0e").textContent="";
+try{var j=await post("/api/2fa/start",{});var q=qrcode(0,"M");q.addData(j.uri);q.make();$("aqr").innerHTML=q.createSvgTag({cellSize:6,margin:4,scalable:true});
+$("akey").textContent=j.secret.match(/.{1,4}/g).join(" ");$("a0").hidden=true;$("a1").hidden=false;$("acode").focus()}
+catch(x){$("a0e").textContent=x.message;b.disabled=false}};
+var f=$("af");f.addEventListener("submit",async function(e){e.preventDefault();var b=f.querySelector("button");if(b.disabled)return;b.disabled=true;$("a1e").textContent="";
+try{await post("/api/2fa/enable",{code:$("acode").value});$("a1").hidden=true;$("a2").hidden=false;w.querySelector("h1").textContent="2 Factor Authentication is on"}
+catch(x){$("a1e").textContent=x.message;b.disabled=false;$("acode").select()}});
+$("acode").addEventListener("input",function(){if(/^\d{6}$/.test(this.value.replace(/\s/g,"")))f.requestSubmit()})}`;
+
 // The confirmation step after a recovery code is made: the code, Copy / Download / Print, the warning,
 // and an "I've saved it" box that has to be ticked before Continue works. Needs POST_JSON.
-const CODE_JS = String.raw`function showCode(code,email,next,lead){
+const CODE_JS = String.raw`function showCode(code,email,next,lead,after){
 var m=document.querySelector("main");[].slice.call(m.children,1).forEach(function(c){c.remove()});
 var w=document.createElement("div");
 w.innerHTML='<h1>Save your recovery code</h1><p class="sub"></p>'
@@ -2861,7 +2889,7 @@ document.getElementById("cPrint").onclick=function(){window.print()};
 ok.onchange=function(){go.disabled=!ok.checked;er.textContent=""};
 window.onbeforeunload=function(e){if(!ok.checked){e.preventDefault();e.returnValue=""}};
 go.onclick=async function(){if(!ok.checked)return;go.disabled=true;
-try{await post("/api/recovery/confirm",{});window.onbeforeunload=null;location.href=next||"/account"}catch(x){er.textContent=x.message;go.disabled=false}};
+try{await post("/api/recovery/confirm",{});window.onbeforeunload=null;if(after)after();else location.href=next||"/account"}catch(x){er.textContent=x.message;go.disabled=false}};
 ok.focus()}`;
 
 // The login page's second step, when two-step sign-in is on: the 6-digit code from the app, or the recovery code.
@@ -2912,14 +2940,15 @@ ${isUp ? "" : '<a class="forgot" href="/forgot">Forgot password?</a>'}
 ${add ? `<p class="alt"><a href="/account">Cancel</a></p>` : `<p class="alt">${isUp ? "Already have an account?" : "New here?"} <a href="/${other}${escHtml(q)}">${isUp ? "Log in" : "Create an account"}</a></p>`}`;
   const script = `${POST_JSON}
 ${CODE_JS}
+${isUp ? OFFER_2FA_JS : ""}
 const f=document.getElementById("f"),err=document.getElementById("err");
 f.addEventListener("submit",async e=>{e.preventDefault();err.textContent="";const b=f.querySelector("button");b.disabled=true;
 try{const j=await post("/api/${kind}",{name:f.name?f.name.value:"",email:f.email.value,password:f.password.value${add ? ",add:true" : ""}});const to=${JSON.stringify(next).replace(/</g, "\\u003c")}||j.next||"/account";
 if(j.two)return twoStep(j.ticket,f.email.value.trim().toLowerCase(),${JSON.stringify(next).replace(/</g, "\\u003c")},${add});
-if(j.code)showCode(j.code,f.email.value.trim().toLowerCase(),to,"Your account is ready. If you ever forget your password, this code lets you set a new one. We show it only this once.");else location.href=to;}
+if(j.code){const em=f.email.value.trim().toLowerCase();showCode(j.code,em,to,"Your account is ready. If you ever forget your password, this code lets you set a new one. We show it only this once.",${isUp ? "()=>offer2fa(em,to)" : "null"});}else location.href=to;}
 catch(x){err.textContent=x.message;b.disabled=false;const s=x.data&&x.data.suggest;
 if(s&&f.email){const u=document.createElement("button");u.type="button";u.className="linkish";u.textContent="Use "+s;u.onclick=()=>{f.email.value=s;err.textContent="";f.email.focus();};err.append(" ",u);}}});`;
-  return shell(isUp ? "Create account" : "Log in", body, (isUp ? "" : TWO_STEP_JS) + script, false, 200, true);
+  return shell(isUp ? "Create account" : "Log in", body, (isUp ? "" : TWO_STEP_JS) + script, false, 200, true, isUp ? '<script src="/site/vendor/qrcode.js"></script>' : undefined);
 }
 
 async function accountPage(env, user, admin = false) {
