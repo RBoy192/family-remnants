@@ -324,6 +324,10 @@
     "html:has(#langG) .modesp{width:88px}" +
     // longer words in other languages: the "drag to move" hint never runs under the key
     "html:not(.lang-en) .stage .hint{max-width:max(0px,calc(100% - 480px));white-space:nowrap;overflow:hidden;text-overflow:ellipsis}" +
+    // longer titles in other languages: the chart title leaves room for the toggles (left) and the style switcher (right)
+    "@media(min-width:901px){html:not(.lang-en) .stage .stitle{padding-left:170px;padding-right:300px}}" +
+    // phones: longer button words no longer squeeze the page name to "D..."; it takes its own line above them
+    "@media(max-width:900px){html:not(.lang-en) .view.fill .head{flex-wrap:wrap}html:not(.lang-en) .view.fill .head h1{flex:1 0 100%;white-space:normal}}" +
     // phones: the extra globe in the top bar still leaves room for the site's name
     "@media(max-width:440px){.mbar:has(#langM){gap:0;padding:0 4px 0 2px}.mbar:has(#langM) .mb{width:38px}}" +
     "@media(min-width:901px){html:has(#langG) .view .head:not(:has(.modesp)){padding-right:100px}}" +

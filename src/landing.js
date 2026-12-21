@@ -131,7 +131,8 @@ article.doc figure.shot{margin:22px 0 8px}article.doc figure.shot img{display:bl
 .dlgrid{display:grid;grid-template-columns:1fr 1fr;gap:16px;margin:12px 0 0}.dlc{background:var(--card);border:1px solid var(--line);border-radius:8px;padding:18px}.dlc h3{font:600 1.15rem "Source Serif 4",Georgia,serif;margin:0 0 6px}.dlc p,.dlc li{font-size:.97rem;margin:0 0 10px}.dlc ol{margin:0;padding-left:1.2em}.dlv{color:var(--muted)}.dlc .btn{white-space:normal;height:auto;min-height:44px;padding:8px 18px;text-align:center}[dir=rtl] .dlc ol{padding-left:0;padding-right:1.2em}
 @media (max-width:860px){.hide-m{display:none}.fcols{grid-template-columns:1fr 1fr}.fcols div:last-child{grid-column:1/-1}.hero{grid-template-columns:minmax(0,1fr);padding-top:16px}.grid,ol.steps{grid-template-columns:1fr 1fr}}
 @media (max-width:640px){.dlgrid{grid-template-columns:minmax(0,1fr)}}
-@media (max-width:560px){.grid,ol.steps,.glist{grid-template-columns:minmax(0,1fr)}nav .hide-s,.brand span{display:none}.wrap{padding:0 16px}.box{font-size:.62rem;padding:5px 3px}.row{gap:5px}.frame{padding:14px}.frame img{max-width:150px}.ctas .btn{flex:1 1 auto}}
+@media (max-width:700px){.grid.plans{grid-template-columns:minmax(0,1fr)}}
+@media (max-width:560px){.grid,ol.steps,.glist{grid-template-columns:minmax(0,1fr)}.feat{overflow-wrap:anywhere;hyphens:auto}nav .hide-s,.brand span{display:none}.wrap{padding:0 16px}.box{font-size:.62rem;padding:5px 3px}.row{gap:5px}.frame{padding:14px}.frame img{max-width:150px}.ctas .btn{flex:1 1 auto}}
 `;
 
 const PRIVACY = [
