@@ -13,10 +13,16 @@ fs.mkdirSync(out, { recursive: true });
 
 // 1. every file the page needs, as it is on the website (sw.js and the install button script stay out)
 const SKIP = new Set(["sw.js", "index.html", "site/install.js", "site.webmanifest"]);
+// the apps stay small: no front-page translations (website only), and only 4 of the 25 reading models (scan.js fetches the others on demand)
+const KEEP_OCR = /^site\/vendor\/tesseract\/lang\/(eng|ara|fas|urd)\.traineddata\.gz$/;
+function skipped(rel) {
+  if (rel === "site/i18n/front") return true;
+  return rel.startsWith("site/vendor/tesseract/lang/") && !KEEP_OCR.test(rel);
+}
 function copy(dir) {
   for (const e of fs.readdirSync(path.join(pub, dir), { withFileTypes: true })) {
     const rel = path.posix.join(dir, e.name);
-    if (SKIP.has(rel)) continue;
+    if (SKIP.has(rel) || skipped(rel)) continue;
     if (e.isDirectory()) { fs.mkdirSync(path.join(out, rel), { recursive: true }); copy(rel); }
     else fs.copyFileSync(path.join(pub, rel), path.join(out, rel));
   }
@@ -41,7 +47,7 @@ const iq = JSON.parse(fs.readFileSync(path.join(pub, "site/interview-q.json"), "
 const head = [
   '<link rel="icon" href="/favicon-32.png">',
   '<link rel="stylesheet" href="/fonts/fonts.css">',
-  "<script>window.__SITE=" + JSON.stringify({ mode: "local", version: 0, base: "", offline: true, user: { email: "", name: "This device" }, starterHash: String(starterHash), build: Number(process.env.APP_BUILD) || 0, iq }).replace(/</g, "\\u003c") + ";</script>",
+  "<script>window.__SITE=" + JSON.stringify({ mode: "local", version: 0, base: "", offline: true, ocrRemote: "https://familyremnants.com/site/vendor/tesseract/lang", user: { email: "", name: "This device" }, starterHash: String(starterHash), build: Number(process.env.APP_BUILD) || 0, iq }).replace(/</g, "\\u003c") + ";</script>",
   '<script src="/app-offline.js"></script>',
   ...list,
   '<script src="/app-sync.js" defer></script>',
