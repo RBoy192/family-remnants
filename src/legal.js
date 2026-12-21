@@ -5,7 +5,7 @@
 import { headHtml, footHtml } from "./landing.js";
 
 const ORIGIN = "https://familyremnants.com";
-const UPDATED = "18 December 2026";
+const UPDATED = "21 December 2026";
 
 export const LEGAL_PATHS = ["/privacy", "/terms"];
 
@@ -26,7 +26,8 @@ const PAGES = {
 </ul>
 
 <h2>How we use it</h2>
-<p>Only to run Family Remnants: to save your trees, show them to you and the people you share them with, and keep them backed up. We don't sell or share your information, show ads, or use tracking or analytics.</p>
+<p>Only to run Family Remnants: to save your trees, show them to you and the people you share them with, and keep them backed up. We don't sell or share your information, show ads, or use tracking cookies or third-party analytics.</p>
+<p>We do keep simple visit counts, like how many people opened a page each day, and whether they used a phone or a computer. These are anonymous totals. They aren't tied to you, and they never leave our own servers.</p>
 
 <h2>If you pay for Plus</h2>
 <p>Payments are handled by Stripe, so your card details go to Stripe and never reach us. We keep your Stripe customer and subscription numbers, the plan you're on and when it renews, so we can switch Plus on and off. Stripe's own <a href="https://stripe.com/privacy" rel="noopener">privacy policy</a> covers what it holds. The people you add to a Plus plan are stored as email addresses until you remove them or delete your account.</p>
