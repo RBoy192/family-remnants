@@ -327,7 +327,7 @@
   function shDots() {
     var side = document.querySelector(".side"); if (!side || !window.matchMedia || !matchMedia("(hover:hover)").matches) return;
     var st = document.createElement("style");
-    st.textContent = "#frDots{position:fixed;z-index:60;width:26px;height:26px;border:0;border-radius:7px;background:var(--card);color:var(--mute);box-shadow:0 0 0 1px var(--line);display:grid;place-items:center;cursor:pointer;opacity:0;pointer-events:none;transition:opacity .12s ease}" +
+    st.textContent = "#frDots{position:fixed;z-index:60;width:26px;height:26px;border:0;border-radius:7px;background:none;box-shadow:none;padding:0;color:var(--mute);display:grid;place-items:center;cursor:pointer;opacity:0;pointer-events:none;transition:opacity .12s ease}" +
       "#frDots.on{opacity:1;pointer-events:auto}#frDots:hover,#frDots:focus-visible{color:var(--ink)}" +
       "#frDm{position:fixed;z-index:61;min-width:210px;padding:6px;border-radius:10px;background:var(--card);color:var(--ink);box-shadow:0 0 0 1px var(--line),0 8px 24px rgb(0 0 0/.18);font-size:14px}" +
       "#frDm[hidden]{display:none}#frDm button{display:flex;gap:8px;align-items:center;width:100%;min-height:36px;padding:0 10px;border:0;border-radius:7px;background:none;color:inherit;font:inherit;text-align:left;cursor:pointer}#frDm button:hover{background:var(--panel)}" +
