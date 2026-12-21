@@ -1008,9 +1008,9 @@
     }
     var nm = displayName();
     p.insertBefore(sec("Signed in", [h("div", { class: "fr-me" }, [h("span", { class: "fr-av big", "aria-hidden": "true", text: nm.charAt(0).toUpperCase() }),
-      h("span", { class: "fr-accn" }, [h("b", { text: nm }), h("small", { text: S.user.email })])])]), p.firstChild);
+      h("span", { class: "fr-accn" }, [h("b", { text: nm }), h("small", { text: S.user.email })])]), h("div", { class: "acts", style: "margin:12px 0 0" }, [h("button", { type: "button", class: "btn", id: "outSetB", text: "Log out", onclick: function () { logOut(); } })])]), p.firstChild);
     if (S.offline) {
-      p.appendChild(sec("Account", [h("div", { class: "acts", style: "margin:0" }, [h("button", { type: "button", class: "btn ghost", text: "Log out", onclick: function () { logOut(); } })])]));
+      p.appendChild(sec("Account", [h("div", { class: "acts", style: "margin:0" }, [h("button", { type: "button", class: "btn", text: "Log out", onclick: function () { logOut(); } })])]));
       return;
     }
     var box = h("div", { class: "fr-accs fr-setaccs" }); fillAccounts(box);
@@ -1019,7 +1019,6 @@
     var inst = h("button", { type: "button", class: "btn ghost", text: "Install app" }); inst.setAttribute("data-install", "");
     p.appendChild(sec("Apps", [row("Get the apps", "Offline apps for phone and computer.", lnk("Download", "/download", "ghost", true)), row("Install to this device", "Add the site to your home screen or dock.", inst)]));
     p.appendChild(sec("Security", [row("Two-step sign-in", "Ask for a code when you log in.", lnk("Manage", "/security")), row("Recovery code", "Get back in if you lose your password.", lnk("View", "/recovery"))]));
-    p.appendChild(sec("Log out", [h("div", { class: "acts", style: "margin:0" }, [h("button", { type: "button", class: "btn ghost", id: "outSetB", text: "Log out", onclick: function () { logOut(); } })])]));
     p.appendChild(sec("Delete account", [h("p", { class: "fr-anote", text: "Delete your account and the trees you own. You'll see exactly what goes before anything is deleted." }),
       h("div", { class: "acts", style: "margin:0" }, [h("a", { class: "btn danger", id: "delAcctB", href: "/account/delete", style: "text-decoration:none", text: "Delete account" })])]));
   }
