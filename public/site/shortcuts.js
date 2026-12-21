@@ -33,7 +33,13 @@
     { id: "chart", def: "c", label: "Next chart style (Boxes, Ladder, Ring, Starburst)" },
     { id: "zoomin", def: "+", label: "Zoom in" },
     { id: "zoomout", def: "-", label: "Zoom out" },
-    { id: "fit", def: "0", label: "Fit the whole tree" }
+    { id: "fit", def: "0", label: "Fit the whole tree" },
+    { id: "settings", def: ",", label: "Open Settings" },
+    { id: "history", def: "h", label: "History and undo" },
+    { id: "map", def: "m", label: "Map of places" },
+    { id: "relate", def: "o", label: "How are two people related?" },
+    { id: "book", def: "b", label: "Family book" },
+    { id: "merge", def: "g", label: "Find and merge duplicate people" }
   ];
   var BY = {}; ACTS.forEach(function (a) { BY[a.id] = a; });
   /* keys that already mean something fixed, so they cannot be given to an action */
@@ -100,6 +106,12 @@
     },
     zoomin: function (F) { if (F.ui.page === "tree") click($("chV") ? '[data-chz="in"]' : '[data-zoom="1"]'); },
     zoomout: function (F) { if (F.ui.page === "tree") click($("chV") ? '[data-chz="out"]' : '[data-zoom="-1"]'); },
+    settings: function (F) { if (F.openSettings) F.openSettings(); else click("#setB"); },
+    history: function (F) { if (F.ui.page === "tree") click("#histB"); },
+    map: function (F) { click('.side .nav[data-page="map"]'); },
+    relate: function (F) { click("#relB"); },
+    book: function (F) { click("#bookB"); },
+    merge: function (F) { click("#dupB"); },
     fit: function (F) { if (F.ui.page === "tree") click($("chV") ? '[data-chz="fit"]' : "[data-fit]"); }
   };
 
@@ -124,6 +136,12 @@
   css.textContent = [
     "@media (max-width:900px),(hover:none) and (pointer:coarse){#sett-keys,#setp-keys{display:none!important}}",
     ".kb-list{display:flex;flex-direction:column;gap:2px;margin:6px 0 10px}",
+    /* wide screens: the Shortcuts tab is twice as wide and the rows flow down two columns, so it is half as tall */
+    "@media(min-width:900px){#modal:has(#setp-keys:not([hidden])){width:min(1200px,calc(100vw - 32px))!important}",
+    "html.uiz #modal:has(#setp-keys:not([hidden])){width:min(1200px,calc(100vw / var(--uiz) - 32px))!important}",
+    "#modal #setp-keys{column-count:1}",
+    "#setp-keys .kb-list{display:block;column-count:2;column-gap:36px}",
+    "#setp-keys .kb-row{break-inside:avoid}}",
     ".kb-row{display:flex;align-items:center;gap:10px;padding:7px 2px;border-bottom:1px solid var(--line)}",
     ".kb-row>span{flex:1;min-width:0;font-size:13.5px}",
     ".kb-row small{display:block;color:#a8571c;font-size:12px;margin-top:2px}",
