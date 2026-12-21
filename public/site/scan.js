@@ -27,6 +27,10 @@
     ["swa", "Swahili", "sw"], ["tgl", "Tagalog", "tl"], ["tam+eng", "Tamil (with English)", "ta"], ["tel+eng", "Telugu (with English)", "te"],
     ["tha+eng", "Thai (with English)", "th"], ["tur", "Turkish", "tr"], ["vie", "Vietnamese", "vi"]];
   var models = function (v) { return String(v).split("#")[0].split("+"); };
+  /* The offline apps carry only the English, Arabic, Persian and Urdu models (the other languages would add ~35 MB to every install).
+     For any other language the app fetches that one model from the website the first time (needs a connection); Tesseract then keeps it on the device. */
+  var LOCAL_MODELS = /^(eng|ara|fas|urd)$/;
+  var langBase = function (lang) { var S0 = window.__SITE || {}; return S0.offline && S0.ocrRemote && models(lang).some(function (m) { return !LOCAL_MODELS.test(m); }) ? S0.ocrRemote : BASE + "lang"; };
   var LOCAL_KB = 300;
 
   var css = document.createElement("style");
@@ -162,7 +166,7 @@
       if (!worker || workerLang !== lang) {
         if (worker) { try { await worker.terminate(); } catch (e) {} worker = null; }
         worker = await T.createWorker(models(lang), 1, {
-          workerPath: BASE + "worker.min.js", corePath: BASE + "core", langPath: BASE + "lang", gzip: true,
+          workerPath: BASE + "worker.min.js", corePath: BASE + "core", langPath: langBase(lang), gzip: true,
           logger: function (m) {
             if (!m) return;
             if (m.status === "recognizing text") prog(0.35 + 0.65 * (m.progress || 0), "Reading the words…");
