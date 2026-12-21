@@ -1030,7 +1030,7 @@
     p.appendChild(sec("Your trees", [row("My trees", "Every tree you own or were invited to.", lnk("Open My trees", "/account"))]));
     var inst = h("button", { type: "button", class: "btn ghost", text: "Install app" }); inst.setAttribute("data-install", "");
     p.appendChild(sec("Apps", [row("Get the apps", "Offline apps for phone and computer.", lnk("Download", "/download", "ghost", true)), row("Install to this device", "Add the site to your home screen or dock.", inst)]));
-    p.appendChild(sec("Security", [row("Two-step sign-in", "Ask for a code when you log in.", lnk("Manage", "/security")), row("Recovery code", "Get back in if you lose your password.", lnk("View", "/recovery"))]));
+    p.appendChild(sec("Security", [row("2 Factor Authentication", "Ask for a code when you log in.", lnk("Manage", "/security")), row("Recovery code", "Get back in if you lose your password.", lnk("View", "/recovery"))]));
     p.appendChild(sec("Delete account", [h("p", { class: "fr-anote", text: "Delete your account and the trees you own. You'll see exactly what goes before anything is deleted." }),
       h("div", { class: "acts", style: "margin:0" }, [h("a", { class: "btn danger", id: "delAcctB", href: "/account/delete", style: "text-decoration:none", text: "Delete account" })])]));
   }

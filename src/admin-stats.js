@@ -183,7 +183,7 @@ export async function adminStats(env, ensureSchema) {
     { label: "Shared it or invited a relative", n: sharedOwners.c || 0 },
     { label: "Came back on another day", n: retRow.c || 0 },
     { label: "Saved a recovery code", n: recov },
-    { label: "Turned on two-step sign-in", n: totpRow.c || 0 },
+    { label: "Turned on 2 Factor Authentication", n: totpRow.c || 0 },
   ];
   const funnelWeb = [
     { label: "Front page and /start visits", n: v30 },
@@ -245,7 +245,7 @@ ${sec("How big the trees are", hbars(sizeBars, { base: treeCount }), noTree ? no
 </div>
 ${sec("Sharing and working together", hbars([{ label: "View links on", n: linkMode("view") }, { label: "Edit links on", n: linkMode("edit") }, { label: "Ask-a-relative links on", n: linkMode("ask") }, { label: "Invited, viewing", n: Number(roleN("view").c) || 0 }, { label: "Invited, own details", n: Number(roleN("own").c) || 0 }, { label: "Invited, editing", n: Number(roleN("edit").c) || 0 }, { label: "Comments on people", n: comments.c || 0 }, { label: "Suggested changes waiting", n: reqN("open") }]), memTotal ? `${memJoined} of ${memTotal} invited relatives have joined.` : "")}
 <div class="grid2">
-${sec("Safety and keeping things", hbars([{ label: "Recovery code saved", n: recov }, { label: "Two-step sign-in on", n: totpRow.c || 0 }, { label: "Trees with a passphrase", n: passRow.c || 0 }].map((r) => r), { base: nUsers }), "Out of all accounts, except passphrases, which count trees.")}
+${sec("Safety and keeping things", hbars([{ label: "Recovery code saved", n: recov }, { label: "2 Factor Authentication on", n: totpRow.c || 0 }, { label: "Trees with a passphrase", n: passRow.c || 0 }].map((r) => r), { base: nUsers }), "Out of all accounts, except passphrases, which count trees.")}
 ${sec("Files and backups", hbars([{ label: "Attached files", n: fileRow.c || 0, note: ((fileRow.b || 0) / 1048576).toFixed(1) + " MB" }, { label: "Backups kept", n: backupRow.c || 0, note: (backupRow.w || 0) + " this week" }, ...cloudRows.map((r) => ({ label: "Linked to " + r.provider, n: r.c })), { label: "Trees in the bin", n: deadRow.c || 0 }]), "")}
 </div>
 ${billBars.length ? sec("Plus", hbars(billBars)) : ""}
