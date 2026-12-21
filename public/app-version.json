@@ -1,9 +1,19 @@
 {
-  "build": 1045,
+  "build": 1048,
   "url": "https://familyremnants.com/download",
   "notes": "Pictures now show when you are logged in, right-click a person to Add a file, an update bar at the top, new colour themes, and the Mac app",
-  "at": "2026-12-21T05:24:57Z",
+  "at": "2026-12-21T06:07:26Z",
   "log": [
+    {
+      "build": 1048,
+      "changes": [
+        "Add menu: show it in the Windows app too (off only on Android)",
+        "Rename the tree by typing in its heading, no pop-up",
+        "Remove updater popup line about program closing",
+        "Cache add-on files for a year under a per-deploy address",
+        "Settings: line styles move into Appearance, Reset button on each section"
+      ]
+    },
     {
       "build": 1045,
       "changes": [
