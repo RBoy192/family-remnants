@@ -17,6 +17,8 @@ async function schema(env) {
     env.DB.prepare("CREATE TABLE IF NOT EXISTS visits (day TEXT NOT NULL, path TEXT NOT NULL, n INTEGER NOT NULL DEFAULT 0, PRIMARY KEY (day, path))"),
     // kind = device | lang | source, val = the coarse value, one count per day
     env.DB.prepare("CREATE TABLE IF NOT EXISTS visit_mix (day TEXT NOT NULL, kind TEXT NOT NULL, val TEXT NOT NULL, n INTEGER NOT NULL DEFAULT 0, PRIMARY KEY (day, kind, val))"),
+    // hour = "2026-12-21T19" (UTC), landing-page visits per hour for the 24-hour chart
+    env.DB.prepare("CREATE TABLE IF NOT EXISTS visits_hr (hour TEXT NOT NULL PRIMARY KEY, n INTEGER NOT NULL DEFAULT 0)"),
     // name = a thing that happened (share link opened, invite opened), one count per day
     env.DB.prepare("CREATE TABLE IF NOT EXISTS events (day TEXT NOT NULL, name TEXT NOT NULL, n INTEGER NOT NULL DEFAULT 0, PRIMARY KEY (day, name))"),
   ]);
@@ -56,6 +58,7 @@ export async function trackVisit(env, request) {
   if (listed) st.push(env.DB.prepare("INSERT INTO visits (day, path, n) VALUES (?, ?, 1) ON CONFLICT(day, path) DO UPDATE SET n = n + 1").bind(day, pn));
   if (opened) st.push(env.DB.prepare("INSERT INTO events (day, name, n) VALUES (?, ?, 1) ON CONFLICT(day, name) DO UPDATE SET n = n + 1").bind(day, opened));
   if (LANDING.has(pn)) {
+    st.push(env.DB.prepare("INSERT INTO visits_hr (hour, n) VALUES (?, 1) ON CONFLICT(hour) DO UPDATE SET n = n + 1").bind(new Date().toISOString().slice(0, 13)));
     const dev = deviceKind(request.headers.get("user-agent"));
     const mix = (kind, val) => env.DB.prepare("INSERT INTO visit_mix (day, kind, val, n) VALUES (?, ?, ?, 1) ON CONFLICT(day, kind, val) DO UPDATE SET n = n + 1").bind(day, kind, val);
     st.push(mix("device", dev));
@@ -72,19 +75,22 @@ const pct = (a, b) => (b > 0 ? Math.round((a / b) * 100) : 0);
 const niceMax = (m) => { if (m <= 4) return 4; const p = Math.pow(10, Math.floor(Math.log10(m))), f = m / p; return (f <= 1 ? 1 : f <= 2 ? 2 : f <= 5 ? 5 : 10) * p; };
 const shortDay = (d) => new Date(d + "T00:00:00Z").toLocaleDateString("en-US", { month: "short", day: "numeric", timeZone: "UTC" });
 
-// a line over time; days = [{d:"2026-12-01", v:3}]
-function lineChart(title, days, unit) {
-  const W = 600, H = 150, L = 30, B = 20, T = 8, R = 8, n = days.length;
-  const mx = niceMax(Math.max(0, ...days.map((x) => x.v))), ih = H - B - T, step = (W - L - R) / (n - 1);
+// a line over time; pts = [{k:"2026-12-01", v:3 | null, t:"Dec 1"}]. null = not counted yet, so the line has a gap there
+function lineChart(title, pts, unit, note, range) {
+  const W = 600, H = 150, L = 30, B = 20, T = 8, R = 8, n = pts.length;
+  const vals = pts.map((x) => x.v || 0), mx = niceMax(Math.max(0, ...vals)), ih = H - B - T, step = (W - L - R) / (n - 1);
   const px = (i) => L + i * step, py = (v) => T + ih - (v / mx) * ih;
-  const total = days.reduce((s, x) => s + x.v, 0);
+  const total = vals.reduce((a, b) => a + b, 0);
   let g = "";
   for (const f of [0, 0.5, 1]) { const y = T + ih - ih * f; g += `<line x1="${L}" x2="${W - R}" y1="${y}" y2="${y}" class="gl"/><text x="${L - 4}" y="${y + 3}" class="ax" text-anchor="end">${fmt(Math.round(mx * f))}</text>`; }
-  const pts = days.map((x, i) => px(i).toFixed(1) + "," + py(x.v).toFixed(1));
-  g += `<polygon points="${L},${T + ih} ${pts.join(" ")} ${px(n - 1).toFixed(1)},${T + ih}" class="area"/><polyline points="${pts.join(" ")}" class="line"/>`;
-  days.forEach((x, i) => { g += `<circle cx="${px(i).toFixed(1)}" cy="${py(x.v).toFixed(1)}" r="${x.v ? 2.6 : 1.6}" class="dot"><title>${esc(shortDay(x.d))}: ${fmt(x.v)} ${esc(unit)}</title></circle>`; });
-  [0, Math.floor((n - 1) / 2), n - 1].forEach((i, k) => { g += `<text x="${px(i)}" y="${H - 5}" class="ax" text-anchor="${k === 0 ? "start" : k === 2 ? "end" : "middle"}">${esc(shortDay(days[i].d))}</text>`; });
-  return `<figure class="ch"><figcaption><b>${esc(title)}</b><span>${fmt(total)} in ${n} days</span></figcaption><svg viewBox="0 0 ${W} ${H}" role="img" aria-label="${esc(title)}: ${fmt(total)} in the last ${n} days">${g}</svg></figure>`;
+  let run = [];
+  const flush = () => { if (run.length) { const q = run.map((i) => px(i).toFixed(1) + "," + py(pts[i].v).toFixed(1)).join(" "); g += `<polygon points="${px(run[0]).toFixed(1)},${T + ih} ${q} ${px(run[run.length - 1]).toFixed(1)},${T + ih}" class="area"/><polyline points="${q}" class="line"/>`; } run = []; };
+  pts.forEach((x, i) => { if (x.v == null) flush(); else run.push(i); }); flush();
+  pts.forEach((x, i) => { if (x.v != null) g += `<circle cx="${px(i).toFixed(1)}" cy="${py(x.v).toFixed(1)}" r="${x.v ? 2.6 : 1.6}" class="dot"><title>${esc(x.t)}: ${fmt(x.v)} ${esc(unit)}</title></circle>`; });
+  const first = pts.findIndex((x) => x.v == null) === 0 ? pts.findIndex((x) => x.v != null) : -1;
+  if (first !== 0 && pts[0].v == null) g += `<text x="${L + 4}" y="${T + ih - 6}" class="ax">${first < 0 ? "not counted yet" : "not counted before here"}</text>`;
+  [0, Math.floor((n - 1) / 2), n - 1].forEach((i, k) => { g += `<text x="${px(i)}" y="${H - 5}" class="ax" text-anchor="${k === 0 ? "start" : k === 2 ? "end" : "middle"}">${esc(pts[i].t)}</text>`; });
+  return `<figure class="ch"><figcaption><b>${esc(title)}</b><span>${fmt(total)} ${esc(total === 1 ? unit.replace(/s$/, "") : unit)}${range ? " in the " + esc(range) : ""}${note ? " · " + esc(note) : ""}</span></figcaption><svg viewBox="0 0 ${W} ${H}" role="img" aria-label="${esc(title)}: ${fmt(total)} ${esc(unit)}">${g}</svg></figure>`;
 }
 
 // horizontal bars as HTML so the numbers stay real text; rows = [{label, n, note?}]
@@ -108,9 +114,10 @@ export async function adminStats(env, ensureSchema) {
   const safe = async (p, d) => { try { return await p; } catch { return d; } };
   const one = (sql, ...b) => safe(env.DB.prepare(sql).bind(...b).first().then((r) => r || {}), {});
   const all = (sql, ...b) => safe(env.DB.prepare(sql).bind(...b).all().then((r) => r.results || []), []);
+  const hr0 = new Date(Date.now() - 23 * 36e5).toISOString().slice(0, 13);
   const live = "('active','trialing','past_due')";
 
-  const [users, signupDays, treeDays, visitDays, pathRows, mixRows, eventRows, sizeRows, treeOwners, subs, shared, billRows, linkRows, memberRows, comments, reqRows, fileRow, backupRow, cloudRows, totpRow, passRow, retRow, vAll, deadRow, sharedOwners] = await Promise.all([
+  const [users, signupDays, treeDays, visitDays, pathRows, mixRows, eventRows, sizeRows, treeOwners, subs, shared, billRows, linkRows, memberRows, comments, reqRows, fileRow, backupRow, cloudRows, totpRow, passRow, retRow, vAll, deadRow, sharedOwners, visitHrs, signupHrs, treeHrs, hrAll] = await Promise.all([
     all("SELECT created_at, recovery_ok, totp_on, COALESCE(last_login, (SELECT MAX(s.created_at) FROM sessions s WHERE s.user_id = users.id)) AS ll, (SELECT COUNT(*) FROM trees t WHERE t.owner_id = users.id AND t.deleted_at IS NULL) AS nt FROM users"),
     all("SELECT substr(created_at,1,10) d, COUNT(*) c FROM users WHERE created_at >= ? GROUP BY d", since),
     all("SELECT substr(created_at,1,10) d, COUNT(*) c FROM trees WHERE created_at >= ? AND deleted_at IS NULL GROUP BY d", since),
@@ -136,6 +143,10 @@ export async function adminStats(env, ensureSchema) {
     one("SELECT MIN(day) since FROM visits"),
     one("SELECT COUNT(*) c FROM trees WHERE deleted_at IS NOT NULL"),
     one("SELECT COUNT(DISTINCT t.owner_id) c FROM trees t WHERE t.deleted_at IS NULL AND (EXISTS (SELECT 1 FROM links l WHERE l.tree_id = t.id AND l.revoked_at IS NULL AND l.mode IN ('view','edit')) OR EXISTS (SELECT 1 FROM members m WHERE m.tree_id = t.id AND m.removed_at IS NULL))"),
+    all("SELECT hour d, n c FROM visits_hr WHERE hour >= ?", hr0),
+    all("SELECT substr(created_at,1,13) d, COUNT(*) c FROM users WHERE created_at >= ? GROUP BY d", hr0),
+    all("SELECT substr(created_at,1,13) d, COUNT(*) c FROM trees WHERE created_at >= ? AND deleted_at IS NULL GROUP BY d", hr0),
+    one("SELECT MIN(hour) since FROM visits_hr"),
   ]);
 
   // ---- series
@@ -216,13 +227,25 @@ export async function adminStats(env, ensureSchema) {
   if (nUsers >= 3 && pct(recov, nUsers) < 80) hints.push(`${nUsers - recov} account${nUsers - recov === 1 ? " hasn't" : "s haven't"} saved a recovery code. They are the ones who will need a reset link.`);
   if (!hints.length) hints.push("Nothing stands out yet. More visits and accounts will make these hints sharper.");
 
+  // the three ranges: 24 hours (by hour), 7 days and 30 days (by day). Visits before counting began are left blank, not zero.
+  const mk = (rows, keys, startKey) => { const m = new Map(rows.map((r) => [r.d, Number(r.c) || 0])); return keys.map((k) => ({ k: k.k, t: k.t, v: startKey && k.k < startKey ? null : m.get(k.k) || 0 })); };
+  const dKeys = (n) => Array.from({ length: n }, (_, i) => { const d = dayStr(n - 1 - i); return { k: d, t: shortDay(d) }; });
+  const hKeys = Array.from({ length: 24 }, (_, i) => { const h = new Date(Date.now() - (23 - i) * 36e5).toISOString().slice(0, 13); return { k: h, t: ((+h.slice(11) % 12) || 12) + (+h.slice(11) < 12 ? " AM" : " PM") }; });
+  const vStart = vAll.since || "9999", hStart = hrAll.since || "9999";
+  const ranges = [
+    { id: "24h", label: "Last 24 hours", rl: "last 24 hours", v: mk(visitHrs, hKeys, hStart), s: mk(signupHrs, hKeys), t: mk(treeHrs, hKeys), vNote: hrAll.since ? "" : "hourly counting starts now" },
+    { id: "7d", label: "Last 7 days", rl: "last 7 days", v: mk(visitDays, dKeys(7), vStart), s: mk(signupDays, dKeys(7)), t: mk(treeDays, dKeys(7)), vNote: "" },
+    { id: "30d", label: "Last 30 days", rl: "last 30 days", v: mk(visitDays, dKeys(30), vStart), s: mk(signupDays, dKeys(30)), t: mk(treeDays, dKeys(30)), vNote: "" },
+  ];
+  const rangeTabs = `<div class="tabs" role="tablist">${ranges.map((r, i) => `<button type="button" role="tab" data-tab="${r.id}" aria-selected="${i === 2}">${r.label}</button>`).join("")}</div><script>document.querySelectorAll("[data-tab]").forEach(b=>b.onclick=()=>{document.querySelectorAll("[data-tab]").forEach(x=>x.setAttribute("aria-selected",x===b));document.querySelectorAll("[data-rg]").forEach(r=>r.hidden=r.dataset.rg!==b.dataset.tab)})</script>`;
   const tile = (n, label, note) => `<div class="stat"><b>${typeof n === "string" ? esc(n) : fmt(n)}</b><span>${esc(label)}</span>${note ? `<small>${esc(note)}</small>` : ""}</div>`;
   const sec = (h, inner, sub) => `<section class="ss"><h2>${esc(h)}</h2>${sub ? `<p class="ssub">${esc(sub)}</p>` : ""}${inner}</section>`;
   const css = `<style>
 .stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;margin:0 0 22px}.stat{border:1px solid var(--line,#d9d4c7);border-radius:10px;padding:12px 14px;display:flex;flex-direction:column;gap:2px}.stat b{font:600 1.7rem/1.1 "Source Serif 4",Georgia,serif}.stat span{font-size:.85rem}.stat small{font-size:.75rem;opacity:.7}
 .ss{margin:26px 0 0}.ss h2{font:600 1.2rem "Source Serif 4",Georgia,serif;margin:0 0 2px}.ssub{color:var(--muted);font-size:.85rem;margin:0 0 10px}
 .grid2{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:18px 26px}
-.ch{margin:0 0 14px}.ch figcaption{display:flex;justify-content:space-between;gap:8px;font-size:.85rem;margin:0 0 4px}.ch figcaption span{color:var(--muted)}.ch svg{width:100%;height:auto;display:block}
+.tabs{display:flex;gap:6px;flex-wrap:wrap;margin:0 0 14px}.tabs button{font:500 .85rem Inter,system-ui,sans-serif;padding:6px 12px;border:1px solid var(--line);border-radius:999px;background:none;color:var(--ink);cursor:pointer}.tabs button[aria-selected=true]{background:var(--fern);border-color:var(--fern);color:var(--fern-ink,#fff)}
+.ch{margin:0 0 14px}.ch figcaption{display:flex;flex-direction:column;gap:0;font-size:.85rem;margin:0 0 4px}.ch figcaption span{color:var(--muted)}.ch svg{width:100%;height:auto;display:block}
 .ch .line{fill:none;stroke:var(--fern);stroke-width:2;stroke-linejoin:round;stroke-linecap:round}.ch .area{fill:var(--fern);opacity:.1}.ch .dot{fill:var(--fern)}.ch .gl{stroke:var(--line);stroke-width:1}.ch .ax{fill:var(--muted);font:10px Inter,system-ui,sans-serif}
 .hb{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:7px}.hb li{display:grid;grid-template-columns:minmax(90px,38%) 1fr auto;gap:8px;align-items:center;font-size:.86rem}
 .hl{overflow:hidden;text-overflow:ellipsis}.hr{height:10px;border-radius:5px;background:color-mix(in srgb,var(--line) 70%,transparent);overflow:hidden}.hr i{display:block;height:100%;border-radius:5px;background:var(--fern)}
@@ -234,7 +257,7 @@ export async function adminStats(env, ensureSchema) {
 <h1>Site numbers</h1>
 <div class="stats">${tile(nUsers, "Accounts", s7 + " new this week · " + s30 + " in 30 days")}${tile(act7, "Active this week", act1 + " today · " + act30 + " in 30 days")}${tile(subs.c || 0, "Plus subscribers", (shared.c || 0) + " people they share Plus with")}${tile(treeCount, "Trees", fmt(totalPeople) + " people in all · median " + median)}${tile(v7, "Visits, last 7 days", vToday + " today · " + fmt(v30) + " in 30 days")}${tile(pct(s30, v30) + "%", "Visit to account", s30 + " accounts from " + fmt(v30) + " visits, 30 days")}</div>
 ${sec("What the numbers suggest", `<ul class="hints">${hints.map((h) => `<li>${esc(h)}</li>`).join("")}</ul>`)}
-${sec("The last 30 days", `<div class="grid2">${lineChart("Visits to the front page and /start", vSeries, "visits")}${lineChart("New accounts", sSeries, "accounts")}${lineChart("New trees", tSeries, "trees")}</div>`)}
+${sec("Trends", rangeTabs + ranges.map((r, i) => `<div class="rg" data-rg="${r.id}"${i === 2 ? "" : " hidden"}><div class="grid2">${lineChart("Visits", r.v, "visits", r.vNote, r.rl)}${lineChart("New accounts", r.s, "accounts", "", r.rl)}${lineChart("New trees", r.t, "trees", "", r.rl)}</div></div>`).join(""), "Visits count the front page and /start. A gap in the line means counting hadn't started yet. Hours are UTC.")}
 ${sec("Where visits come from", `<div class="grid2"><div><h3 class="h3">Device</h3>${hbars(dev.map((r) => ({ label: DEV[r.val] || r.val, n: r.n })), { base: devTot })}</div><div><h3 class="h3">How they arrived</h3>${hbars(src.map((r) => ({ label: SRC[r.val] || r.val, n: r.n })), { base: srcTot })}</div><div><h3 class="h3">Browser language</h3>${hbars(langTop, { base: langTot })}</div></div>`, "Last 30 days, front page and /start. Bots and link previews are left out of the language and arrival numbers.")}
 ${sec("Pages people open", hbars(pageBars) + (ev("share-link-opened") || ev("invite-opened") ? `<p class="sm">Also in 30 days: ${fmt(ev("share-link-opened"))} share link${ev("share-link-opened") === 1 ? "" : "s"} opened and ${fmt(ev("invite-opened"))} invite${ev("invite-opened") === 1 ? "" : "s"} opened.</p>` : ""), "Page loads in the last 30 days.")}
 ${sec("From visit to account", hbars(funnelWeb, { base: funnelWeb[0].n }), "Last 30 days. Each step counts page loads or accounts, not the same people, so read it as a rough guide.")}
