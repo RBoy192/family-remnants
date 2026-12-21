@@ -181,7 +181,9 @@
     }
     function end() { sc.classList.add("out"); setTimeout(function () { sc.remove(); done(); }, 300); }
     sc.addEventListener("keydown", function (e) { if (e.key === "Escape") end(); });
+    /* the box always opens on 100%, even if this device had another size saved; the person picks from there */
     page(0);
+    var d100 = sz.querySelector("[data-uiz=\"1\"]"); if (d100 && d100.getAttribute("aria-pressed") !== "true") d100.click();
   }
   /* Opens the details pane on you (even when it is tucked away), scrolls to "Add a relative" and pulses the Sibling and Spouse buttons until one is used. */
   function showAdd() {
