@@ -41,10 +41,28 @@
 
   /* ---------- 8. Lite mode (the same switch the speed work uses: key family-archive-lite, class lite on <html>) ---------- */
   function liteOn() { try { return localStorage.getItem(LITE) === "1"; } catch (e) { return false; } }
-  function setLite(on) {
-    try { if (on) localStorage.setItem(LITE, "1"); else localStorage.removeItem(LITE); } catch (e) {}
+  function liteAuto() { try { return localStorage.getItem(LITE + "-auto") === "1"; } catch (e) { return false; } }
+  function setLite(on, auto) {
+    try {
+      if (on) localStorage.setItem(LITE, "1"); else localStorage.removeItem(LITE);
+      // a choice made in Settings is final: the slow-device check below never overrides it
+      if (auto) localStorage.setItem(LITE + "-auto", "1"); else { localStorage.setItem(LITE + "-set", "1"); localStorage.removeItem(LITE + "-auto"); }
+    } catch (e) {}
     document.documentElement.classList.toggle("lite", !!on);
   }
+  /* Slow-device check, once per device and only if nobody has chosen yet: little memory, two or fewer cores, Save-Data,
+     or a quick sum that takes far longer than on a normal phone. A weak device starts in Lite mode; Settings can turn it off. */
+  function slowDevice() {
+    try {
+      var n = navigator, c = n.connection || {};
+      if (n.deviceMemory && n.deviceMemory <= 2) return true;
+      if (n.hardwareConcurrency && n.hardwareConcurrency <= 2) return true;
+      if (c.saveData) return true;
+      var t = performance.now(), x = 0; for (var i = 0; i < 3e6; i++) x += Math.sqrt(i);
+      return performance.now() - t > 150 && x > 0;
+    } catch (e) { return false; }
+  }
+  try { if (!localStorage.getItem(LITE + "-set") && !localStorage.getItem(LITE + "-checked")) { localStorage.setItem(LITE + "-checked", "1"); if (slowDevice()) setLite(true, true); } } catch (e) {}
   var css = document.createElement("style");
   css.setAttribute("data-keep", "");
   css.id = "prefsCSS";
@@ -309,7 +327,7 @@
     },
     lite: function () {
       return sec("lite", "Lite mode", "",
-        chk("pfLite", "Lite mode", "For older phones and slow computers. Turns off shadows, fades and photos on cards so the tree draws and moves faster.", liteOn()));
+        chk("pfLite", "Lite mode", "For older phones and slow computers. Turns off shadows, fades and photos on cards, and holds back the extra tools until you open a menu, so the tree draws and moves faster." + (liteAuto() ? " It was turned on for you because this device looks slow." : ""), liteOn()));
     },
     nf: function () {
       if (!owner()) return "";

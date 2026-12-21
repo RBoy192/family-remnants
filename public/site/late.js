@@ -17,7 +17,7 @@
     if (n >= L.length) return finish();
     if (typeof codes[L[n]] === "undefined" && !rush) return setTimeout(step, 50);
     try { run(L[n++]); } catch (e) { console.error(e); }
-    if (rush) step(); else idle(step, { timeout: 1500 });
+    if (rush && !lite) step(); else if (rush) setTimeout(step, 0); else idle(step, { timeout: 1500 });
   }
   function go() { if (ready) return; ready = true; step(); }
   function rushNow() { if (done) return; rush = true; fetchAll(); if (ready) step(); else go(); }
@@ -29,7 +29,9 @@
     });
   }
   // nothing starts until the tree is drawn and the page has loaded
-  var start = function () { setTimeout(function () { fetchAll(); idle(go, { timeout: 2500 }); }, 300); };
+  // Lite mode (Settings, or switched on for a slow device): nothing extra is loaded until a menu is opened or a key is pressed
+  var lite = document.documentElement.classList.contains("lite");
+  var start = function () { if (lite) return; setTimeout(function () { fetchAll(); idle(go, { timeout: 2500 }); }, 300); };
   if (document.readyState === "complete") start(); else window.addEventListener("load", start);
   // a tap on the menus or a key press: do not make anyone wait for an add-on's button
   var once = function () { document.removeEventListener("pointerdown", poke, true); document.removeEventListener("keydown", poke, true); rushNow(); };
