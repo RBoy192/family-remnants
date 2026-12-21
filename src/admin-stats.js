@@ -8,6 +8,7 @@
 // (no third-party analytics).
 
 const PAGES = new Set(["/", "/start", "/signup", "/login", "/download", "/privacy", "/terms", "/how-it-works", "/guides"]);
+const LOCAL_HOURS = 'document.querySelectorAll("[data-h]").forEach(e=>{const d=new Date(e.dataset.h+":00:00Z");if(!isNaN(d))e.textContent=d.toLocaleTimeString([],{hour:"numeric"})+e.dataset.sfx});';
 const LANDING = new Set(["/", "/start"]);
 
 let ready = false;
@@ -86,10 +87,10 @@ function lineChart(title, pts, unit, note, range) {
   let run = [];
   const flush = () => { if (run.length) { const q = run.map((i) => px(i).toFixed(1) + "," + py(pts[i].v).toFixed(1)).join(" "); g += `<polygon points="${px(run[0]).toFixed(1)},${T + ih} ${q} ${px(run[run.length - 1]).toFixed(1)},${T + ih}" class="area"/><polyline points="${q}" class="line"/>`; } run = []; };
   pts.forEach((x, i) => { if (x.v == null) flush(); else run.push(i); }); flush();
-  pts.forEach((x, i) => { if (x.v != null) g += `<circle cx="${px(i).toFixed(1)}" cy="${py(x.v).toFixed(1)}" r="${x.v ? 2.6 : 1.6}" class="dot"><title>${esc(x.t)}: ${fmt(x.v)} ${esc(unit)}</title></circle>`; });
+  pts.forEach((x, i) => { if (x.v != null) g += `<circle cx="${px(i).toFixed(1)}" cy="${py(x.v).toFixed(1)}" r="${x.v ? 2.6 : 1.6}" class="dot"><title${x.h ? ` data-h="${x.h}" data-sfx=": ${fmt(x.v)} ${esc(unit)}"` : ""}>${esc(x.t)}: ${fmt(x.v)} ${esc(unit)}</title></circle>`; });
   const first = pts.findIndex((x) => x.v == null) === 0 ? pts.findIndex((x) => x.v != null) : -1;
   if (first !== 0 && pts[0].v == null) g += `<text x="${L + 4}" y="${T + ih - 6}" class="ax">${first < 0 ? "not counted yet" : "not counted before here"}</text>`;
-  [0, Math.floor((n - 1) / 2), n - 1].forEach((i, k) => { g += `<text x="${px(i)}" y="${H - 5}" class="ax" text-anchor="${k === 0 ? "start" : k === 2 ? "end" : "middle"}">${esc(pts[i].t)}</text>`; });
+  [0, Math.floor((n - 1) / 2), n - 1].forEach((i, k) => { g += `<text x="${px(i)}" y="${H - 5}" class="ax" text-anchor="${k === 0 ? "start" : k === 2 ? "end" : "middle"}"${pts[i].h ? ` data-h="${pts[i].h}" data-sfx=""` : ""}>${esc(pts[i].t)}</text>`; });
   return `<figure class="ch"><figcaption><b>${esc(title)}</b><span>${fmt(total)} ${esc(total === 1 ? unit.replace(/s$/, "") : unit)}${range ? " in the " + esc(range) : ""}${note ? " · " + esc(note) : ""}</span></figcaption><svg viewBox="0 0 ${W} ${H}" role="img" aria-label="${esc(title)}: ${fmt(total)} ${esc(unit)}">${g}</svg></figure>`;
 }
 
@@ -228,9 +229,9 @@ export async function adminStats(env, ensureSchema) {
   if (!hints.length) hints.push("Nothing stands out yet. More visits and accounts will make these hints sharper.");
 
   // the three ranges: 24 hours (by hour), 7 days and 30 days (by day). Visits before counting began are left blank, not zero.
-  const mk = (rows, keys, startKey) => { const m = new Map(rows.map((r) => [r.d, Number(r.c) || 0])); return keys.map((k) => ({ k: k.k, t: k.t, v: startKey && k.k < startKey ? null : m.get(k.k) || 0 })); };
+  const mk = (rows, keys, startKey) => { const m = new Map(rows.map((r) => [r.d, Number(r.c) || 0])); return keys.map((k) => ({ k: k.k, t: k.t, h: k.h, v: startKey && k.k < startKey ? null : m.get(k.k) || 0 })); };
   const dKeys = (n) => Array.from({ length: n }, (_, i) => { const d = dayStr(n - 1 - i); return { k: d, t: shortDay(d) }; });
-  const hKeys = Array.from({ length: 24 }, (_, i) => { const h = new Date(Date.now() - (23 - i) * 36e5).toISOString().slice(0, 13); return { k: h, t: ((+h.slice(11) % 12) || 12) + (+h.slice(11) < 12 ? " AM" : " PM") }; });
+  const hKeys = Array.from({ length: 24 }, (_, i) => { const h = new Date(Date.now() - (23 - i) * 36e5).toISOString().slice(0, 13); return { k: h, h, t: ((+h.slice(11) % 12) || 12) + (+h.slice(11) < 12 ? " AM" : " PM") + " UTC" }; });
   const vStart = vAll.since || "9999", hStart = hrAll.since || "9999";
   const ranges = [
     { id: "24h", label: "Last 24 hours", rl: "last 24 hours", v: mk(visitHrs, hKeys, hStart), s: mk(signupHrs, hKeys), t: mk(treeHrs, hKeys), vNote: hrAll.since ? "" : "hourly counting starts now" },
@@ -257,7 +258,7 @@ export async function adminStats(env, ensureSchema) {
 <h1>Site numbers</h1>
 <div class="stats">${tile(nUsers, "Accounts", s7 + " new this week · " + s30 + " in 30 days")}${tile(act7, "Active this week", act1 + " today · " + act30 + " in 30 days")}${tile(subs.c || 0, "Plus subscribers", (shared.c || 0) + " people they share Plus with")}${tile(treeCount, "Trees", fmt(totalPeople) + " people in all · median " + median)}${tile(v7, "Visits, last 7 days", vToday + " today · " + fmt(v30) + " in 30 days")}${tile(pct(s30, v30) + "%", "Visit to account", s30 + " accounts from " + fmt(v30) + " visits, 30 days")}</div>
 ${sec("What the numbers suggest", `<ul class="hints">${hints.map((h) => `<li>${esc(h)}</li>`).join("")}</ul>`)}
-${sec("Trends", rangeTabs + ranges.map((r, i) => `<div class="rg" data-rg="${r.id}"${i === 2 ? "" : " hidden"}><div class="grid2">${lineChart("Visits", r.v, "visits", r.vNote, r.rl)}${lineChart("New accounts", r.s, "accounts", "", r.rl)}${lineChart("New trees", r.t, "trees", "", r.rl)}</div></div>`).join(""), "Visits count the front page and /start. A gap in the line means counting hadn't started yet. Hours are UTC.")}
+${sec("Trends", rangeTabs + ranges.map((r, i) => `<div class="rg" data-rg="${r.id}"${i === 2 ? "" : " hidden"}><div class="grid2">${lineChart("Visits", r.v, "visits", r.vNote, r.rl)}${lineChart("New accounts", r.s, "accounts", "", r.rl)}${lineChart("New trees", r.t, "trees", "", r.rl)}</div></div>`).join("") + `<script>${LOCAL_HOURS}</script>`, "Visits count the front page and /start. A gap in the line means counting hadn't started yet. The 24-hour chart shows hours in your own time zone.")}
 ${sec("Where visits come from", `<div class="grid2"><div><h3 class="h3">Device</h3>${hbars(dev.map((r) => ({ label: DEV[r.val] || r.val, n: r.n })), { base: devTot })}</div><div><h3 class="h3">How they arrived</h3>${hbars(src.map((r) => ({ label: SRC[r.val] || r.val, n: r.n })), { base: srcTot })}</div><div><h3 class="h3">Browser language</h3>${hbars(langTop, { base: langTot })}</div></div>`, "Last 30 days, front page and /start. Bots and link previews are left out of the language and arrival numbers.")}
 ${sec("Pages people open", hbars(pageBars) + (ev("share-link-opened") || ev("invite-opened") ? `<p class="sm">Also in 30 days: ${fmt(ev("share-link-opened"))} share link${ev("share-link-opened") === 1 ? "" : "s"} opened and ${fmt(ev("invite-opened"))} invite${ev("invite-opened") === 1 ? "" : "s"} opened.</p>` : ""), "Page loads in the last 30 days.")}
 ${sec("From visit to account", hbars(funnelWeb, { base: funnelWeb[0].n }), "Last 30 days. Each step counts page loads or accounts, not the same people, so read it as a rough guide.")}
