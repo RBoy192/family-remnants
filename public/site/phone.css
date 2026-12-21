@@ -294,3 +294,8 @@ html:not(.has-ptab) .pv-b, html:not(.has-ptab) .ptab { display: none !important;
 }
 @keyframes ptn-pulse { 50% { opacity: .72; } }
 @media (max-width: 900px) and (prefers-reduced-motion: reduce) { html.has-ptab .pt-pulse, html.has-ptab .pt-tips { animation: none !important; } }
+
+/* No keyboard talk on phones, tablets and the Android app (Esc/arrow/Ctrl hints, shortcut lists) */
+@media (max-width: 900px), (hover: none) and (pointer: coarse) {
+  .nokeys-h, .kp-k, .kp-foot, kbd.kp-kb, #vtM kbd { display: none !important; }
+}

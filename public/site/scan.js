@@ -85,7 +85,7 @@
       + (p ? "<div class='sc-who'><span style='color:var(--mute);font-size:12.5px'>Document about</span><br><b data-i18n-skip>" + esc(F.label(p)) + "</b></div>" : "")
       + "<label class='sc-lab'>Language on the document<select id='scLang'>" + LANGS.map(function (l) { return "<option value='" + l[0] + "'" + (l[0] === R.lang ? " selected" : "") + ">" + l[1] + "</option>"; }).join("") + "</select></label><p class='sc-intro' style='margin-top:-8px;font-size:12.5px'>Printed documents read best. Handwriting, stamps and faded copies are often missed, so check what it finds. Some languages take a little longer the first time while their reader downloads.</p>"
       + "<div class='sc-row'><label class='btn pri'>Take a photo<input type='file' id='scCam' accept='image/*' capture='environment' hidden></label><label class='btn'>Choose a picture<input type='file' id='scFile' accept='image/*' hidden></label></div>"
-      + "<div class='sc-drop' id='scDrop'>Drop a picture here, or paste one with <b>Ctrl+V</b></div></div>"
+      + "<div class='sc-drop' id='scDrop'>Drop a picture here<span class='nokeys-h'>, or paste one with <b>Ctrl+V</b></span></div></div>"
       + "<div id='scStep'></div>", true);
   }
 
