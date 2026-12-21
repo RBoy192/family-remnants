@@ -249,6 +249,7 @@ html.rsz-drag .main,html.rsz-drag .side,html.rsz-drag .drawer{transition:none!im
 }
 @media(max-width:900px){.rsz{display:none}}
 .dhead{display:flex;justify-content:space-between;align-items:center;padding:14px 16px 0}
+#dback{height:32px;padding:0 10px 0 6px;gap:4px;display:inline-flex;align-items:center;font-size:13px;color:var(--ink)}#dback[hidden]{display:none}
 .dbody{flex:1;overflow:auto;padding:8px 24px 24px;transition:opacity .18s ease}
 .dbody.swap{opacity:0}
 .avatar{width:64px;height:64px;border-radius:50%;display:flex;align-items:center;justify-content:center;font:400 24px "Source Serif 4",serif;margin-bottom:12px}
@@ -314,7 +315,7 @@ table.hh .num{text-align:right;font-variant-numeric:tabular-nums}
 @media(max-width:600px){.view{padding:16px}.head h1{font-size:24px}table.hh .hide{display:none}}
 </style>
 <aside class="drawer" id="drawer" aria-label="Person details" aria-hidden="true">
-  <div class="dhead"><span style="font-size:12px;color:var(--mute)" id="dmode">Details</span><span style="display:flex;gap:2px"><button class="btn ghost pin" id="dpin" type="button" aria-label="Pin details" title="Pin: keep this panel open" aria-pressed="false"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 17v5"/><path d="M9 3h6l-1 6 4 4H6l4-4z"/></svg></button><button class="btn ghost" id="dclose" type="button" aria-label="Hide details" title="Hide details"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></button></span></div>
+  <div class="dhead"><span style="display:flex;align-items:center;gap:6px;min-width:0"><button class="btn ghost" id="dback" type="button" hidden aria-label="Back to details" title="Back"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 6l-6 6 6 6"/></svg><span>Back</span></button><span style="font-size:12px;color:var(--mute)" id="dmode">Details</span></span><span style="display:flex;gap:2px"><button class="btn ghost pin" id="dpin" type="button" aria-label="Pin details" title="Pin: keep this panel open" aria-pressed="false"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 17v5"/><path d="M9 3h6l-1 6 4 4H6l4-4z"/></svg></button><button class="btn ghost" id="dclose" type="button" aria-label="Hide details" title="Hide details"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></button></span></div>
   <div class="dbody" id="dbody"></div>
 </aside>
 <button class="stab" id="stab" type="button" aria-label="Show sidebar" title="Show sidebar"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></button>
@@ -1663,6 +1664,7 @@ function openDrawer(id, mode = 'view', extra, noCenter) {
     body.innerHTML = mode === 'edit' ? editForm(id) : mode === 'add' ? addForm(id, extra) : mode === 'remove' ? removeView(id) : detail(id);
     nameHelp(body, mode, id);
     $('dmode').textContent = mode === 'edit' ? 'Edit details' : mode === 'add' ? 'Add a relative' : mode === 'remove' ? 'Remove person' : 'Details';
+    $('dback').hidden = mode === 'view';
     body.classList.remove('swap');
     const f = focusName && headName(); if (f) focusEnd(f); else { const t = body.querySelector('input[type=text]'); if (t && mode !== 'view') t.focus(); }
     placeHelp(body);
@@ -1674,7 +1676,7 @@ function openDrawer(id, mode = 'view', extra, noCenter) {
 /* add forms make the card as soon as a name is typed (after a short pause, or on leaving the box); the pane then shows the new person, so more typing edits them */
 let addT = 0;
 function showNow(id, focusName) {
-  const body = $('dbody'); dview = { id, mode: 'view' }; body.classList.remove('swap'); body.innerHTML = detail(id); nameHelp(body, 'view', id); placeHelp(body); $('dmode').textContent = 'Details';
+  const body = $('dbody'); dview = { id, mode: 'view' }; body.classList.remove('swap'); body.innerHTML = detail(id); nameHelp(body, 'view', id); placeHelp(body); $('dmode').textContent = 'Details'; $('dback').hidden = true;
   document.querySelectorAll('.box[data-id],tr[data-id]').forEach(e => e.classList.toggle('on', e.dataset.id === id));
   if (focusName) { const i = headName(); if (i) focusEnd(i); }
 }
@@ -1683,6 +1685,8 @@ document.addEventListener('input', e => { const f = e.target.closest && e.target
 /* while they fill in other boxes of the form, wait until they leave the form */
 document.addEventListener('focusout', e => { const f = e.target.closest && e.target.closest('form[data-autoadd]'); if (f) setTimeout(() => { if (!f.contains(document.activeElement) && !(document.activeElement && document.activeElement.closest && document.activeElement.closest('#plist'))) autoAdd(f); }, 0); });
 document.addEventListener('keydown', e => { const f = e.target.closest && e.target.closest('form[data-autoadd]'); if (f && e.key === 'Enter' && e.target.tagName === 'INPUT' && !(e.target.closest('.pwrap') && $('plist'))) { e.preventDefault(); if (e.target.name === 'n') autoAdd(f); } });
+$('dback').addEventListener('pointerdown', () => { const f = document.querySelector('#dbody form[data-autoadd]'); if (f) { f.dataset.cancelling = '1'; clearTimeout(addT); } });
+$('dback').addEventListener('click', () => { if (dview) openDrawer(dview.id, 'view'); });
 document.addEventListener('pointerdown', e => { const c = e.target.closest && e.target.closest('form[data-autoadd] [data-cancel]'); if (c) { c.closest('form').dataset.cancelling = '1'; clearTimeout(addT); } }, true);
 /* the × beside a Quick access name takes it off the list */
 function qjRemove(id) { const before = snapshot(), ids = jumpIds(); if (!ids.includes(id)) return; state.jump = ids.filter(x => x !== id); commit(`${label(P.get(id))} removed from Quick access`, before); }
