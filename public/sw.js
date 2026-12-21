@@ -48,6 +48,8 @@ self.addEventListener("fetch", (e) => {
       if (url.pathname === "/" || url.pathname === "/account") return e.respondWith(orLastTree(req));
       return;
     }
+    // add-on files with a build id (?v=) never change: the kept copy is used straight away, no waiting on the network
+    if (url.pathname.startsWith("/site/") && url.searchParams.get("v")) return e.respondWith(keptFirst(e, req));
     if (url.pathname.startsWith("/site/") || /^\/(logo\.svg|favicon[\w.-]*|apple-touch-icon\.png|icon-[\w-]+\.png|site\.webmanifest)$/.test(url.pathname.slice(0))) return e.respondWith(fresh(e, req));
     return;
   }
@@ -126,6 +128,19 @@ async function orLastTree(req) {
     if (base && TREE.test(base) && (await c.match(base))) return Response.redirect(base + (new URL(req.url).search.match(/^\?go=(add|search|today|shared)$/) ? new URL(req.url).search : ""), 302);
     return offlinePage();
   }
+}
+
+async function keptFirst(e, req) {
+  const c = await caches.open(STATIC), hit = await c.match(req);
+  if (hit) return hit;
+  const res = await fetch(req);
+  if (res.ok) e.waitUntil((async () => {
+    // an older build of the same file is no longer needed
+    const u = new URL(req.url);
+    for (const k of await c.keys()) { const o = new URL(k.url); if (o.pathname === u.pathname && o.search !== u.search) await c.delete(k); }
+    await c.put(req, res.clone());
+  })());
+  return res;
 }
 
 // network first (so a new version of the site is picked up straight away), the kept copy when offline
