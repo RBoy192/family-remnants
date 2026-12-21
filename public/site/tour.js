@@ -231,7 +231,7 @@
     ] },
     { t: "Make it yours", s: "Settings tabs, themes, accessibility, your name", steps: [
       { t: "Settings, in tabs", pre: function () { closeAll(); openSet("look"); }, at: function () { return $(".setabs"); },
-        b: function () { return "<p><b>Appearance</b>, <b>Tree</b>, <b>Lines</b>, <b>Accessibility</b>, <b>General</b>" + w(" and <b>Shortcuts</b>", "") + "." + w(" Drag the Settings heading to move it out of the way while you watch the tree change.", "") + "</p>"; } },
+        b: function () { return "<p><b>Appearance</b>, <b>Tree</b>, <b>Accessibility</b>, <b>General</b>" + w(" and <b>Shortcuts</b>", "") + "." + w(" Drag the Settings heading to move it out of the way while you watch the tree change.", "") + "</p>"; } },
       { t: "Your own shortcut keys", need: "#sett-keys", only: function () { return !TOUCH; }, pre: function () { openSet("keys"); }, at: function () { return $("#setp-keys"); },
         b: function () { return "<p>The Shortcuts tab lists every single-key shortcut, such as U for UI size and L for light or dark. Press a key button, then the key you would rather use. A warning shows if two share one, and Reset all puts the originals back.</p>"; } },
       { t: "Themes for light and dark", pre: function () { openSet("look"); }, at: function () { return $("#setp-look section"); },

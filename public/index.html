@@ -677,6 +677,7 @@ html.a11ylp :focus-visible{outline:3px solid var(--fern);outline-offset:2px}
 .org-echo .box.add{font-size:10.5px;gap:4px}
 .org-echo .box::before{inset:2px}
 </style>
+<style data-keep id="rsCSS">#modal .rsr{display:flex;justify-content:flex-end;margin:8px 0 0}#modal .rsb{font:inherit;font-size:12.5px;color:var(--mute);background:none;border:1px solid var(--line);border-radius:8px;padding:3px 11px;cursor:pointer}#modal .rsb:hover{color:var(--ink);border-color:var(--mute)}#modal .rsb:focus-visible{outline:2px solid var(--fern);outline-offset:2px}</style>
 <style data-keep id="setTabsCSS">
 /* Settings tabs */
 #modal .setabs{display:flex;gap:2px;margin:-4px 0 18px;border-bottom:1px solid var(--line);overflow-x:auto;scrollbar-width:none;position:sticky;top:-22px;z-index:2;background:var(--card);padding-top:4px}
@@ -795,16 +796,29 @@ html.a11ylp :focus-visible{outline:3px solid var(--fern);outline-offset:2px}
 <div class="modal" id="modal" role="dialog" aria-modal="true" aria-labelledby="setH" aria-hidden="true">
   <button class="btn ghost" id="setX" type="button" aria-label="Close settings" style="position:absolute;top:10px;right:10px">✕</button>
   <h2 id="setH" title="Drag to move">Settings</h2>
-  <div class="setabs" role="tablist" aria-label="Settings sections"><button type="button" role="tab" id="sett-look" data-settab="look" aria-controls="setp-look" aria-selected="true" tabindex="0">Appearance</button><button type="button" role="tab" id="sett-tree" data-settab="tree" aria-controls="setp-tree" aria-selected="false" tabindex="-1">Tree</button><button type="button" role="tab" id="sett-lines" data-settab="lines" aria-controls="setp-lines" aria-selected="false" tabindex="-1">Lines</button><button type="button" role="tab" id="sett-a11y" data-settab="a11y" aria-controls="setp-a11y" aria-selected="false" tabindex="-1">Accessibility</button><button type="button" role="tab" id="sett-gen" data-settab="gen" aria-controls="setp-gen" aria-selected="false" tabindex="-1">General</button><button type="button" role="tab" id="sett-keys" data-settab="keys" aria-controls="setp-keys" aria-selected="false" tabindex="-1">Shortcuts</button></div>
+  <div class="setabs" role="tablist" aria-label="Settings sections"><button type="button" role="tab" id="sett-look" data-settab="look" aria-controls="setp-look" aria-selected="true" tabindex="0">Appearance</button><button type="button" role="tab" id="sett-tree" data-settab="tree" aria-controls="setp-tree" aria-selected="false" tabindex="-1">Tree</button><button type="button" role="tab" id="sett-a11y" data-settab="a11y" aria-controls="setp-a11y" aria-selected="false" tabindex="-1">Accessibility</button><button type="button" role="tab" id="sett-gen" data-settab="gen" aria-controls="setp-gen" aria-selected="false" tabindex="-1">General</button><button type="button" role="tab" id="sett-keys" data-settab="keys" aria-controls="setp-keys" aria-selected="false" tabindex="-1">Shortcuts</button></div>
   <div class="setcols setp" role="tabpanel" id="setp-look" aria-labelledby="sett-look" tabindex="0">
   <section>
   <div style="font-size:12.5px;color:var(--mute);margin-bottom:6px">Appearance</div>
   <div class="seg" role="group" aria-label="Appearance" style="grid-template-columns:repeat(2,minmax(0,1fr))"><button type="button" data-theme="system">System</button><button type="button" data-theme="light">All light</button><button type="button" data-theme="split">Light page, dark rails</button><button type="button" data-theme="dark">All dark</button></div>
   <div class="thh">Page colour<small style="display:block">The light page and panels. Mix it with any dark colour.</small></div><div class="thg" role="group" aria-label="Page colour"><button type="button" class="thb" data-pal="l:classic" aria-pressed="false"><span class="sw" style="background:#ffffff;border-color:#b9ab8e"><i style="background:#f7f4ec"></i><i style="background:#2f5a46"></i><i style="background:#3d5a80"></i><i style="background:#9b6a2f"></i></span><span>Classic</span></button><button type="button" class="thb" data-pal="l:moss" aria-pressed="false"><span class="sw" style="background:#e4e9df;border-color:#93a08c"><i style="background:#fcfdfb"></i><i style="background:#3b4a26"></i><i style="background:#2f4f7a"></i><i style="background:#8a5a18"></i></span><span>Moss</span></button><button type="button" class="thb" data-pal="l:harbour" aria-pressed="false"><span class="sw" style="background:#dbe5e7;border-color:#8aa0a4"><i style="background:#ffffff"></i><i style="background:#17474f"></i><i style="background:#2f4f7a"></i><i style="background:#8a5a18"></i></span><span>Harbour</span></button><button type="button" class="thb" data-pal="l:clay" aria-pressed="false"><span class="sw" style="background:#ebe6e0;border-color:#ab9f90"><i style="background:#fdfcfa"></i><i style="background:#8a4526"></i><i style="background:#2f4f7a"></i><i style="background:#8a5a18"></i></span><span>Clay</span></button><button type="button" class="thb" data-pal="l:garnet" aria-pressed="false"><span class="sw" style="background:#eae3e2;border-color:#aa9a98"><i style="background:#fdfbfa"></i><i style="background:#70241f"></i><i style="background:#2f4f7a"></i><i style="background:#8a5a18"></i></span><span>Garnet</span></button></div><div class="thh">Dark colour<small style="display:block">The dark sidebar and details pane, or the whole site in All dark.</small></div><div class="thg" role="group" aria-label="Dark colour"><button type="button" class="thb" data-pal="d:navy" aria-pressed="false"><span class="sw" style="background:#131622;border-color:#555043"><i style="background:#1c202e"></i><i style="background:#d8bf94"></i><i style="background:#98abd0"></i><i style="background:#c9a473"></i></span><span>Navy (original)</span></button><button type="button" class="thb" data-pal="d:moss" aria-pressed="false"><span class="sw" style="background:#151a10;border-color:#6b6a45"><i style="background:#1f2618"></i><i style="background:#b3c27f"></i><i style="background:#9fb7d6"></i><i style="background:#d9ae74"></i></span><span>Moss</span></button><button type="button" class="thb" data-pal="d:harbour" aria-pressed="false"><span class="sw" style="background:#0d1a20;border-color:#6d5a3f"><i style="background:#162a32"></i><i style="background:#8cc4bd"></i><i style="background:#a2bddb"></i><i style="background:#dcb072"></i></span><span>Harbour</span></button><button type="button" class="thb" data-pal="d:clay" aria-pressed="false"><span class="sw" style="background:#17100c;border-color:#7a5a3c"><i style="background:#251a14"></i><i style="background:#d79a72"></i><i style="background:#a3bcdc"></i><i style="background:#dcb072"></i></span><span>Clay</span></button><button type="button" class="thb" data-pal="d:garnet" aria-pressed="false"><span class="sw" style="background:#1a1210;border-color:#80604a"><i style="background:#2a1c19"></i><i style="background:#e09a8e"></i><i style="background:#a3bcdc"></i><i style="background:#dcb072"></i></span><span>Garnet</span></button></div><p class="thn">The light and dark button switches between your chosen layouts.</p>
+  <div class="rsr"><button type="button" class="rsb" data-rs="theme" aria-label="Reset appearance and colours to default">Reset</button></div>
   </section>
   <section>
   <div class="sth" style="margin-top:0">UI size<small style="display:block;margin-top:2px">Makes the menus, panes, dialogs and buttons smaller or bigger. The tree keeps its own zoom.</small></div>
   <div class="seg uizs" role="group" aria-label="UI size"><button type="button" data-uiz="0.5">50%</button><button type="button" data-uiz="0.75">75%</button><button type="button" data-uiz="1">100%</button><button type="button" data-uiz="1.25">125%</button><button type="button" data-uiz="1.5">150%</button></div>
+  <div class="rsr"><button type="button" class="rsb" data-rs="uiz" aria-label="Reset UI size to default">Reset</button></div>
+  </section>
+  <section>
+  <div class="sth">Line colours and styles</div>
+  <p class="thn" style="margin:0 0 8px">Pick a colour, then the picture to choose a style and thickness. Changes show straight away.</p>
+  <div class="lsx" id="lsIn"></div>
+  <div class="acts" style="margin:10px 0 0"><button class="btn" type="button" data-lsreset="1">Reset all lines</button></div>
+  </section>
+  <section>
+  <div style="font-size:12.5px;color:var(--mute);margin:0 0 6px">Lines when the tree moves</div>
+  <div class="seg" role="group" aria-label="Line movement" style="grid-template-columns:repeat(2,minmax(0,1fr))"><button type="button" data-lines="fade">Fade</button><button type="button" data-lines="glide">Glide</button></div>
+  <div class="rsr"><button type="button" class="rsb" data-rs="lmove" aria-label="Reset line movement to default">Reset</button></div>
   </section>
   </div>
   <div class="setcols setp" role="tabpanel" id="setp-tree" aria-labelledby="sett-tree" tabindex="0" hidden>
@@ -815,47 +829,41 @@ html.a11ylp :focus-visible{outline:3px solid var(--fern);outline-offset:2px}
   <div class="seg lorg" role="group" aria-label="Large families" style="grid-template-columns:repeat(2,minmax(0,1fr))"><button type="button" data-lorg="zigzag"><span class="lpv" data-lpv="zigzag" aria-hidden="true"></span>Zig-zag</button><button type="button" data-lorg="row"><span class="lpv" data-lpv="row" aria-hidden="true"></span>One row</button></div>
   <label class="stp" style="cursor:pointer"><div>Compact chart<small>Small boxes and tight spacing, with Zig-zag or One row.</small></div><input type="checkbox" id="cmpC" class="stc"></label>
   <label class="stp" style="cursor:pointer;margin-top:6px"><div>Blood relatives only<small>Hides in-laws' families. Husbands and wives stay beside their partner.</small></div><input type="checkbox" id="bloodC" class="stc"></label>
+  <div class="rsr"><button type="button" class="rsb" data-rs="layout" aria-label="Reset tree layout to default">Reset</button></div>
   </section>
   <section>
   <div class="sth">What cards show</div>
   <div class="cardf" id="cardF"><label><input type="checkbox" data-cardf="b"> Date of birth</label><label><input type="checkbox" data-cardf="a"> Age</label><label><input type="checkbox" data-cardf="dd"> Date of death</label><label><input type="checkbox" data-cardf="pl"> Birth place</label><label><input type="checkbox" data-cardf="dp"> Death place</label><label><input type="checkbox" data-cardf="k"> Known as</label><label><input type="checkbox" data-cardf="job"> Job</label><label><input type="checkbox" data-cardf="os"> Name in original script</label><label><input type="checkbox" data-cardf="cl"> Clan or tribe</label></div>
   <small class="cardn">The name always shows.</small>
+  <div class="rsr"><button type="button" class="rsb" data-rs="cards" aria-label="Reset card details to default">Reset</button></div>
   </section>
   <section>
   <div class="sth">Boxes</div>
   <label class="stp"><div>Box width<small id="bwV"></small></div><input type="range" id="bwR" min="140" max="260" step="10" aria-label="Box width"></label>
   <label class="stp"><div>Text size<small id="tzV"></small></div><input type="range" id="tzR" min="85" max="120" step="5" aria-label="Text size"></label>
   <label class="stp" style="cursor:pointer;margin-top:6px"><div>Colour each generation<small>Gives each generation its own soft tint, so you can tell them apart at a glance.</small></div><input type="checkbox" id="genC" class="stc"></label>
+  <div class="rsr"><button type="button" class="rsb" data-rs="boxes" aria-label="Reset boxes to default">Reset</button></div>
   </section>
   <section>
   <div class="sth">People who have passed away</div>
   <div class="seg" role="group" aria-label="People who have passed away"><button type="button" data-ldead="normal">Normal</button><button type="button" data-ldead="faded">Faded</button><button type="button" data-ldead="italic">Italic</button></div>
+  <div class="rsr"><button type="button" class="rsb" data-rs="dead" aria-label="Reset passed away display to default">Reset</button></div>
   </section>
   <section>
   <div class="sth">Surnames</div>
   <div class="seg" role="group" aria-label="Surnames" style="grid-template-columns:repeat(2,minmax(0,1fr))"><button type="button" data-lsur="cur">Current</button><button type="button" data-lsur="birth">At birth</button></div>
+  <div class="rsr"><button type="button" class="rsb" data-rs="sur" aria-label="Reset surnames to default">Reset</button></div>
   </section>
   <section>
   <div class="sth">Name order</div>
   <div class="seg" role="group" aria-label="Name order" style="grid-template-columns:repeat(3,minmax(0,1fr))"><button type="button" data-lord="as">As written</button><button type="button" data-lord="gf">Given name first</button><button type="button" data-lord="ff">Family name first</button></div>
   <p class="thn" style="margin:6px 0 0">Family name first is the custom in Chinese, Korean, Japanese, Vietnamese and Hungarian. Names with no fixed family name always show as written.</p>
+  <div class="rsr"><button type="button" class="rsb" data-rs="ord" aria-label="Reset name order to default">Reset</button></div>
   </section>
   <section>
   <div class="sth">Your own fields</div>
   <p class="thn" style="margin:0 0 8px">Up to nine extra details for everyone, such as Village or Profession. Saved with the tree.</p>
   <div class="acts" style="margin:0"><button class="btn" type="button" id="cfB">Your own fields</button></div>
-  </section>
-  </div>
-  <div class="setcols setp" role="tabpanel" id="setp-lines" aria-labelledby="sett-lines" tabindex="0" hidden>
-  <section>
-  <div class="sth">Line colours and styles</div>
-  <p class="thn" style="margin:0 0 8px">Pick a colour, then the picture to choose a style and thickness. Changes show straight away.</p>
-  <div class="lsx" id="lsIn"></div>
-  <div class="acts" style="margin:10px 0 0"><button class="btn" type="button" data-lsreset="1">Reset all lines</button></div>
-  </section>
-  <section>
-  <div style="font-size:12.5px;color:var(--mute);margin:18px 0 6px">Lines when the tree moves</div>
-  <div class="seg" role="group" aria-label="Line movement" style="grid-template-columns:repeat(2,minmax(0,1fr))"><button type="button" data-lines="fade">Fade</button><button type="button" data-lines="glide">Glide</button></div>
   </section>
   </div>
   <div class="setcols setp" role="tabpanel" id="setp-a11y" aria-labelledby="sett-a11y" tabindex="0" hidden>
@@ -869,6 +877,7 @@ html.a11ylp :focus-visible{outline:3px solid var(--fern);outline-offset:2px}
   <label class="stp nokeys-h" style="cursor:pointer"><div>Strong keyboard outline<small>A bold outline shows where you are. Arrow keys move between relatives, Enter opens details.</small></div><input type="checkbox" id="a11yF" class="stc"></label>
   <label class="stp" style="cursor:pointer"><div>Read names aloud<small>Says the name and relationship of whoever you select. Screen readers hear this too.</small></div><input type="checkbox" id="a11yR" class="stc"></label>
   <label class="stp" style="cursor:pointer"><div>Less motion<small>Turns off sliding and fading.</small></div><input type="checkbox" id="a11yM" class="stc"></label>
+  <div class="rsr"><button type="button" class="rsb" data-rs="a11y" aria-label="Reset accessibility to default">Reset</button></div>
   </section>
   </div>
   <div class="setcols setp" role="tabpanel" id="setp-keys" aria-labelledby="sett-keys" tabindex="0" hidden></div>
@@ -877,11 +886,13 @@ html.a11ylp :focus-visible{outline:3px solid var(--fern);outline-offset:2px}
   <div style="font-size:12.5px;color:var(--mute);margin:18px 0 4px">Side panes</div>
   <label class="stp" style="cursor:pointer"><div>Auto-hide while clicking around the tree<small>Double-click a name to open its details.</small></div><input type="checkbox" id="ahC" style="width:20px;height:20px;accent-color:var(--fern);cursor:pointer"></label>
   <label class="stp" style="cursor:pointer"><div>Auto-hide the left pane while clicking around the tree<small>Use the tab on the left edge to bring it back.</small></div><input type="checkbox" id="ahS" style="width:20px;height:20px;accent-color:var(--fern);cursor:pointer"></label>
+  <div class="rsr"><button type="button" class="rsb" data-rs="panes" aria-label="Reset side panes to default">Reset</button></div>
   </section>
   <section>
   <div style="font-size:12.5px;color:var(--mute);margin:18px 0 4px">Your name, shown in the change log</div>
   <form class="ed" data-own="1" onsubmit="return false"><input type="text" id="whoI" placeholder="Optional" autocomplete="name" aria-label="Your name"></form>
   <div class="acts" style="margin:18px 0 0"><button class="btn" type="button" id="tourB">Show the tour again</button></div>
+  <div class="rsr"><button type="button" class="rsb" data-rs="who" aria-label="Reset your name to default">Reset</button></div>
   </section>
   <section>
   <div style="font-size:12.5px;color:var(--mute);margin:18px 0 4px">Updates</div>
@@ -2119,7 +2130,7 @@ function setPal0(m, v) { try { if (v === PALDEF[m]) localStorage.removeItem(PALK
 document.addEventListener('click', e => { const b = e.target.closest('[data-pal]'); if (!b) return; const [m, v] = b.dataset.pal.split(':'); setPal(m, v); });
 try { addEventListener('storage', e => { if (e.key === PALK.l || e.key === PALK.d) applyPal(); }); } catch (e) {}
 applyPal();
-function openSettings(tab) { $('scrim').classList.add('open'); $('modal').classList.add('open'); $('modal').setAttribute('aria-hidden', 'false'); applyTheme(); showView(); lineRows(); setTab(tab || setTabCur, false); setMove(setPos.x, setPos.y); setTimeout(() => $('sett-' + setTabCur)?.focus(), 50); }
+function openSettings(tab) { if (tab === 'lines') tab = 'look'; $('scrim').classList.add('open'); $('modal').classList.add('open'); $('modal').setAttribute('aria-hidden', 'false'); applyTheme(); showView(); lineRows(); setTab(tab || setTabCur, false); setMove(setPos.x, setPos.y); setTimeout(() => $('sett-' + setTabCur)?.focus(), 50); }
 function closeSettings() { $('scrim').classList.remove('open'); $('modal').classList.remove('open'); $('modal').setAttribute('aria-hidden', 'true'); }
 $('scrim').addEventListener('click', closeSettings);
 
@@ -5217,7 +5228,7 @@ function lineRows() {
   const box = $('lsIn'); if (!box) return; const L = look().lines || {};
   box.innerHTML = LTYPES.map(([k, t, c]) => { const o = L[k] || {}; return `<div class="lsr"><span>${t}</span><input type="color" data-lsk="${k}" data-lsp="c" value="${o.c || (c.startsWith('#') ? c : '#3f6b4f')}" aria-label="${t} colour">${stylePick(k, t, o)}</div>`; }).join('');
 }
-function lineDialog() { openSettings('lines'); }
+function lineDialog() { openSettings('look'); }
 /* the Settings box can be dragged by its heading; it stays where it was put until the page reloads, and is pulled back if the window shrinks past it */
 var setPos = { x: 0, y: 0 };
 function setMove(x, y) {
@@ -5238,7 +5249,7 @@ document.addEventListener('pointerdown', e => {
   addEventListener('pointermove', mv); addEventListener('pointerup', up); addEventListener('pointercancel', up);
 });
 addEventListener('resize', () => { if ($('modal') && $('modal').classList.contains('open')) setMove(setPos.x, setPos.y); });
-/* Settings tabs: Appearance, Tree, Lines, Accessibility, General. The last one chosen opens next time, until the page reloads. */
+/* Settings tabs: Appearance (with line styles), Tree, Accessibility, General. The last one chosen opens next time, until the page reloads. */
 var setTabCur = 'look';
 function setTab(k, focus) {
   const tab = $('sett-' + k); if (!tab) return; setTabCur = k;
@@ -6150,6 +6161,28 @@ if (window.__SITE && window.__SITE.mode === 'owner') {
     const before = snapshot(); state.title = t; state.tt = 1; commit(`Renamed the tree to “${t}”`, before); const th = $('treeTitle'); if (th) th.textContent = t;
   });
 }
+/* Reset buttons at the foot of each Settings section: put just that section back to how it came (person, Dec 21) */
+(function () {
+  const redo = () => { saveLook(); syncLook(); lookCSS(); if (ui.page === 'tree') render(true); };
+  const R = {
+    theme() { themeFade(() => { setPal0('l', PALDEF.l); setPal0('d', PALDEF.d); try { localStorage.setItem(TK, 'light'); localStorage.setItem('family-archive-lastlight', 'light'); } catch (e) {} applyPal(); applyTheme(); }); },
+    uiz() { delete look().uiz; saveLook(); applyUIZ(); },
+    lmove() { lineMode = 'fade'; try { localStorage.setItem('family-archive-lines', lineMode); } catch (x) {} syncLines(); },
+    layout() { const L = look(); L.dir = 'down'; delete L.org; delete L.cmp; L.blood = 0; redo(); },
+    cards() { delete look().card; saveLook(); syncLook(); redrawTree(); },
+    boxes() { const L = look(); L.bw = 170; L.tz = 1; const g = $('genC'); if (g && g.checked) { g.checked = false; g.dispatchEvent(new Event('change', { bubbles: true })); } redo(); },
+    dead() { look().dead = 'normal'; saveLook(); syncLook(); lookCSS(); },
+    sur() { look().sur = 'cur'; saveLook(); syncLook(); namesOnly(); },
+    ord() { look().ord = 'as'; saveLook(); syncLook(); namesOnly(); },
+    a11y() { const L = look(); for (const k of ['lp', 'cv', 'sx', 'hc', 'fo', 'sp', 'rm']) delete L[k]; saveLook(); a11ySync(); a11yCSS(); applyUIZ(); },
+    panes() { autoHide = false; sideAuto = false; peek = false; try { localStorage.setItem(AK, '0'); localStorage.setItem('family-archive-side-autohide', '0'); } catch (x) {} document.querySelector('.app').classList.remove('sidecut'); syncDock(); showView(); },
+    who() { try { localStorage.removeItem('family-archive-name'); } catch (x) {} if ($('whoI')) $('whoI').value = ''; }
+  };
+  document.addEventListener('click', e => {
+    const b = e.target.closest && e.target.closest('#modal [data-rs]'); if (!b || !R[b.dataset.rs]) return;
+    R[b.dataset.rs](); b.textContent = 'Done'; setTimeout(() => { b.textContent = 'Reset'; }, 1200);
+  });
+})();
 setTimeout(navMark, 0);
 }
 </script>

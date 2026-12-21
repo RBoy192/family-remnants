@@ -98,7 +98,7 @@
     return out;
   }
   function setItems() {
-    var tabs = [["look", "Appearance"], ["tree", "Tree"], ["lines", "Lines"], ["a11y", "Accessibility"], ["gen", "General"]];
+    var tabs = [["look", "Appearance"], ["tree", "Tree"], ["a11y", "Accessibility"], ["gen", "General"]];
     var out = tabs.map(function (t) {
       return { kind: "c", key: "c:Settings: " + t[1], label: T("Settings") + ": " + T(t[1]), icon: IC.gear, run: function () { F.openSettings(t[0]); } };
     });
