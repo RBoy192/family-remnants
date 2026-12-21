@@ -1406,7 +1406,7 @@ async function passLockRoute(request, env, ctx, url, user, rest) {
 // View links can't save (saveTree refuses them), so the stripped copy can never be written back over the full tree.
 // Anything else that sends tree data to a view link (live sync etc.) must go through this too.
 // "cu" holds the family's customs (words for someone who has died, honorifics, photo privacy): a view link follows them too
-const VIEW_TOP = ["v", "people", "fams", "start", "wife", "title", "jump", "mg", "cu"];
+const VIEW_TOP = ["v", "people", "fams", "start", "wife", "title", "tt", "jump", "mg", "cu"];
 // "hn" is an honorific shown after the name, such as (rahimahullah): part of how the family writes the name
 const VIEW_PERSON = ["id", "n", "s", "sd", "f", "m", "u", "c", "tw", "fr", "hn"];
 // "st" is the marriage status (married, divorced, widowed...): like "x" it only says how the couple's line is drawn, so view links keep it; dates stay out
@@ -1678,7 +1678,7 @@ async function renameTree(request, env, ctx, url) {
   const row = await loadTree(env, ctx.tree);
   if (!row) return json({ error: "not_found" }, 404);
   const data = safeJson(row.data); if (!data) return json({ error: "bad_tree" }, 500);
-  data.title = title;
+  data.title = title; data.tt = 1;
   const text = JSON.stringify(data), next = row.version + 1, t = now();
   const res = await env.DB.prepare("UPDATE trees SET version = ?, data = ?, updated_at = ?, updated_by = ? WHERE id = ? AND version = ?").bind(next, text, t, ctx.by, ctx.tree, row.version).run();
   if (res.meta.changes !== 1) return json({ error: "Someone saved this tree just now. Try again." }, 409);

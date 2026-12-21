@@ -42,6 +42,7 @@ html.thfade,html.thfade *,html.thfade *::before,html.thfade *::after{transition:
 .side{width:280px;flex:none;background:var(--panel);border-right:1px solid var(--line);padding:22px 16px 16px;display:flex;flex-direction:column;gap:18px;overflow:auto}
 .brand{font:600 22px/1.1 "Source Serif 4",Georgia,serif;padding:0 8px}
 .brand small{display:block;font:400 12.5px "Inter",sans-serif;color:var(--mute);margin-top:4px}
+h1.renh{cursor:pointer;border-radius:6px}h1.renh:hover,h1.renh:focus-visible{text-decoration:underline dotted;text-decoration-thickness:1px;text-underline-offset:6px}
 .brand small.renm{cursor:pointer;border-radius:4px}.brand small.renm:hover,.brand small.renm:focus-visible{color:var(--ink);text-decoration:underline dotted;text-underline-offset:3px}
 .search{position:relative;padding:0 4px}
 .search input{width:100%;height:42px;border:1px solid var(--line);border-radius:10px;padding:0 12px;background:var(--card);font-size:16px}
@@ -1519,10 +1520,13 @@ function boxHTML(n) {
 }
 
 let lastL = null, O = { x: 0, y: 0 }, cam = { x: 0, y: 0, z: 1 }, camInit = false;
+/* a name the owner typed for the tree (state.tt marks it) replaces the "<person>'s family tree" heading; owners click the heading to rename */
+const customTitle = () => (state.tt && state.title ? state.title : '');
+const ttAttr = () => (window.__SITE && window.__SITE.mode === 'owner' ? ' class="renh" tabindex="0" role="button" title="Rename this tree"' : '');
 function treeView() {
   const rp = P.get(ui.root), pp = primaryPartner(ui.root);
   const who = pp ? `${first(rp)} & ${first(P.get(pp))}` : first(rp);
-  return `<div class="head"><div><div class="crumb">Family tree</div><h1 id="treeTitle">${esc(who === 'Your' ? 'Your family tree' : who + "'s family tree")}</h1><div class="trail" id="trail">${trailHTML()}</div></div>
+  return `<div class="head"><div><div class="crumb">Family tree</div><h1 id="treeTitle"${ttAttr()}>${esc(customTitle() || (who === 'Your' ? 'Your family tree' : who + "'s family tree"))}</h1><div class="trail" id="trail">${trailHTML()}</div></div>
   <div class="chips tcol"><span class="modesp" aria-hidden="true"></span><button class="btn" type="button" data-reset="1" title="Back to where the tree starts"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5"/></svg>Reset view</button></div></div>
   <div class="stage" id="stage" aria-label="Family tree. Drag to move around, click a name to centre on it.">
     <div class="world" id="world"></div>
@@ -1574,7 +1578,7 @@ function paintTree(fromId, animate) {
   let ghosts = '';
   if (motion) for (const it of prevSC.items.values()) if (it !== pa) ghosts += boxHTML(it).replace('class="box', 'class="box ghost').replace(/ data-id="[^"]*"/, '').replace(/ data-addfor="[^"]*"/, '');
   world.innerHTML = ghosts + sceneHTML(sc); SC = sc;
-  $('treeTitle').textContent = (L.pp ? `${first(P.get(L.focus))} & ${first(P.get(L.pp))}` : first(P.get(L.focus))) + "'s family tree"; if ($('treeTitle').textContent === "Your's family tree") $('treeTitle').textContent = 'Your family tree';
+  $('treeTitle').textContent = (L.pp ? `${first(P.get(L.focus))} & ${first(P.get(L.pp))}` : first(P.get(L.focus))) + "'s family tree"; if ($('treeTitle').textContent === "Your's family tree") $('treeTitle').textContent = 'Your family tree'; if (customTitle()) $('treeTitle').textContent = customTitle();
   document.querySelectorAll('.chip[data-root]').forEach(c => c.classList.toggle('on', c.dataset.root === ui.root));
   if (first0) centerFocus(false, true); else if (animate) centerFocus(true, false); else applyCam(false);
   if (!motion) return;
@@ -6102,6 +6106,8 @@ if (window.__SITE && window.__SITE.mode === 'owner') {
     const i = document.querySelector('#renF input'); if (i) { i.focus(); i.select(); }
   };
   cnt.addEventListener('click', renAsk);
+  document.addEventListener('click', e => { if (e.target.closest && e.target.closest('#treeTitle.renh')) renAsk(); });
+  document.addEventListener('keydown', e => { if ((e.key === 'Enter' || e.key === ' ') && e.target.id === 'treeTitle' && e.target.classList.contains('renh')) { e.preventDefault(); renAsk(); } });
   cnt.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); renAsk(); } });
   document.addEventListener('click', e => { if (e.target.closest && e.target.closest('[data-renx]')) closeG(); });
   document.addEventListener('submit', e => {
@@ -6109,7 +6115,7 @@ if (window.__SITE && window.__SITE.mode === 'owner') {
     const t = String(new FormData(f).get('t') || '').replace(/[\u0000-\u001f<>]/g, '').trim().slice(0, 80);
     if (!t) { $('renErr').textContent = 'Give the tree a name.'; return; }
     closeG(); if (t === shownName()) return;
-    const before = snapshot(); state.title = t; commit(`Renamed the tree to “${t}”`, before);
+    const before = snapshot(); state.title = t; state.tt = 1; commit(`Renamed the tree to “${t}”`, before); const th = $('treeTitle'); if (th) th.textContent = t;
   });
 }
 setTimeout(navMark, 0);
