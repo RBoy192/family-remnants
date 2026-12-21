@@ -285,7 +285,7 @@
  "Can I enter names in Arabic script?": "Tôi có thể nhập tên bằng chữ Ả Rập không?",
  "Yes. Every person can have a name in their original script as well as the Latin spelling.": "Được. Mỗi người đều có thể có tên bằng chữ viết gốc cùng với cách viết chữ Latin.",
  "Does it support right-to-left languages?": "Công cụ có hỗ trợ ngôn ngữ viết từ phải sang trái không?",
- "Yes. Arabic, Persian, Urdu and Hebrew switch the whole layout to right-to-left.": "Có. Tiếng Ả Rập, Ba Tư, Urdu và tiếng Do Thái sẽ chuyển toàn bộ bố cục sang từ phải sang trái.",
+ "Yes. Arabic, Persian, Urdu and Hebrew switch the whole layout to right-to-left.": "Có. Tiếng Ả Rập, Ba Tư, Urdu và tiếng Do Thái sẽ chuyển toàn bộ bố cục sang kiểu từ phải sang trái.",
  "Can I use the Hijri calendar?": "Tôi có thể dùng lịch Hijri không?",
  "Yes. Dates can be shown beside several world calendars, including Hijri.": "Được. Ngày tháng có thể hiển thị cạnh nhiều loại lịch trên thế giới, trong đó có Hijri.",
  "Family Echo Alternative: Free Family Tree Maker with GEDCOM Import": "Lựa chọn thay thế Family Echo: công cụ làm cây gia phả miễn phí có nhập GEDCOM",
@@ -568,7 +568,7 @@
  "No. A GEDCOM file contains text only, so photos and documents have to be saved from Ancestry and attached to each person here.": "Không. Tệp GEDCOM chỉ chứa chữ, nên bạn phải lưu ảnh và tài liệu từ Ancestry rồi đính kèm vào từng người ở đây.",
  "Will my tree on Ancestry change?": "Cây của tôi trên Ancestry có bị thay đổi không?",
  "No. Exporting only makes a copy, and your tree on Ancestry stays as it is.": "Không. Việc xuất chỉ tạo ra một bản sao, và cây của bạn trên Ancestry vẫn giữ nguyên.",
- "Are you affiliated with Ancestry?": "Quý vị có liên kết với Ancestry không?",
+ "Are you affiliated with Ancestry?": "Các bạn có liên kết với Ancestry không?",
  "No. Family Remnants is an independent site.": "Không. Family Remnants là một trang độc lập.",
  "Imports from Ancestry and MyHeritage exports work the same way. <1>More on GEDCOM</1>, or the <2>guide to moving from Ancestry</2>.": "Việc nhập từ tệp xuất của Ancestry và MyHeritage cũng làm tương tự. <1>Xem thêm về GEDCOM</1>, hoặc <2>hướng dẫn chuyển từ Ancestry</2>."
 }
