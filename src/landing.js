@@ -274,7 +274,7 @@ ${chart}
 <div class="grid">
 ${priv}
 </div>
-<p class="fine">Your tree is saved on our servers so it opens on every device. It is not end-to-end encrypted, so if you want it only on your own device, use the offline app. <a href="/privacy">Read the privacy policy</a>.</p>
+<p class="fine">Syncing is optional. If you sign in, your tree is saved on our servers so it opens on every device. If you would rather keep it only on your own device, use the offline app and never sync it. <a href="/privacy">Read the privacy policy</a>.</p>
 </section>
 
 <section id="features" aria-labelledby="fH">
