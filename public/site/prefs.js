@@ -276,7 +276,7 @@
   function chk(id, title, small, on) {
     return '<label class="stp" style="cursor:pointer"><div>' + esc(T(title)) + (small ? "<small>" + esc(T(small)) + "</small>" : "") + '</div><input type="checkbox" id="' + id + '" class="stc"' + (on ? " checked" : "") + "></label>";
   }
-  var NORESET = ["df", "nm", "cdel"]; /* sections that hold one segmented choice need no Reset */
+  var NORESET = ["df", "nm", "cdel", "sv", "nw", "lv", "snd", "lite", "bk"]; /* sections that hold one segmented choice need no Reset */
   function sec(k, title, note, body) {
     return '<section data-pfs="' + k + '"><div class="sth">' + esc(T(title)) + "</div>" + (note ? '<p class="pfn" style="margin:0 0 8px">' + esc(T(note)) + "</p>" : "") + body +
       (NORESET.indexOf(k) < 0 ? '<div class="rsr"><button type="button" class="rsb" data-pr="' + k + '" aria-label="' + esc(T("Reset to default")) + '">' + esc(T("Reset")) + "</button></div>" : "") + "</section>";
