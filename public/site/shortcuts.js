@@ -43,7 +43,7 @@
   ];
   var BY = {}; ACTS.forEach(function (a) { BY[a.id] = a; });
   /* keys that already mean something fixed, so they cannot be given to an action */
-  var FIXED = /^(escape|enter|delete|backspace|tab|space|arrowup|arrowdown|arrowleft|arrowright|home|end|pageup|pagedown|\?|\/|[1-9]| )$/;
+  var FIXED = /^(escape|enter|delete|backspace|tab|space|arrowup|arrowdown|arrowleft|arrowright|home|end|pageup|pagedown|\?|[1-9]| )$/;
 
   function phone() {
     try { if (window.Capacitor) return true; return !!(window.matchMedia && matchMedia("(max-width:900px), (hover:none) and (pointer:coarse)").matches); } catch (e) { return false; }
@@ -60,7 +60,7 @@
     if (b === "+" && (k === "+" || k === "=")) return true;
     return k.toLowerCase() === b;
   }
-  function show(id) { var k = key(id); return (k === " " ? "Space" : k.toUpperCase()) + (id === "search" ? "  /" : ""); }
+  function show(id) { var k = key(id); return (k === " " ? "Space" : k.toUpperCase()) + ""; }
   function clashes(id) { var b = key(id); return ACTS.filter(function (a) { return a.id !== id && key(a.id) === b; }); }
 
   window.__frKeys = {

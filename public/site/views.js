@@ -313,7 +313,7 @@
       ["P", "Print this view"],
       ["T", "Present the tree full screen, for a TV"],
       ["Y", "Watch the family grow through the years"],
-      ["/  F", "Search by name"]
+      ["F", "Search by name"]
     ]).concat([
       ["Delete", "Delete the selected person"],
       ["Ctrl+Z", "Undo"],
