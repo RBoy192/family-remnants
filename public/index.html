@@ -938,13 +938,15 @@ form.ed[data-auto] .chk{margin:6px 0 0}
 #gmodal.wide{width:min(600px,calc(100vw - 32px))}
 #gmodal.xwide{width:min(820px,calc(100vw - 32px))}
 /* floating "Add…" list that fades in beside a clicked name: no card behind it, drawn on the background beneath the boxes (person asked Dec 19) */
-.nmenu{position:absolute;z-index:1;display:flex;flex-direction:column;align-items:flex-start;gap:1px;pointer-events:none}
+.nmenu{position:absolute;z-index:1;display:flex;flex-direction:column;align-items:flex-start;gap:8px;padding:2px 0 2px 16px;border-left:1px solid light-dark(#b9ae94,#4a565e);pointer-events:none}
 .nmenu>*{opacity:0;transform:translateY(4px);animation:nmIn .46s ease forwards;animation-delay:calc(var(--i)*150ms)}
 .nmenu.nmout>*{animation:nmOut .27s ease forwards;animation-delay:0s}
-.nmenu .nmh,.nmenu button{font:300 15px/1.3 "Inter",system-ui,sans-serif;letter-spacing:.01em;background:linear-gradient(180deg,light-dark(#a8741f,#fbe6bc),light-dark(#76500f,#dba764));-webkit-background-clip:text;background-clip:text;color:transparent;-webkit-text-fill-color:transparent;filter:drop-shadow(0 0 4px var(--paper)) drop-shadow(0 0 7px var(--paper))}
-.nmenu .nmh{font-weight:500;padding:2px 8px}
-.nmenu button{pointer-events:auto;border:0;margin:0;padding:2px 8px;cursor:pointer;border-radius:6px;text-align:left;font-weight:600}
-.nmenu button:hover,.nmenu button:focus-visible{filter:drop-shadow(0 0 4px var(--paper)) drop-shadow(0 0 8px light-dark(#dba764,#fbe6bc))}
+.nmenu .nmh,.nmenu button{font:300 14px/1.3 "Inter",system-ui,sans-serif;color:light-dark(#3b3a33,#e6e4dc);text-shadow:0 0 4px var(--paper),0 0 8px var(--paper)}
+.nmenu .nmh{font-size:10px;font-weight:400;letter-spacing:.2em;text-transform:uppercase;color:light-dark(#8a8270,#8c98a0);margin-bottom:3px}
+.nmenu button{position:relative;pointer-events:auto;border:0;margin:0;padding:1px 0;background:none;cursor:pointer;text-align:left}
+.nmenu button::before{content:"";position:absolute;left:-17px;top:0;bottom:0;width:1px;background:light-dark(#2f4a38,#a9d0b3);opacity:0}
+.nmenu button:hover,.nmenu button:focus-visible{font-weight:400;color:light-dark(#2f4a38,#a9d0b3);outline:0}
+.nmenu button:hover::before,.nmenu button:focus-visible::before{opacity:1}
 @keyframes nmIn{to{opacity:1;transform:none}}
 @keyframes nmOut{from{opacity:1;transform:none}to{opacity:0}}
 @media (prefers-reduced-motion:reduce){.nmenu>*{animation-duration:.01s;animation-delay:0s}}
@@ -3963,7 +3965,7 @@ function nmShow(id) {
   nmT = setTimeout(() => {
     const it = SC && SC.items.get(id), w = $('world'); if (!it || !w || ui.sel !== id) return;
     const m = document.createElement('div'); m.id = 'nmenu'; m.className = 'nmenu'; m.setAttribute('role', 'menu');
-    m.innerHTML = `<div class="nmh" style="--i:0">Add…</div>` + rows.map((r, i) => `<button type="button" role="menuitem" data-nm="${r[0]}" style="--i:${i + 1}">${r[1]}</button>`).join('');
+    m.innerHTML = `<div class="nmh" style="--i:0">Add</div>` + rows.map((r, i) => `<button type="button" role="menuitem" data-nm="${r[0]}" style="--i:${i + 1}">${r[1]}</button>`).join('');
     m.style.visibility = 'hidden'; w.appendChild(m);
     const W = m.offsetWidth, H = m.offsetHeight, g = 14, segs = [];
     for (const l of SC.lines || []) String(l.d || '').replace(/([MHV])\s*([-\d.e]+)(?:\s+([-\d.e]+))?/g, (a, c, u, v) => { segs.push([c, +u, v == null ? null : +v]); return a; });
