@@ -72,19 +72,19 @@ const pct = (a, b) => (b > 0 ? Math.round((a / b) * 100) : 0);
 const niceMax = (m) => { if (m <= 4) return 4; const p = Math.pow(10, Math.floor(Math.log10(m))), f = m / p; return (f <= 1 ? 1 : f <= 2 ? 2 : f <= 5 ? 5 : 10) * p; };
 const shortDay = (d) => new Date(d + "T00:00:00Z").toLocaleDateString("en-US", { month: "short", day: "numeric", timeZone: "UTC" });
 
-// bars over time; days = [{d:"2026-12-01", v:3}]
-function barChart(title, days, unit) {
-  const W = 600, H = 150, L = 30, B = 20, T = 8, R = 4, n = days.length;
-  const mx = niceMax(Math.max(0, ...days.map((x) => x.v))), bw = (W - L - R) / n, ih = H - B - T;
+// a line over time; days = [{d:"2026-12-01", v:3}]
+function lineChart(title, days, unit) {
+  const W = 600, H = 150, L = 30, B = 20, T = 8, R = 8, n = days.length;
+  const mx = niceMax(Math.max(0, ...days.map((x) => x.v))), ih = H - B - T, step = (W - L - R) / (n - 1);
+  const px = (i) => L + i * step, py = (v) => T + ih - (v / mx) * ih;
   const total = days.reduce((s, x) => s + x.v, 0);
   let g = "";
   for (const f of [0, 0.5, 1]) { const y = T + ih - ih * f; g += `<line x1="${L}" x2="${W - R}" y1="${y}" y2="${y}" class="gl"/><text x="${L - 4}" y="${y + 3}" class="ax" text-anchor="end">${fmt(Math.round(mx * f))}</text>`; }
-  days.forEach((x, i) => {
-    const h = (x.v / mx) * ih, bx = L + i * bw;
-    g += `<rect x="${bx + 1}" y="${T + ih - h}" width="${Math.max(1, bw - 2)}" height="${Math.max(h, x.v ? 1.5 : 0)}" rx="1.5" class="bar"><title>${esc(shortDay(x.d))}: ${fmt(x.v)} ${esc(unit)}</title></rect>`;
-  });
-  [0, Math.floor((n - 1) / 2), n - 1].forEach((i, k) => { g += `<text x="${L + i * bw + (k === 0 ? 0 : k === 2 ? bw : bw / 2)}" y="${H - 5}" class="ax" text-anchor="${k === 0 ? "start" : k === 2 ? "end" : "middle"}">${esc(shortDay(days[i].d))}</text>`; });
-  return `<figure class="ch"><figcaption><b>${esc(title)}</b><span>${fmt(total)} in ${n} days</span></figcaption><svg viewBox="0 0 ${W} ${H}" role="img" aria-label="${esc(title)}: ${fmt(total)} in the last ${n} days" preserveAspectRatio="none">${g}</svg></figure>`;
+  const pts = days.map((x, i) => px(i).toFixed(1) + "," + py(x.v).toFixed(1));
+  g += `<polygon points="${L},${T + ih} ${pts.join(" ")} ${px(n - 1).toFixed(1)},${T + ih}" class="area"/><polyline points="${pts.join(" ")}" class="line"/>`;
+  days.forEach((x, i) => { g += `<circle cx="${px(i).toFixed(1)}" cy="${py(x.v).toFixed(1)}" r="${x.v ? 2.6 : 1.6}" class="dot"><title>${esc(shortDay(x.d))}: ${fmt(x.v)} ${esc(unit)}</title></circle>`; });
+  [0, Math.floor((n - 1) / 2), n - 1].forEach((i, k) => { g += `<text x="${px(i)}" y="${H - 5}" class="ax" text-anchor="${k === 0 ? "start" : k === 2 ? "end" : "middle"}">${esc(shortDay(days[i].d))}</text>`; });
+  return `<figure class="ch"><figcaption><b>${esc(title)}</b><span>${fmt(total)} in ${n} days</span></figcaption><svg viewBox="0 0 ${W} ${H}" role="img" aria-label="${esc(title)}: ${fmt(total)} in the last ${n} days">${g}</svg></figure>`;
 }
 
 // horizontal bars as HTML so the numbers stay real text; rows = [{label, n, note?}]
@@ -222,8 +222,8 @@ export async function adminStats(env, ensureSchema) {
 .stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;margin:0 0 22px}.stat{border:1px solid var(--line,#d9d4c7);border-radius:10px;padding:12px 14px;display:flex;flex-direction:column;gap:2px}.stat b{font:600 1.7rem/1.1 "Source Serif 4",Georgia,serif}.stat span{font-size:.85rem}.stat small{font-size:.75rem;opacity:.7}
 .ss{margin:26px 0 0}.ss h2{font:600 1.2rem "Source Serif 4",Georgia,serif;margin:0 0 2px}.ssub{color:var(--muted);font-size:.85rem;margin:0 0 10px}
 .grid2{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:18px 26px}
-.ch{margin:0 0 14px}.ch figcaption{display:flex;justify-content:space-between;gap:8px;font-size:.85rem;margin:0 0 4px}.ch figcaption span{color:var(--muted)}.ch svg{width:100%;height:150px;display:block}
-.ch .bar{fill:var(--fern)}.ch .gl{stroke:var(--line);stroke-width:1}.ch .ax{fill:var(--muted);font:10px Inter,system-ui,sans-serif}
+.ch{margin:0 0 14px}.ch figcaption{display:flex;justify-content:space-between;gap:8px;font-size:.85rem;margin:0 0 4px}.ch figcaption span{color:var(--muted)}.ch svg{width:100%;height:auto;display:block}
+.ch .line{fill:none;stroke:var(--fern);stroke-width:2;stroke-linejoin:round;stroke-linecap:round}.ch .area{fill:var(--fern);opacity:.1}.ch .dot{fill:var(--fern)}.ch .gl{stroke:var(--line);stroke-width:1}.ch .ax{fill:var(--muted);font:10px Inter,system-ui,sans-serif}
 .hb{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:7px}.hb li{display:grid;grid-template-columns:minmax(90px,38%) 1fr auto;gap:8px;align-items:center;font-size:.86rem}
 .hl{overflow:hidden;text-overflow:ellipsis}.hr{height:10px;border-radius:5px;background:color-mix(in srgb,var(--line) 70%,transparent);overflow:hidden}.hr i{display:block;height:100%;border-radius:5px;background:var(--fern)}
 .hn{font-variant-numeric:tabular-nums;text-align:right;white-space:nowrap}.hn small,.empty2{color:var(--muted);font-size:.78rem}
@@ -234,7 +234,7 @@ export async function adminStats(env, ensureSchema) {
 <h1>Site numbers</h1>
 <div class="stats">${tile(nUsers, "Accounts", s7 + " new this week · " + s30 + " in 30 days")}${tile(act7, "Active this week", act1 + " today · " + act30 + " in 30 days")}${tile(subs.c || 0, "Plus subscribers", (shared.c || 0) + " people they share Plus with")}${tile(treeCount, "Trees", fmt(totalPeople) + " people in all · median " + median)}${tile(v7, "Visits, last 7 days", vToday + " today · " + fmt(v30) + " in 30 days")}${tile(pct(s30, v30) + "%", "Visit to account", s30 + " accounts from " + fmt(v30) + " visits, 30 days")}</div>
 ${sec("What the numbers suggest", `<ul class="hints">${hints.map((h) => `<li>${esc(h)}</li>`).join("")}</ul>`)}
-${sec("The last 30 days", `<div class="grid2">${barChart("Visits to the front page and /start", vSeries, "visits")}${barChart("New accounts", sSeries, "accounts")}${barChart("New trees", tSeries, "trees")}</div>`)}
+${sec("The last 30 days", `<div class="grid2">${lineChart("Visits to the front page and /start", vSeries, "visits")}${lineChart("New accounts", sSeries, "accounts")}${lineChart("New trees", tSeries, "trees")}</div>`)}
 ${sec("Where visits come from", `<div class="grid2"><div><h3 class="h3">Device</h3>${hbars(dev.map((r) => ({ label: DEV[r.val] || r.val, n: r.n })), { base: devTot })}</div><div><h3 class="h3">How they arrived</h3>${hbars(src.map((r) => ({ label: SRC[r.val] || r.val, n: r.n })), { base: srcTot })}</div><div><h3 class="h3">Browser language</h3>${hbars(langTop, { base: langTot })}</div></div>`, "Last 30 days, front page and /start. Bots and link previews are left out of the language and arrival numbers.")}
 ${sec("Pages people open", hbars(pageBars) + (ev("share-link-opened") || ev("invite-opened") ? `<p class="sm">Also in 30 days: ${fmt(ev("share-link-opened"))} share link${ev("share-link-opened") === 1 ? "" : "s"} opened and ${fmt(ev("invite-opened"))} invite${ev("invite-opened") === 1 ? "" : "s"} opened.</p>` : ""), "Page loads in the last 30 days.")}
 ${sec("From visit to account", hbars(funnelWeb, { base: funnelWeb[0].n }), "Last 30 days. Each step counts page loads or accounts, not the same people, so read it as a rough guide.")}
