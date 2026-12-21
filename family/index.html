@@ -814,11 +814,6 @@ html.a11ylp :focus-visible{outline:3px solid var(--fern);outline-offset:2px}
   <div class="lsx" id="lsIn"></div>
   <div class="acts" style="margin:10px 0 0"><button class="btn" type="button" data-lsreset="1">Reset all lines</button></div>
   </section>
-  <section>
-  <div style="font-size:12.5px;color:var(--mute);margin:0 0 6px">Lines when the tree moves</div>
-  <div class="seg" role="group" aria-label="Line movement" style="grid-template-columns:repeat(2,minmax(0,1fr))"><button type="button" data-lines="fade">Fade</button><button type="button" data-lines="glide">Glide</button></div>
-  <div class="rsr"><button type="button" class="rsb" data-rs="lmove" aria-label="Reset line movement to default">Reset</button></div>
-  </section>
   </div>
   <div class="setcols setp" role="tabpanel" id="setp-tree" aria-labelledby="sett-tree" tabindex="0" hidden>
   <section>
@@ -1338,8 +1333,13 @@ function liveReplace(d, fix) {
     const top = body.scrollTop; showNow(dview.id); body.scrollTop = top;
   }
 }
+let SCV = 0; const SCACHE = new Map();
+/* any saved setting can change how cards are sized or placed, so it clears the remembered layouts */
+try { const si = Storage.prototype.setItem, ri = Storage.prototype.removeItem; Storage.prototype.setItem = function (k, v) { if (this === localStorage && !/-(view-v2|draft-v1|lastlight)$/.test(k)) sceneBump(); return si.call(this, k, v); }; Storage.prototype.removeItem = function (k) { if (this === localStorage) sceneBump(); return ri.call(this, k); }; } catch (e) {}
+try { document.fonts.addEventListener('loadingdone', e => { if ([...(e.fontfaces || [])].some(ff => /Source Serif|Inter/i.test(ff.family))) sceneBump(); }); document.fonts.ready.then(() => sceneBump()); } catch (e) {}
 let P, kidsOf, famsOf;
 function index() {
+  if (typeof sceneBump === 'function') sceneBump();
   for (const p of state.people) { if (p.b) p.b = normDate(p.b); if (p.dd) p.dd = normDate(p.dd); }
   P = new Map(state.people.map(p => [p.id, p]));
   kidsOf = new Map(); famsOf = new Map();
@@ -2673,7 +2673,25 @@ function echoRows(items, shift) {
   let y = top0;
   rows.forEach((row, n) => { if (n) y += Math.max(34, (need.get(n) || 0) + 12); for (const i of row) i.y = y + off.get(i); shift.set(ds[n], (shift.get(ds[n]) || 0) + y - old.get(ds[n])); y += Math.max(...row.map(i => off.get(i) + i.h)); });
 }
+/* remembered layouts: the same data, settings and view always lay out the same, so a finished layout is kept (the last 40) and handed back at once; any data edit (index), setting write (localStorage) or font load clears them */
+function sceneBump() { SCV++; SCACHE.clear(); }
+function sceneKey() {
+  if (hlSet || dupKeep || gapOne || dupPair || hlPath || NMG || !lastL) return null;
+  const h = heldIds();
+  return [SCV, ui.page, ui.sel, ui.root, VIEW.u, VIEW.v, VIEW.h, everyOn ? 1 : 0, wide() ? 1 : 0, expanded.join(','), h ? [...h].sort().join(',') : '-'].join('|');
+}
+function cloneScene(sc) {
+  const items = steadyCopy(sc.items, 0, 0), re = q => (q && q.key && items.get(q.key)) || q;
+  return { ...sc, items, lines: sc.lines.slice(), home: sc.home ? { ...sc.home, item: re(sc.home.item) } : sc.home, labels: (sc.labels || []).map(l => ({ ...l })) };
+}
 function computeScene() {
+  const k = sceneKey(), hit = k && SCACHE.get(k);
+  if (hit) { SCACHE.delete(k); SCACHE.set(k, hit); ECHO = cmpOn(); document.documentElement.classList.toggle('org-echo', ECHO); return cloneScene(hit); }
+  const sc = computeSceneRaw();
+  if (k && sceneKey() === k) { SCACHE.set(k, cloneScene(sc)); if (SCACHE.size > 40) SCACHE.delete(SCACHE.keys().next().value); }
+  return sc;
+}
+function computeSceneRaw() {
   pMemo = new Map();
   ECHO = cmpOn(); XG = ECHO ? EG : 14; document.documentElement.classList.toggle('org-echo', ECHO);
   try {
@@ -3650,24 +3668,15 @@ function steadyOut(sc, m, sx, sy, ds, dy) {
   const rdy = d => { if (!ds) return 0; const n = ds.indexOf(d); return n < 0 ? 0 : dy[n]; };
   return { ...sc, items: m, lines, home: h, labels: (sc.labels || []).map(l => ({ ...l, x: l.x + sx, y: l.y + sy + rdy(l.d) })) };
 }
-// glide existing boxes to their new spots, fade in only the newcomers
+// cards snap to their new spots (nothing glides); only newly opened cards and lines fade in
 function drawGrow(prev, sc) {
   sc = steady(prev, sc);
   const world = $('world'); const oldPaths = new Set(prev.lines.map(l => l.d));
-  const gone = [...prev.items.values()].filter(i => !sc.items.has(i.key));
-  world.innerHTML = (RM() ? '' : gone.map(i => boxHTML(i).replace('class="box', 'class="box ghost').replace(/ data-id="[^"]*"/, '').replace(/ data-addfor="[^"]*"/, '')).join('')) + sceneHTML(sc); SC = sc;
+  world.innerHTML = sceneHTML(sc); SC = sc;
   if (RM() || LIVEADJ) return;
-  world.querySelectorAll('.box.ghost').forEach(g => { const a = g.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 280, easing: 'ease-out', fill: 'forwards' }); a.onfinish = () => g.remove(); });
-  const ease = 'cubic-bezier(.25,.8,.25,1)'; let moved = gone.length > 0;
-  world.querySelectorAll('.box:not(.ghost)').forEach(el => {
-    const it = sc.items.get(el.dataset.k), old = prev.items.get(el.dataset.k); if (!it) return;
-    if (old) { const dx = old.x - it.x, dy = old.y - it.y; if (Math.abs(dx) > .5 || Math.abs(dy) > .5) { moved = true; el.animate([{ transform: `translate(${dx}px,${dy}px)` }, { transform: 'none' }], { duration: 600, easing: ease }); } }
-    else el.animate([{ opacity: 0, transform: 'scale(.94)' }, { opacity: 1, transform: 'none' }], { duration: 420, delay: 300, easing: ease, fill: 'backwards' });
-  });
+  world.querySelectorAll('.box').forEach(el => { if (!prev.items.has(el.dataset.k)) el.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 240, easing: 'ease-out', fill: 'backwards' }); });
   const svg = world.querySelector('svg.links');
-  if (lineMode === 'glide') glideLines(prev, sc, svg);
-  else if (moved) svg.animate([{ opacity: 0 }, { opacity: 0, offset: .66, easing: 'ease-out' }, { opacity: 1 }], { duration: 1100 });
-  else svg.querySelectorAll('path').forEach(p => { if (!oldPaths.has(p.getAttribute('d'))) p.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 380, delay: 720, fill: 'backwards' }); });
+  if (svg) svg.querySelectorAll('path').forEach(p => { if (!oldPaths.has(p.getAttribute('d'))) p.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 240, easing: 'ease-out', fill: 'backwards' }); });
 }
 // steps between two people through parent, child and spouse links (a sibling is 2, a cousin 4)
 function hops(a, b, max = 4) {
@@ -3680,6 +3689,38 @@ function hops(a, b, max = 4) {
   }
   return Infinity;
 }
+function growNear(id) {
+  const near = kinFilter([id, ...partners(id).map(([q]) => q)].filter(x => P.has(x)));
+  const src = expandAll(baseItems(), expanded), keepE = new Set(expanded.filter(e => near(e))), need = [id, ...keepE];
+  while (need.length) { const s = src.get(need.pop()); if (s && !keepE.has(s)) { keepE.add(s); need.push(s); } }
+  return expanded.filter(e => keepE.has(e) && e !== id);
+}
+/* work out, ahead of time, the layout a plain click on this card will need (kept in SCACHE); nothing on screen changes */
+function prefetchClick(id) {
+  if (!SC || ui.page !== 'tree' || !P.has(id) || id === ui.sel || openDownNow || openUpNow || everyOn || NMG || !SC.items.has(id) || !sceneKey()) return;
+  const e0 = expanded, s0 = ui.sel, l0 = lastL;
+  try { ui.sel = id; expanded = growNear(id); expanded.push(id); computeScene(); } catch (x) { /* a failed guess costs nothing */ } finally { expanded = e0; ui.sel = s0; lastL = l0; }
+}
+const whenIdle = f => (window.requestIdleCallback ? requestIdleCallback(f, { timeout: 600 }) : setTimeout(f, 30));
+let pfBox = null, pfT = 0;
+document.addEventListener('pointerover', e => {
+  if (e.pointerType === 'touch' || e.pointerType === 'pen') return;
+  const b = e.target.closest && e.target.closest('.box[data-id]'); if (b === pfBox) return;
+  clearTimeout(pfT); pfBox = b; if (!b) return;
+  pfT = setTimeout(() => whenIdle(() => { if (pfBox === b && b.isConnected) prefetchClick(b.dataset.id); }), 100);
+});
+/* phones have no hover: after a tap, get ready for the two cards nearest the middle that still have closed relatives */
+let pfPhone = 0;
+function prefetchPhone() {
+  clearTimeout(pfPhone); if (matchMedia('(hover:hover)').matches) return;
+  pfPhone = setTimeout(() => whenIdle(() => {
+    if (!SC || ui.page !== 'tree') return;
+    const s = $('stage'); if (!s) return; const cx = (aimX(s) - cam.x) / cam.z, cy = (aimY(s) - cam.y) / cam.z;
+    const hid = id => [...parents(id), ...children(id), ...siblings(id), ...partners(id).map(([q]) => q)].some(r => P.has(r) && !SC.items.has(r));
+    const list = [...SC.items.values()].filter(i => i.id && i.id !== ui.sel && hid(i.id)).sort((a, b) => Math.hypot(a.x + a.w / 2 - cx, a.y + a.h / 2 - cy) - Math.hypot(b.x + b.w / 2 - cx, b.y + b.h / 2 - cy)).slice(0, 2);
+    let n = 0; const next = () => { const i = list[n++]; if (i) { prefetchClick(i.id); whenIdle(next); } }; next();
+  }), 700);
+}
 function growAround(id, keepAll) {
   if (!SC) return;
   const prev = SC, before = expanded.join(',');
@@ -3687,10 +3728,7 @@ function growAround(id, keepAll) {
     const ids = new Set([...(heldIds() || []), ...prev.items.keys()]);
     expanded = expanded.filter(e => e !== id); held = { arr: expanded, ids };
   } else { // close branches opened for people more than 2 steps away, but keep any that brought the clicked person (or a kept branch) onto the tree
-    const near = kinFilter([id, ...partners(id).map(([q]) => q)].filter(x => P.has(x)));
-    const src = expandAll(baseItems(), expanded), keepE = new Set(expanded.filter(e => near(e))), need = [id, ...keepE];
-    while (need.length) { const s = src.get(need.pop()); if (s && !keepE.has(s)) { keepE.add(s); need.push(s); } }
-    expanded = expanded.filter(e => keepE.has(e) && e !== id);
+    expanded = growNear(id);
   }
   expanded.push(id);
   if (openDownNow) { /* every descendant, and their husbands and wives, opens and is held like a Shift+click */
@@ -3744,6 +3782,7 @@ function select(id, move, key, tap) {
     if (SC && SC.items.has(id)) { if (reveal) panToNode(id, id); else if (again && !shiftPick && expanded.includes(id)) foldAround(id); else growAround(id, shiftPick); panToNode(id, id); }   // already on the tree: just glide the view to it
     else focusOn(id, null);                                                 // not drawn yet (search, details links): build its branch
     if (tap && !shut) nmShow(id);
+    prefetchPhone();
   }
 }
 document.addEventListener('submit', e => {
@@ -4292,14 +4331,6 @@ function legendHTML() { const sw = (c, t) => `<li><svg width="34" height="12" ar
 function lineSty(cls) { const svg = document.querySelector('#world svg.links'); if (!svg) return null; const p = document.createElementNS('http://www.w3.org/2000/svg', 'path'); p.setAttribute('class', cls || ''); svg.appendChild(p); const cs = getComputedStyle(p), d = (cs.strokeDasharray || 'none').replace(/px/g, '').trim(), o = { c: cs.stroke, w: parseFloat(cs.strokeWidth) || 1.3, d: d === 'none' ? '' : d, cap: cs.strokeLinecap || 'butt', o: parseFloat(cs.opacity) || 1 }; p.remove(); return o; }
 function lineInk(cls) { const svg = document.querySelector('#world svg.links'); if (!svg) return getComputedStyle(document.documentElement).getPropertyValue('--frame'); const p = document.createElementNS('http://www.w3.org/2000/svg', 'path'); p.setAttribute('class', cls || ''); svg.appendChild(p); const c = getComputedStyle(p).stroke; p.remove(); return c; }
 function syncLines() { document.querySelectorAll('[data-lines]').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.lines === lineMode))); }
-function glideLines(prev, sc, svg) {
-  /* lines glide with the boxes that were already there; lines to new boxes wait until those boxes have appeared */
-  const t0 = performance.now(), D = 600, ease = t => 1 - Math.pow(1 - t, 3), fresh = [...sc.items.keys()].some(k => !prev.items.has(k));
-  const draw = m => sceneLines(m).map(l => `<path class="${l.cls || ''}" d="${l.d}"/>`).join('');
-  const done = () => { if (SC !== sc) return; const had = new Set([...svg.querySelectorAll('path')].map(p => p.getAttribute('d'))); svg.innerHTML = draw(sc.items); svg.querySelectorAll('path').forEach(p => { if (!had.has(p.getAttribute('d'))) p.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 380, easing: 'ease-out', fill: 'backwards' }); }); };
-  const step = now => { if (SC !== sc) return; const t = Math.max(0, Math.min(1, (now - t0) / D)), k = ease(t), m = new Map(); for (const [key, i] of sc.items) { const o = prev.items.get(key); if (o) m.set(key, { ...i, x: o.x + (i.x - o.x) * k, y: o.y + (i.y - o.y) * k }); else if (!fresh) m.set(key, i); } svg.innerHTML = draw(m); if (t < 1) requestAnimationFrame(step); else if (fresh) setTimeout(done, 120); };
-  step(t0);
-}
 syncLines();
 try { $('whoI').value = localStorage.getItem('family-archive-name') || ''; } catch (e) {}
 $('whoI').addEventListener('input', e => { try { localStorage.setItem('family-archive-name', e.target.value.trim()); } catch (x) {} });
