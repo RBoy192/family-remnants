@@ -365,7 +365,7 @@ table.hh .num{text-align:right;font-variant-numeric:tabular-nums}
 </style>
 <style data-keep>
 #modal{max-height:calc(100vh - 32px);overflow:auto}
-.sth{font-size:12.5px;color:var(--mute);margin:18px 0 6px}
+.sth{font-size:14px;font-weight:650;letter-spacing:.01em;color:var(--ink);margin:22px 0 8px;padding-bottom:6px;border-bottom:1px solid var(--line)}
 .stc{width:20px;height:20px;accent-color:var(--fern);cursor:pointer}
 .stp input[type=range]{width:150px;accent-color:var(--fern)}
 details.xsec{border:1px solid var(--line);border-radius:10px;padding:2px 12px;margin:0 0 10px;background:var(--card)}
@@ -877,19 +877,19 @@ html.a11ylp :focus-visible{outline:3px solid var(--fern);outline-offset:2px}
   <div class="setcols setp" role="tabpanel" id="setp-keys" aria-labelledby="sett-keys" tabindex="0" hidden></div>
   <div class="setcols setp" role="tabpanel" id="setp-gen" aria-labelledby="sett-gen" tabindex="0" hidden>
   <section>
-  <div style="font-size:12.5px;color:var(--mute);margin:18px 0 4px">Side panes</div>
+  <div class="sth">Side panes</div>
   <label class="stp" style="cursor:pointer"><div>Auto-hide while clicking around the tree<small>Double-click a name to open its details.</small></div><input type="checkbox" id="ahC" style="width:20px;height:20px;accent-color:var(--fern);cursor:pointer"></label>
   <label class="stp" style="cursor:pointer"><div>Auto-hide the left pane while clicking around the tree<small>Use the tab on the left edge to bring it back.</small></div><input type="checkbox" id="ahS" style="width:20px;height:20px;accent-color:var(--fern);cursor:pointer"></label>
   <div class="rsr"><button type="button" class="rsb" data-rs="panes" aria-label="Reset side panes to default">Reset</button></div>
   </section>
   <section>
-  <div style="font-size:12.5px;color:var(--mute);margin:18px 0 4px">Your name, shown in the change log</div>
+  <div class="sth">Your name, shown in the change log</div>
   <form class="ed" data-own="1" onsubmit="return false"><input type="text" id="whoI" placeholder="Optional" autocomplete="name" aria-label="Your name"></form>
   <div class="acts" style="margin:18px 0 0"><button class="btn" type="button" id="tourB">Show the tour again</button></div>
   <div class="rsr"><button type="button" class="rsb" data-rs="who" aria-label="Reset your name to default">Reset</button></div>
   </section>
   <section>
-  <div style="font-size:12.5px;color:var(--mute);margin:18px 0 4px">Updates</div>
+  <div class="sth">Updates</div>
   <div class="acts" style="margin:6px 0 0"><button class="btn" type="button" id="updChk">Check for updates</button></div>
   <small id="updMsg" role="status" aria-live="polite" style="display:block;margin-top:8px;color:var(--mute)"></small>
   </section>
