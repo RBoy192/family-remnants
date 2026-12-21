@@ -1293,7 +1293,7 @@ window.__fr = { pages: {}, docs: [],
     render(false); expanded = all.slice(); if (SC && $('world')) drawGrow(SC, computeScene());
     hlBar(); setTimeout(() => fitIds(all), 120); } };
 /* search highlights, present mode, kids view (public/site/modes.js) */
-Object.assign(window.__fr, { kinName: (a, b) => kinName(a, b), kinExact: (a, b) => kinExact(a, b), givenOf: p => givenOf(p), famNameOf: p => famNameOf(p), relTo: id => relTo(id), fitAll: () => fitAll(), applyCam: a => applyCam(a), isLiving: p => isLiving(p) }); Object.defineProperty(window.__fr, 'cam', { get: () => cam });
+Object.assign(window.__fr, { kinName: (a, b) => kinName(a, b), kinExact: (a, b) => kinExact(a, b), givenOf: p => givenOf(p), famNameOf: p => famNameOf(p), relTo: id => relTo(id), fitAll: () => fitAll(), applyCam: a => applyCam(a), isLiving: p => isLiving(p), sideName: k => sideName(k) }); Object.defineProperty(window.__fr, 'cam', { get: () => cam });
 { const r0 = render, d0 = docsHTML, X = window.__fr;
   render = function (animate) {
     for (const k in X.pages) if (k !== ui.page && X.pages[k].leave) X.pages[k].leave();
@@ -1530,7 +1530,7 @@ function boxHTML(n) {
   const p = P.get(n.id), ad = Math.abs(n.d);
   if (p.u && !p.c) { const ks = children(n.id).map(k => P.get(k)), role = ks.some(k => k.m === n.id) ? 'mother' : ks.some(k => k.f === n.id) ? 'father' : 'name'; return `<button type="button" class="box add" data-k="${n.key}" data-id="${n.id}" data-fill="${n.id}" style="${st}" title="Add ${role}"><span aria-hidden="true">+</span>Add ${role}</button>`; }
   const cl = cardLines(p, n), lines = cl.map(t => `<span class="ln">${t}</span>`).join('');
-  return `<button type="button" class="box d${n.sib ? 1 : ad}${cl.length > 1 ? ' l2' : ''}${n.w < 110 ? ' narrow' : ''}${n.d === 0 && !n.sib ? ' focus' : ''}${n.sib ? ' sib' : ''}${p.s === 'F' ? ' sf' : p.s === 'M' ? ' sm' : ''}${ui.sel === n.id ? ' on' : ''}${picFor(n.id) ? ' hpic' : ''}" data-k="${n.key}" data-id="${n.id}" style="${st};--sc:${tone(p)}" title="${esc(label(p))}">${picHTML(n.id)}<span class="sd" style="background:${tone(p)}"></span><span class="nm"${p.u ? ' style="font-style:italic;font-weight:400;color:var(--mute)"' : ''}>${esc(label(p))}${HON(p)}${p.d ? '<svg class="rip" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" role="img" aria-label="' + esc(DW()) + '"><path d="M7 20V10a5 5 0 0 1 10 0v10"/><path d="M4.5 20h15"/></svg>' : ''}</span>${lines}</button>`;
+  return `<button type="button" class="box d${n.sib ? 1 : ad}${cl.length > 1 ? ' l2' : ''}${n.w < 110 ? ' narrow' : ''}${n.d === 0 && !n.sib ? ' focus' : ''}${n.sib ? ' sib' : ''}${p.s === 'F' ? ' sf' : p.s === 'M' ? ' sm' : ''}${ui.sel === n.id ? ' on' : ''}${picFor(n.id) ? ' hpic' : ''}" data-k="${n.key}" data-id="${n.id}" style="${st};--sc:${tone(p)}" title="${esc(label(p))}">${picHTML(n.id)}<span class="sd" style="background:${tone(p)}"></span><span class="nm"${p.u ? ' style="font-style:italic;font-weight:400;color:var(--mute)"' : ''}>${esc(cardName(p))}${HON(p)}${p.d ? '<svg class="rip" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" role="img" aria-label="' + esc(DW()) + '"><path d="M7 20V10a5 5 0 0 1 10 0v10"/><path d="M4.5 20h15"/></svg>' : ''}</span>${lines}</button>`;
 }
 
 let lastL = null, O = { x: 0, y: 0 }, cam = { x: 0, y: 0, z: 1 }, camInit = false;
@@ -2049,6 +2049,7 @@ function quickDelete(id) {
   if (!ownCanRemove(id)) { ownNo(); return; }
   if (id === state.start || id === state.wife) { toast(`${label(p)} can’t be removed. The tree starts from them`, false); return; }
   if (p.u && sibAnchor(id)) { toast('This empty box keeps siblings linked, so it stays', false); return; }
+  if (window.__frPrefs && window.__frPrefs.confirmDel && window.__frPrefs.confirmDel()) { openDrawer(id, 'remove'); return; } /* Settings > General > Deleting */
   const keep = { root: ui.root, branch: ui.branch, exp: expanded.slice(), dv: !!(dview && dview.id === id) };
   removePerson(id, true); if (cdTok && cdTok.id === id) cdTok.keep = keep;
 }
@@ -3764,7 +3765,7 @@ document.addEventListener('submit', e => {
     const c = P.get(f.dataset.child); let role = f.dataset.role; if (role === 'parent') role = v.role || 'f';
     const nid = () => 'N' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
     /* linking someone already in the tree uses that person instead of making a copy */
-    const ex = v.link && v.link !== c.id && P.get(v.link), linked = !!ex, put = p => { if (!linked) state.people.push(p); };
+    const ex = v.link && v.link !== c.id && P.get(v.link), linked = !!ex, put = p => { if (!linked) { const sd = window.__frPrefs && window.__frPrefs.side ? window.__frPrefs.side() : ''; if (sd) p.sd = sd; state.people.push(p); } };
     const id = linked ? ex.id : nid();
     const np = linked ? ex : { id, n: name, sd: c.sd };
     if (!linked) { for (const k of ['b', 'pl']) { const x = (v[k] || '').trim(); if (x) np[k] = x; } if (v.d) np.d = 1; }
@@ -3896,13 +3897,17 @@ function normDate1(s) {
 function isoOf(s) { const D = dParts(normDate(s)); return D && D.m != null && D.d ? `${String(D.y).padStart(4, '0')}-${String(D.m + 1).padStart(2, '0')}-${String(D.d).padStart(2, '0')}` : ''; }
 /* what tree cards show: chosen in Settings > What cards show, saved on this device in family-archive-look (card) */
 var CARDF = [['b', 'Date of birth', 1], ['a', 'Age', 1], ['dd', 'Date of death', 0], ['pl', 'Birth place', 0], ['dp', 'Death place', 0], ['k', 'Known as', 0], ['job', 'Job', 0], ['os', 'Name in original script', 0], ['cl', 'Clan or tribe', 0]];
+/* what the tree shows for dates, names and living people: chosen in Settings, kept by public/site/prefs.js (window.__frPrefs) */
+function dsp(s, p, w) { const X = window.__frPrefs; return X && X.date ? X.date(s, p, w) : s; }
+function agHide(p) { const X = window.__frPrefs; return !!(X && X.hideAge && X.hideAge(p)); }
+function cardName(p) { const X = window.__frPrefs, l = label(p); return X && X.cardName ? X.cardName(p, l) : l; }
 function cardOn(k) { const c = look().card || {}, f = CARDF.find(x => x[0] === k); return k in c ? !!c[k] : !!(f && f[2]); }
 function cardLines(p, n) {
-  const near = n.sib || Math.abs(n.d) <= 1, B = cardOn('b') && p.b, D = cardOn('dd') && p.dd, a = cardOn('a') ? ageTxt(p) : '', yrs = a ? parseInt(a) : null, out = [];
+  const near = n.sib || Math.abs(n.d) <= 1, pb = dsp(p.b, p, 'b'), pdd = dsp(p.dd, p, 'dd'), B = cardOn('b') && pb, D = cardOn('dd') && pdd, a = cardOn('a') && !agHide(p) ? ageTxt(p) : '', yrs = a ? parseInt(a) : null, out = [];
   let t = '';
-  if (B && D) t = `${esc(p.b)} – ${esc(p.dd)}${a ? ', ' + yrs + ' years' : ''}`;
-  else if (B) t = p.dd || p.d ? `Born ${esc(p.b)}${a ? ' · died aged ' + yrs : ''}` : a ? `${esc(p.b)} · age ${yrs}` : `Born ${esc(p.b)}`;
-  else if (D) t = `Died ${esc(p.dd)}${a ? ', aged ' + yrs : ''}`;
+  if (B && D) t = `${esc(pb)} – ${esc(pdd)}${a ? ', ' + yrs + ' years' : ''}`;
+  else if (B) t = p.dd || p.d ? `Born ${esc(pb)}${a ? ' · died aged ' + yrs : ''}` : a ? `${esc(pb)} · age ${yrs}` : `Born ${esc(pb)}`;
+  else if (D) t = `Died ${esc(pdd)}${a ? ', aged ' + yrs : ''}`;
   else if (a) t = p.dd ? `Died aged ${yrs}` : `Age ${yrs}`;
   else if (cardOn('b') && near && !p.b) t = '<i>Birth date not added</i>';
   if (cardOn('os') && p.os) out.push(`<bdi dir="auto" lang="und-${scriptOf(p.os) || 'Zyyy'}" data-i18n-skip>${esc(p.os)}</bdi>`); /* original-script name first, so it shows in every layout */
@@ -3914,7 +3919,7 @@ function cardLines(p, n) {
   if (more.length) out.push(more.join(' · '));
   return out;
 }
-function lifeLine(p) { if (p.dd) { const a = ageTxt(p); return `${p.b ? esc(p.b) : '?'} – ${esc(p.dd)}${a ? ', ' + a : ''}`; } return p.b ? (!p.d && ageTxt(p) ? esc(p.b) + ' · age ' + ageTxt(p) : 'Born ' + esc(p.b)) : '<i>Birth date not added</i>'; }
+function lifeLine(p) { const pb = dsp(p.b, p, 'b'), pdd = dsp(p.dd, p, 'dd'); if (p.dd) { const a = agHide(p) ? '' : ageTxt(p); return `${pb ? esc(pb) : '?'} – ${esc(pdd)}${a ? ', ' + a : ''}`; } return pb ? (!p.d && !agHide(p) && ageTxt(p) ? esc(pb) + ' · age ' + ageTxt(p) : 'Born ' + esc(pb)) : '<i>Birth date not added</i>'; }
 function showPane() { peek = true; if (wide() && !kept && !autoHide) setKept(true); else syncDock(); }
 function byYr(a, b) { return (+yr(P.get(a).b) || 9999) - (+yr(P.get(b).b) || 9999); }
 

@@ -102,6 +102,7 @@ async function add(request, env, ctx, url, user, cookieName, H) {
     token: (await token(request, H)) || null, via: ctx.mode, created_at: H.now(), status: "open" };
   await env.DB.prepare("INSERT INTO requests (id, tree_id, person, kind, changes, note, by_name, by_user, token, via, created_at, status) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'open')")
     .bind(r.id, r.tree_id, r.person, r.kind, r.changes, r.note, r.by_name, r.by_user, r.token, r.via, r.created_at).run();
+  if (H.notify) await H.notify("r", name);
   return H.json({ ok: true, request: out(r, true, false) });
 }
 
