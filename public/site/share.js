@@ -27,6 +27,14 @@
     return j;
   }
 
+  // what a save sends: the tree itself, or on a Vault tree the tree scrambled in this browser (public/site/vault.js)
+  async function saveBody(data, extra) {
+    var b = { base: S.version };
+    if (S.vault) { b.enc = await window.__frVault.seal(JSON.stringify(data)); b.n = (data && data.people ? data.people.length : 0); } else b.data = data;
+    if (extra) for (var k in extra) b[k] = extra[k];
+    return b;
+  }
+
   // the family page and the starter page (every other tree) keep their working copy under different keys
   var DRAFT_KEYS = ["family-archive-draft-v1", "family-remnants-blank-draft-v1"];
   function pageData() {
@@ -76,7 +84,7 @@
       if (S.mode === "local") return saveOnline(data);
       if (S.mode === "view") throw err("not_writer");
       try {
-        var j = await post(S.base + "/api/save", { base: S.version, data: data });
+        var j = await post(S.base + "/api/save", await saveBody(data));
         S.version = j.version; location.reload();
       } catch (e) {
         if (e.code === "conflict") setTimeout(function () { location.reload(); }, 2500);
@@ -154,6 +162,7 @@
   var panel = null; // "backups": the same pop-up shows the Backups page
   var lockOpen = false;
   function openBackups() { openShare(null, false, "backups"); if (window.__frGo) window.__frGo("#frShareH"); }
+  function openVaultPanel() { openShare(null, false, "vault"); if (window.__frGo) window.__frGo("#frShareH"); }
   function openLockPanel() { openShare(null, false, "lock"); if (window.__frGo) window.__frGo("#frShareH"); }
   function openShare(from, ask, which) {
     lockOpen = which === true;
@@ -220,6 +229,7 @@
     }
     if (panel === "backups" && S.mode === "owner") return fillBackups();
     if (panel === "lock" && S.mode === "owner") return fillLock();
+    if (panel === "vault" && S.mode === "owner") return fillVault();
     if (S.mode === "owner" && askId) {
       var nm = personName(askId), first = nm.split(" ")[0];
       heading("Ask " + first + " to fill in their details", "Send this link to " + first + ". It opens a short form with only their own details and some questions about their life, not the rest of the tree. What they fill in or record goes straight into the tree and shows in History.");
@@ -229,7 +239,7 @@
       return;
     }
     if (S.mode === "owner") {
-      heading("Share and Collaborate", "Pick who you want to share with, then send them the link. Nobody else can find your tree.");
+      heading("Share and Collaborate", S.vault ? "This is a Vault tree. A link below carries the tree's key after the #, so whoever has the whole link can read the whole tree. Send it only to people you trust, and through a private message." : "Pick who you want to share with, then send them the link. Nobody else can find your tree.");
       var cards = h("div", { class: "fr-cards" }, [h("p", { class: "fr-note", text: "Loading your links…" })]);
       body.appendChild(cards);
       body.appendChild(h("ol", { class: "fr-steps" }, [
@@ -237,9 +247,11 @@
         h("li", { text: "Press Copy link, then paste it into a text, email or Message." }),
         h("li", { text: "Changed your mind? Turn off stops that link straight away. New link replaces it with a fresh one." }),
       ]));
-      body.appendChild(invites());
-      body.appendChild(privacyCard());
-      if (S.user && /^\/t\//.test(S.base)) body.appendChild(owners());
+      if (!S.vault) {
+        body.appendChild(invites());
+        body.appendChild(privacyCard());
+        if (S.user && /^\/t\//.test(S.base)) body.appendChild(owners());
+      } else body.appendChild(h("div", { class: "fr-card" }, [h("b", { text: "What a Vault tree can't share" }), h("p", { text: "Invites, co-owners, limits on who sees whom, names-only views, suggested changes and comments all need the site to read the tree, so they are off. Photos and files can't be attached. To cut off someone who has a link, replace the tree's key in Tools > Vault." })]));
       if (S.legacyOwner) {
         var own = linkBox(location.origin + S.base);
         body.appendChild(h("div", { class: "fr-card" }, [h("b", { text: "Your owner link" }),
@@ -247,7 +259,7 @@
       }
       loadLinks(cards);
       // two columns: sharing on the left, every invite sent (searchable) on the right; stacked on phones
-      var left = h("div", { class: "fr-col" }), split = h("div", { class: "fr-split" }, [left, sentPanel()]);
+      var left = h("div", { class: "fr-col" }), split = h("div", { class: "fr-split" }, S.vault ? [left] : [left, sentPanel()]);
       while (body.firstChild) left.appendChild(body.firstChild);
       body.appendChild(split);
       body.parentNode.classList.add("fr-wide");
@@ -294,7 +306,7 @@
     var withScope = function (extra) { return Object.assign(start ? { mode: kind, start: start } : { mode: kind }, extra || {}); };
     // plain links (not the older "from a person" ones) can be limited to some people
     var sc = null;
-    if (!start) sc = scopeRow(link ? link.scope : linkScope[kind], link ? function (ids) { return post(S.base + "/api/links", withScope({ setScope: true, scope: ids })); } : null);
+    if (!start && !S.vault) sc = scopeRow(link ? link.scope : linkScope[kind], link ? function (ids) { return post(S.base + "/api/links", withScope({ setScope: true, scope: ids })); } : null);
     var scopeOf = function () { if (!sc) return {}; if (sc.bad()) { errBox.textContent = "Tick at least one person, or choose Everyone."; return null; } return { scope: sc.get() }; };
     // "Expires": tick the box to make the link stop working after a day, a week or a month
     var exSel = h("select", { class: "fr-exsel", "aria-label": "Link lasts" }, [h("option", { value: "day", text: "1 day" }), h("option", { value: "week", text: "1 week" }), h("option", { value: "month", text: "1 month" })]);
@@ -356,6 +368,11 @@
     try {
       var r = await fetch(S.base + "/api/links", { credentials: "same-origin" }); if (!r.ok) throw err("http_" + r.status);
       var j = await r.json(); cards.textContent = "";
+      if (S.vault) { // a Vault link carries the tree's key after the "#" (never sent to the site)
+        var kk = await window.__frVault.linkKey();
+        ["view", "edit"].forEach(function (m) { if (j[m]) j[m].url += "#k=" + kk; });
+        j.from = [];
+      }
       var from = j.from || [];
       cards.appendChild(card("view", j.view, cards)); cards.appendChild(card("edit", j.edit, cards));
       // links made with the old "Share from here" pop-up (links.start): still working, so they can be copied or turned off
@@ -667,6 +684,111 @@
       h("p", { text: "View links and view-only invites then see their dates, places, notes and stories. Living people still show only their names." }),
       note]);
   }
+
+  // ---- Vault (end-to-end encrypted tree): the tree is scrambled in this browser (public/site/vault.js; worker vaultTree, vaultSave) ----
+  var VK = null;
+  function fillVault() {
+    var V = window.__frVault, st = function () { return window.__tree && window.__tree.state; };
+    heading(S.vault ? "Vault is on" : "Vault (end-to-end encrypted)", S.vault
+      ? "This tree is scrambled in your browser, so the site holds only unreadable text. Nobody, including the site's owner, can read it without the passphrase, the recovery key or a share link's key."
+      : "Scramble this tree with a key only you hold. The site then can't read it, so a leak, a break-in or a court order at the site can't expose it. Everyone you share it with must be sent the key.");
+    if (!V || !V.can) { body.appendChild(h("p", { class: "fr-note", text: "This browser can't do the scrambling here. Open the site on https in a current browser." })); return; }
+    var twoFa = S.user && S.user.two ? pwField("6-digit code from your app", "one-time-code") : null;
+    function authFields() { return [pwField("Your account password", "current-password"), twoFa]; }
+    var msg = h("p", { class: "fr-note", role: "status" });
+    function explain(e) {
+      return e.code === "has_files" ? "This tree has photos or files attached, which the site would have to store readable. Download and remove them first."
+        : e.code === "conflict" ? "The tree changed while you did this. Reload and try again."
+        : /[a-z ]{8,}/i.test(e.code || "") && !/^http_/.test(e.code) ? e.code : "That didn't work (" + (e.code || e.message) + "). Please try again.";
+    }
+    function wipeLocal() { try { if (window.__frDraftClear) window.__frDraftClear(); } catch (e) {} try { forgetOffline(); } catch (e) {} }
+    function run(label, fn, cls) {
+      var b = btn(label, async function () {
+        msg.textContent = ""; errBox.textContent = "";
+        b.disabled = true; var was = b.textContent; b.textContent = "Working…";
+        try { await fn(); } catch (e) { b.disabled = false; b.textContent = was; msg.textContent = e.message && e.mine ? e.message : explain(e); }
+      }, cls || "pri"); return b;
+    }
+    function mine(t) { var e = new Error(t); e.mine = true; return e; }
+    // a new passphrase + recovery key for a tree key: shows the recovery key and waits until it is saved
+    function keyForm(action) {
+      var p1 = pwField("New passphrase (at least 10 characters)", "new-password"), p2 = pwField("Type it again", "new-password"), pwd = authFields();
+      var saved = h("input", { type: "checkbox" }), sure = h("input", { type: "checkbox" }), recBox = h("div"), made = null;
+      var form = h("div", { class: "fr-card" }, [p1, p2].concat(pwd.filter(Boolean)));
+      var step2 = h("div", { hidden: "hidden" });
+      function check() {
+        if (p1.value.length < 10) return "Use at least 10 characters. A few ordinary words in a row is a good passphrase.";
+        if (p1.value !== p2.value) return "The two passphrases don't match.";
+        if (!pwd[0].value) return "Type your account password to confirm.";
+        return "";
+      }
+      var make = run("Make my keys", async function () {
+        var bad = check(); if (bad) { make.disabled = false; make.textContent = "Make my keys"; throw mine(bad); }
+        if (!VK || VK.action !== action) {
+          var tk = action === "change" ? await currentKey() : await V.newTreeKey();
+          var rec = V.newRecovery();
+          VK = { action: action, tk: tk, rec: rec, keys: await V.makeKeys(p1.value, rec, tk) };
+        }
+        made = VK;
+        recBox.textContent = "";
+        var rk = h("input", { type: "text", readonly: "readonly", value: made.rec, "aria-label": "Recovery key", style: "font-family:monospace;font-size:16px;letter-spacing:.04em" });
+        rk.addEventListener("focus", function () { rk.select(); });
+        recBox.appendChild(h("p", { class: "fr-note", html: "<b>Your recovery key.</b> If you forget the passphrase, this is the only other way in. Write it down or save it in a password manager now. It is not stored anywhere else, and we cannot show it again." }));
+        recBox.appendChild(rk);
+        recBox.appendChild(h("div", { class: "fr-acts" }, [btn("Copy", function () { rk.select(); try { navigator.clipboard.writeText(made.rec); } catch (e) { document.execCommand("copy"); } }),
+          btn("Save as a file", function () { var a = document.createElement("a"); a.href = URL.createObjectURL(new Blob(["Family Remnants Vault recovery key\n\n" + made.rec + "\n\nKeep this somewhere safe. Anyone with it and access to the tree's data can read the tree. Without it and the passphrase, nobody can.\n"], { type: "text/plain" })); a.download = "vault-recovery-key.txt"; a.click(); setTimeout(function () { URL.revokeObjectURL(a.href); }, 5000); })]));
+        form.hidden = true; make.hidden = true; step2.hidden = false;
+      });
+      var go = run(action === "on" ? "Turn the Vault on" : action === "rekey" ? "Replace the key" : "Change passphrase", async function () {
+        if (!made) throw mine("Press Make my keys first.");
+        if (!saved.checked || !sure.checked) { go.disabled = false; go.textContent = go.dataset.l; throw mine("Tick both boxes to continue."); }
+        var o = { action: action, base: S.version, password: pwd[0].value, code: twoFa ? twoFa.value : "", vault: made.keys };
+        if (action !== "change") { o.enc = await V.sealWith(made.tk, JSON.stringify(st())); o.n = (st().people || []).length; }
+        await post(S.base + "/api/vault", o);
+        if (action !== "change") await V.adopt(made.tk);
+        VK = null; if (action === "on") S.vault = 1; wipeLocal(); location.reload();
+      });
+      go.dataset.l = go.textContent;
+      step2.appendChild(recBox);
+      step2.appendChild(h("label", { class: "fr-note", style: "display:flex;gap:8px;align-items:flex-start" }, [saved, document.createTextNode("I have saved my recovery key somewhere safe.")]));
+      step2.appendChild(h("label", { class: "fr-note", style: "display:flex;gap:8px;align-items:flex-start" }, [sure, document.createTextNode("I understand that if I lose both the passphrase and the recovery key, this tree is gone for good and nobody can get it back.")]));
+      step2.appendChild(h("div", { class: "fr-acts" }, [go]));
+      return [form, h("div", { class: "fr-acts" }, [make]), step2];
+    }
+    function currentKey() { return V.treeKey(); }
+
+    if (!S.vault) {
+      body.appendChild(h("ul", { class: "fr-note" }, [
+        h("li", { text: "You choose a passphrase and get a recovery key. If you lose both, the tree is gone for good: nobody, including us, can reset it." }),
+        h("li", { text: "Turning it on deletes earlier versions, backups, comments and suggestions the site holds in readable form, and switches off every share link, invite, Ask a relative link and co-owner." }),
+        h("li", { text: "Stays working: building and editing, History (as scrambled copies), syncing between your own devices, and share links that carry the key. Everyone with a link sees the whole tree." }),
+        h("li", { text: "Stops: hiding living people on links, limiting what a relative sees, invites with roles, co-owners, suggested changes, comments, weekly backups, printed books made by the site, and the offline apps for this tree." }),
+        h("li", { text: "Photos and files can't be attached, and a tree that has some can't be turned into a Vault tree until they are removed. Copies already in your Google Drive stay as they were." }),
+        h("li", { text: "A readable copy of the tree stays on the devices where you opened it before. Clear them yourself if they are shared." }),
+      ]));
+      keyForm("on").forEach(function (el) { body.appendChild(el); });
+      body.appendChild(msg);
+      return;
+    }
+    body.appendChild(h("div", { class: "fr-acts" }, [btn("Lock now", function () { V.forget(); location.reload(); }, "pri")]));
+    body.appendChild(h("p", { class: "fr-note", text: "Lock now forgets the key in this tab. Closing the tab does the same." }));
+    body.appendChild(h("h3", { text: "Change the passphrase" }));
+    body.appendChild(h("p", { class: "fr-note", text: "This also gives you a new recovery key; the old one stops working. It works from a recovery-key sign-in too, if you forgot the passphrase." }));
+    keyForm("change").forEach(function (el) { body.appendChild(el); });
+    body.appendChild(h("h3", { text: "Replace the tree's key" }));
+    body.appendChild(h("p", { class: "fr-note", text: "Do this if a link was passed to someone who shouldn't have it. Every share link stops working, earlier versions are cleared, and you get a new passphrase and recovery key." }));
+    keyForm("rekey").forEach(function (el) { body.appendChild(el); });
+    var pb = authFields();
+    body.appendChild(h("h3", { text: "Turn the Vault off" }));
+    body.appendChild(h("p", { class: "fr-note", text: "The tree is stored readable again, so the site can once more share it with limits, back it up and print it. Share links made as a Vault are switched off, and earlier versions are cleared." }));
+    body.appendChild(h("div", { class: "fr-cards" }, [h("div", { class: "fr-card" }, pb.filter(Boolean))]));
+    body.appendChild(h("div", { class: "fr-acts" }, [run("Turn the Vault off", async function () {
+      await post(S.base + "/api/vault", { action: "off", base: S.version, password: pb[0].value, code: twoFa ? twoFa.value : "", data: st(), n: (st().people || []).length });
+      V.forget(); S.vault = 0; wipeLocal(); location.reload();
+    }, "")]));
+    body.appendChild(msg);
+  }
+  function pwField(label, auto) { return h("input", { type: "password", autocomplete: auto || "off", spellcheck: "false", "aria-label": label, placeholder: label }); }
 
   // ---- Passphrase lock: the owner types a passphrase to open this tree (worker passLockRoute, lockGate) ----
   function fillLock() {
@@ -1086,8 +1208,9 @@
     var share = navBtn("shareB", ICON.share, "Share and Collaborate", openShare);
     if (S.offline) share.classList.add("fr-hide"); // the offline apps have no accounts or links to share
     var order = [share].concat(["xB", "histB", "verB", "dupB"].map(function (id) { return document.getElementById(id); }));
-    if (S.mode === "owner" && !S.offline) order.splice(2, 0, navBtn("bkB", ICON.backup, "Backups", openBackups));
-    if (S.mode === "owner" && !S.offline && S.base && !S.coOwner && S.base.indexOf("/t/") === 0) order.splice(3, 0, navBtn("lockB", ICON.lock, S.plock ? "Lock this tree (on)" : "Lock this tree", openLockPanel));
+    if (S.mode === "owner" && !S.offline && !S.vault) order.splice(2, 0, navBtn("bkB", ICON.backup, "Backups", openBackups));
+    if (S.mode === "owner" && !S.offline && S.base && !S.coOwner && S.base.indexOf("/t/") === 0) order.splice(S.vault ? 2 : 3, 0, navBtn("vaultB", ICON.lock, S.vault ? "Vault (on)" : "Vault", openVaultPanel));
+    if (S.mode === "owner" && !S.offline && S.base && !S.coOwner && !S.vault && S.base.indexOf("/t/") === 0) order.splice(3, 0, navBtn("lockB", ICON.lock, S.plock ? "Lock this tree (on)" : "Lock this tree", openLockPanel));
     order.forEach(function (el) { if (el) tools.appendChild(el); });
     // light/dark lives in Settings (Appearance); birthdays live on the Statistics page
     ["bookB", "newB"].forEach(function (id) { var el = document.getElementById(id); if (el) el.remove(); });
@@ -1564,7 +1687,7 @@
   // worker, so the kept page opens with the newest copy this browser has seen. Logging out clears it.
   var OFFLINE_CACHES = ["fr-pages-v1", "fr-static-v1"];
   function keepOffline(version, text) {
-    if (S.plock) return; // a locked tree is not kept for offline use
+    if (S.plock || S.vault) return; // a locked tree is not kept for offline use, and a Vault tree is never kept readable
     try { var c = navigator.serviceWorker && navigator.serviceWorker.controller; if (c && S.base) c.postMessage({ type: "tree", base: S.base, version: version, data: text }); } catch (e) {}
   }
   function forgetOffline() {
@@ -1661,6 +1784,7 @@
         if (r.status === 401 || r.status === 403 || r.status === 404) { stopped = true; return; }
         if (!r.ok) throw err("http_" + r.status);
         var j = await r.json();
+        if (j.data && S.vault) j.data = await window.__frVault.openText(j.data); // open what the site holds
         if (j.data && j.version > S.version) { incoming = j; apply(); }
       } catch (e) { wait = 15000; }
       finally { asking = false; later(wait); }
@@ -1777,7 +1901,7 @@
       busy = true; again = false; pending = false;
       var text = JSON.stringify(data);
       try {
-        var j = await post(S.base + "/api/save", { base: S.version, data: data, who: myName() });
+        var j = await post(S.base + "/api/save", await saveBody(data, { who: myName() }));
         S.version = j.version; curBase = hashOf(text.replace(/</g, "\\u003c")); conflicts = 0;
         keepOffline(j.version, text);
         if (j.files && S.files) { S.files.used = j.files.used; spaceRefresh(); } // the space bar follows deletes, undos and restores
@@ -1791,6 +1915,7 @@
         if (e.code === "need_name") { stuck = true; draft(); location.reload(); return; } // asks for the name, then the unsynced edits come back
         if (e.code === "conflict" && live && ++conflicts < 5) { show("Saving…", "busy"); busy = false; live.now(); return; } // fold their changes in, then save on top
         if (e.code === "conflict") { stuck = true; show("Someone else changed this tree", "bad", true); }
+        else if (e.code === "unvaulted") { stuck = true; show("This tree's vault was changed", "bad", true); }
         else if (e.code === "http_401" || e.code === "http_403" || e.code === "not_writer") { stuck = true; show("You can't save to this tree", "bad"); }
         else if (navigator.onLine === false) { show("Offline. Changes kept on this device", "off"); clearTimeout(timer); timer = setTimeout(sync, 30000); } // the "online" event below syncs as soon as signal is back
         else { show("Not synced. Retrying…", "bad"); clearTimeout(timer); timer = setTimeout(sync, 5000); }
