@@ -2521,6 +2521,9 @@ let everyOn = false, everyCam = null; /* "Everyone" pill (treebar.js): every car
 const heldIds = () => held && held.arr === expanded ? held.ids : null;
 const keepHeld = a => { if (held && held.arr === expanded) held.arr = a; return a; };
 let XG = 14; const XH = 72;
+/* Add menu room: when a clicked card has no free spot beside it, the layout keeps this much extra gap between it and its non-spouse neighbour on that side (nmShow) */
+let NMG = null;
+const nmx = (l, r) => NMG && l && r && ((NMG.side === 'L' && r.id === NMG.id) || (NMG.side === 'R' && l.id === NMG.id)) ? NMG.w : 0;
 function rowWorldY(d) {
   const ks = Object.keys(lastL.rowY).map(Number); if (lastL.rowY[d] != null) return O.y + lastL.rowY[d];
   const mx = Math.max(...ks), mn = Math.min(...ks), step = 38 + 72 + 40;
@@ -3029,7 +3032,7 @@ function squeeze(items, c) {
   const uOf = new Map(); for (const us of U.values()) for (const u of us) for (const i of u.ms) uOf.set(i, u);
   /* the smallest gap two neighbouring units may have: what the layout uses between two families, or between two brothers or sisters */
   const GAP = ECHO ? XG : 18;
-  const minGap = (a, b) => { const l = a.ms.reduce((m, i) => i.x + i.w > m.x + m.w ? i : m), r = b.ms.reduce((m, i) => i.x < m.x ? i : m), s = sibKey(l); return s !== l.key && s === sibKey(r) ? XG + (ECHO ? 0 : 6) : GAP; };
+  const minGap = (a, b) => { const l = a.ms.reduce((m, i) => i.x + i.w > m.x + m.w ? i : m), r = b.ms.reduce((m, i) => i.x < m.x ? i : m), s = sibKey(l); return (s !== l.key && s === sibKey(r) ? XG + (ECHO ? 0 : 6) : GAP) + nmx(l, r); };
   const fu = F.map(f => ({ f, pu: [...new Set(f.ps.map(q => uOf.get(q)))], ku: f.ks.map(k => uOf.get(k)) }));
   const famsOf = new Map(); fu.forEach((g, n) => { for (const u of [...g.pu, ...g.ku]) { if (!famsOf.has(u)) famsOf.set(u, new Set()); famsOf.get(u).add(n); } });
   /* families whose lines share a row of children, for the rule that two families' lines keep apart */
@@ -3162,7 +3165,7 @@ function settle(items, c) {
   const T = [], Hd = [], Ln = [], Wt = []; let N = N0; const rank = r0.slice();
   const edge = (t, h, want, w) => { if (t === h) return; const now = rank[h] - rank[t]; T.push(t); Hd.push(h); Ln.push(Math.min(Math.round(want), now)); Wt.push(w); };
   /* each row keeps its order and its gaps; a little pull closes every gap */
-  const minGap = (l, r) => { const s = sibKey(l); return s !== l.key && s === sibKey(r) ? XG + (ECHO ? 0 : 6) : GAP; };
+  const minGap = (l, r) => { const s = sibKey(l); return (s !== l.key && s === sibKey(r) ? XG + (ECHO ? 0 : 6) : GAP) + nmx(l, r); };
   for (const row of rows.values()) {
     const ex = new Map(); for (const i of row) { const u = uIx.get(i), e = ex.get(u); if (!e) ex.set(u, { lo: i, hi: i }); else { if (i.x < e.lo.x) e.lo = i; if (i.x + i.w > e.hi.x + e.hi.w) e.hi = i; } }
     const s = [...ex].sort((a, b) => a[1].lo.x - b[1].lo.x);
@@ -3311,7 +3314,7 @@ function packTree0(items, c) {
   const place = (d, sh) => {
     const cl = [], bs = R.get(d), key = bs.map((b, i) => b.ms[0].x + (b.ms[0].sb ? b.ms[0].w / 2 : (b.lo + b.hi) / 2) + (sh[i][1] > .05 ? sh[i][0] : 0));   /* a nested stack is placed by its first box, not by the middle of everything hanging below it */
     const kb = new Map(bs.map((b, i) => [b, i])), ord = famSort(bs, b => key[kb.get(b)]).map(b => kb.get(b)); R.set(d, ord.map(i => bs[i])); sh = ord.map(i => sh[i]);
-    const gapOf = (a, b) => a.grp === b.grp ? XG + (ECHO ? 0 : 6) : GAP;
+    const gapOf = (a, b) => (a.grp === b.grp ? XG + (ECHO ? 0 : 6) : GAP) + (NMG ? nmx(a.ms.reduce((m, i) => i.x + i.w > m.x + m.w ? i : m), b.ms.reduce((m, i) => i.x < m.x ? i : m)) : 0);
     R.get(d).forEach((b, i) => {
       const [dx, wt] = sh[i], L = b.ms[0].x + b.lo + dx;
       cl.push({ bs: [b], offs: [0], W: b.hi - b.lo, sum: L * wt, n: wt, left: L });
@@ -3561,6 +3564,7 @@ function steady(prev, sc) {
     for (const i of surv) { const o = prev.items.get(i.key), k = Math.round(o.x - i.x) + ',' + Math.round(o.y - i.y), n = (vc.get(k) || 0) + 1; vc.set(k, n); if (!best || n > best[1]) best = [k, n]; }
     const [sx, sy] = best[0].split(',').map(Number);
     const rigid = () => { if (!sx && !sy) return sc; return steadyOut(sc, steadyCopy(sc.items, sx, sy), sx, sy); };
+    if (NMG && NMG.go) { NMG.go = false; return rigid(); }   /* the Add menu asked for room: take the new layout as packed (shifted to keep most boxes still) instead of holding the old gaps */
     if (surv.every(i => { const o = prev.items.get(i.key); return Math.abs(o.x - i.x - sx) < .5 && Math.abs(o.y - i.y - sy) < .5; })) return rigid();
     const m0 = steadyCopy(sc.items, sx, sy);
     const A0 = [...m0.values()], old = i => prev.items.get(i.key);
@@ -3719,7 +3723,7 @@ function select(id, move, key, tap) {
   const again = ui.sel === id && lastPick.id === id && Date.now() - lastPick.t > 550; lastPick = { id, t: Date.now() };
   /* phones: tapping a name on the tree only selects it; tapping the selected name again slides the details up */
   const shut = !wide() && tap && !$('drawer').classList.contains('open'), reveal = shut && ui.sel === id;
-  afterPick(id); nmHide();
+  NMG = null; afterPick(id); nmHide();
   ui.sel = id;
   document.querySelectorAll('.box[data-id],tr[data-id]').forEach(e => e.classList.toggle('on', e.dataset.id === id));
   if (!shut || reveal) openDrawer(id, 'view', undefined, true);
@@ -3976,12 +3980,33 @@ function nmShow(id) {
     const cards = [...w.querySelectorAll('.box, #qa > *, #qaM > *')].filter(e => e !== m && !m.contains(e)).map(e => { const r = e.getBoundingClientRect(); return { x: (r.left - o.left) / z, y: (r.top - o.top) / z, w: r.width / z, h: r.height / z }; }).filter(r => r.w > 0 && r.h > 0);
     const hit = (r, x, y, mg) => x < r.x + r.w + mg && x + W > r.x - mg && y < r.y + r.h + mg && y + H > r.y - mg;
     const area = (r, x, y) => Math.max(0, Math.min(x + W, r.x + r.w) - Math.max(x, r.x)) * Math.max(0, Math.min(y + H, r.y + r.h) - Math.max(y, r.y));
-    const cs = [], cx = it.x + it.w / 2 - W / 2, cy = it.y + it.h / 2 - H / 2;
-    for (let d = 0; d <= 420; d += 30) for (const dy of [0, -d, d]) for (const dx of [0, -d, d]) {
-      cs.push([it.x + it.w + g + (dx > 0 ? dx : 0), cy + dy], [it.x - g - W - (dx > 0 ? dx : 0), cy + dy], [cx + dx, it.y + it.h + g + (dy > 0 ? dy : 0)], [cx + dx, it.y - g - H - (dy > 0 ? dy : 0)]);
+    /* the spot beside the card first (right, then left); only when neither is clear does the tree make room (below), else the nearest clear patch */
+    const spot = (it, cards, only) => {
+      const cs = [], cx = it.x + it.w / 2 - W / 2, cy = it.y + it.h / 2 - H / 2;
+      const sc = ([x, y]) => cards.reduce((t, r) => t + (hit(r, x, y, 8) ? 1e6 + area(r, x, y) : 0), 0) + lines.filter(r => hit(r, x, y, 3)).length * 1e3 + Math.hypot(x - cx, y - cy) / 100;
+      const beside = []; for (const y of [cy, it.y, it.y + it.h - H, it.y - 14, it.y + it.h - H + 14]) beside.push([it.x + it.w + g, y], [it.x - g - W, y]); beside.splice(0, beside.length, ...beside.filter(p => sc(p) < 1e6));   /* centred, or hanging from the card's top or bottom edge when the rows above or below are close */
+      if (beside.length) return beside.sort((a, b) => sc(a) - sc(b))[0];
+      if (only) return null;
+      for (let d = 0; d <= 420; d += 30) for (const dy of [0, -d, d]) for (const dx of [0, -d, d]) {
+        cs.push([it.x + it.w + g + (dx > 0 ? dx : 0), cy + dy], [it.x - g - W - (dx > 0 ? dx : 0), cy + dy], [cx + dx, it.y + it.h + g + (dy > 0 ? dy : 0)], [cx + dx, it.y - g - H - (dy > 0 ? dy : 0)]);
+      }
+      let ok = cs[0], best = Infinity; for (const c of cs) { const v = sc(c); if (v < best) { best = v; ok = c; } }
+      return ok;
+    };
+    let ok = spot(it, cards, true);
+    if (!ok && !NMG) {
+      /* no room beside the card: ask the layout for a gap between it and the neighbour that is not its spouse, then use that gap */
+      const row = [...SC.items.values()].filter(i => i.id && i !== it && Math.abs(i.y - it.y) < 1).sort((a, b) => a.x - b.x);
+      const rn = row.find(i => i.x >= it.x + it.w - 1), ln = [...row].reverse().find(i => i.x + i.w <= it.x + 1), np = q => q && !isPartner(id, q.id);
+      const side = np(rn) ? 'R' : np(ln) ? 'L' : null;
+      if (side) {
+        NMG = { id, side, w: W + 10, go: true };
+        const prev = SC; drawGrow(prev, computeScene()); w.appendChild(m); panToNode(id, id);
+        const it2 = SC.items.get(id); ok = it2 && spot(it2, [...SC.items.values()].map(i => ({ x: i.x, y: i.y, w: i.w, h: i.h })), true);
+        if (!ok) { NMG = null; const p2 = SC; drawGrow(p2, computeScene()); w.appendChild(m); }
+      }
     }
-    const sc = ([x, y]) => cards.reduce((t, r) => t + (hit(r, x, y, 8) ? 1e6 + area(r, x, y) : 0), 0) + lines.filter(r => hit(r, x, y, 3)).length * 1e3 + Math.hypot(x - cx, y - cy) / 100;
-    let ok = cs[0], best = Infinity; for (const c of cs) { const v = sc(c); if (v < best) { best = v; ok = c; } }
+    if (!ok) { const it3 = SC.items.get(id) || it; ok = spot(it3, [...w.querySelectorAll('.box, #qa > *, #qaM > *')].filter(e => e !== m && !m.contains(e)).map(e => { const r = e.getBoundingClientRect(); return { x: (r.left - o.left) / z, y: (r.top - o.top) / z, w: r.width / z, h: r.height / z }; }).filter(r => r.w > 0 && r.h > 0)); }
     m.style.left = ok[0] + 'px'; m.style.top = ok[1] + 'px'; m.style.visibility = '';
   }, 120);
 }
