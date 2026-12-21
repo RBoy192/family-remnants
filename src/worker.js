@@ -162,7 +162,7 @@ async function route(request, env) {
   if (lower === "/api/login/code" && method === "POST") return loginCode(request, env, url);
   // ---- Family Remnants Plus (src/billing.js) ----
   if (lower === "/plus" || lower.startsWith("/api/plus/") || lower === "/api/stripe/webhook") { const r = await billingRoute(lower, method, request, env, url, user, billingHelpers); if (r) return r; }
-  // ---- two-step sign-in (authenticator app) ----
+  // ---- 2 Factor Authentication (authenticator app) ----
   if (lower === "/security") return !user ? toLogin(url) : needsCode(user) ? toRecovery(url) : securityPage(env, user);
   if (lower === "/api/2fa/start" && method === "POST") return totpStart(request, env, url, user);
   if (lower === "/api/2fa/enable" && method === "POST") return totpEnable(request, env, url, user);
@@ -584,7 +584,7 @@ async function db(env) {
     env.DB.prepare("CREATE TABLE IF NOT EXISTS cloud_links (user_id TEXT NOT NULL, provider TEXT NOT NULL, token TEXT NOT NULL, label TEXT, folder TEXT, created_at TEXT NOT NULL, PRIMARY KEY (user_id, provider))"),
     env.DB.prepare("CREATE TABLE IF NOT EXISTS cloud_trees (user_id TEXT NOT NULL, provider TEXT NOT NULL, tree_id TEXT NOT NULL, created_at TEXT NOT NULL, last_at TEXT, last_error TEXT, PRIMARY KEY (user_id, provider, tree_id))"),
     env.DB.prepare("CREATE TABLE IF NOT EXISTS backups (tree_id TEXT NOT NULL, id TEXT NOT NULL, version INTEGER NOT NULL, size INTEGER NOT NULL, people INTEGER, kind TEXT NOT NULL, created_at TEXT NOT NULL, PRIMARY KEY (tree_id, id))"),
-    // two-step sign-in: a password that was right, waiting for the code from the authenticator app (only a hash of the ticket is kept)
+    // 2 Factor Authentication: a password that was right, waiting for the code from the authenticator app (only a hash of the ticket is kept)
     env.DB.prepare("CREATE TABLE IF NOT EXISTS logins (id TEXT PRIMARY KEY, user_id TEXT NOT NULL, created_at TEXT NOT NULL, expires_at TEXT NOT NULL, tries INTEGER NOT NULL DEFAULT 0)"),
   ]);
   const ucols = await env.DB.prepare("PRAGMA table_info(users)").all();
@@ -596,7 +596,7 @@ async function db(env) {
   // recovery = hash of the account's recovery code; recovery_ok = when they confirmed they saved it
   if (!ucols.results.some((c) => c.name === "recovery")) await env.DB.prepare("ALTER TABLE users ADD COLUMN recovery TEXT").run();
   if (!ucols.results.some((c) => c.name === "recovery_ok")) await env.DB.prepare("ALTER TABLE users ADD COLUMN recovery_ok TEXT").run();
-  // two-step sign-in: totp = the authenticator secret while it's on, totp_on = when it was turned on,
+  // 2 Factor Authentication: totp = the authenticator secret while it's on, totp_on = when it was turned on,
   // totp_step = the 30-second step of the last code used (the same code never works twice), totp_new = a secret being set up
   for (const c of ["totp", "totp_on", "totp_new"]) if (!ucols.results.some((x) => x.name === c)) await env.DB.prepare("ALTER TABLE users ADD COLUMN " + c + " TEXT").run();
   if (!ucols.results.some((c) => c.name === "totp_step")) await env.DB.prepare("ALTER TABLE users ADD COLUMN totp_step INTEGER").run();
@@ -755,7 +755,7 @@ async function startSession(env, userId) {
 // ---- several accounts in one browser --------------------------------------
 // The active account is the usual session cookie. The other signed-in accounts keep their own, separate session tokens
 // in a second HttpOnly cookie (never readable by page scripts). Each one was made by a full sign-in (password, and the
-// two-step code where it is on), so switching never skips a check; a tree unlock belongs to its session, so it stays with its account.
+// 2 Factor Authentication code where it is on), so switching never skips a check; a tree unlock belongs to its session, so it stays with its account.
 const ALT = "__Host-fr_alt";
 const MAX_ACCOUNTS = 5;
 const cookieStr = (name, value, age) => `${name}=${value}; Path=/; HttpOnly; Secure; SameSite=Lax; Max-Age=${age}`;
@@ -862,7 +862,7 @@ async function login(request, env, url) {
     await failed(env, ip);
     return json({ error: "That email and password don't match." }, 401);
   }
-  // two-step sign-in is on: no session yet, only a short-lived ticket for the code step
+  // 2 Factor Authentication is on: no session yet, only a short-lived ticket for the code step
   if (u.totp_on) {
     const ticket = newKey() + newKey(), t = now();
     await env.DB.batch([
@@ -918,10 +918,10 @@ async function appTrees(env, user) {
   }) });
 }
 
-// ---- two-step sign-in ---------------------------------------------------
-// Optional, for any account (Account > Two-step sign-in). With it on, logging in takes the password and then a
+// ---- 2 Factor Authentication ---------------------------------------------------
+// Optional, for any account (Account > 2 Factor Authentication). With it on, logging in takes the password and then a
 // 6-digit code from an authenticator app. The recovery code works in place of the app code, so losing the phone
-// never locks anyone out: using it signs them in, turns two-step off (they can set it up again on the new phone)
+// never locks anyone out: using it signs them in, turns 2 Factor Authentication off (they can set it up again on the new phone)
 // and gives them a fresh recovery code. A reset link from the site owner turns it off too.
 const LOGIN_MINUTES = 10;   // how long the code step waits after a right password
 const LOGIN_TRIES = 5;      // wrong codes per ticket before they have to start again with the password
@@ -943,7 +943,7 @@ async function secondFactor(env, u, typed) {
   return "";
 }
 
-// using the recovery code: two-step goes off and the code is swapped for a new one (it was typed somewhere, so it's spent)
+// using the recovery code: 2 Factor Authentication goes off and the code is swapped for a new one (it was typed somewhere, so it's spent)
 async function spendRecovery(env, userId) {
   const code = newCode();
   await env.DB.prepare("UPDATE users SET recovery = ?, recovery_ok = NULL, totp = NULL, totp_on = NULL, totp_step = NULL, totp_new = NULL WHERE id = ?").bind(await codeHash(userId, code), userId).run();
@@ -976,11 +976,11 @@ async function loginCode(request, env, url) {
   return json(out, 200, { "set-cookie": await signInCookies(request, env, u.id, body.add === true) });
 }
 
-// Account > Two-step sign-in: start setting it up (a new secret, kept aside until a code from it is typed back)
+// Account > 2 Factor Authentication: start setting it up (a new secret, kept aside until a code from it is typed back)
 async function totpStart(request, env, url, user) {
   if (!user) return json({ error: "signed_out" }, 401);
   await readJson(request, url);
-  if (user.totp_on) return json({ error: "Two-step sign-in is already on." }, 400);
+  if (user.totp_on) return json({ error: "2 Factor Authentication is already on." }, 400);
   const secret = newSecret();
   await env.DB.prepare("UPDATE users SET totp_new = ? WHERE id = ?").bind(secret, user.id).run();
   return json({ ok: true, secret, uri: otpauthUri(secret, user.email) });
@@ -991,8 +991,8 @@ async function totpEnable(request, env, url, user) {
   const body = await readJson(request, url);
   if (await tooMany(env, "2fs:u:" + user.id, 10)) return json({ error: "Too many tries. Wait 15 minutes and try again." }, 429);
   const u = await totpUser(env, user.id);
-  if (u.totp_on) return json({ error: "Two-step sign-in is already on." }, 400);
-  if (!u.totp_new) return json({ error: "Start again: press Set up two-step sign-in." }, 400);
+  if (u.totp_on) return json({ error: "2 Factor Authentication is already on." }, 400);
+  if (!u.totp_new) return json({ error: "Start again: press Set up 2 Factor Authentication." }, 400);
   const step = await checkCode(u.totp_new, body.code);
   if (step < 0) { await failed(env, "2fs:u:" + user.id); return json({ error: "That code isn't right. Check the time on your phone is set automatically, then type the newest code." }, 400); }
   // on, and every other device signs out (this one stays signed in)
@@ -1149,7 +1149,7 @@ async function useReset(request, env, url) {
   const used = await env.DB.prepare("UPDATE resets SET used_at = ? WHERE id = ? AND used_at IS NULL").bind(now(), r.id).run();
   if (!used.meta || used.meta.changes !== 1) return json({ error: "This reset link has already been used. Ask for a new one." }, 410);
   const { code, cookie: c } = await setNewPassword(env, r.user_id, password);
-  // a reset link is for someone who lost everything, their phone too: two-step sign-in goes off (they can turn it on again)
+  // a reset link is for someone who lost everything, their phone too: 2 Factor Authentication goes off (they can turn it on again)
   await env.DB.prepare("UPDATE users SET totp = NULL, totp_on = NULL, totp_step = NULL, totp_new = NULL WHERE id = ?").bind(r.user_id).run();
   return json({ ok: true, code }, 200, { "set-cookie": c });
 }
@@ -1392,7 +1392,7 @@ async function passLockRoute(request, env, ctx, url, user, rest) {
     await env.DB.prepare("DELETE FROM tree_unlocks WHERE sid = ? AND tree_id = ?").bind(user.sid, ctx.tree).run();
     return json({ ok: true });
   }
-  // on / change / off: the account password confirms it (and the two-step code, if the account uses one).
+  // on / change / off: the account password confirms it (and the 2 Factor Authentication code, if the account uses one).
   // "off" also works from the locked page, for a forgotten passphrase.
   const act = String(body.action || "");
   if (act !== "on" && act !== "change" && act !== "off") return json({ error: "action" }, 400);
@@ -1731,7 +1731,7 @@ async function deleteTree(request, env, ctx, url, user) {
   const body = await readJson(request, url);
   const row = await loadTree(env, ctx.tree);
   if (!row) return json({ error: "not_found" }, 404);
-  // same confirmation as deleting the account: DELETE, the password, and the two-step code when it's on
+  // same confirmation as deleting the account: DELETE, the password, and the 2 Factor Authentication code when it's on
   const bad = await deleteCheck(env, user, body);
   if (bad) return bad;
   await env.DB.prepare("UPDATE trees SET deleted_at = ? WHERE id = ? AND deleted_at IS NULL").bind(now(), ctx.tree).run();
@@ -2385,7 +2385,7 @@ async function handoverFor(env, tree, user) {
 }
 
 // the main owner offers the tree to someone who already has an account in it (a co-owner or a relative who joined).
-// Asks for the password again (and the app code when two-step sign-in is on); nothing changes until they accept.
+// Asks for the password again (and the app code when 2 Factor Authentication is on); nothing changes until they accept.
 async function offerHandover(request, env, ctx, url, user) {
   const body = await readJson(request, url);
   if (!(await treePlus(env, ctx.tree))) return plusNeeded("coowners", "Handing a tree over is part of Family Remnants Plus.");
@@ -2751,7 +2751,7 @@ input.codein{font:600 1.05rem ui-monospace,SFMono-Regular,Menlo,Consolas,monospa
 .rlink{display:flex;gap:6px;margin:8px 0 4px}.rlink input{margin:0;height:38px;font-size:14px}.rlink .btn{height:38px;padding:0 12px;font-size:14px}
 .rnote{font-size:.85rem;color:var(--muted);margin:0 0 6px}
 .filter{margin:0 0 6px}
-/* two-step sign-in */
+/* 2 Factor Authentication */
 ol.steps{margin:0 0 18px;padding-left:1.3em;line-height:1.55}ol.steps li{margin:0 0 6px}
 .stepn{font-weight:600;margin:6px 0 10px}
 .qr{width:216px;height:216px;margin:0 auto 12px;padding:0;background:#fff;border-radius:8px;border:1px solid var(--line)}.qr svg{width:100%;height:100%;display:block}
@@ -2864,16 +2864,16 @@ go.onclick=async function(){if(!ok.checked)return;go.disabled=true;
 try{await post("/api/recovery/confirm",{});window.onbeforeunload=null;location.href=next||"/account"}catch(x){er.textContent=x.message;go.disabled=false}};
 ok.focus()}`;
 
-// The login page's second step, when two-step sign-in is on: the 6-digit code from the app, or the recovery code.
+// The login page's second step, when 2 Factor Authentication is on: the 6-digit code from the app, or the recovery code.
 // Needs POST_JSON and CODE_JS.
 const TWO_STEP_JS = String.raw`function twoStep(ticket,email,next,add){
 var m=document.querySelector("main");[].slice.call(m.children,1).forEach(function(c){c.remove()});
 var w=document.createElement("div");
-w.innerHTML='<h1>Two-step sign-in</h1><p class="sub" id="tSub"></p><form id="tf" novalidate><label id="tLab"><span id="tLabT"></span><input id="tCode" type="text" required></label><p class="err" id="tErr" role="alert"></p><button class="btn pri full" type="submit">Log in</button></form><p class="alt"><button type="button" class="linkish" id="tSwap"></button></p><p class="alt"><a href="/login'+(add?"?add=1":"")+'">Start again</a></p>';
-m.appendChild(w);document.title="Two-step sign-in · Family Remnants";
+w.innerHTML='<h1>2 Factor Authentication</h1><p class="sub" id="tSub"></p><form id="tf" novalidate><label id="tLab"><span id="tLabT"></span><input id="tCode" type="text" required></label><p class="err" id="tErr" role="alert"></p><button class="btn pri full" type="submit">Log in</button></form><p class="alt"><button type="button" class="linkish" id="tSwap"></button></p><p class="alt"><a href="/login'+(add?"?add=1":"")+'">Start again</a></p>';
+m.appendChild(w);document.title="2 Factor Authentication · Family Remnants";
 var f=document.getElementById("tf"),i=document.getElementById("tCode"),er=document.getElementById("tErr"),sw=document.getElementById("tSwap"),rec=false;
 function mode(r){rec=r;i.value="";er.textContent="";
-document.getElementById("tSub").textContent=r?"Lost your phone? Type your recovery code. This signs you in and turns two-step sign-in off, so you can set it up again on a new phone.":"Open your authenticator app and type the 6-digit code it shows for Family Remnants.";
+document.getElementById("tSub").textContent=r?"Lost your phone? Type your recovery code. This signs you in and turns 2 Factor Authentication off, so you can set it up again on a new phone.":"Open your authenticator app and type the 6-digit code it shows for Family Remnants.";
 document.getElementById("tLabT").textContent=r?"Recovery code":"6-digit code";
 i.className=r?"codein":"";i.setAttribute("inputmode",r?"text":"numeric");i.setAttribute("autocomplete",r?"off":"one-time-code");i.setAttribute("maxlength",r?"29":"7");
 i.setAttribute("placeholder",r?"XXXX-XXXX-XXXX-XXXX-XXXX":"123456");i.setAttribute("autocapitalize",r?"characters":"off");i.setAttribute("spellcheck","false");
@@ -2882,7 +2882,7 @@ sw.onclick=function(){mode(!rec)};
 i.addEventListener("input",function(){if(!rec&&/^\d{6}$/.test(i.value.replace(/\s/g,"")))f.requestSubmit?f.requestSubmit():f.dispatchEvent(new Event("submit",{cancelable:true}))});
 f.addEventListener("submit",async function(e){e.preventDefault();er.textContent="";var b=f.querySelector("button");if(b.disabled)return;b.disabled=true;
 try{var j=await post("/api/login/code",add?{ticket:ticket,code:i.value,add:true}:{ticket:ticket,code:i.value});var to=next||j.next||"/account";
-if(j.code)showCode(j.code,email,to,"You used your recovery code, so two-step sign-in is now off. You can turn it on again from My trees. Your old recovery code no longer works, so here is a new one. We show it only this once.");else location.href=to}
+if(j.code)showCode(j.code,email,to,"You used your recovery code, so 2 Factor Authentication is now off. You can turn it on again from My trees. Your old recovery code no longer works, so here is a new one. We show it only this once.");else location.href=to}
 catch(x){er.textContent=x.message;b.disabled=false;if(x.data&&x.data.restart){i.disabled=true;b.disabled=true}else{i.select()}}});
 mode(false)}`;
 
@@ -2954,7 +2954,7 @@ ${items ? `<ul class="trees">${items}</ul>` : `<p class="empty">You don't have a
 ${sharedItems ? `<h2 class="binh">Shared with you</h2><p class="sub" style="text-align:left;margin-bottom:10px">Trees other people invited you to.</p><ul class="trees">${sharedItems}</ul>` : ""}
 ${await accountBlock(env, user, billingHelpers)}
 <p class="alt" data-install><a href="#">Install app</a></p>
-<p class="alt"><a href="/recovery">Recovery code</a> · <a href="/security">Two-step sign-in${user.totp_on ? " (on)" : ""}</a>${admin ? ' · <a href="/admin">Password reset links</a>' : ""}</p>
+<p class="alt"><a href="/recovery">Recovery code</a> · <a href="/security">2 Factor Authentication${user.totp_on ? " (on)" : ""}</a>${admin ? ' · <a href="/admin">Admin page</a>' : ""}</p>
 <p class="alt"><a class="dangerlink" href="/account/delete">Delete account</a></p>
 ${bin ? `<h2 class="binh">Recently deleted</h2><p class="sub" style="text-align:left;margin-bottom:10px">Deleted trees and their share links stop working. You can bring one back for 30 days.</p><ul class="trees bin">${bin}</ul>` : ""}`;
   const script = `${POST_JSON}
@@ -3007,7 +3007,7 @@ document.querySelectorAll("[data-restore]").forEach(b=>b.onclick=async()=>{b.dis
 // ---- deleting an account (My trees > Delete account, or Settings > General) ----
 // For good, no 30-day bin. Each tree the account owns is either handed to a co-owner (the one who joined first)
 // or deleted with everything behind it: saved versions, share links, invites, comments, suggestions, attached
-// files and backups (D1 rows and R2 objects). Then the account itself goes: sessions, two-step and recovery
+// files and backups (D1 rows and R2 objects). Then the account itself goes: sessions, 2 Factor Authentication and recovery
 // codes, reset links, the Google Drive connection (the token is revoked at Google too), and its place in trees
 // other people shared. Comments it left on other trees stay, unlinked; its email is taken off their change log.
 // The main family tree's owner can delete their account too (person, Dec 11): the page warns first. With a co-owner the
@@ -3015,7 +3015,7 @@ document.querySelectorAll("[data-restore]").forEach(b=>b.onclick=async()=>{b.dis
 // row, so it is never re-made from the starting copy and the /claim link stops working.
 const GONE_NAME = "Deleted account";
 
-// the confirmation every delete asks for: DELETE typed, the password, and the two-step code when it's on
+// the confirmation every delete asks for: DELETE typed, the password, and the 2 Factor Authentication code when it's on
 async function deleteCheck(env, user, body) {
   const key = "del:u:" + user.id;
   if (await tooMany(env, key, 10)) return json({ error: "Too many tries. Wait 15 minutes and try again." }, 429);
@@ -3150,7 +3150,7 @@ ${binned ? `<li>Trees in Recently deleted are gone for good once you press “De
 ${plan.shared ? `<li>You leave the trees other people shared with you. Their trees stay as they are.</li>` : ""}
 ${plan.drive ? `<li>Your Google Drive connection is removed. Copies already in your Drive stay there.</li>` : ""}
 <li>Comments you left on other people's trees stay, but your email is taken off them and off their change history.</li>
-<li>${u.totp_on ? "You're signed out everywhere, and your recovery code and two-step sign-in stop working." : "You're signed out everywhere, and your recovery code stops working."}</li>
+<li>${u.totp_on ? "You're signed out everywhere, and your recovery code and 2 Factor Authentication stop working." : "You're signed out everywhere, and your recovery code stops working."}</li>
 </ul>
 ${treeItems ? `<h2 class="binh">Your trees</h2><ul class="trees">${treeItems}</ul>` : ""}
 <p class="sub" style="text-align:left">Want a copy first? Use Export now, or open a tree and use Import or export, then Full backup.</p>
@@ -3240,7 +3240,7 @@ function lostCodePage(env) {
   const body = `
 <h1>Start over</h1>
 <p class="sub">Lost your recovery code and forgot your password? We can email a link to the address you signed up with. Opening it lets you make a new account with that same email.</p>
-<div class="warn" role="note"><b>This removes your old account.</b>Your login, two-step sign-in, recovery code, Plus subscription and your place in other people's trees are all removed. The trees themselves are not deleted: a tree with a co-owner passes to them, and a tree nobody else co-owns stays as it is with no owner, and its share links keep working.</div>
+<div class="warn" role="note"><b>This removes your old account.</b>Your login, 2 Factor Authentication, recovery code, Plus subscription and your place in other people's trees are all removed. The trees themselves are not deleted: a tree with a co-owner passes to them, and a tree nobody else co-owns stays as it is with no owner, and its share links keep working.</div>
 ${on ? `<form id="f" novalidate>
 <label>Email<input type="email" name="email" autocomplete="email" required></label>
 <p class="err" id="err" role="alert"></p>
@@ -3289,7 +3289,7 @@ function restartPage(env, token, user) {
     const body = `
 <h1>Start over</h1>
 <p class="sub">For <b>${escHtml(r.email)}</b>. Choose a password for your new account.</p>
-<div class="warn" role="note"><b>This removes your old account for good.</b>Its login, two-step sign-in, recovery code, Plus subscription and place in other people's trees go. No tree is deleted: one with a co-owner passes to them, and one nobody else co-owns stays as it is, with no owner.</div>
+<div class="warn" role="note"><b>This removes your old account for good.</b>Its login, 2 Factor Authentication, recovery code, Plus subscription and place in other people's trees go. No tree is deleted: one with a co-owner passes to them, and one nobody else co-owns stays as it is, with no owner.</div>
 <form id="f" novalidate>
 <input type="email" name="email" autocomplete="username" value="${escHtml(r.email)}" hidden>
 <label>New password <small style="font-weight:400;color:var(--muted)">(at least 8 characters)</small><input type="password" name="password" autocomplete="new-password" required></label>
@@ -3384,7 +3384,7 @@ document.getElementById("mk").onclick=async e=>{e.target.disabled=true;try{const
   return shell("Recovery code", body, script);
 }
 
-// Account > Two-step sign-in: set it up with an authenticator app, or turn it off
+// Account > 2 Factor Authentication: set it up with an authenticator app, or turn it off
 async function securityPage(env, user) {
   const u = await totpUser(env, user.id);
   const emailJs = JSON.stringify(user.email).replace(/</g, "\\u003c");
@@ -3392,33 +3392,33 @@ async function securityPage(env, user) {
     const when = new Date(u.totp_on).toLocaleDateString("en-GB", { day: "numeric", month: "long", year: "numeric" });
     const body = `
 <div class="top"><a href="/account">← My trees</a><span>${escHtml(user.email)}</span></div>
-<h1>Two-step sign-in is on</h1>
+<h1>2 Factor Authentication is on</h1>
 <p class="sub">Since ${escHtml(when)}. Logging in takes your password and then the 6-digit code from your authenticator app.</p>
-<div class="warn" role="note" style="border-color:var(--line);background:var(--paper)"><b style="color:var(--ink)">Lost your phone?</b>Your recovery code works in place of the app code. It signs you in and turns two-step sign-in off, so you can set it up again on the new phone.</div>
+<div class="warn" role="note" style="border-color:var(--line);background:var(--paper)"><b style="color:var(--ink)">Lost your phone?</b>Your recovery code works in place of the app code. It signs you in and turns 2 Factor Authentication off, so you can set it up again on the new phone.</div>
 <h2 class="binh">Turn it off</h2>
 <form id="f" novalidate>
 <label>Password<input type="password" name="password" autocomplete="current-password" required></label>
 <label>6-digit code from your app, or your recovery code<input type="text" name="code" autocomplete="one-time-code" spellcheck="false" required></label>
 <p class="err" id="err" role="alert"></p>
-<button class="btn danger full" type="submit">Turn off two-step sign-in</button>
+<button class="btn danger full" type="submit">Turn off 2 Factor Authentication</button>
 </form>`;
     const script = `${POST_JSON}
 ${CODE_JS}
 const f=document.getElementById("f"),err=document.getElementById("err");
 f.addEventListener("submit",async e=>{e.preventDefault();err.textContent="";const b=f.querySelector("button");b.disabled=true;
 try{const j=await post("/api/2fa/disable",{password:f.password.value,code:f.code.value});
-if(j.code)showCode(j.code,${emailJs},"/security","Two-step sign-in is off. You used your recovery code, so it no longer works. Here is a new one. We show it only this once.");else location.reload()}
+if(j.code)showCode(j.code,${emailJs},"/security","2 Factor Authentication is off. You used your recovery code, so it no longer works. Here is a new one. We show it only this once.");else location.reload()}
 catch(x){err.textContent=x.message;b.disabled=false}});`;
-    return shell("Two-step sign-in", body, script, false, 200, true);
+    return shell("2 Factor Authentication", body, script, false, 200, true);
   }
   const body = `
 <div class="top"><a href="/account">← My trees</a><span>${escHtml(user.email)}</span></div>
-<h1>Two-step sign-in</h1>
+<h1>2 Factor Authentication</h1>
 <p class="sub">An extra lock on your account. After your password, you type a 6-digit code from an app on your phone, so someone who learns your password still can't get in.</p>
 <div id="s0">
 <ol class="steps"><li>Get a free authenticator app on your phone, such as Google Authenticator, Microsoft Authenticator, or the Passwords app on an iPhone.</li><li>Press Set up, then scan the square code with the app.</li><li>Type the code the app shows to turn it on.</li></ol>
 <p class="err" id="err0" role="alert"></p>
-<button class="btn pri full" type="button" id="go">Set up two-step sign-in</button>
+<button class="btn pri full" type="button" id="go">Set up 2 Factor Authentication</button>
 </div>
 <div id="s1" hidden>
 <p class="stepn">1. Scan this with your authenticator app</p>
@@ -3428,11 +3428,11 @@ catch(x){err.textContent=x.message;b.disabled=false}});`;
 <p class="stepn">2. Type the 6-digit code the app shows</p>
 <label class="sr" for="code">6-digit code</label><input id="code" name="code" type="text" inputmode="numeric" autocomplete="one-time-code" maxlength="7" placeholder="123456" required>
 <p class="err" id="err" role="alert"></p>
-<button class="btn pri full" type="submit">Turn on two-step sign-in</button>
+<button class="btn pri full" type="submit">Turn on 2 Factor Authentication</button>
 </form>
 </div>
 <div id="s2" hidden>
-<div class="warn" role="note" style="border-color:color-mix(in srgb,var(--fern) 40%,var(--line));background:color-mix(in srgb,var(--fern) 8%,transparent)"><b style="color:var(--fern)">Two-step sign-in is on.</b>Every other device has been signed out. Next time you log in, have your phone ready. Keep your recovery code safe too: it's how you get in if you lose your phone.</div>
+<div class="warn" role="note" style="border-color:color-mix(in srgb,var(--fern) 40%,var(--line));background:color-mix(in srgb,var(--fern) 8%,transparent)"><b style="color:var(--fern)">2 Factor Authentication is on.</b>Every other device has been signed out. Next time you log in, have your phone ready. Keep your recovery code safe too: it's how you get in if you lose your phone.</div>
 <a class="btn pri full" href="/account">Back to My trees</a>
 </div>`;
   const script = `${POST_JSON}
@@ -3444,10 +3444,10 @@ document.getElementById("key").textContent=j.secret.match(/.{1,4}/g).join(" ");d
 document.getElementById("s0").hidden=true;document.getElementById("s1").hidden=false;f.code.focus()}
 catch(x){document.getElementById("err0").textContent=x.message;go.disabled=false}};
 f.addEventListener("submit",async e=>{e.preventDefault();err.textContent="";const b=f.querySelector("button");if(b.disabled)return;b.disabled=true;
-try{await post("/api/2fa/enable",{code:f.code.value});document.getElementById("s1").hidden=true;document.getElementById("s2").hidden=false;document.querySelector("h1").textContent="Two-step sign-in is on"}
+try{await post("/api/2fa/enable",{code:f.code.value});document.getElementById("s1").hidden=true;document.getElementById("s2").hidden=false;document.querySelector("h1").textContent="2 Factor Authentication is on"}
 catch(x){err.textContent=x.message;b.disabled=false;f.code.select()}});
 f.code.addEventListener("input",()=>{if(/^\\d{6}$/.test(f.code.value.replace(/\\s/g,"")))f.requestSubmit()});`;
-  return shell("Two-step sign-in", body, script, false, 200, true, '<script src="/site/vendor/qrcode.js"></script>');
+  return shell("2 Factor Authentication", body, script, false, 200, true, '<script src="/site/vendor/qrcode.js"></script>');
 }
 
 async function resetPage(env, token, user) {

@@ -50,7 +50,7 @@ const LD_DATA = [
     applicationCategory: "LifestyleApplication", operatingSystem: "Any (web browser)", browserRequirements: "Requires JavaScript",
     description: DESC, image: ORIGIN + "/og.png",
     offers: { "@type": "Offer", price: "0", priceCurrency: "USD" },
-    featureList: ["Private by default", "Share with chosen people only", "Hide living people when exporting", "Two-step sign-in", "Offline apps", "Hourglass family tree", "Fan chart", "Timeline", "View-only and edit share links", "Change history and saved versions", "Stories and documents", "GEDCOM import and export", "Printable family book", "Light and dark themes", "Colour-blind modes"],
+    featureList: ["Private by default", "Share with chosen people only", "Hide living people when exporting", "2 Factor Authentication", "Offline apps", "Hourglass family tree", "Fan chart", "Timeline", "View-only and edit share links", "Change history and saved versions", "Stories and documents", "GEDCOM import and export", "Printable family book", "Light and dark themes", "Colour-blind modes"],
   },
 ];
 
@@ -139,7 +139,7 @@ const PRIVACY = [
   ["You choose who sees whom", "Limit a share link or an invite to just the branch you pick, such as one side of the family. People outside it are never sent to that visitor at all."],
   ["Living relatives protected", "View links leave out dates, places, notes and files. Turn on the privacy option and living people's details are also left out of every export and printout."],
   ["The right level for each relative", "Invite someone to only view, to fix only their own details, or to edit. Edit links ask for a name, so the history shows who changed what."],
-  ["A lock on your account", "Add two-step sign-in with an authenticator app, keep a recovery code, and turn on a passcode or fingerprint lock on your phone."],
+  ["A lock on your account", "Add 2 Factor Authentication with an authenticator app, keep a recovery code, and turn on a passcode or fingerprint lock on your phone."],
   ["Documents scanned on your device", "The built-in scanner reads old papers right on your phone or computer, so a photo of a certificate isn't sent away to be read."],
   ["Use it offline if you prefer", "Install the app and keep your tree on your own device, with no account needed. Connect it to your account later if you want to sync."],
   ["Your data stays yours", "Export a GEDCOM file or a full backup any time, and delete your whole account yourself, for good."],
