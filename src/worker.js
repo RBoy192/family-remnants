@@ -208,7 +208,7 @@ async function route(request, env) {
   if (lower === "/api/geo" && method === "GET") return geo(request, url);
   if (lower === "/api/trees/restore" && method === "POST") return restoreTree(request, env, url, user);
   if (lower === "/api/trees/purge" && method === "POST") return purgeNow(request, env, url, user);
-  if (/^\/api\/account\/export\/[\w-]{3,40}$/.test(lower) && method === "GET") return exportOwnTree(env, user, lower.slice(20));
+  if (/^\/api\/account\/export\/[\w-]{3,40}$/.test(path) && method === "GET") return exportOwnTree(env, user, path.slice(20));
 
   // ---- invites with a role ----
   if (lower === "/api/members/leave" && method === "POST") return leaveTree(request, env, url, user);
@@ -3187,8 +3187,7 @@ ${live.length ? `<p><button class="btn" type="button" id="expNow">Export now</bu
 <dialog id="expDlg" aria-labelledby="expH" style="max-width:520px;width:calc(100% - 32px);border:1px solid var(--line);border-radius:10px;background:var(--card);color:var(--ink);padding:20px">
 <h2 id="expH" class="binh" style="margin-top:0">Export your trees</h2>
 <p class="sub" style="text-align:left">Download a full backup of each tree you own. Nothing is deleted by doing this.</p>
-<ul class="trees">${live.map((t) => `<li><div><b>${escHtml(t.title)}</b><small>Full backup, a .json file with everything in the tree</small></div><div class="acts"><a class="btn" href="/api/account/export/${encodeURIComponent(t.id)}" download>Download</a></div></li>`).join("")}</ul>
-<p class="sub" style="text-align:left">Need GEDCOM, a spreadsheet, a picture or a PDF? Open the tree and choose Import or export. Do that before you delete.</p>
+<ul class="trees">${live.map((t) => `<li style="flex-wrap:wrap"><div><b>${escHtml(t.title)}</b><small>Full backup, a .json file with everything in the tree</small></div><div class="acts"><a class="btn" href="/api/account/export/${encodeURIComponent(t.id)}" download>Download</a><button class="btn" type="button" data-more="${escHtml(t.id)}" aria-expanded="false">More formats</button></div></li>`).join("")}</ul>
 <p style="text-align:right;margin:0"><button class="btn" type="button" id="expX">Close</button></p></dialog>` : ""}
 <h2 class="binh">Confirm</h2>
 <form id="f" novalidate>
@@ -3202,7 +3201,7 @@ ${u.totp_on ? `<label>6-digit code from your app, or your recovery code<input ty
 <div id="done" hidden><div class="warn" role="status" style="border-color:var(--line);background:var(--paper)"><b style="color:var(--ink)">Your account has been deleted.</b>Thank you for keeping your family's story with us.</div><a class="btn pri full" href="/">Go to the front page</a></div>`;
   const script = `${POST_JSON}
 const f=document.getElementById("f"),err=document.getElementById("err"),go=f.querySelector("[type=submit]");
-const dlg=document.getElementById("expDlg");if(dlg){document.getElementById("expNow").onclick=()=>dlg.showModal();document.getElementById("expX").onclick=()=>dlg.close()}
+const dlg=document.getElementById("expDlg");if(dlg){document.getElementById("expNow").onclick=()=>dlg.showModal();document.getElementById("expX").onclick=()=>dlg.close();dlg.querySelectorAll("[data-more]").forEach(b=>b.onclick=()=>{const li=b.closest("li"),old=li.querySelector("iframe");if(old){old.remove();b.setAttribute("aria-expanded","false");return}dlg.querySelectorAll("li iframe").forEach(x=>{x.remove()});dlg.querySelectorAll("[data-more]").forEach(x=>x.setAttribute("aria-expanded","false"));const fr=document.createElement("iframe");fr.src="/t/"+encodeURIComponent(b.dataset.more)+"?export=1";fr.setAttribute("style","flex-basis:100%;width:100%;height:430px;border:1px solid var(--line);border-radius:8px;margin-top:10px;background:var(--card)");li.appendChild(fr);b.setAttribute("aria-expanded","true")})}
 const ready=()=>{go.disabled=f.confirm.value.trim().toUpperCase()!=="DELETE"||!f.password.value};
 f.addEventListener("input",ready);
 f.addEventListener("submit",async e=>{e.preventDefault();err.textContent="";if(go.disabled)return;go.disabled=true;

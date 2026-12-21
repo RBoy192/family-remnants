@@ -1218,6 +1218,8 @@ async function saveFile(filename, data) {
 }
 $('expG').addEventListener('click', () => saveFile('family-archive-gedcom.zip', zipOne('family-archive.ged', withPriv(() => toGedcom()))));
 $('expG7').addEventListener('click', () => saveFile('family-archive-gedcom7.zip', zipOne('family-archive-gedcom7.ged', withPriv(() => toGedcom(true)))));
+/* the delete-account page shows this window inside its own pop-up (?export=1): only the export choices, no import */
+if (window.parent !== window && /[?&]export=1(&|$)/.test(location.search)) { document.documentElement.classList.add('expo'); setTimeout(openX, 300); }
 $('expP').addEventListener('click', () => { $('xErr').textContent = ''; exportPicture(); });
 $('expR').addEventListener('click', () => { $('xErr').textContent = ''; exportPrint(); });
 $('impAdd').addEventListener('click', () => {
