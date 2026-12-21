@@ -88,6 +88,7 @@
 
   /* ---------- the family as a tree ---------- */
   function yr(p) { var m = String((p && p.b) || "").match(/\d{4}/); return m ? +m[0] : 0; }
+  function NM(p) { var X = window.__frPrefs, l = F.label(p); try { return X && X.cardName ? X.cardName(p, l) : l; } catch (e) { return l; } } /* names as the "Name on cards" setting shows them */
   function given(p) { try { return F.givenOf(p) || F.label(p); } catch (e) { return F.label(p); } }
   function initial(p) { return (F.label(p) || "?").replace(/^[^A-Za-z0-9À-￿]+/, "").charAt(0).toUpperCase() || "?"; }
   function upChain(id) { var out = [], seen = {}, cur = id; for (var i = 0; i < 9 && cur && !seen[cur]; i++) { seen[cur] = 1; out.push(cur); cur = F.parents(cur)[0]; } return out; }
@@ -249,7 +250,7 @@
   /* ---------- drawing helpers ---------- */
   function el(t, a, p, tx) { var e = document.createElementNS(NS, t); for (var k in a) e.setAttribute(k, a[k]); if (tx != null) e.textContent = tx; if (p) p.appendChild(e); return e; }
   function flat(n, out) { out.push(n); n.kids.forEach(function (k) { flat(k, out); }); return out; }
-  function nodeName(n) { return n.leaf && !n.partner ? F.label(n.p) : n.partner ? given(n.p) + " & " + given(F.P.get(n.partner)) : F.label(n.p); }
+  function nodeName(n) { return n.leaf && !n.partner ? NM(n.p) : n.partner ? given(n.p) + " & " + given(F.P.get(n.partner)) : NM(n.p); }
   function wOf(d) { return Math.max(1.8, 5.4 - d * 1.05); }
   var S, GM, GL, GE, GN, DEFS, LB = [];
   function avatar(g, x, y, r, id, p, c, filled) {
@@ -338,7 +339,7 @@
       fillFace(el("g", { "clip-path": "url(#" + cid + ")" }, a), ax, y, r, f, drawId); tx0 = ax + r + 8;
     }
     var t = el("text", { x: tx0, y: y, "class": "ch-nm", "text-anchor": "start", "dominant-baseline": "central" }, g);
-    t.appendChild(document.createTextNode(F.label(p)));
+    t.appendChild(document.createTextNode(NM(p)));
     var y1 = lead ? yr(p) : 0; if (y1) el("tspan", { "class": "ch-yr", dx: 6 }, t, String(y1));
   }
   function drawRect(root) {
@@ -360,7 +361,7 @@
     all.forEach(function (n) {
       n.rows = [{ p: n.p, id: n.id }]; n.sbs = n === root && both && !!n.partner && !!F.P.get(n.partner);
       if (n.sbs || (n.partner && !n.leaf)) n.rows.push({ p: F.P.get(n.partner), id: n.partner });
-      var rw = n.rows.map(function (r) { return (hasFace(r.id) ? 6 + 24 + 8 : 14) + TW(F.label(r.p)) + (n.leaf && yr(r.p) ? 6 + 28 : 0) + 14; });
+      var rw = n.rows.map(function (r) { return (hasFace(r.id) ? 6 + 24 + 8 : 14) + TW(NM(r.p)) + (n.leaf && yr(r.p) ? 6 + 28 : 0) + 14; });
       if (n.sbs) { n.rw = rw; n.w = rw[0] + rw[1] + 44; n.h = ROW; } /* the couple at the centre: each partner beside their own family, linked by the marriage line between them */
       else { n.w = Math.max.apply(null, rw); n.h = ROW * n.rows.length; }
     });
@@ -502,13 +503,13 @@
       n.sd = 1; n.cap = 2 * n.hz + 19 + n.tw; n.Le = n.hr + 15 + n.tw; n.th = 2 * (n.partner && !n.leaf ? n.hz : n.hr) + 6;
       n.fc = hasFace(n.id); n.a0 = n.fc ? n.hr + 5 : 8; n.Le = (n.fc ? n.hr + 15 : 10) + n.tw; n.tl = n.fc ? n.hz + 5 : 8; n.tr = n.fc ? n.hz + 14 + n.tw : n.tw + 10; n.cap = n.tl + n.tr;
       if (n !== root && n.partner && !n.leaf && F.P.get(n.partner)) { /* a couple: two joined pills side by side across the spoke, each with its own name */
-        n.cpl = [{ id: n.id, p: n.p }, { id: n.partner, p: F.P.get(n.partner) }]; n.tw = Math.max.apply(null, n.cpl.map(function (q) { return rkText(F.label(q.p), "ch-nm"); })) + 4;
+        n.cpl = [{ id: n.id, p: n.p }, { id: n.partner, p: F.P.get(n.partner) }]; n.tw = Math.max.apply(null, n.cpl.map(function (q) { return rkText(NM(q.p), "ch-nm"); })) + 4;
         n.hz = 32; n.th = 63; n.fc = n.cpl.some(function (q) { return hasFace(q.id); }); n.a0 = n.fc ? n.hr + 5 : 8; n.Le = (n.fc ? n.hr + 15 : 10) + n.tw; n.tl = n.a0; n.tr = n.Le; n.cap = n.tl + n.tr;
       }
     });
     { /* the middle person or couple: pills side by side (first partner left, other right); a family's lines start at that partner's own pill */
       var PHt = 30, rp = [{ id: root.id, p: root.p }]; if (root.partner && F.P.get(root.partner)) rp.push({ id: root.partner, p: F.P.get(root.partner) });
-      rp.forEach(function (q) { q.w = (hasFace(q.id) ? PHt + 4 : 14) + rkText(F.label(q.p), "ch-nm") + 14; });
+      rp.forEach(function (q) { q.w = (hasFace(q.id) ? PHt + 4 : 14) + rkText(NM(q.p), "ch-nm") + 14; });
       root.parts = rp; root.hr = PHt / 2; root.hz = (rp.reduce(function (a, q) { return a + q.w; }, 0) + (rp.length > 1 ? 6 : 0)) / 2; root.r = root.hr;
     }
     var RLO = Math.max(40, root.hz + 50);
@@ -721,7 +722,7 @@
         fillFace(el("g", { "clip-path": "url(#" + cid + ")" }, g1), cx, cy, r, f, drawId); d0 = n.hr + 8;
       }
       var qx = cx + ax * d0, qy = cy + ay * d0, t = el("text", { x: qx, y: qy, "class": "ch-nm", "text-anchor": flip ? "end" : "start", "dominant-baseline": "central", transform: "rotate(" + (flip ? deg + 180 : deg) + " " + qx + " " + qy + ")" }, g1);
-      t.appendChild(document.createTextNode(F.label(q.p)));
+      t.appendChild(document.createTextNode(NM(q.p)));
       if (n.leaf && !n.cpl) { var y1 = yr(q.p); if (y1) el("tspan", { "class": "ch-yr", dx: 6 }, t, String(y1)); }
     });
     n.gx = gg;
@@ -867,7 +868,7 @@
     var PH = 30; /* every person is one pill: avatar at the left, full name after it; a couple is two pills joined */
     all.forEach(function (n) {
       var parts = [{ id: n.id, p: n.p }]; if (n.partner && F.P.get(n.partner)) parts.push({ id: n.partner, p: F.P.get(n.partner) });
-      parts.forEach(function (q, i) { q.w = (hasFace(q.id) ? PH + 4 : 14) + tw(F.label(q.p), "ch-nm", n.leaf && i === 0 ? yr(q.p) : 0) + 14; });
+      parts.forEach(function (q, i) { q.w = (hasFace(q.id) ? PH + 4 : 14) + tw(NM(q.p), "ch-nm", n.leaf && i === 0 ? yr(q.p) : 0) + 14; });
       n.parts = parts; n.hr = PH / 2; n.hz = (parts.reduce(function (a, q) { return a + q.w; }, 0) + (parts.length > 1 ? 6 : 0)) / 2;
     });
     /* a family line starts at the pill of the partner whose family it is (his parents from his pill, hers from hers), not at the middle of the couple */
@@ -899,7 +900,7 @@
         el("clipPath", { id: cid }, DEFS).appendChild(el("circle", { cx: cx, cy: cy, r: r }));
         fillFace(el("g", { "clip-path": "url(#" + cid + ")" }, a), cx, cy, r, f, drawId); tx0 = x0 + H + 1;
       }
-      var t = el("text", { x: tx0, y: cy, "class": "ch-nm", "dominant-baseline": "central" }, a); t.appendChild(document.createTextNode(F.label(q.p)));
+      var t = el("text", { x: tx0, y: cy, "class": "ch-nm", "dominant-baseline": "central" }, a); t.appendChild(document.createTextNode(NM(q.p)));
       if (n.leaf && i === 0) { var y1 = yr(q.p); if (y1) el("tspan", { "class": "ch-yr", dx: 6 }, t, String(y1)); }
       if (n.parts.length > 1 && i === 0) el("line", { x1: x0 + w - 1, x2: x0 + w + 7, y1: cy, y2: cy, stroke: n.c, "stroke-width": 3, "stroke-linecap": "round" }, gg);
       x0 += w + 6;
