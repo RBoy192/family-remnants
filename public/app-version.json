@@ -1,9 +1,39 @@
 {
-  "build": 1041,
+  "build": 1045,
   "url": "https://familyremnants.com/download",
   "notes": "Pictures now show when you are logged in, right-click a person to Add a file, an update bar at the top, new colour themes, and the Mac app",
-  "at": "2026-12-20T20:58:38Z",
+  "at": "2026-12-21T05:24:57Z",
   "log": [
+    {
+      "build": 1045,
+      "changes": [
+        "Apps: include the step-by-step onboarding",
+        "Keyboard shortcuts you can change: U, L, R, A, D, S, C, + - 0, plus a Shortcuts tab in Settings",
+        "Add menu: find the row neighbours by generation, so the gap opens beside the clicked card",
+        "Add menu: make room beside the clicked card instead of dropping below its children",
+        "Add menu: smaller type, faster fade in and out",
+        "Name-click Add menu: light Inter list with a left rule and small ADD heading",
+        "Tree header: 8px gap between the Plus/globe/moon row and the button row",
+        "Tree header: equal 8px spacing between all buttons and rows",
+        "Details panel: Back button at top left when adding, editing or removing",
+        "Onboarding: UI size step always opens on 100%",
+        "Onboarding: year must be 4 digits to show in preview or continue",
+        "Onboarding: centre the whole group vertically and horizontally",
+        "Onboarding: logo and larger gold title on the page, no navy banner",
+        "Put Started and Last saved on their own lines",
+        "Onboarding: 'Add a sibling or partner' opens the details pane and highlights Sibling and Spouse",
+        "Onboarding: realistic birthday day/year, gold logo and title banner",
+        "Onboarding: centred setup box after the steps (UI size, then colours)",
+        "Click the tree title to rename the tree; add it to the quick tour",
+        "Show when each tree was started on the account page",
+        "Onboarding: remove intro line on name step",
+        "First-run onboarding for new trees (website only): name, birthday, mother, father",
+        "Tighten phone spacing: smaller View/menu rows, compact Settings dialog and tabs",
+        "Hide keyboard shortcut mentions on phones and the Android app",
+        "Phones: Reset view is its own button beside View",
+        "Show the update window while the app is open when a new version appears"
+      ]
+    },
     {
       "build": 1041,
       "changes": [
