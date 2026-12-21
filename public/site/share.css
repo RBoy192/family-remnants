@@ -139,7 +139,6 @@ html.fr-guest .side .fr-more:hover,html.fr-guest .side .fr-more:focus-visible{bo
 html.fr-guest .side .grp.pages .nav:not([data-page=tree]),html.fr-guest #moreD>summary,html.fr-guest #extrasD>summary{opacity:.5;transition:opacity .18s,background .18s}
 html.fr-guest .side .grp.pages .nav:not([data-page=tree]):hover,html.fr-guest #moreD>summary:hover,html.fr-guest #extrasD>summary:hover,html.fr-guest #extrasD>summary:focus-visible,html.fr-guest .side .grp.pages .nav:not([data-page=tree]):focus-visible,html.fr-guest #moreD>summary:focus-visible{opacity:.72}
 html.fr-guest .side .grp.pages .nav:not([data-page=tree]) .ct,html.fr-guest #moreD>summary .chev,html.fr-guest #moreD>:not(summary),html.fr-guest #extrasD>summary .chev,html.fr-guest #extrasD>:not(summary){display:none!important}
-html.fr-guest .side .grp.pages .nav:not([data-page=tree])::after,html.fr-guest #moreD>summary::after,html.fr-guest #extrasD>summary::after{content:"";flex:none;margin-left:auto;width:13px;height:13px;background:currentColor;-webkit-mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2.2' stroke-linecap='round'%3E%3Crect x='5' y='11' width='14' height='10' rx='2'/%3E%3Cpath d='M8 11V7a4 4 0 0 1 8 0v4'/%3E%3C/svg%3E") no-repeat center/contain;mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2.2' stroke-linecap='round'%3E%3Crect x='5' y='11' width='14' height='10' rx='2'/%3E%3Cpath d='M8 11V7a4 4 0 0 1 8 0v4'/%3E%3C/svg%3E") no-repeat center/contain}
 html.fr-ro .qjx{display:none!important}
 
 /* live updates: a short note above the Synced pill when someone else's edit comes in */
@@ -354,3 +353,23 @@ html.fr-lite.fr-ppsel #drawer .rel.docs{display:block!important}
 .fr-mw button:hover{color:var(--ink)}
 @media (max-width:700px){.fr-mw{bottom:calc(70px + env(safe-area-inset-bottom,0px))}}
 @media print{.fr-mw{display:none}}
+/* signed-out preview of a faded side-menu item (share.js PV) */
+.fr-box.fr-pvbox{width:min(820px,100%);padding:28px}
+.fr-pv{display:grid;grid-template-columns:1.2fr 1fr;gap:26px;align-items:center}
+.fr-pvbadge{display:inline-block;font:600 11px Inter,system-ui,sans-serif;letter-spacing:.08em;text-transform:uppercase;color:var(--mute);border:1px solid var(--frame);border-radius:99px;padding:2px 10px}
+.fr-pvtxt h2{margin:10px 0 8px;font-size:28px;line-height:1.15}
+.fr-pvpts{list-style:none;padding:0;margin:0 0 18px;display:grid;gap:7px;font-size:14px}
+.fr-pvpts li{display:flex;gap:9px}
+.fr-pvpts li:before{content:"";width:6px;height:6px;border-radius:50%;background:var(--fern);margin-top:8px;flex:none}
+.fr-pvsample{background:var(--paper);border:1px solid var(--frame);border-radius:12px;padding:14px;position:relative;min-width:0}
+.fr-pvsample:after{content:"[personal-removed]ple";position:absolute;top:7px;right:10px;font:600 10px Inter,system-ui,sans-serif;letter-spacing:.08em;text-transform:uppercase;color:var(--mute)}
+.fr-pvart svg{width:100%;height:auto;display:block;margin-top:10px}
+.fr-pvart text{font-family:Inter,system-ui,sans-serif;fill:var(--ink)}
+.fr-pvart .s{font-family:"Source Serif 4",Georgia,serif}
+.fr-pvart .m{fill:var(--mute)}
+.fr-pvart .list{display:grid;gap:6px;font-size:13.5px;margin-top:14px}
+.fr-pvart .list>div{display:flex;gap:10px;align-items:center;padding:7px 10px;border:1px solid var(--line);border-radius:8px;background:var(--card)}
+.fr-pvart .list i{width:8px;height:8px;border-radius:50%;background:var(--fern);flex:none}
+.fr-pvart .m{color:var(--mute)}
+@media (max-width:700px){.fr-box.fr-pvbox{padding:20px 16px 16px}.fr-pv{grid-template-columns:1fr;gap:16px}.fr-pvtxt h2{font-size:24px}}
+.fr-pvtxt .fr-note{margin:10px 0 0}
