@@ -27,12 +27,13 @@
   css.textContent = ".fro{position:fixed;inset:0;z-index:9500;background:var(--paper,var(--bg));color:var(--ink);font:15px/1.5 Inter,system-ui,sans-serif;overflow:auto;animation:froin .35s ease}"
     + "@keyframes froin{from{opacity:0}to{opacity:1}}@keyframes frostep{from{opacity:0;transform:translateY(14px)}to{opacity:1;transform:none}}"
     + ".fro.out{opacity:0;transition:opacity .45s;pointer-events:none}"
-    + ".fro-top{position:relative;background:#0E1022;display:flex;flex-direction:column;align-items:center;padding:max(22px,env(safe-area-inset-top)) 24px 22px}"
-    + ".fro-brand{display:flex;flex-direction:column;align-items:center;gap:10px;text-align:center}.fro-brand img{height:150px;width:auto;display:block;margin:-14px 0 -22px}"
-    + ".fro-title{font:600 34px/1.1 'Source Serif 4',Georgia,serif;letter-spacing:.02em;background:linear-gradient(90deg,#FBE6BC,#DBA764);-webkit-background-clip:text;background-clip:text;color:transparent}"
-    + ".fro-skip{position:absolute;top:max(14px,env(safe-area-inset-top));right:20px;background:none;border:0;color:#d9cdb4;font:14px Inter,sans-serif;text-decoration:underline;cursor:pointer;padding:6px 0}"
-    + ".fro-dots{display:flex;gap:8px;justify-content:center;margin:20px auto 0;width:min(440px,90vw)}.fro-dots b{flex:1;height:4px;border-radius:9px;background:var(--line);transition:background .4s}.fro-dots b.on{background:var(--fern)}"
-    + ".fro-stage{min-height:calc(100% - 200px);display:flex;align-items:center;justify-content:center;gap:56px;padding:20px 20px 60px}"
+    + ".fro-skip{position:absolute;top:max(14px,env(safe-area-inset-top));right:20px;z-index:2;background:none;border:0;color:var(--mute);font:14px Inter,sans-serif;text-decoration:underline;cursor:pointer;padding:6px 0}"
+    + ".fro-main{min-height:100%;display:flex;flex-direction:column;align-items:center;padding:clamp(28px,7vh,80px) 20px 40px}"
+    + ".fro-brand{display:flex;flex-direction:column;align-items:center;gap:6px;text-align:center}.fro-brand img{height:190px;width:auto;display:block;margin:-22px 0 -30px;filter:brightness(.8) saturate(1.35) contrast(1.1)}"
+    + ".fro-title{font:600 60px/1.1 'Source Serif 4',Georgia,serif;letter-spacing:.02em;background:linear-gradient(90deg,#A8741F,#CF9B4A);-webkit-background-clip:text;background-clip:text;color:transparent}"
+    + ".fro.dk .fro-brand img{filter:none}.fro.dk .fro-title{background-image:linear-gradient(90deg,#FBE6BC,#DBA764)}"
+    + ".fro-dots{display:flex;gap:8px;justify-content:center;margin:26px auto 0;width:min(440px,90vw)}.fro-dots b{flex:1;height:4px;border-radius:9px;background:var(--line);transition:background .4s}.fro-dots b.on{background:var(--fern)}"
+    + ".fro-stage{display:flex;align-items:flex-start;justify-content:center;gap:56px;padding:44px 0 0;width:100%}"
     + ".fro-panel{width:min(440px,100%)}.fro-step{animation:frostep .5s ease}"
     + ".fro h1{font:600 34px/1.15 'Source Serif 4',Georgia,serif;margin:0 0 10px;color:var(--ink)}.fro p.sub{color:var(--mute);margin:0 0 24px}"
     + ".fro label{display:block;font-size:12px;color:var(--mute);margin:0 0 6px;letter-spacing:.04em;text-transform:uppercase}"
@@ -58,7 +59,7 @@
     + ".fro-sb{width:min(520px,100%);max-height:calc(100vh - 32px);overflow:auto;background:var(--card);color:var(--ink);border:1px solid var(--line);border-radius:18px;padding:26px 26px 22px;box-shadow:0 20px 60px #0004;font:14px/1.5 Inter,system-ui,sans-serif;animation:frostep .4s ease}"
     + ".fro-sb h2{font:600 26px/1.2 'Source Serif 4',Georgia,serif;margin:6px 0 6px}.fro-sb p{color:var(--mute);margin:0 0 16px}.fro-sb .fro-go{margin-top:20px}.fro-lbl{font-size:12.5px;color:var(--mute);margin:16px 0 6px}"
     + ".fro-sdots{display:flex;gap:6px}.fro-sdots b{width:22px;height:4px;border-radius:9px;background:var(--line)}.fro-sdots b.on{background:var(--fern)}"
-    + "@media(max-width:700px){.fro-live{display:none}.fro h1{font-size:27px}.fro-stage{align-items:flex-start;padding-top:30px}.fro-top{padding:max(40px,calc(env(safe-area-inset-top) + 26px)) 16px 16px}.fro-brand img{height:112px}.fro-title{font-size:26px}.fro-skip{font-size:13px;right:14px;top:max(12px,env(safe-area-inset-top))}.fro-dots{margin-top:14px}.fro-coach{bottom:10px;padding:12px 14px}}";
+    + "@media(max-width:700px){.fro-live{display:none}.fro h1{font-size:27px}.fro-main{padding-top:max(52px,calc(env(safe-area-inset-top) + 36px))}.fro-brand img{height:120px;margin:-14px 0 -20px}.fro-title{font-size:38px}.fro-skip{font-size:13px;right:14px;top:max(12px,env(safe-area-inset-top))}.fro-dots{margin-top:18px}.fro-stage{padding-top:28px}.fro-coach{bottom:10px;padding:12px 14px}}";
   document.head.appendChild(css);
 
   var STONE = "<svg class=\"fro-stone\" viewBox=\"0 0 16 20\" width=\"13\" height=\"16\" aria-label=\"" + T("Passed away") + "\" role=\"img\"><path d=\"M2 19V8a6 6 0 0 1 12 0v11z\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.6\"/><path d=\"M8 6v6M5.5 8.5h5\" stroke=\"currentColor\" stroke-width=\"1.4\"/></svg>";
@@ -78,9 +79,10 @@
 
   function build() {
     root = document.createElement("div"); root.className = "fro"; root.setAttribute("role", "dialog"); root.setAttribute("aria-modal", "true"); root.setAttribute("aria-label", T("Start your family tree"));
-    root.innerHTML = "<div class=\"fro-top\"><button class=\"fro-skip\" type=\"button\" data-skip>" + T("Skip, show me the tree") + "</button><div class=\"fro-brand\"><img src=\"/logo.svg\" alt=\"\"><div class=\"fro-title\">Family Remnants</div></div></div><div class=\"fro-dots\"><b></b><b></b><b></b><b></b></div>"
-      + "<div class=\"fro-stage\"><div class=\"fro-panel\" id=\"fro-p\"></div><div class=\"fro-live\" aria-hidden=\"true\"><small>" + T("Your tree so far") + "</small><div class=\"fro-stack\"><div class=\"fro-par\" id=\"fro-par\"><div class=\"fro-pc\" id=\"fro-pf\"><b></b></div><div class=\"fro-pc m\" id=\"fro-pm\"><b></b></div></div><div class=\"fro-stem\" id=\"fro-stem\"></div><div class=\"fro-pc me\"><b id=\"fro-ln\"></b><em id=\"fro-lb\"></em></div></div></div></div>";
+    root.innerHTML = "<button class=\"fro-skip\" type=\"button\" data-skip>" + T("Skip, show me the tree") + "</button><div class=\"fro-main\"><div class=\"fro-brand\"><img src=\"/logo.svg\" alt=\"\"><div class=\"fro-title\">Family Remnants</div></div><div class=\"fro-dots\"><b></b><b></b><b></b><b></b></div>"
+      + "<div class=\"fro-stage\"><div class=\"fro-panel\" id=\"fro-p\"></div><div class=\"fro-live\" aria-hidden=\"true\"><small>" + T("Your tree so far") + "</small><div class=\"fro-stack\"><div class=\"fro-par\" id=\"fro-par\"><div class=\"fro-pc\" id=\"fro-pf\"><b></b></div><div class=\"fro-pc m\" id=\"fro-pm\"><b></b></div></div><div class=\"fro-stem\" id=\"fro-stem\"></div><div class=\"fro-pc me\"><b id=\"fro-ln\"></b><em id=\"fro-lb\"></em></div></div></div></div>" + "</div>";
     document.body.appendChild(root);
+    try { var m = getComputedStyle(root).backgroundColor.match(/\d+/g); if (m && (0.299 * m[0] + 0.587 * m[1] + 0.114 * m[2]) < 110) root.classList.add("dk"); } catch (x) {}
     root.addEventListener("input", function (e) { var k = e.target.dataset && e.target.dataset.k; if (k) { if (k === "d" || k === "y") e.target.value = clean(k, e.target.value); A[k] = e.target.value; bdErr(""); live(); } });
     root.addEventListener("change", function (e) { var k = e.target.dataset && e.target.dataset.k; if (k) { A[k] = e.target.value; if (k === "m") { var d = root.querySelector("#fro-d"); if (d) { d.value = A.d = clean("d", d.value); } } bdErr(""); live(); } });
     root.addEventListener("click", function (e) {
