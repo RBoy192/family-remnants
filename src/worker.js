@@ -28,6 +28,7 @@ import starterHtml from "../public/index.html";
 import { checkSignupEmail } from "./email-check.js";
 import { landingHtml, ROBOTS } from "./landing.js";
 import { guideHtml, GUIDE_PATHS } from "./guides.js";
+import { adminStats, trackVisit } from "./admin-stats.js";
 import { legalHtml, LEGAL_PATHS } from "./legal.js";
 import { EN_ONLY_PATHS } from "./guides-more.js";
 import { splitLang, langBySlug, translate, withLangs, picker, sitemapAll } from "./front-i18n.js";
@@ -70,7 +71,7 @@ const hasBearer = (request) => /^Bearer \S{20,200}$/i.test(request.headers.get("
 
 export default {
   async fetch(request, env, ctx) {
-    if (ctx && request.method === "GET" && env.DB) { const pn = new URL(request.url).pathname; if (pn === "/" || pn === "/start") ctx.waitUntil(countVisit(env, pn).catch(() => {})); }
+    if (ctx && request.method === "GET" && env.DB) ctx.waitUntil(trackVisit(env, request).catch(() => {}));
     FAMILY_TITLE = env.FAMILY_TITLE || "";
     const origin = request.headers.get("origin") || "";
     const app = APP_ORIGINS.has(origin);
@@ -738,11 +739,6 @@ async function currentUser(request, env) {
     .bind(await sha256(token), now()).first();
 }
 
-// Visitor count for /admin: one number per day per page, nothing about who (no cookie, no address, no browser details).
-async function countVisit(env, pn) {
-  await env.DB.prepare("CREATE TABLE IF NOT EXISTS visits (day TEXT NOT NULL, path TEXT NOT NULL, n INTEGER NOT NULL DEFAULT 0, PRIMARY KEY (day, path))").run();
-  await env.DB.prepare("INSERT INTO visits (day, path, n) VALUES (?, ?, 1) ON CONFLICT(day, path) DO UPDATE SET n = n + 1").bind(new Date().toISOString().slice(0, 10), pn).run();
-}
 async function markLogin(env, userId) {
   try { await env.DB.prepare("UPDATE users SET last_login = ? WHERE id = ?").bind(now(), userId).run(); } catch {}
 }
@@ -3479,31 +3475,6 @@ catch(x){err.textContent=x.message;b.disabled=false}});`;
   return shell("Set a new password", body, script, false, 200, true);
 }
 
-async function adminStats(env) {
-  await db(env);
-  await env.DB.prepare("CREATE TABLE IF NOT EXISTS visits (day TEXT NOT NULL, path TEXT NOT NULL, n INTEGER NOT NULL DEFAULT 0, PRIMARY KEY (day, path))").run();
-  const day = (d) => new Date(Date.now() - d * 864e5).toISOString();
-  const one = async (sql, ...b) => (await env.DB.prepare(sql).bind(...b).first()) || {};
-  const live = "('active','trialing','past_due')";
-  const [u, nu, nu30, subs, shared, trees, v7, v30, vall, today] = await Promise.all([
-    one("SELECT COUNT(*) c FROM users"),
-    one("SELECT COUNT(*) c FROM users WHERE created_at >= ?", day(7)),
-    one("SELECT COUNT(*) c FROM users WHERE created_at >= ?", day(30)),
-    one(`SELECT COUNT(*) c FROM billing WHERE status IN ${live}`),
-    one(`SELECT COUNT(*) c FROM plan_members WHERE owner_id IN (SELECT user_id FROM billing WHERE status IN ${live})`),
-    one("SELECT COUNT(*) c FROM trees WHERE deleted_at IS NULL"),
-    one("SELECT COALESCE(SUM(n),0) c FROM visits WHERE day >= ?", day(6).slice(0, 10)),
-    one("SELECT COALESCE(SUM(n),0) c FROM visits WHERE day >= ?", day(29).slice(0, 10)),
-    one("SELECT COALESCE(SUM(n),0) c, MIN(day) since FROM visits"),
-    one("SELECT COALESCE(SUM(n),0) c FROM visits WHERE day = ?", day(0).slice(0, 10)),
-  ]);
-  const tile = (n, label, note) => `<div class="stat"><b>${Number(n) || 0}</b><span>${escHtml(label)}</span>${note ? `<small>${escHtml(note)}</small>` : ""}</div>`;
-  return `<style>.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;margin:0 0 22px}.stat{border:1px solid var(--line,#d9d4c7);border-radius:10px;padding:12px 14px;display:flex;flex-direction:column;gap:2px}.stat b{font:600 1.7rem/1.1 "Source Serif 4",Georgia,serif}.stat span{font-size:.85rem}.stat small{font-size:.75rem;opacity:.7}</style>
-<h1>Site numbers</h1>
-<div class="stats">${tile(u.c, "Accounts", nu.c + " new this week · " + nu30.c + " in 30 days")}${tile(subs.c, "Plus subscribers", shared.c + " people they share Plus with")}${tile(trees.c, "Trees")}${tile(v7.c, "Visits, last 7 days", today.c + " today · " + v30.c + " in 30 days")}</div>
-<p class="sub">Visits count page loads of the front page and /start, one number a day. Nothing about who visited is kept${vall.since ? ", and counting began " + vall.since : ""}. Each account's last login is in the list below.</p>`;
-}
-
 function agoText(iso) {
   const d = Math.floor((Date.now() - Date.parse(iso)) / 864e5);
   const n = (k, w) => k + " " + w + (k === 1 ? "" : "s") + " ago";
@@ -3514,7 +3485,7 @@ function agoText(iso) {
 }
 
 async function adminPage(env, user) {
-  const stats = await adminStats(env);
+  const stats = await adminStats(env, db);
   const { results } = await env.DB.prepare("SELECT id, email, name, created_at, recovery, recovery_ok, COALESCE(last_login, (SELECT MAX(s.created_at) FROM sessions s WHERE s.user_id = users.id)) AS ll FROM users ORDER BY created_at DESC").all();
   const items = results.map((u) => `<li data-q="${escHtml((u.name || "") + " " + u.email).toLowerCase()}"><div><b>${escHtml(u.name || u.email)}</b><small>${escHtml(u.email)} · joined ${escHtml(u.created_at.slice(0, 10))} · ${u.ll ? `<span title="${escHtml(u.ll.slice(0, 16).replace("T", " "))} UTC">last logged in ${escHtml(agoText(u.ll))}</span>` : "last login not recorded yet"} · ${u.recovery && u.recovery_ok ? "recovery code saved" : "no recovery code saved yet"}</small></div><span class="acts"><button class="btn" type="button" data-reset="${escHtml(u.id)}" data-email="${escHtml(u.email)}">Make reset link</button>${u.id === user.id ? "" : `<button class="btn ghost danger" type="button" data-del="${escHtml(u.id)}" data-email="${escHtml(u.email)}">Delete account</button>`}</span></li>`).join("");
   const body = `
