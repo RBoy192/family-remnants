@@ -1514,7 +1514,7 @@ async function starterPage(request, env, user) {
 }
 
 // The front page is the only page search engines should list.
-const SITE_UPDATED = "2026-12-18"; // sitemap lastmod: bump when the front page's words change
+const SITE_UPDATED = "2026-12-21"; // sitemap lastmod: bump when the front page's words change
 const pageParts = () => ({ icons: ICONS, themeHead: THEME_HEAD, themeBtn: THEME_BTN });
 // signed in: same indexable page, but the sign-up buttons become "Continue to my tree" (the response varies by cookie)
 function continueButtons(html, cont) {
