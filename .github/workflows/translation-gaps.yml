@@ -1,0 +1,61 @@
+name: Translation gaps
+
+# Flags a pull request that adds English-only text: front page / guide text missing from public/site/i18n/front/<code>.json,
+# or app text missing from public/site/i18n/<code>.json. It warns and comments but never fails the build,
+# so a merge is not blocked; add the phrases to every language file (see tools/i18n-check.mjs).
+# /privacy, /terms and the admin page stay English on purpose and are not checked.
+on:
+  pull_request:
+    paths: ["src/**", "page/**", "public/site/**", "tools/i18n-check.mjs", "tools/i18n-baseline.json"]
+
+permissions:
+  contents: read
+  pull-requests: write
+
+jobs:
+  check:
+    name: Translation gaps
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - name: Look for untranslated text
+        id: chk
+        run: |
+          set +e
+          node tools/i18n-check.mjs > report.txt
+          echo "status=$?" >> "$GITHUB_OUTPUT"
+          cat report.txt
+          {
+            echo "### Translation gaps"
+            echo '```'
+            cat report.txt
+            echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"
+          if grep -q "^MISSING" report.txt; then
+            echo "::warning title=Untranslated text::This change adds English-only text. See the job summary and the PR comment."
+          fi
+      - name: Comment on the pull request
+        if: github.event.pull_request.head.repo.full_name == github.repository
+        env:
+          GH_TOKEN: ${{ github.token }}
+          STATUS: ${{ steps.chk.outputs.status }}
+        run: |
+          marker='<!-- translation-gaps -->'
+          if [ "$STATUS" = "0" ]; then
+            body="$marker
+          ✅ **Translation gaps:** nothing missing from the language files."
+          else
+            body="$marker
+          ⚠️ **Translation gaps:** this change adds text that is still English in the other 27 languages. Add each phrase to every dictionary (app text: \`public/site/i18n/<code>.json\`, front page and guides: \`public/site/i18n/front/<code>.json\`), or add it to \`tools/i18n-baseline.json\` if it should stay English.
+
+          \`\`\`
+          $(head -c 6000 report.txt)
+          \`\`\`"
+          fi
+          body=$(printf '%s' "$body" | sed 's/^          //')
+          repo=${{ github.repository }}; pr=${{ github.event.pull_request.number }}
+          id=$(gh api "repos/$repo/issues/$pr/comments?per_page=100" --jq "[.[] | select(.body | startswith(\"$marker\"))][0].id // empty")
+          if [ -n "$id" ]; then gh api -X PATCH "repos/$repo/issues/comments/$id" -f body="$body" >/dev/null
+          elif [ "$STATUS" != "0" ]; then gh api "repos/$repo/issues/$pr/comments" -f body="$body" >/dev/null; fi
