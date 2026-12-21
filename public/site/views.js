@@ -308,18 +308,21 @@
       ["← →", "Go to the next person on the same row"],
       ["Enter", "Open details"],
       ["1 – 9", "Go to a saved view"],
+    ].concat(window.__frKeys ? window.__frKeys.list().map(function (a) { return [window.__frKeys.show(a.id), a.label]; }) : [
       ["I", "Show or hide in-laws' families"],
       ["P", "Print this view"],
       ["T", "Present the tree full screen, for a TV"],
       ["Y", "Watch the family grow through the years"],
-      ["/  F", "Search by name"],
+      ["/  F", "Search by name"]
+    ]).concat([
       ["Delete", "Delete the selected person"],
       ["Ctrl+Z", "Undo"],
+      ["Ctrl+Y", "Redo"],
       ["Ctrl+S", "Save for everyone"],
       ["Esc", "Close, or show everyone again after focusing on a branch"],
       ["?", "Show these shortcuts"]
-    ];
-    F.openG('<h2>Keyboard shortcuts</h2><div class="vt-keys">' + rows.map(function (r) { return '<kbd data-i18n-skip>' + esc(r[0]) + '</kbd><span>' + esc(r[1]) + '</span>'; }).join("") + '</div><div class="acts"><button class="btn pri" type="button" data-gclose="1">Done</button></div>');
+    ]);
+    F.openG('<h2>Keyboard shortcuts</h2><div class="vt-keys">' + rows.map(function (r) { return '<kbd data-i18n-skip>' + esc(r[0]) + '</kbd><span>' + esc(r[1]) + '</span>'; }).join("") + '</div>' + (window.__frKeys ? '<p style="font-size:12.5px;color:var(--mute);margin:10px 0 0">' + esc("Change any of these in Settings, under Shortcuts.") + '</p>' : '') + '<div class="acts"><button class="btn pri" type="button" data-gclose="1">Done</button></div>');
   }
 
   /* ---------- events ---------- */

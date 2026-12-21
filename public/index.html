@@ -795,7 +795,7 @@ html.a11ylp :focus-visible{outline:3px solid var(--fern);outline-offset:2px}
 <div class="modal" id="modal" role="dialog" aria-modal="true" aria-labelledby="setH" aria-hidden="true">
   <button class="btn ghost" id="setX" type="button" aria-label="Close settings" style="position:absolute;top:10px;right:10px">✕</button>
   <h2 id="setH" title="Drag to move">Settings</h2>
-  <div class="setabs" role="tablist" aria-label="Settings sections"><button type="button" role="tab" id="sett-look" data-settab="look" aria-controls="setp-look" aria-selected="true" tabindex="0">Appearance</button><button type="button" role="tab" id="sett-tree" data-settab="tree" aria-controls="setp-tree" aria-selected="false" tabindex="-1">Tree</button><button type="button" role="tab" id="sett-lines" data-settab="lines" aria-controls="setp-lines" aria-selected="false" tabindex="-1">Lines</button><button type="button" role="tab" id="sett-a11y" data-settab="a11y" aria-controls="setp-a11y" aria-selected="false" tabindex="-1">Accessibility</button><button type="button" role="tab" id="sett-gen" data-settab="gen" aria-controls="setp-gen" aria-selected="false" tabindex="-1">General</button></div>
+  <div class="setabs" role="tablist" aria-label="Settings sections"><button type="button" role="tab" id="sett-look" data-settab="look" aria-controls="setp-look" aria-selected="true" tabindex="0">Appearance</button><button type="button" role="tab" id="sett-tree" data-settab="tree" aria-controls="setp-tree" aria-selected="false" tabindex="-1">Tree</button><button type="button" role="tab" id="sett-lines" data-settab="lines" aria-controls="setp-lines" aria-selected="false" tabindex="-1">Lines</button><button type="button" role="tab" id="sett-a11y" data-settab="a11y" aria-controls="setp-a11y" aria-selected="false" tabindex="-1">Accessibility</button><button type="button" role="tab" id="sett-gen" data-settab="gen" aria-controls="setp-gen" aria-selected="false" tabindex="-1">General</button><button type="button" role="tab" id="sett-keys" data-settab="keys" aria-controls="setp-keys" aria-selected="false" tabindex="-1">Shortcuts</button></div>
   <div class="setcols setp" role="tabpanel" id="setp-look" aria-labelledby="sett-look" tabindex="0">
   <section>
   <div style="font-size:12.5px;color:var(--mute);margin-bottom:6px">Appearance</div>
@@ -871,6 +871,7 @@ html.a11ylp :focus-visible{outline:3px solid var(--fern);outline-offset:2px}
   <label class="stp" style="cursor:pointer"><div>Less motion<small>Turns off sliding and fading.</small></div><input type="checkbox" id="a11yM" class="stc"></label>
   </section>
   </div>
+  <div class="setcols setp" role="tabpanel" id="setp-keys" aria-labelledby="sett-keys" tabindex="0" hidden></div>
   <div class="setcols setp" role="tabpanel" id="setp-gen" aria-labelledby="sett-gen" tabindex="0" hidden>
   <section>
   <div style="font-size:12.5px;color:var(--mute);margin:18px 0 4px">Side panes</div>
@@ -4191,7 +4192,7 @@ document.addEventListener('keydown', e => {
   if ((e.ctrlKey || e.metaKey) && (k === 'z' || k === 'y')) { e.preventDefault(); if (k === 'y' || e.shiftKey) redo(); else undoOnce(); return; }
   if (e.ctrlKey || e.metaKey || e.altKey) return;
   if ((e.key === 'Delete' || (e.key === 'Backspace' && IS_MAC)) && ui.page === 'tree' && !document.querySelector('.modal.open') && ui.sel && P.has(ui.sel)) { e.preventDefault(); hideCtx(); quickDelete(ui.sel); return; }
-  if (k === '/' || k === 'f') { e.preventDefault(); $('q').focus(); return; }
+  if (k === '/' || (window.__frKeys ? window.__frKeys.is('search', e) : k === 'f')) { e.preventDefault(); $('q').focus(); return; }
   if (ui.page !== 'tree' || document.querySelector('.modal.open')) return;
   const id = ui.sel && P.has(ui.sel) ? ui.sel : ui.root; if (!P.has(id)) return;
   let to = null;

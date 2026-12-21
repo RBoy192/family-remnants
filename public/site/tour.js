@@ -113,7 +113,7 @@
       { t: "Everyone, in one press", nw: 4, need: "#tbEv", pre: function () { closeAll(); treePage(); }, at: tbEv,
         b: function () { return "<p>The Everyone button opens every card on the tree at once. Press it again to go back to the view you had. It also ends Focus on this branch.</p>"; } },
       { t: "Saved views", nw: 2, need: "#vtB", pre: function () { closeAll(); treePage(); }, at: function () { return document.getElementById("vtB"); },
-        b: function () { return "<p>Save the tree as it looks now, then come back to it with one tap.</p>" + w("<p>Keys 1 to 9 jump to your first nine views, and ? lists every shortcut.</p>", ""); },
+        b: function () { return "<p>Save the tree as it looks now, then come back to it with one tap.</p>" + w("<p>Keys 1 to 9 jump to your first nine views, and ? lists every shortcut. You can change them under Settings, Shortcuts.</p>", ""); },
         show: ["Open Saved views", click("#vtB")] },
       { t: "Blood relatives only, and turning the tree over", pre: function () { openSet("tree"); }, at: function () { return rangeOf([$("#setp-tree [data-ldir]") && $("#setp-tree [data-ldir]").closest(".seg"), $("#bloodC") && $("#bloodC").closest("label")]); },
         b: function () { return "<p><b>Blood relatives only</b> hides in-laws' families; husbands and wives still stand beside their partner.</p><p><b>Ancestors below</b> turns the tree over, so it grows upward from you like roots.</p>"; } }
@@ -230,8 +230,10 @@
         b: function () { return "<p>Lost your connection? The tree still opens and any changes are kept on this device. They are sent as soon as you are back online.</p>"; } }
     ] },
     { t: "Make it yours", s: "Settings tabs, themes, accessibility, your name", steps: [
-      { t: "Settings, in five tabs", pre: function () { closeAll(); openSet("look"); }, at: function () { return $(".setabs"); },
-        b: function () { return "<p><b>Appearance</b>, <b>Tree</b>, <b>Lines</b>, <b>Accessibility</b> and <b>General</b>." + w(" Drag the Settings heading to move it out of the way while you watch the tree change.", "") + "</p>"; } },
+      { t: "Settings, in tabs", pre: function () { closeAll(); openSet("look"); }, at: function () { return $(".setabs"); },
+        b: function () { return "<p><b>Appearance</b>, <b>Tree</b>, <b>Lines</b>, <b>Accessibility</b>, <b>General</b>" + w(" and <b>Shortcuts</b>", "") + "." + w(" Drag the Settings heading to move it out of the way while you watch the tree change.", "") + "</p>"; } },
+      { t: "Your own shortcut keys", need: "#sett-keys", only: function () { return !TOUCH; }, pre: function () { openSet("keys"); }, at: function () { return $("#setp-keys"); },
+        b: function () { return "<p>The Shortcuts tab lists every single-key shortcut, such as U for UI size and L for light or dark. Press a key button, then the key you would rather use. A warning shows if two share one, and Reset all puts the originals back.</p>"; } },
       { t: "Themes for light and dark", pre: function () { openSet("look"); }, at: function () { return $("#setp-look section"); },
         b: function () { return "<p>Choose light, dark or follow your device, then pick a colour theme for each. <b>UI size</b> makes menus and buttons bigger or smaller.</p>"; } },
       { t: "Large print", nw: 3, need: "#a11yL", pre: function () { openSet("a11y"); }, at: function () { return $("#a11yL") && $("#a11yL").closest("label"); },
