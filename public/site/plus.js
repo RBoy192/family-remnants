@@ -116,6 +116,7 @@
   if (!on || limit()) window.addEventListener("click", function (e) {
     var t = e.target && e.target.closest ? e.target : null;
     if (!t) return;
+    if (window.__frLocked && window.__frLocked(t)) return; // signed out: share.js shows what the faded item does, with an account prompt
     if (!on) {
       var k = entry(t);
       if (k === "tools" && S.plock && t.closest("#lockB")) k = null; // a lock that is already on can always be managed
