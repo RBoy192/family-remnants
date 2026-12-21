@@ -1009,6 +1009,18 @@
     var nm = displayName();
     p.insertBefore(sec("Signed in", [h("div", { class: "fr-me" }, [h("span", { class: "fr-av big", "aria-hidden": "true", text: nm.charAt(0).toUpperCase() }),
       h("span", { class: "fr-accn" }, [h("b", { text: nm }), h("small", { text: S.user.email })])]), h("div", { class: "acts", style: "margin:12px 0 0" }, [h("button", { type: "button", class: "btn", id: "outSetB", text: "Log out", onclick: function () { logOut(); } })])]), p.firstChild);
+    // the name box also keeps the account's own name (the one in the menu); it used to live on My trees
+    var wi = document.getElementById("whoI");
+    if (wi && !S.offline) {
+      if (!wi.value && S.user.name) { wi.value = S.user.name; try { localStorage.setItem("family-archive-name", S.user.name); } catch (e) {} }
+      var nt = null;
+      wi.addEventListener("input", function () { clearTimeout(nt); nt = setTimeout(function () {
+        var v = wi.value.trim().slice(0, 80);
+        post("/api/me", { name: v }).then(function () {
+          S.user.name = v; var u = document.querySelector(".fr-uname"); if (u) u.textContent = displayName();
+        }, function () {});
+      }, 700); });
+    }
     if (S.offline) {
       p.appendChild(sec("Account", [h("div", { class: "acts", style: "margin:0" }, [h("button", { type: "button", class: "btn", text: "Log out", onclick: function () { logOut(); } })])]));
       return;

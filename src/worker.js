@@ -2950,7 +2950,6 @@ async function accountPage(env, user, admin = false) {
 <style>button[data-plusgate]{opacity:.55;cursor:not-allowed;position:relative}button[data-plusgate]:hover::after,button[data-plusgate]:focus-visible::after{content:attr(data-tip);position:absolute;bottom:calc(100% + 6px);left:50%;transform:translateX(-50%);white-space:nowrap;background:#0E1022;color:#fff;font:500 12px Inter,system-ui,sans-serif;padding:6px 10px;border-radius:6px;z-index:5;pointer-events:none}</style>
 <style>ul.trees li.lockp{display:block;padding:12px 2px 18px}.lp label{display:block;margin:10px 0 0;font-size:14px}.lp .seg{display:flex;gap:6px;margin:10px 0}.lp .seg button{flex:1;height:40px;border:1px solid var(--line);background:var(--card);color:var(--ink);border-radius:6px;font:500 14px Inter,system-ui,sans-serif;cursor:pointer}.lp .seg button[aria-pressed=true]{background:var(--fern);border-color:var(--fern);color:var(--fern-ink)}.lp .lpt{margin:0;color:var(--muted);font-size:14px}.lp .lpb{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}.lp .lpi input{margin-top:8px}.lp .lnk{background:none;border:0;color:var(--fern);text-decoration:underline;cursor:pointer;font:inherit;padding:0}</style>
 ${offerItems ? `<h2 class="binh" style="margin-top:6px">Waiting for you</h2><ul class="trees">${offerItems}</ul>` : ""}
-<form id="nf" class="namef"><label>Your name<input type="text" name="name" maxlength="80" value="${escHtml(user.name || "")}" placeholder="How your name shows in the menu" autocomplete="name"></label><button class="btn" type="submit">Save name</button></form>
 <p class="sub">Open a tree to edit it, or to share it with a view-only or edit link.</p>
 ${items ? `<ul class="trees">${items}</ul>` : `<p class="empty">You don't have any trees yet.</p>`}
 <button class="btn pri full" type="button" id="new">Start a new tree</button>
@@ -3004,7 +3003,7 @@ document.querySelectorAll("[data-leave]").forEach(b=>b.onclick=async()=>{const l
 document.querySelectorAll("[data-haccept]").forEach(b=>b.onclick=async()=>{if(b.dataset.sure!=="1"){b.dataset.sure="1";b.textContent="Accept? Press again";setTimeout(()=>{b.dataset.sure="";b.textContent="Accept"},4000);return}b.disabled=true;try{const j=await post("/api/handover/accept",{tree:b.dataset.haccept});location.href=j.url}catch(x){err.textContent=x.message;b.disabled=false}});
 document.querySelectorAll("[data-hdecline]").forEach(b=>b.onclick=async()=>{b.disabled=true;try{await post("/api/handover/decline",{tree:b.dataset.hdecline});b.closest("li").remove()}catch(x){err.textContent=x.message;b.disabled=false}});
 document.querySelectorAll("[data-restore]").forEach(b=>b.onclick=async()=>{b.disabled=true;try{await post("/api/trees/restore",{id:b.dataset.restore});location.reload()}catch(x){err.textContent=x.message;b.disabled=false}});
-const nf=document.getElementById("nf");nf.onsubmit=async e=>{e.preventDefault();const b=nf.querySelector("button");b.disabled=true;try{await post("/api/me",{name:nf.name.value});b.textContent="Saved";setTimeout(()=>{b.textContent="Save name";b.disabled=false},1500)}catch(x){err.textContent=x.message;b.disabled=false}};`;
+`;
   return shell("My trees", body, script, true, 200, false, '<script src="/site/lockpad.js"></script>');
 }
 
