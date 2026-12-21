@@ -387,9 +387,10 @@
     var t = e.target, typing = t && (t.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(t.tagName));
     var dlg = document.querySelector(".modal.open");
     if (typing || dlg || e.ctrlKey || e.metaKey || e.altKey) return;
-    if (e.key === "i" || e.key === "I") { e.preventDefault(); toggleIn(); }
-    else if (e.key === "e" || e.key === "E") { e.preventDefault(); toggleEv(); }
-    else if (e.key === "p" || e.key === "P") { e.preventDefault(); open(); }
+    var K = window.__frKeys, kk = function (id, d) { return K ? K.is(id, e) : String(e.key).toLowerCase() === d; };
+    if (kk("inlaws", "i")) { e.preventDefault(); toggleIn(); }
+    else if (kk("every", "e")) { e.preventDefault(); toggleEv(); }
+    else if (kk("print", "p")) { e.preventDefault(); open(); }
   });
   /* take the dialog's extra width off again when any other dialog opens */
   new MutationObserver(function () {
