@@ -15,7 +15,7 @@
  */
 (function () {
   "use strict";
-  var V = "63";
+  var V = "64";
   var KEY = "family-archive-lang", DKEY = "family-archive-i18n";
   // [code, name in its own language, name in English, right to left]
   var LANGS = [
@@ -46,7 +46,12 @@
     ["fa", "فارسی", "Persian", 1],
     ["ko", "한국어", "Korean"],
     ["am", "አማርኛ", "Amharic"],
-    ["th", "ไทย", "Thai"]
+    ["th", "ไทย", "Thai"],
+    ["it", "Italiano", "Italian"],
+    ["pl", "Polski", "Polish"],
+    ["nl", "Nederlands", "Dutch"],
+    ["uk", "Українська", "Ukrainian"],
+    ["ms", "Bahasa Melayu", "Malay"]
   ];
   var byCode = {};
   LANGS.forEach(function (l) { byCode[l[0]] = l; });
