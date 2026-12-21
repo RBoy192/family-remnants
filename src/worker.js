@@ -1709,7 +1709,7 @@ const VAULT_STUB = '{"v":1,"people":[{"id":"START","n":"Your name","s":"","sd":"
 function vaultGate(ctx, row, user) {
   const owner = ctx.primary === true;
   const body = `<h1>This is a Vault tree</h1>
-<p class="sub" data-i18n-skip>${owner ? "Type its passphrase to open it. The passphrase is used in your browser and never sent to the site." : "This tree is scrambled so only people with its key can read it. Opening it with the full link, including the part after the #, unlocks it."}</p>
+<p class="sub">${owner ? "Type its passphrase to open it. The passphrase is used in your browser and never sent to the site." : "This tree is scrambled so only people with its key can read it. Opening it with the full link, including the part after the #, unlocks it."}</p>
 <p class="err" id="err" role="alert"></p>
 ${owner ? `<form id="f" novalidate autocomplete="off">
 <label>Passphrase<input type="password" id="pp" autocomplete="off" spellcheck="false" autofocus required></label>
