@@ -12,7 +12,7 @@ fs.rmSync(out, { recursive: true, force: true });
 fs.mkdirSync(out, { recursive: true });
 
 // 1. every file the page needs, as it is on the website (sw.js and the install button script stay out)
-const SKIP = new Set(["sw.js", "index.html", "site/install.js", "site.webmanifest"]);
+const SKIP = new Set(["sw.js", "index.html", "site/install.js", "site/onboard.js", "site.webmanifest"]);
 function copy(dir) {
   for (const e of fs.readdirSync(path.join(pub, dir), { withFileTypes: true })) {
     const rel = path.posix.join(dir, e.name);
@@ -29,7 +29,7 @@ const fn = worker.slice(worker.indexOf("function siteTag(site)"));
 const body = fn.slice(0, fn.indexOf("\n}\n"));
 const tags = [...body.matchAll(/<script src="\/site\/([\w.-]+)"( defer)?><\/script>|<link rel="stylesheet" href="\/site\/([\w.-]+)">/g)];
 const list = tags.map((m) => m[1] ? `<script src="/site/${m[1]}"${m[2] || ""}></script>` : `<link rel="stylesheet" href="/site/${m[3]}">`)
-  .filter((t) => !t.includes("install.js"));
+  .filter((t) => !t.includes("install.js") && !t.includes("onboard.js")); // onboard.js is website-only for now
 if (list.length < 30) throw new Error("could not read the add-on list from src/worker.js (" + list.length + ")");
 // offline.js first: it sets window.__SITE for the offline app before any add-on reads it
 let html = fs.readFileSync(path.join(pub, "index.html"), "utf8");

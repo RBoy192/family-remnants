@@ -1,0 +1,134 @@
+/* First-run onboarding (loaded by siteTag in src/worker.js after tour.js; website only, the offline apps skip it).
+ * A brand-new tree (one person still called "Your name", no families) opens on a full-screen step-by-step page:
+ * your name, your birthday, your mother, your father. A card beside the form fills in as you type. At the end the
+ * answers are written into the tree as one normal change (so Undo and saving work as usual) and the page falls away.
+ * Skip is on every step and keeps whatever was typed. Closing it (or finishing) is remembered per tree in
+ * localStorage "fr-onb:<tree>", so it never nags twice and a new tree gets its own run.
+ * window.__frOnboard.active is true while it is open; tour.js / phone-tour.js hold their first-visit pop-up back. */
+(function () {
+  "use strict";
+  var F = window.__fr, S = window.__SITE || {};
+  if (!F || S.offline || window.__frOnboard) return;
+  var T = function (s) { return window.__i18n && window.__i18n.t ? window.__i18n.t(s) : s; };
+  var KEY = "fr-onb:" + (S.base || "start");
+  function seen() { try { return !!localStorage.getItem(KEY); } catch (e) { return false; } }
+  function mark() { try { localStorage.setItem(KEY, "1"); } catch (e) {} }
+  var st = F.state, me = st && st.people && st.people.find(function (p) { return p.id === st.start; });
+  var blank = st && st.people.length === 1 && !(st.fams || []).length && me && (me.n || "").trim() === "Your name" && !me.u;
+  var allowed = (S.mode === "owner" || S.mode === "local") && !S.invite && !S.limited && !S.role && !F.RO;
+  window.__frOnboard = { active: false };
+  if (!blank || !allowed || seen()) return;
+  window.__frOnboard.active = true;
+
+  var MONTHS = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
+  var A = { n: "", d: "", m: "", y: "", mn: "", fn: "", md: false, fd: false }, step = 0, root;
+  var css = document.createElement("style");
+  css.textContent = ".fro{position:fixed;inset:0;z-index:9500;background:var(--paper,var(--bg));color:var(--ink);font:15px/1.5 Inter,system-ui,sans-serif;overflow:auto;animation:froin .35s ease}"
+    + "@keyframes froin{from{opacity:0}to{opacity:1}}@keyframes frostep{from{opacity:0;transform:translateY(14px)}to{opacity:1;transform:none}}"
+    + ".fro.out{opacity:0;transition:opacity .45s;pointer-events:none}"
+    + ".fro-top{display:flex;align-items:center;gap:12px;padding:max(16px,env(safe-area-inset-top)) 24px 16px;position:relative}"
+    + ".fro-logo{font:600 18px 'Source Serif 4',Georgia,serif}.fro-skip{margin-left:auto;background:none;border:0;color:var(--mute);font:inherit;text-decoration:underline;cursor:pointer;padding:6px 0}"
+    + ".fro-dots{position:absolute;top:26px;left:50%;transform:translateX(-50%);display:flex;gap:8px}.fro-dots b{width:26px;height:4px;border-radius:9px;background:var(--line);transition:background .4s}.fro-dots b.on{background:var(--fern)}"
+    + ".fro-stage{min-height:calc(100% - 70px);display:flex;align-items:center;justify-content:center;gap:56px;padding:20px 20px 60px}"
+    + ".fro-panel{width:min(440px,100%)}.fro-step{animation:frostep .5s ease}"
+    + ".fro h1{font:600 34px/1.15 'Source Serif 4',Georgia,serif;margin:0 0 10px;color:var(--ink)}.fro p.sub{color:var(--mute);margin:0 0 24px}"
+    + ".fro label{display:block;font-size:12px;color:var(--mute);margin:0 0 6px;letter-spacing:.04em;text-transform:uppercase}"
+    + ".fro input,.fro select{width:100%;height:auto;font:600 22px 'Source Serif 4',Georgia,serif;background:var(--card);color:var(--ink);border:1.5px solid var(--line);border-radius:12px;padding:14px 16px;outline:none}"
+    + ".fro input:focus,.fro select:focus{border-color:var(--fern);box-shadow:0 0 0 4px color-mix(in srgb,var(--fern) 18%,transparent)}"
+    + ".fro-row{display:flex;gap:10px}.fro-row>div{flex:1}.fro-row>div.m{flex:1.7}"
+    + ".fro-go{margin-top:22px;display:flex;gap:12px;align-items:center;flex-wrap:wrap}"
+    + ".fro-btn{background:var(--fern);color:var(--fernink);border:0;border-radius:10px;padding:12px 22px;font:600 15px Inter,sans-serif;cursor:pointer}.fro-ghost{background:none;border:0;color:var(--mute);font:inherit;cursor:pointer;padding:12px 6px}"
+    + ".fro-chips{display:flex;gap:8px;flex-wrap:wrap;margin-top:14px}.fro-chip{border:1px solid var(--line);background:var(--card);border-radius:99px;padding:6px 13px;font:13px Inter,sans-serif;color:var(--mute);cursor:pointer}.fro-chip.on{border-color:var(--fern);color:var(--fern)}"
+    + ".fro-hint{margin-top:16px;font-size:13px;color:var(--mute)}"
+    + ".fro-live{width:230px;text-align:center}.fro-live small{display:block;color:var(--mute);margin-bottom:12px;font-size:12px;letter-spacing:.05em;text-transform:uppercase}"
+    + ".fro-stack{display:flex;flex-direction:column;align-items:center}.fro-par{display:flex;gap:14px;overflow:hidden;max-height:0;opacity:0;transition:max-height .6s,opacity .6s}.fro-par.on{max-height:120px;opacity:1}"
+    + ".fro-stem{width:2px;height:0;background:var(--line);transition:height .5s}.fro-stem.on{height:22px}"
+    + ".fro-pc{background:var(--card);border:1.5px solid var(--line);border-top:4px solid var(--sblue);border-radius:14px;padding:14px 10px;min-height:80px;width:158px}.fro-pc.me{width:200px;min-height:92px;border-top-color:var(--fern);padding:16px 14px}.fro-pc.m{border-top-color:var(--zochre)}"
+    + ".fro-pc b{display:block;font:600 16px 'Source Serif 4',Georgia,serif;min-height:22px;overflow-wrap:anywhere}.fro-pc.me b{font-size:19px}.fro-pc.empty b{color:var(--line)}.fro-pc em{font-style:normal;color:var(--mute);font-size:13px}"
+    + ".fro-coach{position:fixed;left:50%;bottom:26px;transform:translateX(-50%);z-index:9400;background:var(--card);color:var(--ink);border:1px solid var(--line);border-radius:16px;padding:16px 20px;width:min(560px,92vw);box-shadow:0 10px 40px #0003;font:14px/1.5 Inter,sans-serif;animation:frostep .6s .5s both}"
+    + ".fro-coach b{display:block;font:600 18px 'Source Serif 4',Georgia,serif;margin-bottom:4px}.fro-coach span{color:var(--mute)}.fro-coach .qs{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}"
+    + ".fro-coach .qs button{border:1px solid var(--fern);color:var(--fern);background:none;border-radius:99px;padding:6px 13px;font:13px Inter,sans-serif;cursor:pointer}.fro-coach .x{position:absolute;top:8px;right:10px;border:0;background:none;color:var(--mute);font-size:20px;cursor:pointer;line-height:1}"
+    + "@media(max-width:700px){.fro-live{display:none}.fro h1{font-size:27px}.fro-stage{align-items:flex-start;padding-top:30px}.fro-top{padding:max(34px,calc(env(safe-area-inset-top) + 14px)) 16px 10px}.fro-dots{top:auto;bottom:-2px;left:16px;right:16px;transform:none}.fro-dots b{flex:1}.fro-skip{font-size:13px}.fro-coach{bottom:10px;padding:12px 14px}}";
+  document.head.appendChild(css);
+
+  function esc(s) { return String(s).replace(/[&<>"]/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", "\"": "&quot;" }[c]; }); }
+  function first() { return (A.n.split(/\s+/)[0]) || T("friend"); }
+  function bday() {
+    var y = (A.y || "").replace(/\D/g, "").slice(0, 4); if (!y) return "";
+    var d = (A.d || "").replace(/\D/g, ""), m = A.m;
+    return [m && d ? +d : "", m, y].filter(Boolean).join(" ");
+  }
+  var STEPS = [
+    function () { return "<h1>" + T("Let's start your family tree.") + "</h1><p class=\"sub\">" + T("It takes about a minute. We'll begin with you, then add the people closest to you. You can change anything later.") + "</p><label for=\"fro-n\">" + T("What's your name?") + "</label><input id=\"fro-n\" data-k=\"n\" placeholder=\"" + esc(T("Your full name")) + "\" autocomplete=\"off\" value=\"" + esc(A.n) + "\"><div class=\"fro-go\"><button class=\"fro-btn\" data-next type=\"button\">" + T("Continue") + "</button></div><div class=\"fro-hint\">" + T("Your tree is private until you choose to share it.") + "</div>"; },
+    function () { return "<h1>" + T("Nice to meet you,") + " " + esc(first()) + ".</h1><p class=\"sub\">" + T("When's your birthday? A rough date is fine, or skip it.") + "</p><div class=\"fro-row\"><div><label for=\"fro-d\">" + T("Day") + "</label><input id=\"fro-d\" data-k=\"d\" inputmode=\"numeric\" placeholder=\"14\" value=\"" + esc(A.d) + "\"></div><div class=\"m\"><label for=\"fro-m\">" + T("Month") + "</label><select id=\"fro-m\" data-k=\"m\"><option value=\"\">—</option>" + MONTHS.map(function (m) { return "<option value=\"" + m + "\"" + (A.m === m ? " selected" : "") + ">" + T(m) + "</option>"; }).join("") + "</select></div><div><label for=\"fro-y\">" + T("Year") + "</label><input id=\"fro-y\" data-k=\"y\" inputmode=\"numeric\" placeholder=\"1990\" value=\"" + esc(A.y) + "\"></div></div><div class=\"fro-go\"><button class=\"fro-btn\" data-next type=\"button\">" + T("Continue") + "</button><button class=\"fro-ghost\" data-next type=\"button\">" + T("Skip") + "</button></div>"; },
+    function () { return "<h1>" + T("Who's your mother?") + "</h1><input id=\"fro-mn\" data-k=\"mn\" aria-label=\"" + esc(T("Mother's name")) + "\" placeholder=\"" + esc(T("Her name")) + "\" autocomplete=\"off\" value=\"" + esc(A.mn) + "\"><div class=\"fro-chips\"><button class=\"fro-chip" + (A.md ? " on" : "") + "\" data-dead=\"md\" type=\"button\">" + T("She has passed away") + "</button></div><div class=\"fro-go\"><button class=\"fro-btn\" data-next type=\"button\">" + T("Continue") + "</button><button class=\"fro-ghost\" data-next type=\"button\">" + T("Skip for now") + "</button></div>"; },
+    function () { return "<h1>" + T("And your father?") + "</h1><input id=\"fro-fn\" data-k=\"fn\" aria-label=\"" + esc(T("Father's name")) + "\" placeholder=\"" + esc(T("His name")) + "\" autocomplete=\"off\" value=\"" + esc(A.fn) + "\"><div class=\"fro-chips\"><button class=\"fro-chip" + (A.fd ? " on" : "") + "\" data-dead=\"fd\" type=\"button\">" + T("He has passed away") + "</button></div><div class=\"fro-go\"><button class=\"fro-btn\" data-next type=\"button\">" + T("Grow my tree") + "</button><button class=\"fro-ghost\" data-next type=\"button\">" + T("Skip for now") + "</button></div><div class=\"fro-hint\">" + T("Next: you'll see your tree with them already in place.") + "</div>"; }
+  ];
+
+  function build() {
+    root = document.createElement("div"); root.className = "fro"; root.setAttribute("role", "dialog"); root.setAttribute("aria-modal", "true"); root.setAttribute("aria-label", T("Start your family tree"));
+    root.innerHTML = "<div class=\"fro-top\"><div class=\"fro-logo\">Family Remnants</div><div class=\"fro-dots\"><b></b><b></b><b></b><b></b></div><button class=\"fro-skip\" type=\"button\" data-skip>" + T("Skip, show me the tree") + "</button></div>"
+      + "<div class=\"fro-stage\"><div class=\"fro-panel\" id=\"fro-p\"></div><div class=\"fro-live\" aria-hidden=\"true\"><small>" + T("Your tree so far") + "</small><div class=\"fro-stack\"><div class=\"fro-par\" id=\"fro-par\"><div class=\"fro-pc\" id=\"fro-pf\"><b></b></div><div class=\"fro-pc m\" id=\"fro-pm\"><b></b></div></div><div class=\"fro-stem\" id=\"fro-stem\"></div><div class=\"fro-pc me\"><b id=\"fro-ln\"></b><em id=\"fro-lb\"></em></div></div></div></div>";
+    document.body.appendChild(root);
+    root.addEventListener("input", function (e) { var k = e.target.dataset && e.target.dataset.k; if (k) { A[k] = e.target.value; live(); } });
+    root.addEventListener("change", function (e) { var k = e.target.dataset && e.target.dataset.k; if (k) { A[k] = e.target.value; live(); } });
+    root.addEventListener("click", function (e) {
+      var t = e.target.closest("button"); if (!t) return;
+      if (t.hasAttribute("data-skip")) return finish();
+      if (t.hasAttribute("data-next")) return next();
+      if (t.dataset.dead) { A[t.dataset.dead] = !A[t.dataset.dead]; t.classList.toggle("on", A[t.dataset.dead]); }
+    });
+    root.addEventListener("keydown", function (e) { if (e.key === "Enter" && e.target.tagName !== "BUTTON") { e.preventDefault(); next(); } else if (e.key === "Escape") finish(); });
+    show(0);
+  }
+  function show(n) {
+    step = n; var p = root.querySelector("#fro-p"); p.innerHTML = "<div class=\"fro-step\">" + STEPS[n]() + "</div>";
+    [].forEach.call(root.querySelectorAll(".fro-dots b"), function (b, i) { b.classList.toggle("on", i <= n); });
+    live(); var f = p.querySelector("input"); if (f) try { f.focus({ preventScroll: true }); } catch (e) { f.focus(); }
+  }
+  function next() { if (step < 3) show(step + 1); else finish(); }
+  function live() {
+    var q = function (id) { return root.querySelector(id); };
+    q("#fro-ln").textContent = A.n.trim() || T("Your name"); q("#fro-lb").textContent = bday() ? T("born") + " " + bday() : "";
+    var pm = q("#fro-pm"), pf = q("#fro-pf");
+    pm.querySelector("b").textContent = A.mn.trim() || T("Mother"); pm.classList.toggle("empty", !A.mn.trim());
+    pf.querySelector("b").textContent = A.fn.trim() || T("Father"); pf.classList.toggle("empty", !A.fn.trim());
+    q("#fro-par").classList.toggle("on", step >= 2); q("#fro-stem").classList.toggle("on", step >= 2);
+  }
+
+  function finish() {
+    mark(); window.__frOnboard.active = false;
+    var name = A.n.trim(), mn = A.mn.trim(), fn = A.fn.trim(), b = bday();
+    if (name || mn || fn) {
+      var cur = F.state, who = cur.people.find(function (p) { return p.id === cur.start; });
+      if (who && cur.people.length === 1) {
+        var before = F.snapshot();
+        if (name) who.n = name;
+        if (b) who.b = F.normDate ? F.normDate(b) : b;
+        var nid = function () { return "N" + Date.now().toString(36) + Math.random().toString(36).slice(2, 6); };
+        var mk = function (role, nm, dead) {
+          var np = { id: nid(), n: nm, s: role === "m" ? "F" : "M", sd: who.sd };
+          if (dead) np.d = 1; cur.people.push(np); who[role] = np.id; return np.id;
+        };
+        var f = fn && mk("f", fn, A.fd), m = mn && mk("m", mn, A.md);
+        if (f || m) cur.fams.push({ p: [f, m].filter(Boolean), k: [who.id] });
+        F.commit(name ? "Started " + name + "'s tree" : "Started your tree", before, true);
+      }
+    }
+    root.classList.add("out"); setTimeout(function () { root.remove(); }, 480);
+    if (name || mn || fn) coach();
+  }
+  function coach() {
+    var c = document.createElement("div"); c.className = "fro-coach"; c.setAttribute("role", "status");
+    c.innerHTML = "<button class=\"x\" type=\"button\" aria-label=\"" + esc(T("Close")) + "\">×</button><b>" + T("Welcome,") + " " + esc(first()) + ". " + T("This is your tree.") + "</b><span>" + T("Add more people from the details pane, or try something first:") + "</span><div class=\"qs\"><button type=\"button\" data-a=\"add\">" + T("Add a sibling or partner") + "</button><button type=\"button\" data-a=\"tour\">" + T("Take the 1-minute tour") + "</button></div>";
+    c.addEventListener("click", function (e) {
+      var t = e.target.closest("button"); if (!t) return;
+      if (t.dataset.a === "add") { var s = F.state; try { F.openDrawer(s.start); } catch (x) {} }
+      else if (t.dataset.a === "tour" && window.__frTour) window.__frTour.open();
+      c.remove();
+    });
+    document.body.appendChild(c);
+    setTimeout(function () { if (c.parentNode) c.remove(); }, 45000);
+  }
+  build();
+})();

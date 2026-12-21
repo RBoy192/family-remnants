@@ -41,7 +41,7 @@
   function open() { if (!mq.matches) return; var m = $("pvM"); if (m) m.remove(); if (el) return; show(0); }
   /* first visit: wait until nothing else is asking for attention */
   var tries = 0;
-  function quiet() { return !document.querySelector(".frt-card,.frt-pick,.frt-dim,.tourc,.ctx,.scrim.open,.fr-modal,.kp-scrim,#modal.open,.pt-sheet,#ptResume,.app.mopen,#drawer.open"); }
+  function quiet() { return !document.querySelector(".frt-card,.frt-pick,.frt-dim,.tourc,.ctx,.scrim.open,.fr-modal,.kp-scrim,#modal.open,.pt-sheet,.fro,#ptResume,.app.mopen,#drawer.open"); }
   function auto() {
     if (!mq.matches || seen() || el) return;
     var main = ""; try { main = localStorage.getItem("family-archive-tour2") || localStorage.getItem("family-archive-tour") || ""; } catch (e) {}
