@@ -54,7 +54,7 @@ ${CTA}`,
 
   "multicultural-family-tree": {
     title: "Arabic and Multicultural Family Tree Maker (Names, Scripts, Calendars)",
-    desc: "A family tree maker for families whose names don't follow one pattern: patronymics, original scripts, right-to-left languages, other calendars and 28 interface languages. Free.",
+    desc: "A family tree maker for families whose names don't follow one pattern: patronymics, original scripts, right-to-left languages, other calendars and 33 interface languages. Free.",
     h1: "Family trees for Arabic and multicultural families",
     lead: "Many family tree tools assume a first name, a middle name and one surname that passes from father to child. Plenty of families do not work that way. Family Remnants lets you record names the way your family really uses them.",
     body: `
@@ -62,7 +62,7 @@ ${CTA}`,
 <p>Each person's name can be split into parts: a family name, a naming custom such as a patronymic (son or daughter of), and a clan or tribal name. You can also keep the name in its original script next to the Latin spelling, so a name written in Arabic, Urdu, Persian, Hindi, Chinese or another script sits beside how you spell it in English.</p>
 <p>A Name order setting controls whether family names are shown first or last, so the tree reads naturally for your family.</p>
 <h2>Right-to-left languages</h2>
-<p>The interface comes in 28 languages, including Arabic, Persian, Urdu and Hebrew, and right-to-left languages flip the layout properly. Pick a language with the globe button beside the light and dark switch.</p>
+<p>The interface comes in 33 languages, including Arabic, Persian, Urdu and Hebrew, and right-to-left languages flip the layout properly. Pick a language with the globe button beside the light and dark switch.</p>
 <h2>Kinship words in your language</h2>
 <p>Many languages have exact words for relatives that English lacks, such as separate words for a mother's brother and a father's brother. The relationship finder uses those words where the language has them.</p>
 <h2>Other calendars</h2>
@@ -98,7 +98,7 @@ ${CTA}`,
 <li>Both sides of the family drawn in different colours, so in-laws are easy to follow.</li>
 <li>Edit and view-only links for <a href="/guides/share-family-tree-with-relatives">relatives</a>, with a history of who changed what.</li>
 <li>Stories, photos and documents attached to each person.</li>
-<li>Light and dark themes, and 28 languages.</li>
+<li>Light and dark themes, and 33 languages.</li>
 </ul>
 <h2>Keep your data portable</h2>
 <p>You can export again as GEDCOM, a spreadsheet, a picture or a full backup at any time, so you are never locked in.</p>
