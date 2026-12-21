@@ -378,7 +378,7 @@
     upd = { wrap: root, text: "", pct: 0, busy: function () { return false; } };
     var kind = platform();
     var C = window.Capacitor, T = window.__TAURI__;
-    var note = { windows: "The program closes, updates itself and opens again. Your tree stays on this computer.",
+    var note = {
       mac: "The installer opens when the download finishes. Drag Family Remnants onto Applications, then open it again.",
       android: "When the download finishes, Android asks you to confirm the install. That one tap can't be skipped for apps installed outside the Play Store. Your tree stays on this phone." }[kind] || "";
     var bar = h("div", { style: "height:10px;border-radius:6px;background:var(--line);overflow:hidden;margin:14px 0 6px;display:none" }, [h("div", { style: "height:100%;width:0;background:var(--fern);transition:width .15s" })]);
