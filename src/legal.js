@@ -14,7 +14,7 @@ const PAGES = {
     title: "Privacy Policy | Family Remnants",
     desc: "What Family Remnants stores, who can see it, how optional Google Drive backups work, and how to remove your data.",
     h1: "Privacy policy",
-    lead: "Family Remnants is a family tree website at familyremnants.com. This page explains, in plain words, what we keep, why, and who can see it.",
+    lead: "Family Remnants is a family tree website at familyremnants.com.",
     body: () => `
 <h2>What we keep, and why</h2>
 <ul>
