@@ -341,7 +341,7 @@
     bk: function () {
       if (S.mode === "view") return "";
       var o = bkGet(), when = o.last ? new Date(o.last).toLocaleDateString(undefined, { day: "numeric", month: "short", year: "numeric" }) : "";
-      return sec("bk", "Backup reminder", "A gentle nudge about once a month to download a copy of the tree to this device. The site also keeps weekly backups online.",
+      return sec("bk", "Backup reminder", "A gentle nudge about once a month to download a copy of the tree to this device.",
         chk("pfBk", "Remind me to download a backup", P.bk && when ? T("Last backup on this device: ") + when : "", !!P.bk) +
         '<div class="acts" style="margin:8px 0 0"><button class="btn" type="button" id="pfBkNow">' + esc(T("Download a backup now")) + "</button></div>");
     }
