@@ -11,6 +11,9 @@
 <link rel="preconnect" href="https://fonts.googleapis.com" data-keep><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin data-keep>
 <link href="https://fonts.googleapis.com/css2?family=Source+Serif+4:ital,opsz,wght@0,8..60,400;0,8..60,600;1,8..60,400&family=Inter:wght@300;400;500;600&display=swap" rel="stylesheet" data-keep>
 <style data-keep>
+html.expo body{visibility:hidden;overflow:hidden}html.expo #xmodal,html.expo #xmodal *{visibility:visible}html.expo #xmodal{position:fixed;inset:0;left:0;top:0;transform:none;width:auto;height:auto;max-height:none;overflow:auto;opacity:1;pointer-events:auto;border:0;border-radius:0;box-shadow:none;background:var(--card);padding:14px}html.expo #xmodal>:nth-child(n+9),html.expo #xmodal .xi,html.expo #xX,html.expo #xH,html.expo #xmodal>p:first-of-type{display:none!important}html.expo,html.expo body{background:var(--card)}
+</style>
+<style data-keep>
 /* VOICE: calm, archival, quietly proud; a tool that feels like an heirloom.
    IDEA: the printed "Our Family Tree" chart, framed on paper, living inside a working archive app.
    PICTURE: an hourglass of framed cards on paper: ancestors rise above the chosen person, descendants grow below, green generation tabs, elbow lines.
@@ -905,10 +908,10 @@ html.a11ylp :focus-visible{outline:3px solid var(--fern);outline-offset:2px}
   <div class="acts" style="margin-bottom:6px"><button class="btn" type="button" id="expG">GEDCOM</button><button class="btn" type="button" id="expG7">GEDCOM 7</button><button class="btn" type="button" id="expC">Spreadsheet</button><button class="btn" type="button" id="expT">Text list</button><button class="btn" type="button" id="expP">Picture</button><button class="btn" type="button" id="expR">Print or PDF</button><button class="btn" type="button" id="expJ">Full backup</button></div>
   <label class="xpriv"><input type="checkbox" id="privC"> Hide details of living people</label><p style="font-size:12.5px;margin-top:0">When ticked, living people keep their names but their birth dates, places, notes and stories are left out of GEDCOM, spreadsheet, text list, picture, print and the family book. The full backup always keeps everything.</p>
   <p style="font-size:12.5px">GEDCOM opens in Ancestry, FamilySearch, MyHeritage, Gramps and most family-tree apps (it comes in a .zip: open it to get the .ged file). GEDCOM 7 is the newer version some sites use. Spreadsheet opens in Excel or Google Sheets. Text list is an easy-to-read directory of everyone. Picture and Print show the tree as it is on screen now; open the print file and choose Save as PDF to make a PDF. The backup keeps everything exactly, for restoring later.</p>
-  <div style="font-size:12.5px;color:var(--mute);margin-bottom:6px">Import</div>
-  <div class="acts" style="margin-bottom:6px"><button class="btn" type="button" id="impB">Choose a file…</button><input type="file" id="impF" accept=".ged,.gedcom,.csv,.json,.txt" hidden></div>
-  <p style="font-size:12.5px;margin-bottom:8px">A GEDCOM file from another site, a spreadsheet laid out like the one exported here, or a backup from this archive.</p>
-  <div id="impS" hidden><div id="impT" style="color:var(--ink);font-size:13.5px"></div><div class="acts"><button class="btn pri" type="button" id="impAdd">Add to this tree</button><button class="btn" type="button" id="impGo">Replace the tree</button></div></div>
+  <div class="xi" style="font-size:12.5px;color:var(--mute);margin-bottom:6px">Import</div>
+  <div class="acts xi" style="margin-bottom:6px"><button class="btn" type="button" id="impB">Choose a file…</button><input type="file" id="impF" accept=".ged,.gedcom,.csv,.json,.txt" hidden></div>
+  <p class="xi" style="font-size:12.5px;margin-bottom:8px">A GEDCOM file from another site, a spreadsheet laid out like the one exported here, or a backup from this archive.</p>
+  <div class="xi" id="impS" hidden><div id="impT" style="color:var(--ink);font-size:13.5px"></div><div class="acts"><button class="btn pri" type="button" id="impAdd">Add to this tree</button><button class="btn" type="button" id="impGo">Replace the tree</button></div></div>
   <div class="err" id="xErr"></div>
 </div>
 <div class="modal" id="gmodal" role="dialog" aria-modal="true" aria-hidden="true"><button class="btn ghost" id="gX" type="button" aria-label="Close" style="position:absolute;top:10px;right:10px">✕</button><div id="gBody"></div></div>
