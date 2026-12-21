@@ -42,6 +42,11 @@ export const FRONT_LANGS = [
   ["ko", "ko", "한국어", 0, "Korean"],
   ["am", "am", "አማርኛ", 0, "Amharic"],
   ["th", "th", "ไทย", 0, "Thai"],
+  ["it", "it", "Italiano", 0, "Italian"],
+  ["pl", "pl", "Polski", 0, "Polish"],
+  ["nl", "nl", "Nederlands", 0, "Dutch"],
+  ["uk", "uk", "Українська", 0, "Ukrainian"],
+  ["ms", "ms", "Bahasa Melayu", 0, "Malay"],
 ];
 const BY_SLUG = new Map(FRONT_LANGS.map((l) => [l[0], l]));
 export const langBySlug = (slug) => (slug !== "en" && BY_SLUG.get(slug)) || null;

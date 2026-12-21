@@ -33,7 +33,12 @@
     fa: ["این سایت را به فارسی ببینید؟", "بله", "نه، متشکرم"],
     ko: ["이 사이트를 한국어로 보시겠어요?", "예", "아니요"],
     am: ["ይህን ጣቢያ በአማርኛ ማየት ይፈልጋሉ?", "አዎ", "አይ፣ አመሰግናለሁ"],
-    th: ["ดูเว็บไซต์นี้เป็นภาษาไทยไหม", "ใช่", "ไม่ ขอบคุณ"]
+    th: ["ดูเว็บไซต์นี้เป็นภาษาไทยไหม", "ใช่", "ไม่ ขอบคุณ"],
+    it: ["Vuoi vedere questo sito in italiano?", "Sì", "No, grazie"],
+    pl: ["Wyświetlić tę stronę po polsku?", "Tak", "Nie, dziękuję"],
+    nl: ["Deze site in het Nederlands bekijken?", "Ja", "Nee, bedankt"],
+    uk: ["Переглянути цей сайт українською?", "Так", "Ні, дякую"],
+    ms: ["Lihat laman web ini dalam Bahasa Melayu?", "Ya", "Tidak, terima kasih"]
   };
   var RTL = { ar: 1, ur: 1, "pa-Arab": 1, fa: 1 };
 
