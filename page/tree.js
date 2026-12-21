@@ -3006,7 +3006,7 @@ document.addEventListener('keydown', e => {
   if ((e.ctrlKey || e.metaKey) && (k === 'z' || k === 'y')) { e.preventDefault(); if (k === 'y' || e.shiftKey) redo(); else undoOnce(); return; }
   if (e.ctrlKey || e.metaKey || e.altKey) return;
   if ((e.key === 'Delete' || (e.key === 'Backspace' && IS_MAC)) && ui.page === 'tree' && !document.querySelector('.modal.open') && ui.sel && P.has(ui.sel)) { e.preventDefault(); hideCtx(); quickDelete(ui.sel); return; }
-  if (k === '/' || (window.__frKeys ? window.__frKeys.is('search', e) : k === 'f')) { e.preventDefault(); $('q').focus(); return; }
+  if ((window.__frKeys ? window.__frKeys.is('search', e) : k === 'f')) { e.preventDefault(); $('q').focus(); return; }
   if (ui.page !== 'tree' || document.querySelector('.modal.open')) return;
   const id = ui.sel && P.has(ui.sel) ? ui.sel : ui.root; if (!P.has(id)) return;
   let to = null;
