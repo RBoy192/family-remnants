@@ -15,7 +15,7 @@
  */
 (function () {
   "use strict";
-  var V = "64";
+  var V = "65";
   var KEY = "family-archive-lang", DKEY = "family-archive-i18n";
   // [code, name in its own language, name in English, right to left]
   var LANGS = [
@@ -91,7 +91,8 @@
     list.sort(function (a, b) { return fixedLen(b[0]) - fixedLen(a[0]); });
     list.forEach(function (x) {
       var parts = x[0].split(/\{\d+\}/), idx = (x[0].match(/\{(\d+)\}/g) || []).map(function (m) { return +m.slice(1, -1); });
-      var re = "^" + parts.map(function (t) { return t.replace(/[.*+?^${}()|[\]\\]/g, "\\$&"); }).join("(.+?)") + "$";
+      // a part stuck to a word after an earlier part ("{0} year{1} ago") may be empty: "1 year ago" has no "s"
+      var re = "^" + parts.map(function (t, i) { return (i ? (/[A-Za-z]$/.test(parts[i - 1]) && i > 1 ? "(.*?)" : "(.+?)") : "") + t.replace(/[.*+?^${}()|[\]\\]/g, "\\$&"); }).join("") + "$";
       var longest = parts.reduce(function (a, b) { return b.length > a.length ? b : a; }, "");
       try { P.push({ re: new RegExp(re), idx: idx, out: x[1], key: longest }); } catch (e) {}
     });
@@ -130,6 +131,21 @@
   }
   function intlCode() { return { "zh-Hant-HK": "zh-Hant-HK", "pa-Arab": "pa-Arab-PK", pcm: "en-NG", tl: "fil" }[lang] || lang; }
 
+  // plural category (zero one two few many other) of a number in the current language
+  var WORDS = { one: 1, two: 2, three: 3, four: 4, five: 5, six: 6, seven: 7, eight: 8, nine: 9, ten: 10 }, pr = null, prLang = "";
+  function numOf(t) {
+    t = String(t || "").trim().toLowerCase();
+    if (WORDS[t]) return WORDS[t];
+    var d = t.replace(/[^\d]/g, "");
+    return d ? parseInt(d, 10) : NaN;
+  }
+  function plural(n) {
+    if (isNaN(n)) return "other";
+    try {
+      if (prLang !== lang) { pr = new Intl.PluralRules(intlCode()); prLang = lang; }
+      return pr.select(n);
+    } catch (e) { return n === 1 ? "one" : "other"; }
+  }
   // the translation of one whole piece of text, or null
   function tr(s, deep) {
     if (!S || !s) return null;
@@ -148,6 +164,12 @@
           if (at < 0) return "";
           var part = m[at + 1], t = tr(part.trim(), deep + 1);
           return t === null ? part : part.replace(part.trim(), t);
+        });
+        // plural forms: {0#one:giorno|few:giorni|many:giorni|other:giorni} picks by the number captured as {0}
+        if (out.indexOf("#") > 0) out = out.replace(/\{(\d+)#([^}]*)\}/g, function (all, n, forms) {
+          var at = p.idx.indexOf(+n), cat = at < 0 ? "other" : plural(numOf(m[at + 1])), map = {};
+          forms.split("|").forEach(function (f) { var i = f.indexOf(":"); if (i > 0) map[f.slice(0, i)] = f.slice(i + 1); });
+          return map[cat] !== undefined ? map[cat] : map.other !== undefined ? map.other : "";
         });
         break;
       }
