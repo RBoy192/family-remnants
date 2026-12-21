@@ -246,7 +246,7 @@
     h += '<button type="button" role="menuitem" data-vtsave="1">+ Save this view</button><hr>';
     if (focus) h += '<button type="button" role="menuitem" data-vtfocus="">Show everyone</button>';
     else if (sel) h += '<button type="button" role="menuitem" data-vtfocus="' + esc(sel) + '">Focus on this branch</button>';
-    h += '<button type="button" role="menuitem" data-vtkeys="1">Keyboard shortcuts</button>';
+    h += '<button type="button" role="menuitem" class="nokeys-h" data-vtkeys="1">Keyboard shortcuts</button>';
     m.innerHTML = h;
     document.body.appendChild(m);
     var r = btn.getBoundingClientRect(), mr = m.getBoundingClientRect(), z = uiz();
@@ -360,7 +360,7 @@
       return;
     }
     if (typing || e.ctrlKey || e.metaKey || e.altKey || document.querySelector(".modal.open")) return;
-    if (e.key === "?") { e.preventDefault(); keysDialog(); return; }
+    if (e.key === "?" && !(window.matchMedia && matchMedia("(max-width:900px), (hover:none) and (pointer:coarse)").matches)) { e.preventDefault(); keysDialog(); return; }
     if (/^[1-9]$/.test(e.key) && F.ui.page === "tree" && views()[+e.key - 1]) { e.preventDefault(); goView(+e.key - 1); }
   }, true);
 
