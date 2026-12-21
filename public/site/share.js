@@ -2019,5 +2019,6 @@
   }
 
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", function () { madeWith(); build(); slideTools(); markLocked(); ppWatch(); cloudReturn(); }); else { madeWith(); build(); slideTools(); markLocked(); ppWatch(); cloudReturn(); }
+  window.addEventListener("fr-late", function () { fillExtras(); markLocked(); }); // add-ons that load after the tree (late.js)
   window.addEventListener("load", function () { fillExtras(); markLocked(); }); // add-on pages (the map) put their buttons in later
 })();
