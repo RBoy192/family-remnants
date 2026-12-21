@@ -136,6 +136,8 @@ async function route(request, env) {
     const out = translate(html, langBySlug(inLang[0]), inLang[1], await frontDict(env, url, langBySlug(inLang[0])[1]), picker);
     return cont ? privatePage(out) : publicPage(out);
   }
+  // the apps' update check: the newest of the build's own note (R2) and the copy shipped with the site
+  if (lower === "/app-version.json" && (method === "GET" || method === "HEAD")) return appVersion(request, env);
   // installers for the Windows, Mac and Android apps (the repository is private, so the build uploads them to R2)
   if (lower.startsWith("/download/") && (method === "GET" || method === "HEAD")) return downloadFile(request, env, lower.slice(10));
   if (path === "/robots.txt") return new Response(ROBOTS, { headers: { "content-type": "text/plain; charset=utf-8", "cache-control": "public, max-age=3600" } });
@@ -2572,6 +2574,14 @@ async function uploadRelease(request, env, url) {
   try { ok = !!bearer && (await githubRunOk(bearer[1])); } catch (e) { ok = false; }
   if (!ok) return json({ error: "forbidden" }, 403);
   const name = url.searchParams.get("name") || "";
+  if (name === "app-version.json") {   // the "newest build" note the apps check: kept in R2 so a new build reaches the apps without waiting for a website deploy
+    let v = null; try { v = JSON.parse(await request.text()); } catch (e) { v = null; }
+    if (!v || !Number(v.build) || !/^https:\/\//.test(v.url || "")) return json({ error: "version" }, 400);
+    const cur = await env.FILES.get("apps/version.json"); let have = 0; try { have = cur ? Number((await cur.json()).build) || 0 : 0; } catch (e) { have = 0; }
+    if (have > Number(v.build)) return json({ ok: true, skipped: "a newer build is already here" });
+    await env.FILES.put("apps/version.json", JSON.stringify(v), { httpMetadata: { contentType: "application/json" } });
+    return json({ ok: true, build: Number(v.build) });
+  }
   const kind = Object.keys(APP_KINDS).find((k) => APP_KINDS[k].test(name));
   if (!kind || !request.body) return json({ error: "name" }, 400);
   const build = Number(APP_KINDS[kind].exec(name)[1]);
@@ -2587,6 +2597,14 @@ async function uploadRelease(request, env, url) {
   await env.FILES.put("apps/latest.json", JSON.stringify(latest), { httpMetadata: { contentType: "application/json" } });
   if (old && old.name !== name) await env.FILES.delete("apps/" + old.name);
   return json({ ok: true, name, size: obj.size });
+}
+async function appVersion(request, env) {
+  const site = await env.ASSETS.fetch(request);
+  let best = null;
+  try { const o = env.FILES ? await env.FILES.get("apps/version.json") : null; best = o ? await o.json() : null; } catch (e) { best = null; }
+  if (best) { try { const j = await site.clone().json(); if (Number(j.build) >= Number(best.build)) best = null; } catch (e) { /* keep the R2 copy */ } }
+  if (!best) return site;
+  return json(best, 200, { "cache-control": "no-store", "access-control-allow-origin": "*" });
 }
 // /download/windows, /download/msi, /download/android, /download/mac send the newest file; /download/latest.json lists them
 async function downloadFile(request, env, what) {
