@@ -71,15 +71,14 @@
     return [m && d ? +d : "", m, y].filter(Boolean).join(" ");
   }
   var STEPS = [
-    function () { return "<h1>" + T("Let's start your family tree.") + "</h1><div style=\"height:14px\"></div><label for=\"fro-n\">" + T("What's your name?") + "</label><input id=\"fro-n\" data-k=\"n\" placeholder=\"" + esc(T("Your full name")) + "\" autocomplete=\"off\" value=\"" + esc(A.n) + "\"><div class=\"fro-go\"><button class=\"fro-btn\" data-next type=\"button\">" + T("Continue") + "</button></div>"; },
-    function () { return "<h1>" + T("Nice to meet you,") + " " + esc(first()) + ".</h1><p class=\"sub\">" + T("When's your birthday?") + "</p><div class=\"fro-row\"><div><label for=\"fro-d\">" + T("Day") + "</label><input id=\"fro-d\" data-k=\"d\" inputmode=\"numeric\" placeholder=\"" + EX.d + "\" value=\"" + esc(A.d) + "\"></div><div class=\"m\"><label for=\"fro-m\">" + T("Month") + "</label><select id=\"fro-m\" data-k=\"m\"><option value=\"\">—</option>" + MONTHS.map(function (m) { return "<option value=\"" + m + "\"" + (A.m === m ? " selected" : "") + ">" + T(m) + "</option>"; }).join("") + "</select></div><div><label for=\"fro-y\">" + T("Year") + "</label><input id=\"fro-y\" data-k=\"y\" inputmode=\"numeric\" placeholder=\"" + EX.y + "\" value=\"" + esc(A.y) + "\"></div></div><div id=\"fro-err\" role=\"alert\" style=\"display:none;color:#b3261e;font-size:13px;margin-top:12px\"></div><div class=\"fro-go\"><button class=\"fro-btn\" data-next type=\"button\">" + T("Continue") + "</button><button class=\"fro-ghost\" data-skipbd type=\"button\">" + T("Skip") + "</button></div>"; },
+    function () { return "<h1>" + T("Let's start your family tree.") + "</h1><div style=\"height:14px\"></div><label for=\"fro-n\">" + T("What's your name?") + "</label><input id=\"fro-n\" data-k=\"n\" placeholder=\"" + esc(T("Your full name")) + "\" autocomplete=\"off\" value=\"" + esc(A.n) + "\"><div class=\"fro-lbl\" style=\"margin-top:20px\">" + T("When's your birthday?") + " <span style=\"opacity:.7\">(" + T("optional") + ")</span></div><div class=\"fro-row\"><div><label for=\"fro-d\">" + T("Day") + "</label><input id=\"fro-d\" data-k=\"d\" inputmode=\"numeric\" placeholder=\"" + EX.d + "\" value=\"" + esc(A.d) + "\"></div><div class=\"m\"><label for=\"fro-m\">" + T("Month") + "</label><select id=\"fro-m\" data-k=\"m\"><option value=\"\">—</option>" + MONTHS.map(function (m) { return "<option value=\"" + m + "\"" + (A.m === m ? " selected" : "") + ">" + T(m) + "</option>"; }).join("") + "</select></div><div><label for=\"fro-y\">" + T("Year") + "</label><input id=\"fro-y\" data-k=\"y\" inputmode=\"numeric\" placeholder=\"" + EX.y + "\" value=\"" + esc(A.y) + "\"></div></div><div id=\"fro-err\" role=\"alert\" style=\"display:none;color:#b3261e;font-size:13px;margin-top:12px\"></div><div class=\"fro-go\"><button class=\"fro-btn\" data-next type=\"button\">" + T("Continue") + "</button></div>"; },
     function () { return "<h1>" + T("Who's your mother?") + "</h1><input id=\"fro-mn\" data-k=\"mn\" aria-label=\"" + esc(T("Mother's name")) + "\" placeholder=\"" + esc(T("Her name")) + "\" autocomplete=\"off\" value=\"" + esc(A.mn) + "\"><div class=\"fro-chips\"><button class=\"fro-chip" + (A.md ? " on" : "") + "\" data-dead=\"md\" type=\"button\">" + T("She has passed away") + "</button></div><div class=\"fro-go\"><button class=\"fro-btn\" data-next type=\"button\">" + T("Continue") + "</button><button class=\"fro-ghost\" data-next type=\"button\">" + T("Skip for now") + "</button></div>"; },
     function () { return "<h1>" + T("And your father?") + "</h1><input id=\"fro-fn\" data-k=\"fn\" aria-label=\"" + esc(T("Father's name")) + "\" placeholder=\"" + esc(T("His name")) + "\" autocomplete=\"off\" value=\"" + esc(A.fn) + "\"><div class=\"fro-chips\"><button class=\"fro-chip" + (A.fd ? " on" : "") + "\" data-dead=\"fd\" type=\"button\">" + T("He has passed away") + "</button></div><div class=\"fro-go\"><button class=\"fro-btn\" data-next type=\"button\">" + T("Grow my tree") + "</button><button class=\"fro-ghost\" data-next type=\"button\">" + T("Skip for now") + "</button></div><div class=\"fro-hint\">" + T("Next: you'll see your tree with them already in place.") + "</div>"; }
   ];
 
   function build() {
     root = document.createElement("div"); root.className = "fro"; root.setAttribute("role", "dialog"); root.setAttribute("aria-modal", "true"); root.setAttribute("aria-label", T("Start your family tree"));
-    root.innerHTML = "<button class=\"fro-skip\" type=\"button\" data-skip>" + T("Skip, show me the tree") + "</button><div class=\"fro-main\"><div class=\"fro-brand\"><img src=\"/logo.svg\" alt=\"\"><div class=\"fro-title\">Family Remnants</div></div><div class=\"fro-dots\"><b></b><b></b><b></b><b></b></div>"
+    root.innerHTML = "<button class=\"fro-skip\" type=\"button\" data-skip>" + T("Skip, show me the tree") + "</button><div class=\"fro-main\"><div class=\"fro-brand\"><img src=\"/logo.svg\" alt=\"\"><div class=\"fro-title\">Family Remnants</div></div><div class=\"fro-dots\"><b></b><b></b><b></b></div>"
       + "<div class=\"fro-stage\"><div class=\"fro-panel\" id=\"fro-p\"></div><div class=\"fro-live\" aria-hidden=\"true\"><small>" + T("Your tree so far") + "</small><div class=\"fro-stack\"><div class=\"fro-par\" id=\"fro-par\"><div class=\"fro-pc\" id=\"fro-pf\"><b></b></div><div class=\"fro-pc m\" id=\"fro-pm\"><b></b></div></div><div class=\"fro-stem\" id=\"fro-stem\"></div><div class=\"fro-pc me\"><b id=\"fro-ln\"></b><em id=\"fro-lb\"></em></div></div></div></div>" + "</div>";
     document.body.appendChild(root);
     try { var m = getComputedStyle(root).backgroundColor.match(/\d+/g); if (m && (0.299 * m[0] + 0.587 * m[1] + 0.114 * m[2]) < 110) root.classList.add("dk"); } catch (x) {}
@@ -88,7 +87,6 @@
     root.addEventListener("click", function (e) {
       var t = e.target.closest("button"); if (!t) return;
       if (t.hasAttribute("data-skip")) return finish();
-      if (t.hasAttribute("data-skipbd")) { A.d = A.m = A.y = ""; return show(2); }
       if (t.hasAttribute("data-next")) return next();
       if (t.dataset.dead) { A[t.dataset.dead] = !A[t.dataset.dead]; t.classList.toggle("on", A[t.dataset.dead]); live(); }
     });
@@ -112,26 +110,29 @@
   function bdErr(t) { var e = root.querySelector("#fro-err"); if (e) { e.textContent = t; e.style.display = t ? "block" : "none"; } }
   function validBd() { var y = A.y, d = +A.d; if (y && (y.length !== 4 || +y > NOW || +y < 1850)) return false; if (A.d && (!d || d > dim())) return false; return true; }
   function okBirthday() {
-    if (step !== 1) return true;
+    if (step !== 0) return true;
     var d = +A.d, y = A.y;
     if (y && (y.length !== 4 || +y > NOW || +y < 1850)) { bdErr(T("Please enter a real year, from 1850 to") + " " + NOW + "."); return false; }
     if (A.d && (!d || d > dim())) { bdErr(T("That day doesn't exist in that month.")); return false; }
     return true;
   }
-  function next() { if (!okBirthday()) return; if (step < 3) show(step + 1); else finish(); }
+  function next() { if (!okBirthday()) return; if (step < 2) show(step + 1); else finish(); }
   function live() {
     var q = function (id) { return root.querySelector(id); };
     q("#fro-ln").textContent = A.n.trim() || T("Your name"); q("#fro-lb").textContent = bday() ? T("born") + " " + bday() : "";
     var pm = q("#fro-pm"), pf = q("#fro-pf");
     pm.querySelector("b").innerHTML = esc(A.mn.trim() || T("Mother")) + (A.md ? STONE : ""); pm.classList.toggle("empty", !A.mn.trim());
     pf.querySelector("b").innerHTML = esc(A.fn.trim() || T("Father")) + (A.fd ? STONE : ""); pf.classList.toggle("empty", !A.fn.trim());
-    var cb = root.querySelector(".fro-btn[data-next]"); if (cb && step === 1) { var bad = !validBd(); cb.disabled = bad; cb.style.opacity = bad ? ".45" : ""; cb.style.cursor = bad ? "not-allowed" : ""; }
-    q("#fro-par").classList.toggle("on", step >= 2); q("#fro-stem").classList.toggle("on", step >= 2);
+    var cb = root.querySelector(".fro-btn[data-next]"); if (cb && step === 0) { var bad = !validBd(); cb.disabled = bad; cb.style.opacity = bad ? ".45" : ""; cb.style.cursor = bad ? "not-allowed" : ""; }
+    q("#fro-par").classList.toggle("on", step >= 1); q("#fro-stem").classList.toggle("on", step >= 1);
   }
 
   function finish() {
     mark(); window.__frOnboard.active = false;
-    var name = A.n.trim(), mn = A.mn.trim(), fn = A.fn.trim(), b = bday();
+    var name = A.n.trim();
+    /* signed in: the account takes the name too (sign-up no longer asks for it) */
+    if (name && S.user && !S.user.name) { try { fetch("/api/me", { method: "POST", credentials: "same-origin", headers: { "content-type": "application/json" }, body: JSON.stringify({ name: name }) }); } catch (e) {} }
+    var mn = A.mn.trim(), fn = A.fn.trim(), b = bday();
     if (name || mn || fn) {
       var cur = F.state, who = cur.people.find(function (p) { return p.id === cur.start; });
       if (who && cur.people.length === 1) {

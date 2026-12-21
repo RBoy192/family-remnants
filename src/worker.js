@@ -832,7 +832,6 @@ async function signup(request, env, url) {
   const body = await readJson(request, url);
   const email = cleanEmail(body.email), password = String(body.password || "");
   const name = String(body.name || "").trim().slice(0, 80);
-  if (!name) return json({ error: "Add your name." }, 400);
   if (!okEmail(email)) return json({ error: "Enter a valid email address." }, 400);
   if (password.length < 8) return json({ error: "Use at least 8 characters for your password." }, 400);
   if (password.length > 200) return json({ error: "That password is too long." }, 400);
@@ -845,7 +844,13 @@ async function signup(request, env, url) {
   const id = "u_" + newKey();
   const code = newCode();
   await env.DB.prepare("INSERT INTO users (id, email, name, pass, created_at, recovery) VALUES (?, ?, ?, ?, ?, ?)").bind(id, email, name, await hashPassword(password), now(), await codeHash(id, code)).run();
-  return json({ ok: true, code }, 201, { "set-cookie": await startSession(env, id) });
+  // a plain sign-up (not an invite, a saved starter tree or a share link) opens straight on a first tree that asks for their name
+  let next;
+  if (body.fresh === true) {
+    const made = await insertTree(env, { id, email }, JSON.parse(treeFrom(starterHtml)), "Tree started");
+    if (made.url) next = made.url;
+  }
+  return json({ ok: true, code, ...(next ? { next } : {}) }, 201, { "set-cookie": await startSession(env, id) });
 }
 
 async function login(request, env, url) {
@@ -1578,7 +1583,7 @@ function siteTag(site) {
   return vs(lateSplit(ICONS + '\n<script>window.__SITE=' + JSON.stringify({ ...site, iq: IQ }).replace(/</g, "\\u003c") + ';</script>\n'
     + '<script src="/site/prefs.js"></script><script src="/site/shortcuts.js"></script><script src="/site/plus.js"></script><script src="/site/phone-more.js" defer></script><script src="/site/addfile.js" defer></script>'
     + '<script src="/site/i18n.js"></script><script src="/site/applock.js"></script><script src="/site/lockpad.js"></script><script src="/site/share.js" defer></script><script src="/site/langbar.js" defer></script><script src="/site/install.js" defer></script><link rel="stylesheet" href="/site/share.css"><link rel="stylesheet" href="/site/phone.css"><link rel="stylesheet" href="/site/phone-sys.css"><link rel="stylesheet" href="/site/phone-media.css"><link rel="stylesheet" href="/site/phone2.css">'
-    + '<script src="/site/dates.js" defer></script><script src="/site/places.js" defer></script><script src="/site/map.js" defer></script><script src="/site/photos.js" defer></script><script src="/site/voice.js" defer></script><script src="/site/recipes.js" defer></script><script src="/site/interview.js" defer></script><script src="/site/poster.js" defer></script><script src="/site/reports.js" defer></script><script src="/site/tour.js" defer></script><script src="/site/onboard.js" defer></script><script src="/site/views.js" defer></script><script src="/site/treebar.js" defer></script><script src="/site/visfloat.js" defer></script><script src="/site/phone.js" defer></script><script src="/site/phone-sys.js" defer></script><script src="/site/phone-media.js" defer></script><script src="/site/phone2.js" defer></script><script src="/site/phone-nav.js" defer></script><script src="/site/linkdrag.js" defer></script><link rel="stylesheet" href="/site/linkdrag.css"><script src="/site/sever.js" defer></script><link rel="stylesheet" href="/site/sever.css"><script src="/site/phone-add.js" defer></script><script src="/site/phone-tour.js" defer></script><script src="/site/qr.js" defer></script><script src="/site/requests.js" defer></script><script src="/site/importx.js" defer></script><script src="/site/bulk.js" defer></script><script src="/site/modes.js" defer></script><script src="/site/years.js" defer></script><script src="/site/charts.js" defer></script><script src="/site/descent.js" defer></script><script src="/site/records.js" defer></script><script src="/site/scan.js" defer></script><script src="/site/drop.js" defer></script><script src="/site/recent.js" defer></script><script src="/site/customs.js" defer></script><script src="/site/graves.js" defer></script><script src="/site/sources.js" defer></script><script src="/site/palette.js" defer></script><script src="/site/restore.js" defer></script>'));
+    + '<script src="/site/dates.js" defer></script><script src="/site/places.js" defer></script><script src="/site/map.js" defer></script><script src="/site/photos.js" defer></script><script src="/site/voice.js" defer></script><script src="/site/recipes.js" defer></script><script src="/site/interview.js" defer></script><script src="/site/poster.js" defer></script><script src="/site/reports.js" defer></script><script src="/site/tour.js" defer></script><script src="/site/onboard.js" defer></script><script src="/site/twostep-nudge.js" defer></script><script src="/site/views.js" defer></script><script src="/site/treebar.js" defer></script><script src="/site/visfloat.js" defer></script><script src="/site/phone.js" defer></script><script src="/site/phone-sys.js" defer></script><script src="/site/phone-media.js" defer></script><script src="/site/phone2.js" defer></script><script src="/site/phone-nav.js" defer></script><script src="/site/linkdrag.js" defer></script><link rel="stylesheet" href="/site/linkdrag.css"><script src="/site/sever.js" defer></script><link rel="stylesheet" href="/site/sever.css"><script src="/site/phone-add.js" defer></script><script src="/site/phone-tour.js" defer></script><script src="/site/qr.js" defer></script><script src="/site/requests.js" defer></script><script src="/site/importx.js" defer></script><script src="/site/bulk.js" defer></script><script src="/site/modes.js" defer></script><script src="/site/years.js" defer></script><script src="/site/charts.js" defer></script><script src="/site/descent.js" defer></script><script src="/site/records.js" defer></script><script src="/site/scan.js" defer></script><script src="/site/drop.js" defer></script><script src="/site/recent.js" defer></script><script src="/site/customs.js" defer></script><script src="/site/graves.js" defer></script><script src="/site/sources.js" defer></script><script src="/site/palette.js" defer></script><script src="/site/restore.js" defer></script>'));
 }
 
 function toLogin(url) {
@@ -2930,7 +2935,7 @@ function authPage(kind, user, url, last) {
 <h1>${isUp ? "Create your account" : add ? "Add another account" : "Log in"}</h1>
 <p class="sub">${add ? "Log in to a second account. You stay signed in to " + escHtml(user.email) + ", and you can switch between them any time from the account menu." : next === "/start?save=1" ? (isUp ? "Create your account and the tree you started is saved in it straight away, just as you left it." : "Log in and the tree you started is saved to your account straight away, just as you left it.") : /^\/i\//.test(next) ? (isUp ? "Create your account, then you'll join the family tree you were invited to." : "Log in, then you'll join the family tree you were invited to.") : /[?&]fork=1$/.test(next) ? (isUp ? "Create your account and your new tree is made straight away, with the people you picked." : "Log in and your new tree is made straight away, with the people you picked.") : isUp ? "Save your family tree and share it with the people you choose." : "Welcome back. Your trees are waiting."}</p>
 <form id="f" novalidate>
-${isUp ? `<label>Your name<input type="text" name="name" autocomplete="name" maxlength="80" required value="${escHtml(cleanName(url.searchParams.get("name") || ""))}"></label>` : ""}
+${isUp && url.searchParams.get("name") ? `<label>Your name<input type="text" name="name" autocomplete="name" maxlength="80" value="${escHtml(cleanName(url.searchParams.get("name") || ""))}"></label>` : ""}
 <label>Email<input type="email" name="email" autocomplete="email" required></label>
 <label>Password${isUp ? ' <small style="font-weight:400;color:var(--muted)">(at least 8 characters)</small>' : ""}<input type="password" name="password" autocomplete="${isUp ? "new-password" : "current-password"}" required></label>
 ${isUp ? "" : '<a class="forgot" href="/forgot">Forgot password?</a>'}
@@ -2940,12 +2945,11 @@ ${isUp ? "" : '<a class="forgot" href="/forgot">Forgot password?</a>'}
 ${add ? `<p class="alt"><a href="/account">Cancel</a></p>` : `<p class="alt">${isUp ? "Already have an account?" : "New here?"} <a href="/${other}${escHtml(q)}">${isUp ? "Log in" : "Create an account"}</a></p>`}`;
   const script = `${POST_JSON}
 ${CODE_JS}
-${isUp ? OFFER_2FA_JS : ""}
 const f=document.getElementById("f"),err=document.getElementById("err");
 f.addEventListener("submit",async e=>{e.preventDefault();err.textContent="";const b=f.querySelector("button");b.disabled=true;
-try{const j=await post("/api/${kind}",{name:f.name?f.name.value:"",email:f.email.value,password:f.password.value${add ? ",add:true" : ""}});const to=${JSON.stringify(next).replace(/</g, "\\u003c")}||j.next||"/account";
+try{const j=await post("/api/${kind}",{name:f.name?f.name.value:"",email:f.email.value,password:f.password.value${add ? ",add:true" : ""}${isUp && !next ? ",fresh:true" : ""}});const to=${JSON.stringify(next).replace(/</g, "\\u003c")}||j.next||"/account";
 if(j.two)return twoStep(j.ticket,f.email.value.trim().toLowerCase(),${JSON.stringify(next).replace(/</g, "\\u003c")},${add});
-if(j.code){const em=f.email.value.trim().toLowerCase();showCode(j.code,em,to,"Your account is ready. If you ever forget your password, this code lets you set a new one. We show it only this once.",${isUp ? "()=>offer2fa(em,to)" : "null"});}else location.href=to;}
+if(j.code){const em=f.email.value.trim().toLowerCase();showCode(j.code,em,to,"Your account is ready. If you ever forget your password, this code lets you set a new one. We show it only this once.",null);}else location.href=to;}
 catch(x){err.textContent=x.message;b.disabled=false;const s=x.data&&x.data.suggest;
 if(s&&f.email){const u=document.createElement("button");u.type="button";u.className="linkish";u.textContent="Use "+s;u.onclick=()=>{f.email.value=s;err.textContent="";f.email.focus();};err.append(" ",u);}}});`;
   return shell(isUp ? "Create account" : "Log in", body, (isUp ? "" : TWO_STEP_JS) + script, false, 200, true, isUp ? '<script src="/site/vendor/qrcode.js"></script>' : undefined);
