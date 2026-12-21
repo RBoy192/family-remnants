@@ -57,12 +57,30 @@
   async function keep(base, k) { try { sessionStorage.setItem(skey(base), b64(await sub.exportKey("raw", k))); } catch (e) {} }
   async function recall(base) { try { var t = sessionStorage.getItem(skey(base)); return t ? await keyFromRaw(unb64(t)) : null; } catch (e) { return null; } }
 
+  // ---- files: scrambled with the same tree key. Stored bytes = iv(12) + AES-GCM( u32 header length + {"t":type,"n":name} + file bytes ) ----
+  async function encFile(k, buf, type, name) {
+    var head = te.encode(JSON.stringify({ t: String(type || "application/octet-stream"), n: String(name || "file") }));
+    var plain = new Uint8Array(4 + head.length + buf.byteLength);
+    new DataView(plain.buffer).setUint32(0, head.length); plain.set(head, 4); plain.set(new Uint8Array(buf), 4 + head.length);
+    var iv = crypto.getRandomValues(new Uint8Array(12)), ct = new Uint8Array(await sub.encrypt({ name: "AES-GCM", iv: iv }, k, plain));
+    var out = new Uint8Array(12 + ct.length); out.set(iv, 0); out.set(ct, 12); return out;
+  }
+  async function decFile(k, buf) {
+    var u = new Uint8Array(buf), plain;
+    try { plain = new Uint8Array(await sub.decrypt({ name: "AES-GCM", iv: u.subarray(0, 12) }, k, u.subarray(12))); } catch (e) { throw fail("wrong_secret"); }
+    var n = new DataView(plain.buffer, plain.byteOffset).getUint32(0), meta = {};
+    try { meta = JSON.parse(td.decode(plain.subarray(4, 4 + n))); } catch (e) {}
+    return { type: meta.t || "application/octet-stream", name: meta.n || "file", bytes: plain.subarray(4 + n) };
+  }
+  // only types that can't run code are given back with their real type; anything else downloads as plain bytes
+  function safeType(t) { return /^(image\/(png|jpeg|gif|webp|avif)|audio\/[\w.+-]+|video\/[\w.+-]+|application\/pdf)$/.test(t) ? t : "application/octet-stream"; }
+
   // ---- 2. helpers for the tree page ----
   var ready = null;
   var V = window.__frVault = {
     can: !!sub, iter: ITER, on: !!S.vault,
     newTreeKey: newTreeKey, makeKeys: makeKeys, newRecovery: newRecovery, seal: null, // seal/open need the page's key
-    sealWith: seal, openWith: open,
+    sealWith: seal, openWith: open, encFile: encFile, decFile: decFile, rawFetch: window.fetch.bind(window),
     // this page works with this key from now on (and so does the next reload in this tab)
     adopt: async function (k) { ready = Promise.resolve(k); await keep(S.base, k); },
     seal2: async function (text) { var k = await ready; return seal(k, text); },
@@ -75,9 +93,26 @@
   V.seal = V.seal2;
   if (S.vault && !G) {
     ready = recall(S.base).then(function (k) { if (!k) { location.reload(); return new Promise(function () {}); } return k; });
-    var of = window.fetch.bind(window);
+    var of = V.rawFetch;
+    var FRE = /\/api\/files\/[a-f0-9]{32}(\?|#|$)/, blobs = {};
+    function reqUrl(input) { return typeof input === "string" ? input : (input && input.url) || String(input || ""); }
+    async function bytesOf(body) {
+      if (body instanceof Blob) return body.arrayBuffer();
+      if (body instanceof ArrayBuffer) return body;
+      if (ArrayBuffer.isView(body)) return body.buffer.slice(body.byteOffset, body.byteOffset + body.byteLength);
+      return null;
+    }
+    function hdr(init, name) { var h = init && init.headers; if (!h) return ""; if (h.get) return h.get(name) || ""; for (var k in h) if (k.toLowerCase() === name) return h[k]; return ""; }
+    // a file's address becomes a blob: address holding the opened file (made once per file)
+    function blobFor(u) {
+      return blobs[u] || (blobs[u] = (async function () {
+        var r = await of(u, { credentials: "same-origin" }); if (!r.ok) throw fail("http_" + r.status);
+        var d = await decFile(await ready, await r.arrayBuffer());
+        return URL.createObjectURL(new Blob([d.bytes], { type: safeType(d.type) }));
+      })().catch(function (e) { delete blobs[u]; throw e; }));
+    }
     window.fetch = async function (input, init) {
-      var u = typeof input === "string" ? input : (input && input.url) || "", m = String((init && init.method) || (input && input.method) || "GET").toUpperCase();
+      var u = reqUrl(input), m = String((init && init.method) || (input && input.method) || "GET").toUpperCase();
       if (m === "GET" && /\/api\/versions\/\d+(\?|$)/.test(u)) { // History: earlier versions are scrambled too
         var r = await of(input, init);
         if (!r.ok) return r;
@@ -85,12 +120,49 @@
         if (j && j.data && j.data.vault) { try { j.data = JSON.parse(await V.openText(j.data)); } catch (e) { j.data = null; } }
         return new Response(JSON.stringify(j), { status: 200, headers: { "content-type": "application/json" } });
       }
-      if (m === "POST" && /\/api\/files(\?|$)/.test(u)) { // files would be stored readable, so a Vault tree takes none
-        if (window.__fr && window.__fr.toast) window.__fr.toast("Photos and files can't be attached to a Vault tree.");
-        return new Response(JSON.stringify({ error: "Photos and files can't be attached to a Vault tree." }), { status: 403, headers: { "content-type": "application/json" } });
+      if (m === "POST" && /\/api\/files(\?|$)/.test(u) && init && init.body) { // scramble the file here; the site stores bytes it can't read
+        var buf = await bytesOf(init.body);
+        if (buf) {
+          var type = hdr(init, "content-type") || "application/octet-stream", name = "file"; try { name = decodeURIComponent(hdr(init, "x-file-name")) || "file"; } catch (e) {}
+          var payload = await encFile(await ready, buf, type, name);
+          var r2 = await of(input, Object.assign({}, init, { body: payload, headers: { "content-type": "application/octet-stream", "x-file-name": "file" } }));
+          var j2 = await r2.clone().json().catch(function () { return null; });
+          if (!r2.ok || !j2) return r2;
+          return new Response(JSON.stringify(Object.assign({}, j2, { type: type, name: name, size: buf.byteLength })), { status: r2.status, headers: { "content-type": "application/json" } });
+        }
+      }
+      if (m === "GET" && FRE.test(u)) { // a file opened by script: hand back the opened file
+        var r3 = await of(input, init); if (!r3.ok) return r3;
+        var d = await decFile(await ready, await r3.arrayBuffer());
+        return new Response(d.bytes, { status: 200, headers: { "content-type": safeType(d.type) } });
       }
       return of(input, init);
     };
+    // pictures, audio, documents: any address pointing at a stored file is swapped for the opened copy
+    var nsa = Element.prototype.setAttribute, nra = Element.prototype.removeAttribute;
+    function swap(el, attr, v) { blobFor(v).then(function (b) { nsa.call(el, attr, b); }, function () {}); }
+    Element.prototype.setAttribute = function (n, v) {
+      if ((n === "src" || n === "href") && typeof v === "string" && FRE.test(v)) { swap(this, n, v); return; }
+      return nsa.apply(this, arguments);
+    };
+    [[HTMLImageElement, "src"], [HTMLMediaElement, "src"], [HTMLSourceElement, "src"], [HTMLIFrameElement, "src"], [HTMLAnchorElement, "href"]].forEach(function (c) {
+      var d = Object.getOwnPropertyDescriptor(c[0].prototype, c[1]); if (!d || !d.set) return;
+      Object.defineProperty(c[0].prototype, c[1], { configurable: true, enumerable: d.enumerable, get: d.get, set: function (v) {
+        if (typeof v === "string" && FRE.test(v)) { var el = this; blobFor(v).then(function (b) { d.set.call(el, b); }, function () {}); return; }
+        d.set.call(this, v);
+      } });
+    });
+    function scan(root) { // markup written as text (innerHTML) arrives with the stored address already in it
+      if (!root || root.nodeType !== 1) return;
+      var list = root.matches && root.matches('[src*="/api/files/"],[href*="/api/files/"]') ? [root] : [];
+      [].push.apply(list, root.querySelectorAll ? root.querySelectorAll('[src*="/api/files/"],[href*="/api/files/"]') : []);
+      list.forEach(function (el) {
+        ["src", "href"].forEach(function (a) { var v = el.getAttribute(a); if (v && FRE.test(v)) { nra.call(el, a); swap(el, a, v); } });
+      });
+    }
+    new MutationObserver(function (ms) { ms.forEach(function (m) { if (m.type === "attributes") scan(m.target); else [].forEach.call(m.addedNodes, scan); }); })
+      .observe(document.documentElement, { childList: true, subtree: true, attributes: true, attributeFilter: ["src", "href"] });
+    document.addEventListener("DOMContentLoaded", function () { scan(document.documentElement); });
   }
 
   // ---- 1. the unlock page ----
