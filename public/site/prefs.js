@@ -321,13 +321,13 @@
     st.textContent = "@keyframes frBlink{0%,100%{background:transparent;box-shadow:0 0 0 0 transparent}20%,60%{background:color-mix(in srgb,var(--fern) 18%,transparent);box-shadow:0 0 0 6px color-mix(in srgb,var(--fern) 18%,transparent)}40%,80%{background:transparent;box-shadow:0 0 0 0 transparent}}" +
       ".frblink{border-radius:8px;animation:frBlink 2s ease-in-out}@media (prefers-reduced-motion:reduce){.frblink{animation:none;background:color-mix(in srgb,var(--fern) 18%,transparent);box-shadow:0 0 0 6px color-mix(in srgb,var(--fern) 18%,transparent)}}";
     document.head.appendChild(st);
-    window.__frGo = function (sel, tries, late) {
+    window.__frGo = function (sel, tries, late, still) {
       var el = typeof sel === "string" ? document.querySelector(sel) : sel;
       /* Settings rebuilds some sections as it opens, so wait a moment and look the section up again */
-      if (el && !late) { setTimeout(function () { window.__frGo(sel, tries || 0, 1); }, 120); return; }
-      if (!el || !el.getClientRects().length) { if ((tries || 0) < 12) setTimeout(function () { window.__frGo(sel, (tries || 0) + 1, late); }, 60); return; }
+      if (el && !late) { setTimeout(function () { window.__frGo(sel, tries || 0, 1, still); }, 120); return; }
+      if (!el || !el.getClientRects().length) { if ((tries || 0) < 12) setTimeout(function () { window.__frGo(sel, (tries || 0) + 1, late, still); }, 60); return; }
       var reduce = window.matchMedia && matchMedia("(prefers-reduced-motion: reduce)").matches;
-      try { el.scrollIntoView({ block: "center", behavior: reduce ? "auto" : "smooth" }); } catch (e) { el.scrollIntoView(); }
+      if (!still) { try { el.scrollIntoView({ block: "center", behavior: reduce ? "auto" : "smooth" }); } catch (e) { el.scrollIntoView(); } }
       el.classList.remove("frblink"); void el.offsetWidth; el.classList.add("frblink");
       setTimeout(function () { el.classList.remove("frblink"); }, 2200);
     };

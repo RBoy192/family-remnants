@@ -93,14 +93,14 @@
       var label = (b.getAttribute("aria-label") || b.textContent || "").replace(/\s+/g, " ").trim();
       if (!label || label.length > 48 || seen[label.toLowerCase()]) return;
       seen[label.toLowerCase()] = 1;
-      out.push({ kind: "c", key: "c:" + label, label: label, icon: IC.page, run: function () { b.click(); } });
+      out.push({ kind: "c", key: "c:" + label, label: label, icon: IC.page, run: function () { b.click(); if (window.__frGo) window.__frGo(b); } });
     });
     return out;
   }
   function setItems() {
     var tabs = [["look", "Appearance"], ["tree", "Tree"], ["a11y", "Accessibility"], ["gen", "General"]];
     var out = tabs.map(function (t) {
-      return { kind: "c", key: "c:Settings: " + t[1], label: T("Settings") + ": " + T(t[1]), icon: IC.gear, run: function () { F.openSettings(t[0]); } };
+      return { kind: "c", key: "c:Settings: " + t[1], label: T("Settings") + ": " + T(t[1]), icon: IC.gear, run: function () { F.openSettings(t[0], "#sett-" + t[0]); } };
     });
     var lp = $("a11yL");
     if (lp) out.push({ kind: "c", key: "c:Large print", label: T(lp.checked ? "Turn large print off" : "Turn large print on"), sub: T("Settings > Accessibility"), icon: IC.bolt, run: function () { lp.checked = !lp.checked; lp.dispatchEvent(new Event("change", { bubbles: true })); } });
@@ -241,6 +241,7 @@
         document.body.appendChild(go);
         try { go.click(); } finally { go.remove(); }
         try { F.openDrawer && F.openDrawer(it.id); } catch (e) {}
+        if (window.__frGo) window.__frGo('#world .box[data-id="' + (window.CSS && CSS.escape ? CSS.escape(it.id) : it.id) + '"]:not(.ghost)', 0, 0, true);
       } else if (it.run) it.run();
     }, 0);
   }
