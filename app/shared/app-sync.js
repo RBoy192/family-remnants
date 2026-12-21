@@ -6,7 +6,7 @@
   var SERVER = (function () { try { return localStorage.getItem("fr-app-server") || "https://familyremnants.com"; } catch (e) { return "https://familyremnants.com"; } })();
   var LINK_KEY = "fr-app-link", TREE_KEY = "fr-app-tree";
   var S = window.__SITE || {}, link = window.__frLink || null;
-  // Accounts signed in on this device (each with its own token, from its own full log-in, two-step code included).
+  // Accounts signed in on this device (each with its own token, from its own full log-in, 2 Factor Authentication code included).
   // The device keeps one local tree at a time, so switching account means choosing a tree of that account again.
   var ACC_KEY = "fr-app-accounts";
   function accounts() { try { var a = JSON.parse(localStorage.getItem(ACC_KEY) || "[]"); return Array.isArray(a) ? a.filter(function (x) { return x && x.token && x.email; }) : []; } catch (e) { return []; } }
