@@ -85,10 +85,12 @@
     y.className = "fr-lb-y"; n.className = "fr-lb-n";
     bar.appendChild(q); bar.appendChild(y); bar.appendChild(n);
     var st = document.createElement("style");
-    st.textContent = ".fr-langbar{position:fixed;left:50%;bottom:calc(16px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);z-index:10040;display:flex;align-items:center;gap:10px;flex-wrap:wrap;justify-content:center;max-width:calc(100vw - 24px);padding:10px 14px;border:1px solid var(--line,#cfd3d6);border-radius:14px;background:var(--card,#fff);color:var(--ink,#1f2328);box-shadow:0 6px 24px rgba(0,0,0,.18);font:500 14px/1.35 Inter,system-ui,sans-serif}" +
+    st.textContent = ".fr-langbar{position:fixed;left:50%;bottom:calc(16px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);z-index:9000;width:max-content;display:flex;align-items:center;gap:10px;flex-wrap:wrap;justify-content:center;max-width:calc(100vw - 24px);padding:10px 14px;border:1px solid var(--line,#cfd3d6);border-radius:14px;background:var(--card,#fff);color:var(--ink,#1f2328);box-shadow:0 6px 24px rgba(0,0,0,.18);font:500 14px/1.35 Inter,system-ui,sans-serif}" +
       ".fr-langbar button{font:inherit;min-height:36px;padding:0 14px;border-radius:9px;cursor:pointer;border:1px solid var(--line,#cfd3d6);background:none;color:inherit}" +
       ".fr-langbar .fr-lb-y{background:var(--fern,#2f5d3a);border-color:var(--fern,#2f5d3a);color:var(--fernink,var(--fern-ink,#fff))}" +
       ".fr-langbar button:focus-visible{outline:2px solid var(--fern,#2f5d3a);outline-offset:2px}" +
+      "body:has([aria-modal=true],.fro,.fro-sc) .fr-langbar{display:none}" +
+      "@media(max-width:520px){.fr-langbar>span{flex:1 1 100%;text-align:center}}" +
       "@media(max-width:900px){.fr-langbar.fr-app{bottom:calc(76px + env(safe-area-inset-bottom,0px))}}";
     if (app) bar.classList.add("fr-app");
     function close() { set(DONE, "1"); bar.remove(); st.remove(); }
@@ -101,7 +103,11 @@
     // picking a language by hand means the question is answered
     document.addEventListener("click", function (e) { if (e.target.closest && e.target.closest(".langl a[data-lang]")) set(DONE, "1"); }, true);
     window.addEventListener("fr-lang", close);
-    document.head.appendChild(st); document.body.appendChild(bar);
+    // the first-run screens have their own language step: leave them alone
+    setTimeout(function () {
+      if (get(DONE) || document.querySelector(".fro, .fro-sc")) return;
+      document.head.appendChild(st); document.body.appendChild(bar);
+    }, app ? 1500 : 0);
   }
   if (document.body) init(); else document.addEventListener("DOMContentLoaded", init);
 })();
