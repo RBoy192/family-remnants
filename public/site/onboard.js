@@ -1,4 +1,4 @@
-/* First-run onboarding (loaded by siteTag in src/worker.js after tour.js; website only, the offline apps skip it).
+/* First-run onboarding (loaded by siteTag in src/worker.js after tour.js).
  * A brand-new tree (one person still called "Your name", no families) opens on a full-screen step-by-step page:
  * your name, your birthday, your mother, your father. A card beside the form fills in as you type. At the end the
  * answers are written into the tree as one normal change (so Undo and saving work as usual) and the page falls away.
@@ -8,7 +8,7 @@
 (function () {
   "use strict";
   var F = window.__fr, S = window.__SITE || {};
-  if (!F || S.offline || window.__frOnboard) return;
+  if (!F || window.__frOnboard) return;
   var T = function (s) { return window.__i18n && window.__i18n.t ? window.__i18n.t(s) : s; };
   var KEY = "fr-onb:" + (S.base || "start");
   function seen() { try { return !!localStorage.getItem(KEY); } catch (e) { return false; } }
