@@ -36,6 +36,7 @@ import { parseScope, cleanScope, scopeData, scopeMerge, effective } from "./scop
 import IQ from "../public/site/interview-q.json";
 import { BUILD } from "./build-id.js";
 import { requestRoute } from "./requests.js";
+import { notifyOwners, notifyPrefs, saveNotify } from "./notify.js";
 import { newSecret, checkCode, otpauthUri } from "./totp.js";
 import { billingRoute, limitsFor, planFor, endForDeletion, accountBlock, FREE_CAP, FREE_MAX, PLUS_FEATURES, EARLY, FREE_PEOPLE, FREE_INVITES, START_PEOPLE } from "./billing.js";
 import { CLOUDS, cloudReady, authUrl, exchange, refresh as cloudRefresh, revoke as cloudRevoke, upload as cloudUpload, seal, unseal, backupName } from "./cloud.js";
@@ -196,6 +197,7 @@ async function route(request, env) {
   // Google Drive copies of backups: Google sends people back here after they say yes
   if (/^\/oauth\/(google)\/callback$/.test(lower) && method === "GET") return cloudCallback(request, env, url, user, lower.split("/")[2]);
   if (lower === "/api/me/view" && method === "POST") return saveView(request, env, url, user);
+  if (lower === "/api/me/notify" && method === "POST") return updateNotify(request, env, url, user);
   if (lower === "/api/trees" && method === "POST") return createTree(request, env, url, user);
   if (lower === "/api/places" && method === "GET") return places(request, url);
   if (lower === "/api/geo" && method === "GET") return geo(request, url);
@@ -309,7 +311,7 @@ async function route(request, env) {
   if (/^\/api\/comments\/[A-Za-z0-9_-]{8,40}$/.test(rest) && method === "POST") return changeComment(request, env, ctx, url, user, rest.slice(14));
   // "Suggest a change": view-only relatives suggest, the owner approves or rejects (src/requests.js)
   if (rest === "/api/requests" || rest.startsWith("/api/requests/")) return requestRoute(rest, method, request, env, ctx, url, user, guestName(request, ctx),
-    { json, readJson, now, newKey, cleanName, tooMany, failed, loadTree, safeJson, mergedId, sha256, inScope });
+    { json, readJson, now, newKey, cleanName, tooMany, failed, loadTree, safeJson, mergedId, sha256, inScope, notify: (kind, who) => notifyTree(env, ctx, url, user, kind, who) });
   // invited relatives and their roles (owner only)
   if (rest === "/api/members" || /^\/api\/members\/[A-Za-z0-9_-]{8,40}$/.test(rest)) {
     if (ctx.mode !== "owner") return json({ error: "not_owner" }, 403);
@@ -584,6 +586,7 @@ async function db(env) {
   if (!ucols.results.some((c) => c.name === "last_login")) await env.DB.prepare("ALTER TABLE users ADD COLUMN last_login TEXT").run();
   if (!ucols.results.some((c) => c.name === "last_tree")) await env.DB.prepare("ALTER TABLE users ADD COLUMN last_tree TEXT").run();
   if (!ucols.results.some((c) => c.name === "last_view")) await env.DB.prepare("ALTER TABLE users ADD COLUMN last_view TEXT").run();
+  if (!ucols.results.some((c) => c.name === "notify")) await env.DB.prepare("ALTER TABLE users ADD COLUMN notify TEXT").run();
   // recovery = hash of the account's recovery code; recovery_ok = when they confirmed they saved it
   if (!ucols.results.some((c) => c.name === "recovery")) await env.DB.prepare("ALTER TABLE users ADD COLUMN recovery TEXT").run();
   if (!ucols.results.some((c) => c.name === "recovery_ok")) await env.DB.prepare("ALTER TABLE users ADD COLUMN recovery_ok TEXT").run();
@@ -1241,6 +1244,16 @@ async function updateMe(request, env, url, user) {
   return json({ ok: true, name });
 }
 
+// Settings > General > Notifications: which events email the owner (src/notify.js)
+async function updateNotify(request, env, url, user) {
+  if (!user) return json({ error: "signed_out" }, 401);
+  const body = await readJson(request, url);
+  return json({ ok: true, notify: await saveNotify(env, user, body) });
+}
+function notifyTree(env, ctx, url, user, kind, who) {
+  return notifyOwners(env, { tooMany, failed, sendMail }, ctx.tree, kind, who, user ? user.id : null, url.origin, ctx.base || "/t/" + ctx.tree);
+}
+
 async function logout(request, env, url) {
   const origin = request.headers.get("origin");
   if (origin && origin !== url.origin) return json({ error: "origin" }, 403);
@@ -1294,7 +1307,7 @@ async function treePage(env, ctx, user) {
   let swapped = false;
   let html = template.replace(DATA_RE, (m, a, b) => { swapped = true; return a + safe + b; });
   if (!swapped) return json({ error: "template" }, 500); // never fall back to another tree's data
-  html = html.replace("<head>", "<head>\n" + siteTag({ mode: ctx.mode, version: row.version, base: ctx.base, legacyOwner: !!ctx.legacyOwner, files: canFiles(env, ctx) ? await usage(env, ctx.tree) : null, ...(await plusSite(env, row, user)), ...(row.pass_lock && ctx.primary ? { plock: row.pass_kind === "pin" || row.pass_kind === "pattern" ? row.pass_kind : "passphrase" } : {}), user: user ? { email: user.email, name: user.name || "", ...(user.totp_on ? { two: true } : {}) } : null, ...(ctx.member ? { role: ctx.member.role, me: ctx.member.person || null } : {}), ...(ctx.scope && ctx.mode !== "owner" ? { limited: 1 } : {}), ...(ctx.invite ? { invite: ctx.invite } : {}), ...(row.show_dead && (ctx.mode === "view" || ctx.mode === "owner") ? { pp: 1 } : {}), ...(ctx.coOwner ? { coOwner: true } : {}), ...(user && ctx.mode !== "local" ? await handoverFor(env, ctx.tree, user) : {}), view: startView(ctx, row) || (user && user.last_tree === ctx.base && user.last_view ? safeJson(user.last_view) : null) }));
+  html = html.replace("<head>", "<head>\n" + siteTag({ mode: ctx.mode, version: row.version, base: ctx.base, legacyOwner: !!ctx.legacyOwner, files: canFiles(env, ctx) ? await usage(env, ctx.tree) : null, ...(await plusSite(env, row, user)), ...(row.pass_lock && ctx.primary ? { plock: row.pass_kind === "pin" || row.pass_kind === "pattern" ? row.pass_kind : "passphrase" } : {}), user: user ? { email: user.email, name: user.name || "", ...(user.totp_on ? { two: true } : {}), ...(ctx.mode === "owner" ? { notify: await notifyPrefs(env, user.id) } : {}) } : null, ...(ctx.member ? { role: ctx.member.role, me: ctx.member.person || null } : {}), ...(ctx.scope && ctx.mode !== "owner" ? { limited: 1 } : {}), ...(ctx.invite ? { invite: ctx.invite } : {}), ...(row.show_dead && (ctx.mode === "view" || ctx.mode === "owner") ? { pp: 1 } : {}), ...(ctx.coOwner ? { coOwner: true } : {}), ...(user && ctx.mode !== "local" ? await handoverFor(env, ctx.tree, user) : {}), view: startView(ctx, row) || (user && user.last_tree === ctx.base && user.last_view ? safeJson(user.last_view) : null) }));
   const hdrs = privateHeaders("text/html; charset=utf-8");
   if (row.pass_lock && ctx.primary) hdrs["x-fr-nocache"] = "1"; // the offline copy must not hold a locked tree
   return new Response(html, { headers: hdrs });
@@ -1552,7 +1565,7 @@ function vs(html) { return html.replace(/(src|href)="(\/site\/[\w.\/-]+\.(?:js|c
 
 function siteTag(site) {
   return vs(ICONS + '\n<script>window.__SITE=' + JSON.stringify({ ...site, iq: IQ }).replace(/</g, "\\u003c") + ';</script>\n'
-    + '<script src="/site/shortcuts.js"></script><script src="/site/plus.js"></script><script src="/site/phone-more.js" defer></script><script src="/site/addfile.js" defer></script>'
+    + '<script src="/site/prefs.js"></script><script src="/site/shortcuts.js"></script><script src="/site/plus.js"></script><script src="/site/phone-more.js" defer></script><script src="/site/addfile.js" defer></script>'
     + '<script src="/site/i18n.js"></script><script src="/site/applock.js"></script><script src="/site/lockpad.js"></script><script src="/site/share.js" defer></script><script src="/site/install.js" defer></script><link rel="stylesheet" href="/site/share.css"><link rel="stylesheet" href="/site/phone.css"><link rel="stylesheet" href="/site/phone-sys.css"><link rel="stylesheet" href="/site/phone-media.css"><link rel="stylesheet" href="/site/phone2.css">'
     + '<script src="/site/dates.js" defer></script><script src="/site/places.js" defer></script><script src="/site/map.js" defer></script><script src="/site/photos.js" defer></script><script src="/site/voice.js" defer></script><script src="/site/recipes.js" defer></script><script src="/site/interview.js" defer></script><script src="/site/poster.js" defer></script><script src="/site/reports.js" defer></script><script src="/site/tour.js" defer></script><script src="/site/onboard.js" defer></script><script src="/site/views.js" defer></script><script src="/site/treebar.js" defer></script><script src="/site/visfloat.js" defer></script><script src="/site/phone.js" defer></script><script src="/site/phone-sys.js" defer></script><script src="/site/phone-media.js" defer></script><script src="/site/phone2.js" defer></script><script src="/site/phone-nav.js" defer></script><script src="/site/linkdrag.js" defer></script><link rel="stylesheet" href="/site/linkdrag.css"><script src="/site/sever.js" defer></script><link rel="stylesheet" href="/site/sever.css"><script src="/site/phone-add.js" defer></script><script src="/site/phone-tour.js" defer></script><script src="/site/qr.js" defer></script><script src="/site/requests.js" defer></script><script src="/site/importx.js" defer></script><script src="/site/bulk.js" defer></script><script src="/site/modes.js" defer></script><script src="/site/years.js" defer></script><script src="/site/charts.js" defer></script><script src="/site/descent.js" defer></script><script src="/site/records.js" defer></script><script src="/site/scan.js" defer></script><script src="/site/drop.js" defer></script><script src="/site/recent.js" defer></script><script src="/site/customs.js" defer></script><script src="/site/graves.js" defer></script><script src="/site/sources.js" defer></script><script src="/site/palette.js" defer></script><script src="/site/restore.js" defer></script>');
 }
@@ -1620,6 +1633,7 @@ async function saveTree(request, env, ctx, url, cookieName = "") {
     env.DB.prepare("DELETE FROM versions WHERE tree_id = ? AND version <= ?").bind(ctx.tree, next - KEEP_VERSIONS),
   ]);
   if (env.FILES) await syncFiles(env, ctx.tree, body.data);
+  if (ctx.mode !== "owner") await notifyTree(env, ctx, url, null, "e", /@/.test(ctx.by || "") ? "A relative" : String(ctx.by || "").replace(/\s*\(edit link\)$/, "") || "Someone");
   // people this limited link added join its list, so it keeps showing them
   if (added.length && ctx.scopeRef) await env.DB.prepare("UPDATE " + ctx.scopeRef[0] + " SET scope = ? WHERE " + (ctx.scopeRef[0] === "links" ? "key" : "id") + " = ?").bind(JSON.stringify([...ctx.scope, ...added].slice(0, 5000)), ctx.scopeRef[1]).run();
   return json({ ok: true, version: next, ...(trimmed ? { trimmed: true, data: outData(ctx, text) } : {}), ...(canFiles(env, ctx) ? { files: await usage(env, ctx.tree) } : {}) });
@@ -2079,6 +2093,7 @@ async function addComment(request, env, ctx, url, user, cookieName) {
   const r = { id: newKey().slice(0, 20), tree_id: ctx.tree, person, body: text, kind: body.kind === "fix" ? "fix" : "note", by_name: name, by_user: user ? user.id : null, token: await commentToken(request) || null, via: ctx.mode, created_at: now(), done_at: null, done_by: null };
   await env.DB.prepare("INSERT INTO comments (id, tree_id, person, body, kind, by_name, by_user, token, via, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)")
     .bind(r.id, r.tree_id, r.person, r.body, r.kind, r.by_name, r.by_user, r.token, r.via, r.created_at).run();
+  await notifyTree(env, ctx, url, user, "c", name);
   return json({ ok: true, comment: commentOut(r, true) });
 }
 async function changeComment(request, env, ctx, url, user, id) {
