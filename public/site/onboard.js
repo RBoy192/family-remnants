@@ -163,8 +163,12 @@
     function h(tag, cls, html) { var e = document.createElement(tag); if (cls) e.className = cls; if (html) e.innerHTML = html; return e; }
     function page(n) {
       box.innerHTML = ""; box.className = "fro-sb";
-      var dots = h("div", "fro-sdots", "<b class=\"on\"></b><b" + (n ? " class=\"on\"" : "") + "></b>"); box.appendChild(dots);
+      var dots = h("div", "fro-sdots", "<b class=\"on\"></b><b" + (n > 0 ? " class=\"on\"" : "") + "></b><b" + (n > 1 ? " class=\"on\"" : "") + "></b>"); box.appendChild(dots);
       if (n === 0) {
+        box.appendChild(h("h2", "", T("Choose your language")));
+        box.appendChild(h("p", "", T("This is the language the site shows in. You can change it later in Settings.")));
+        if (window.__i18n && window.__i18n.select) { var ls = window.__i18n.select(); ls.id = "fro-lang"; box.appendChild(ls); }
+      } else if (n === 1) {
         box.appendChild(h("h2", "", T("How big should things look?")));
         box.appendChild(h("p", "", T("This sizes the menus and panels. The tree keeps its own zoom. You can change it later in Settings.")));
         box.appendChild(sz);
@@ -175,7 +179,7 @@
         box.appendChild(h("div", "fro-lbl", T("Page colour"))); box.appendChild(pg);
         box.appendChild(h("div", "fro-lbl", T("Dark colour"))); box.appendChild(dk);
       }
-      var go = h("div", "fro-go"), b = h("button", "fro-btn", n ? T("Done") : T("Next")); b.type = "button"; b.onclick = function () { if (n) end(); else page(1); };
+      var go = h("div", "fro-go"), b = h("button", "fro-btn", n > 1 ? T("Done") : T("Next")); b.type = "button"; b.onclick = function () { if (n > 1) end(); else page(n + 1); };
       var sk = h("button", "fro-ghost", T("Skip")); sk.type = "button"; sk.onclick = end; go.appendChild(b); go.appendChild(sk); box.appendChild(go);
       b.focus();
     }
