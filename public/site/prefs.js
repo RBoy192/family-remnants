@@ -1,0 +1,420 @@
+/* Everyday preferences for familyremnants.com, the apps and /start (loaded by siteTag in src/worker.js, before the other add-ons).
+ * Ten settings, kept on this device (localStorage "family-archive-prefs"), each with its own Reset in Settings:
+ *   1 Start-up view        General     usual / me / last person viewed / a saved view         (startApply)
+ *   2 Date format          Tree        8 November 1987, 8 Nov 1987, 08/11/1987, 11/08/1987, 1987-11-08  (date)
+ *   3 Name on cards        Tree        full / first name only / with nickname                    (cardName)
+ *   4 Sound and vibration  General     vibration on/off (wraps navigator.vibrate), tap sounds
+ *   5 Deleting             General     Delete key: Undo countdown (usual) or ask first          (confirmDel)
+ *   6 New people           General     family name to start with, side                          (side, prefill)
+ *   7 Living people        General     show everything / year only / hide birth dates + exports default   (date, hideAge)
+ *   8 Lite mode            Appearance  html.lite + key "family-archive-lite": no shadows, fades or card photos
+ *   9 Notifications        General     owners: off / pop-up / pop-up and email for notes, suggestions, edits (server: src/notify.js)
+ *  10 Backup reminder      General     a gentle nudge about once a month to download a backup
+ * The tree page (family/index.html and public/index.html) asks window.__frPrefs for the pieces it draws: dsp(), agHide(),
+ * cardName(), quickDelete() and the new-person side. Everything else (the Settings sections, the start-up jump, the nudges)
+ * is added from here, so both index.html files stay in step.
+ */
+(function () {
+  "use strict";
+  if (window.__frPrefs) return;
+  var KEY = "family-archive-prefs", LITE = "family-archive-lite";
+  var S = window.__SITE || {};
+  var DEF = { sv: "default", sview: "", df: "long", nm: "full", vib: 1, tap: 0, cdel: "undo", sur: "", side: "", lv: "show", lvx: 0, bk: 0 };
+  var P = load();
+  function load() {
+    var o = {};
+    try { o = JSON.parse(localStorage.getItem(KEY) || "{}") || {}; } catch (e) { o = {}; }
+    var r = {};
+    for (var k in DEF) r[k] = k in o && typeof o[k] === typeof DEF[k] ? o[k] : DEF[k];
+    return r;
+  }
+  function save() {
+    var o = {};
+    for (var k in DEF) if (P[k] !== DEF[k]) o[k] = P[k];
+    try { if (Object.keys(o).length) localStorage.setItem(KEY, JSON.stringify(o)); else localStorage.removeItem(KEY); } catch (e) {}
+  }
+  var T = function (s) { return window.__i18n && window.__i18n.t ? window.__i18n.t(s) : s; };
+  var $ = function (id) { return document.getElementById(id); };
+  var esc = function (s) { return String(s == null ? "" : s).replace(/[&<>"']/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]; }); };
+  var F = function () { return window.__fr || null; };
+  var BASE = S.base || location.pathname || "local";
+
+  /* ---------- 8. Lite mode (the same switch the speed work uses: key family-archive-lite, class lite on <html>) ---------- */
+  function liteOn() { try { return localStorage.getItem(LITE) === "1"; } catch (e) { return false; } }
+  function setLite(on) {
+    try { if (on) localStorage.setItem(LITE, "1"); else localStorage.removeItem(LITE); } catch (e) {}
+    document.documentElement.classList.toggle("lite", !!on);
+  }
+  var css = document.createElement("style");
+  css.setAttribute("data-keep", "");
+  css.id = "prefsCSS";
+  css.textContent = [
+    "html.lite *,html.lite *::before,html.lite *::after{box-shadow:none!important;text-shadow:none!important;transition:none!important;animation:none!important;backdrop-filter:none!important;-webkit-backdrop-filter:none!important;filter:none!important;will-change:auto!important;scroll-behavior:auto!important}",
+    "html.lite .box .pic{display:none!important}",
+    "html.lite .box.on{outline:2px solid var(--fern)!important;outline-offset:-2px}",
+    "html.lite #modal,html.lite #gmodal{border:1px solid var(--line)}",
+    /* Settings sections added here */
+    "#modal .pfx{display:grid;gap:6px;margin-top:8px}#modal .pfx label.pfl{display:grid;gap:4px;font-size:13px;color:var(--mute)}",
+    "#modal .pfx input[type=text],#modal .pfx select{font:inherit;color:var(--ink);background:var(--card);border:1px solid var(--line);border-radius:9px;padding:8px 10px;min-height:38px}",
+    "#modal .seg.pf2{grid-template-columns:repeat(2,minmax(0,1fr))}#modal .seg.pf3{grid-template-columns:repeat(3,minmax(0,1fr))}",
+    "#modal .seg.pf2 button,#modal .seg.pf3 button{height:auto;min-height:40px;padding:6px 8px;line-height:1.25}",
+    "#modal .pfn{font-size:12.5px;color:var(--mute);margin:6px 0 0}",
+    "#modal .pfk{display:grid;gap:4px;margin-top:8px}#modal .pfk>div{font-size:13px;color:var(--mute)}",
+    /* the nudges (backup reminder, waiting suggestions) */
+    ".fr-pfb{position:fixed;left:50%;top:14px;transform:translateX(-50%);z-index:9000;max-width:min(520px,calc(100vw - 24px));background:var(--card,#fff);color:var(--ink,#1b1d1a);border:1px solid var(--line,#d9d2c0);border-left:4px solid var(--fern,#2f5a46);border-radius:12px;box-shadow:0 8px 28px rgb(0 0 0/.18);padding:12px 14px;font:14px/1.4 Inter,system-ui,sans-serif}",
+    ".fr-pfb p{margin:0 0 9px}.fr-pfb .r{display:flex;flex-wrap:wrap;gap:8px}",
+    ".fr-pfb button{font:inherit;font-size:13px;border-radius:9px;border:1px solid var(--line,#d9d2c0);background:none;color:inherit;padding:6px 12px;cursor:pointer}",
+    ".fr-pfb button.go{background:var(--fern,#2f5a46);border-color:var(--fern,#2f5a46);color:#fff}"
+  ].join("\n");
+  (document.head || document.documentElement).appendChild(css);
+  if (liteOn()) document.documentElement.classList.add("lite");
+
+  /* ---------- 4. Vibration and tap sounds ---------- */
+  try {
+    if (navigator.vibrate) {
+      var vib0 = navigator.vibrate.bind(navigator);
+      navigator.vibrate = function (p) { return P.vib === 0 ? false : vib0(p); };
+    }
+  } catch (e) {}
+  var ac = null;
+  function tick() {
+    try {
+      var C = window.AudioContext || window.webkitAudioContext; if (!C) return;
+      ac = ac || new C(); if (ac.state === "suspended") ac.resume();
+      var o = ac.createOscillator(), g = ac.createGain(), t = ac.currentTime;
+      o.type = "sine"; o.frequency.value = 760;
+      g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(0.05, t + 0.006); g.gain.exponentialRampToValueAtTime(0.0001, t + 0.07);
+      o.connect(g); g.connect(ac.destination); o.start(t); o.stop(t + 0.08);
+    } catch (e) {}
+  }
+  document.addEventListener("click", function (e) {
+    if (P.tap && e.isTrusted && e.target && e.target.closest && e.target.closest("button,.btn,[role=button],[role=tab],[role=menuitem],.box,a[href],label")) tick();
+  }, true);
+
+  /* ---------- 2 and 7. Dates ---------- */
+  var MN = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
+  var DRE = /(?:(\d{1,2}) )?(January|February|March|April|May|June|July|August|September|October|November|December) (\d{4})/g;
+  function two(n) { return (n < 10 ? "0" : "") + n; }
+  function fmtOne(d, m, y, f) {
+    d = +d || 0;
+    switch (f) {
+      case "short": return (d ? d + " " : "") + MN[m].slice(0, 3) + " " + y;
+      case "dmy": return (d ? two(d) + "/" : "") + two(m + 1) + "/" + y;
+      case "mdy": return two(m + 1) + "/" + (d ? two(d) + "/" : "") + y;
+      case "iso": return y + "-" + two(m + 1) + (d ? "-" + two(d) : "");
+    }
+    return (d ? d + " " : "") + MN[m] + " " + y;
+  }
+  function sample(f) { return fmtOne(8, 10, 1987, f); }
+  function living(p) { var X = F(); try { return !!(p && X && X.isLiving && X.isLiving(p)); } catch (e) { return false; } }
+  function date(s, p, w) {
+    if (!s) return s;
+    s = String(s);
+    if (w === "b" && P.lv !== "show" && living(p)) return P.lv === "hide" ? "" : (s.match(/\d{4}/) || [""])[0];
+    if (P.df === "long") return s;
+    return s.replace(DRE, function (all, d, mn, y) { return fmtOne(d, MN.indexOf(mn), y, P.df); });
+  }
+  function hideAge(p) { return P.lv === "hide" && living(p); }
+
+  /* ---------- 3. Names on cards ---------- */
+  function cardName(p, l) {
+    if (P.nm === "full" || !p || p.u || p.c) return l;
+    var X = F(); if (!X) return l;
+    var g = "";
+    try { g = String(X.givenOf(p) || "").split(" ")[0]; } catch (e) {}
+    if (!g) return l;
+    if (P.nm === "first") return g;
+    if (!p.k) return l;
+    var at = l.indexOf(g); if (at < 0) return l + " \u201c" + p.k + "\u201d";
+    return l.slice(0, at + g.length) + " \u201c" + p.k + "\u201d" + l.slice(at + g.length);
+  }
+
+  function redraw() { var X = F(); if (!X) return; try { X.redrawTree(); } catch (e) {} try { if (X.ui && X.ui.page && X.ui.page !== "tree") X.render(false); } catch (e) {} }
+
+  window.__frPrefs = {
+    date: date, hideAge: hideAge, cardName: cardName,
+    confirmDel: function () { return P.cdel === "confirm"; },
+    side: function () { return P.side; },
+    get: function () { return JSON.parse(JSON.stringify(P)); }
+  };
+
+  /* ---------- the rest waits for the page ---------- */
+  function ready(fn) { if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", fn); else fn(); }
+
+  /* ---------- 1. Start-up view ---------- */
+  var LASTK = "family-archive-lastp:" + BASE;
+  function rememberLast() {
+    var X = F(); if (!X || !X.ui || !X.ui.sel || !X.P.has(X.ui.sel)) return;
+    try { localStorage.setItem(LASTK, X.ui.sel); } catch (e) {}
+  }
+  function savedViews() { try { var v = JSON.parse(localStorage.getItem("family-archive-views:" + BASE) || "[]"); return Array.isArray(v) ? v : []; } catch (e) { return []; } }
+  function meId() {
+    var X = F(); if (!X) return null;
+    if (S.me && X.P.has(S.me)) return S.me;
+    var nm = ""; try { nm = (localStorage.getItem("family-archive-name") || "").trim().toLowerCase(); } catch (e) {}
+    if (nm) { var hit = null; X.state.people.forEach(function (p) { if (!hit && !p.u && !p.c && String(p.n || "").trim().toLowerCase() === nm) hit = p.id; }); if (hit) return hit; }
+    return null;
+  }
+  function showPerson(id, v) {
+    var X = F(), ui = X.ui;
+    ui.page = "tree"; ui.root = id; ui.sel = id;
+    if (v) { if (v.v) X.setVIEW(v.v); X.setExpanded((v.exp || []).filter(function (x) { return X.P.has(x); })); }
+    X.render(false);
+    try { X.panTo(id); } catch (e) {}
+  }
+  function startApply() {
+    var X = F(); if (!X || !X.ui || P.sv === "default") return;
+    if (S.mode === "view" || S.mode === "edit") return; /* a link starts where its owner chose */
+    try { var nav = performance.getEntriesByType("navigation")[0]; if (nav && (nav.type === "reload" || nav.type === "back_forward")) return; } catch (e) {}
+    var id = null, v = null;
+    if (P.sv === "me") id = meId();
+    else if (P.sv === "last") { try { id = localStorage.getItem(LASTK); } catch (e) {} }
+    else if (P.sv === "view") {
+      var list = savedViews(); v = list.filter(function (x) { return x.n === P.sview; })[0];
+      if (v) id = v.sel && X.P.has(v.sel) ? v.sel : v.root;
+    }
+    if (!id || !X.P.has(id)) return;
+    showPerson(id, v && X.P.has(v.root) ? Object.assign({}, v, {}) : null);
+    if (v && X.P.has(v.root)) { X.ui.root = v.root; X.ui.sel = v.sel && X.P.has(v.sel) ? v.sel : null; X.render(false); try { X.panTo(X.ui.sel || X.ui.root); } catch (e) {} }
+  }
+
+  /* ---------- 6. A family name to start with ---------- */
+  document.addEventListener("focusin", function (e) {
+    var i = e.target;
+    if (!P.sur || !i || i.name !== "n" || !i.form || i.form.dataset.form !== "add" || i.value) return;
+    i.value = " " + P.sur;
+    try { i.setSelectionRange(0, 0); } catch (x) {}
+  });
+  document.addEventListener("focusout", function (e) {
+    var i = e.target;
+    if (P.sur && i && i.name === "n" && i.form && i.form.dataset.form === "add" && i.value.trim() === P.sur) i.value = "";
+  });
+
+  /* ---------- nudges ---------- */
+  function nudge(id, text, buttons) {
+    var old = $(id); if (old) old.remove();
+    var d = document.createElement("div");
+    d.className = "fr-pfb"; d.id = id; d.setAttribute("role", "status");
+    var p = document.createElement("p"); p.textContent = T(text); d.appendChild(p);
+    var r = document.createElement("div"); r.className = "r"; d.appendChild(r);
+    buttons.forEach(function (b) {
+      var x = document.createElement("button"); x.type = "button"; x.textContent = T(b[0]); if (b[2]) x.className = "go";
+      x.addEventListener("click", function () { d.remove(); try { b[1](); } catch (e) {} });
+      r.appendChild(x);
+    });
+    document.body.appendChild(d);
+  }
+
+  /* 10. Backup reminder */
+  var BKK = "family-archive-bk:" + BASE, DAY = 86400000;
+  function bkGet() { try { return JSON.parse(localStorage.getItem(BKK) || "{}") || {}; } catch (e) { return {}; } }
+  function bkSet(o) { try { localStorage.setItem(BKK, JSON.stringify(o)); } catch (e) {} }
+  function bkMark() { var o = bkGet(); o.last = Date.now(); delete o.snooze; bkSet(o); }
+  function backupNow() { var b = $("expJ"); if (b) b.click(); bkMark(); }
+  function bkCheck() {
+    if (!P.bk || S.mode === "view" || S.offline) return;
+    var o = bkGet(), now = Date.now();
+    if (!o.last) { o.last = now; bkSet(o); return; } /* the first month starts when it is turned on */
+    if (now - o.last < 30 * DAY || (o.snooze && now < o.snooze)) return;
+    nudge("pfBk", "It has been about a month since you saved a backup to this device. A copy takes a few seconds.", [
+      ["Download a backup", backupNow, 1],
+      ["Remind me in a week", function () { var q = bkGet(); q.snooze = Date.now() + 7 * DAY; bkSet(q); }],
+      ["Turn off", function () { P.bk = 0; save(); }]
+    ]);
+  }
+  document.addEventListener("click", function (e) {
+    var t = e.target; if (!t || !t.closest) return;
+    if (t.closest("#expJ") || t.closest('a[download][href*="/api/backups/"]')) bkMark();
+  }, true);
+
+  /* 9. Notifications: a pop-up when notes or suggestions are waiting (owners) */
+  function owner() { return !!(S.user && (S.mode === "owner" || S.coOwner || S.role === "owner") && S.base); }
+  function nf() { var n = S.user && S.user.notify; return { c: (n && n.c) || "app", r: (n && n.r) || "app", e: (n && n.e) || "off" }; }
+  function getJ(path) { return fetch(S.base + path, { credentials: "same-origin", headers: { accept: "application/json" } }).then(function (r) { return r.ok ? r.json() : null; }).catch(function () { return null; }); }
+  function noteCheck() {
+    if (!owner()) return;
+    var n = nf(), last = 0, K = "family-archive-notified:" + BASE;
+    try { last = +localStorage.getItem(K) || 0; } catch (e) {}
+    if (Date.now() - last < 6 * 3600000) return;
+    Promise.all([n.r !== "off" ? getJ("/api/requests") : null, n.c !== "off" ? getJ("/api/comments") : null]).then(function (a) {
+      var rq = a[0] && Array.isArray(a[0].requests) ? a[0].requests.filter(function (q) { return q.status === "open"; }).length : 0;
+      var cm = a[1] && Array.isArray(a[1].comments) ? a[1].comments.filter(function (c) { return !c.done; }).length : 0;
+      if (!rq && !cm) return;
+      try { localStorage.setItem(K, String(Date.now())); } catch (e) {}
+      var bits = [];
+      if (rq) bits.push(rq + (rq === 1 ? " suggested change is" : " suggested changes are"));
+      if (cm) bits.push(cm + (cm === 1 ? " open comment is" : " open comments are"));
+      var btn = [];
+      if (rq && $("rqB")) btn.push(["See suggestions", function () { $("rqB").click(); }, 1]);
+      if (cm && $("cmB")) btn.push([rq ? "See comments" : "See comments", function () { $("cmB").click(); }, !rq]);
+      btn.push(["Not now", function () {}]);
+      nudge("pfNote", bits.join(" and ") + " waiting for you.", btn);
+    });
+  }
+
+  /* ---------- the Settings sections ---------- */
+  function seg(k, cls, opts, cur, label) {
+    return '<div class="seg ' + cls + '" role="group" aria-label="' + esc(T(label)) + '">' + opts.map(function (o) {
+      return '<button type="button" data-pp="' + k + ":" + esc(o[0]) + '" aria-pressed="' + (String(cur) === String(o[0])) + '">' + (o[2] ? esc(o[1]) : esc(T(o[1]))) + "</button>";
+    }).join("") + "</div>";
+  }
+  function chk(id, title, small, on) {
+    return '<label class="stp" style="cursor:pointer"><div>' + esc(T(title)) + (small ? "<small>" + esc(T(small)) + "</small>" : "") + '</div><input type="checkbox" id="' + id + '" class="stc"' + (on ? " checked" : "") + "></label>";
+  }
+  function sec(k, title, note, body) {
+    return '<section data-pfs="' + k + '"><div class="sth">' + esc(T(title)) + "</div>" + (note ? '<p class="pfn" style="margin:0 0 8px">' + esc(T(note)) + "</p>" : "") + body +
+      '<div class="rsr"><button type="button" class="rsb" data-pr="' + k + '" aria-label="' + esc(T("Reset to default")) + '">' + esc(T("Reset")) + "</button></div></section>";
+  }
+  function sideNames() { var X = F(), a = "First side", b = "Second side"; try { a = X.sideName("s"); b = X.sideName("z"); } catch (e) {} return [a, b]; }
+  function views() { return savedViews().map(function (v) { return v.n; }); }
+
+  var BUILD = {
+    sv: function () {
+      var vs = views(), o = '<select id="pfSV" aria-label="' + esc(T("Saved view")) + '"' + (P.sv === "view" ? "" : " hidden") + ">" + (vs.length ? "" : '<option value="">' + esc(T("No saved views yet")) + "</option>") +
+        vs.map(function (n) { return '<option value="' + esc(n) + '"' + (n === P.sview ? " selected" : "") + ">" + esc(n) + "</option>"; }).join("") + "</select>";
+      return sec("sv", "Start-up view", "Where the tree opens each time you come back. Links from other people still start where their owner chose.",
+        seg("sv", "pf2", [["default", "As usual"], ["me", "On me"], ["last", "Last person I viewed"], ["view", "A saved view"]], P.sv, "Start-up view") +
+        '<div class="pfx">' + o + '</div><p class="pfn">' + esc(T("“On me” uses the name you give under Your name, or the person your invite is for.")) + "</p>");
+    },
+    df: function () {
+      return sec("df", "Date format", "How dates look on cards and lines. What you type stays exactly as you wrote it.",
+        seg("df", "pf2", [["long", sample("long"), 1], ["short", sample("short"), 1], ["dmy", sample("dmy"), 1], ["mdy", sample("mdy"), 1], ["iso", sample("iso"), 1]], P.df, "Date format"));
+    },
+    nm: function () {
+      return sec("nm", "Name on cards", "How names read on the tree’s boxes. The full name is always in the details pane.",
+        seg("nm", "pf3", [["full", "Full name"], ["first", "First name only"], ["nick", "With nickname"]], P.nm, "Name on cards") +
+        '<p class="pfn">' + esc(T("The nickname comes from the Known as field. People without one show their full name.")) + "</p>");
+    },
+    snd: function () {
+      return sec("snd", "Sound and vibration", "",
+        chk("pfVib", "Vibration", "Short buzzes on phones and tablets, for example when you hold a card.", P.vib !== 0) +
+        chk("pfTap", "Tap sounds", "A soft click when you press a button.", !!P.tap));
+    },
+    cdel: function () {
+      return sec("cdel", "Deleting people", "What the Delete key does with the selected person.",
+        seg("cdel", "pf2", [["undo", "Delete at once, with Undo"], ["confirm", "Ask me first"]], P.cdel, "Deleting people"));
+    },
+    nw: function () {
+      var sn = sideNames();
+      return sec("nw", "New people", "What a new relative starts with, so you type less.",
+        '<div class="pfx"><label class="pfl">' + esc(T("Family name to start with")) + '<input type="text" id="pfSur" maxlength="60" autocomplete="off" placeholder="' + esc(T("Leave empty for none")) + '" value="' + esc(P.sur) + '"></label></div>' +
+        '<div class="sth" style="margin-top:12px;font-size:13px">' + esc(T("Side")) + "</div>" +
+        seg("side", "pf2", [["", "[personal-removed]e as the relative"], ["s", sn[0], 1], ["z", sn[1], 1], ["b", "Both sides"]], P.side, "Side for new people"));
+    },
+    lv: function () {
+      return sec("lv", "Living people", "Protect birth dates of people who may still be alive. Editing a person still shows their real date to anyone allowed to edit.",
+        seg("lv", "pf3", [["show", "Show everything"], ["year", "Year only"], ["hide", "Hide birth dates"]], P.lv, "Living people") +
+        '<p class="pfn">' + esc(T("Hiding also hides ages, since an age gives the date away.")) + "</p>" +
+        chk("pfLvx", "Hide living people’s details in exports", "Ticks “Hide details of living people” each time you export or print.", !!P.lvx));
+    },
+    lite: function () {
+      return sec("lite", "Lite mode", "",
+        chk("pfLite", "Lite mode", "For older phones and slow computers. Turns off shadows, fades and photos on cards so the tree draws and moves faster.", liteOn()));
+    },
+    nf: function () {
+      if (!owner()) return "";
+      var n = nf(), o = [["off", "Off"], ["app", "Pop-up"], ["email", "Pop-up and email"]];
+      return sec("nf", "Notifications", "Choose what tells you something is waiting. This follows your account on every device. Email needs a working address on your account.",
+        '<div class="pfk"><div>' + esc(T("Notes and comments")) + "</div>" + seg("nfc", "pf3", o, n.c, "Notes and comments") + "</div>" +
+        '<div class="pfk"><div>' + esc(T("Suggested changes")) + "</div>" + seg("nfr", "pf3", o, n.r, "Suggested changes") + "</div>" +
+        '<div class="pfk"><div>' + esc(T("Edits by other people")) + "</div>" + seg("nfe", "pf2", [["off", "Off"], ["email", "Email me"]], n.e === "app" ? "off" : n.e, "Edits by other people") + "</div>" +
+        '<p class="pfn" id="pfNf">' + esc(T("Emails are sent at most once every 15 minutes for notes and suggestions, and once every 6 hours for edits.")) + "</p>");
+    },
+    bk: function () {
+      if (S.mode === "view") return "";
+      var o = bkGet(), when = o.last ? new Date(o.last).toLocaleDateString(undefined, { day: "numeric", month: "short", year: "numeric" }) : "";
+      return sec("bk", "Backup reminder", "A gentle nudge about once a month to download a copy of the tree to this device. The site also keeps weekly backups online.",
+        chk("pfBk", "Remind me to download a backup", P.bk && when ? T("Last backup on this device: ") + when : "", !!P.bk) +
+        '<div class="acts" style="margin:8px 0 0"><button class="btn" type="button" id="pfBkNow">' + esc(T("Download a backup now")) + "</button></div>");
+    }
+  };
+  var WHERE = { gen: ["sv", "cdel", "nw", "lv", "snd", "nf", "bk"], tree: ["df", "nm"], look: ["lite"] };
+
+  function build() {
+    Object.keys(WHERE).forEach(function (tab) {
+      var panel = $("setp-" + tab); if (!panel) return;
+      WHERE[tab].forEach(function (k) {
+        var old = panel.querySelector('[data-pfs="' + k + '"]');
+        var html = BUILD[k]();
+        if (old) { if (!html) old.remove(); else { var t = document.createElement("div"); t.innerHTML = html; old.replaceWith(t.firstChild); } }
+        else if (html) panel.insertAdjacentHTML("beforeend", html);
+      });
+    });
+  }
+  function rebuild(k) {
+    var cur = document.querySelector('#modal [data-pfs="' + k + '"]'); if (!cur || !BUILD[k]) return;
+    var t = document.createElement("div"); t.innerHTML = BUILD[k](); if (t.firstChild) cur.replaceWith(t.firstChild);
+  }
+
+  function setKey(k, v) {
+    var X = F();
+    if (k === "sv") { P.sv = v; if (v === "view" && !P.sview) P.sview = views()[0] || ""; save(); rebuild("sv"); }
+    else if (k === "df") { P.df = v; save(); rebuild("df"); redraw(); }
+    else if (k === "nm") { P.nm = v; save(); rebuild("nm"); redraw(); }
+    else if (k === "cdel") { P.cdel = v; save(); rebuild("cdel"); }
+    else if (k === "side") { P.side = v; save(); rebuild("nw"); }
+    else if (k === "lv") { P.lv = v; save(); rebuild("lv"); redraw(); try { if (X && X.ui && X.ui.sel) X.render(false); } catch (e) {} }
+    else if (k === "nfc" || k === "nfr" || k === "nfe") {
+      var n = nf(); n[k.slice(2)] = v; S.user.notify = n;
+      fetch("/api/me/notify", { method: "POST", credentials: "same-origin", headers: { "content-type": "application/json" }, body: JSON.stringify(n) })
+        .then(function (r) { var m = $("pfNf"); if (m && !r.ok) m.textContent = T("That did not save. Try again."); });
+      rebuild("nf");
+    }
+  }
+  var RESET = {
+    sv: function () { P.sv = DEF.sv; P.sview = ""; },
+    df: function () { P.df = DEF.df; redraw(); },
+    nm: function () { P.nm = DEF.nm; redraw(); },
+    snd: function () { P.vib = DEF.vib; P.tap = DEF.tap; },
+    cdel: function () { P.cdel = DEF.cdel; },
+    nw: function () { P.sur = ""; P.side = ""; },
+    lv: function () { P.lv = DEF.lv; P.lvx = 0; try { localStorage.removeItem("family-archive-private"); } catch (e) {} redraw(); },
+    lite: function () { setLite(false); },
+    nf: function () { setKey("nfc", "app"); setKey("nfr", "app"); setKey("nfe", "off"); },
+    bk: function () { P.bk = 0; }
+  };
+
+  document.addEventListener("click", function (e) {
+    var t = e.target; if (!t || !t.closest) return;
+    var b = t.closest("#modal [data-pp]");
+    if (b) { var s = b.dataset.pp, i = s.indexOf(":"); setKey(s.slice(0, i), s.slice(i + 1)); return; }
+    b = t.closest("#modal [data-pr]");
+    if (b) {
+      var k = b.dataset.pr; if (RESET[k]) { RESET[k](); save(); if (k === "nf") return; var panelKey = k; rebuild(panelKey); }
+      var nb = $("modal") && $("modal").querySelector('[data-pr="' + k + '"]'); if (nb) { nb.textContent = T("Done"); setTimeout(function () { nb.textContent = T("Reset"); }, 1200); }
+      return;
+    }
+    if (t.closest("#pfBkNow")) backupNow();
+  });
+  document.addEventListener("change", function (e) {
+    var t = e.target; if (!t || !t.id) return;
+    if (t.id === "pfVib") { P.vib = t.checked ? 1 : 0; save(); try { if (t.checked && navigator.vibrate) navigator.vibrate(30); } catch (x) {} }
+    else if (t.id === "pfTap") { P.tap = t.checked ? 1 : 0; save(); if (t.checked) tick(); }
+    else if (t.id === "pfLite") { setLite(t.checked); }
+    else if (t.id === "pfLvx") {
+      P.lvx = t.checked ? 1 : 0; save();
+      try { localStorage.setItem("family-archive-private", t.checked ? "1" : "0"); } catch (x) {}
+      document.querySelectorAll("#privC,#bookPriv").forEach(function (c) { c.checked = !!t.checked; });
+    }
+    else if (t.id === "pfBk") { P.bk = t.checked ? 1 : 0; save(); if (t.checked) { var o = bkGet(); if (!o.last) { o.last = Date.now(); bkSet(o); } } rebuild("bk"); }
+    else if (t.id === "pfSV") { P.sview = t.value; save(); }
+  });
+  document.addEventListener("input", function (e) {
+    if (e.target && e.target.id === "pfSur") { P.sur = e.target.value.replace(/\s+/g, " ").trim().slice(0, 60); save(); }
+  });
+
+  ready(function () {
+    build();
+    /* the sections show the live saved views and side names each time Settings opens */
+    var m = $("modal");
+    if (m && window.MutationObserver) new MutationObserver(function () { if (m.classList.contains("open")) { rebuild("sv"); rebuild("nw"); rebuild("bk"); } }).observe(m, { attributes: true, attributeFilter: ["class"] });
+    if (P.lvx) try { localStorage.setItem("family-archive-private", "1"); } catch (e) {}
+    /* an old tab keeps "lite" in step with another tab */
+    window.addEventListener("storage", function (e) { if (e.key === LITE) document.documentElement.classList.toggle("lite", liteOn()); });
+    var go = function () { if (!F()) return; startApply(); redraw(); setTimeout(bkCheck, 6000); setTimeout(noteCheck, 3500); };
+    if (document.readyState === "complete") setTimeout(go, 0); else window.addEventListener("load", function () { setTimeout(go, 0); });
+    document.addEventListener("click", function () { setTimeout(rememberLast, 80); }, true);
+    document.addEventListener("keyup", function () { setTimeout(rememberLast, 80); }, true);
+    window.addEventListener("pagehide", rememberLast);
+  });
+})();
