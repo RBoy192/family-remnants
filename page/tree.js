@@ -24,7 +24,7 @@ window.__fr = { pages: {}, docs: [],
   openG: (h, w) => openG(h, w), closeG: () => closeG(), toast: m => toast(m), label: p => label(p), esc: s => esc(s), tone: p => tone(p),
   openStory: id => openStory(id), fileUrl: d => fileUrl(d), fileImg: d => fileImg(d), fileSpace: () => fileSpace(), mbTxt: n => mbTxt(n), spaceBar: () => spaceBar(), findPeople: t => findPeople(t),
   privOn: () => privOn(), privData: () => privData(), lineSty: c => lineSty(c), lineInk: c => lineInk(c),
-  openSettings: t => openSettings(t), closeSettings: () => closeSettings(), hideCtx: () => hideCtx(), showCtx: (id, x, y) => showCtx(id, x, y), ctxSub: (w, o, f) => ctxSub(w, o, f), closeDrawer: () => closeDrawer(),
+  openSettings: (t, sel) => { openSettings(t); if (sel && window.__frGo) window.__frGo(sel); }, closeSettings: () => closeSettings(), hideCtx: () => hideCtx(), showCtx: (id, x, y) => showCtx(id, x, y), ctxSub: (w, o, f) => ctxSub(w, o, f), closeDrawer: () => closeDrawer(),
   /* tree view tools (public/site/views.js): saved views, focus mode, generation colours */
   get expanded() { return expanded; }, setExpanded: a => { expanded = a; }, get VIEW() { return VIEW; },
   setVIEW: v => { for (const k of ['u', 'v', 'h']) if (v && Number.isFinite(+v[k])) VIEW[k] = Math.min(100, Math.max(0, Math.round(+v[k]))); try { localStorage.setItem(VK, JSON.stringify(VIEW)); } catch (x) {} showView(); syncLook(); },
