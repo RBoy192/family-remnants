@@ -27,9 +27,9 @@ html:not(.has-ptab) .pv-b, html:not(.has-ptab) .ptab { display: none !important;
 
   /* ---- View button folds Reset view, Years, Present, Saved views ---- */
   html.has-ptab .view .head .chips.tcol { position: relative; }
+  html.has-ptab .chips.tcol [data-reset] { display: inline-flex; align-items: center; gap: 7px; min-height: 44px; }
   html.has-ptab .chips.tcol .pv-b { display: inline-flex; align-items: center; gap: 7px; }
-  html.has-ptab .chips.tcol.pv-on > [data-reset], html.has-ptab .chips.tcol.pv-on > #tsB, html.has-ptab .chips.tcol.pv-on > #pmB, html.has-ptab .chips.tcol.pv-on > #vtB,
-  html.has-ptab .chips.tcol.pv-on .fr-row > [data-reset] { position: absolute; right: 0; top: 0; width: 44px; height: 44px; opacity: 0; pointer-events: none; overflow: hidden; }
+  html.has-ptab .chips.tcol.pv-on > #tsB, html.has-ptab .chips.tcol.pv-on > #pmB, html.has-ptab .chips.tcol.pv-on > #vtB { position: absolute; right: 0; top: 0; width: 44px; height: 44px; opacity: 0; pointer-events: none; overflow: hidden; }
   html.has-ptab .ctx.pt-view button { display: flex; align-items: center; gap: 12px; }
   html.has-ptab .ctx.pt-view button svg { color: var(--fern); flex: none; }
 
