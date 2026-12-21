@@ -243,7 +243,7 @@
       { t: "Phone comforts", nw: 4, only: function () { return TOUCH; }, pre: function () { openSet("gen"); }, at: function () { return $("#setp-gen"); },
         b: function () { return "<p>On a phone, Settings also holds an app lock with a passcode, a Data saver that keeps photos behind a tap, and a True black dark theme for OLED screens. View › Phone gestures replays the gesture tips.</p>"; } },
       { t: "Your language", nw: 2, pre: function () { closeAll(); }, at: lang,
-        b: function () { return "<p>Pick from 28 languages with the globe button. Names, places and stories stay exactly as the family typed them.</p>"; } },
+        b: function () { return "<p>Pick from 33 languages with the globe button. Names, places and stories stay exactly as the family typed them.</p>"; } },
       { t: "Install app", nw: 2, only: canInstall, pre: function () { closeAll(); menu(); var b = document.getElementById("instB"); var d = b && b.closest("details"); if (d) d.open = true; }, at: function () { return document.getElementById("instB"); },
         b: function () { return "<p>One tap to open your tree, full screen, even with no signal.</p>"; },
         show: ["Install app", function () { try { window.__frInstall.open(); } catch (e) {} }] },
