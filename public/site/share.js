@@ -719,24 +719,37 @@
     return { text: out, files: fileIds(out) };
   }
   // Earlier versions and backups were made readable before the vault was on: scramble each one here with the tree key and send it back
-  // (worker vaultOld). The newest 50 versions are kept; anything the browser can't fetch or scramble is deleted at the end.
+  // (worker vaultOld). Every saved version and backup is kept. Nothing is deleted until every one has been scrambled, so a closed tab
+  // loses nothing: the next time the owner opens the tree, or presses the button in Tools > Vault, it carries on where it stopped.
   async function sweepOld(say) {
-    var V = window.__frVault, k = await V.treeKey();
+    var V = window.__frVault, k = await V.treeKey(), failed = 0;
     var get = async function (u) { var r = await fetch(S.base + u, { credentials: "same-origin" }); if (!r.ok) throw err("http_" + r.status); return r; };
     var bl = [], vl = [];
-    try { bl = (await (await get("/api/backups")).json()).backups || []; } catch (e) {}
-    try { vl = ((await (await get("/api/versions")).json()).versions || []).slice(0, 50); } catch (e) {}
-    var total = bl.length + vl.length, n = 0;
+    try { bl = (await (await get("/api/backups")).json()).backups || []; } catch (e) { failed++; }
+    try { vl = (await (await get("/api/versions")).json()).versions || []; } catch (e) { failed++; }
+    var total = bl.length + vl.length, n = 0, put = function (o) { return post(S.base + "/api/vault/old", o); };
     for (var i = 0; i < bl.length; i++) {
-      say && say("Scrambling earlier copies… " + (++n) + " of " + total);
-      try { var t = await (await get("/api/backups/" + bl[i].id)).text(); if (t.indexOf('{"vault":1') !== 0) await post(S.base + "/api/vault/old", { kind: "backup", id: bl[i].id, enc: await V.sealWith(k, t) }); } catch (e) {}
+      say && say("Scrambling earlier copies… " + (++n) + " of " + total, n, total);
+      try { var t = await (await get("/api/backups/" + bl[i].id)).text(); if (t.indexOf('{"vault":1') !== 0) await put({ kind: "backup", id: bl[i].id, enc: await V.sealWith(k, t) }); }
+      catch (e) { if (e.code !== "http_404") failed++; }
     }
     for (var j = 0; j < vl.length; j++) {
-      say && say("Scrambling earlier copies… " + (++n) + " of " + total);
-      try { var d = (await (await get("/api/versions/" + vl[j].v)).json()).data; if (d && !d.vault) await post(S.base + "/api/vault/old", { kind: "version", v: vl[j].v, enc: await V.sealWith(k, JSON.stringify(d)) }); } catch (e) {}
+      say && say("Scrambling earlier copies… " + (++n) + " of " + total, n, total);
+      try { var d = (await (await get("/api/versions/" + vl[j].v)).json()).data; if (d && !d.vault) await put({ kind: "version", v: vl[j].v, enc: await V.sealWith(k, JSON.stringify(d)) }); }
+      catch (e) { if (e.code !== "http_404") failed++; }
     }
-    await post(S.base + "/api/vault/old", { done: true });
+    if (failed) throw err("Some earlier copies could not be scrambled yet (" + failed + "). Nothing was deleted. Open Tools > Vault and press Scramble them now to carry on.");
+    await put({ done: true });
   }
+  // a small progress note while it runs on its own, when an earlier turn-on was interrupted
+  function autoSweep() {
+    var pill = h("div", { role: "status", style: "position:fixed;left:16px;bottom:16px;z-index:9999;background:var(--card,#fff);color:var(--ink,#222);border:1px solid var(--line,#ccc);border-radius:10px;padding:10px 14px;font:13px Inter,system-ui,sans-serif;box-shadow:0 4px 18px rgba(0,0,0,.18);max-width:300px" }, [h("div", { text: "Scrambling earlier copies…" }), h("progress", { max: "1", value: "0", style: "width:100%" })]);
+    document.body.appendChild(pill);
+    sweepOld(function (t, n, total) { pill.firstChild.textContent = t; if (total) pill.lastChild.value = n / total; })
+      .then(function () { pill.firstChild.textContent = "Earlier copies are scrambled."; pill.lastChild.remove(); S.vaultOld = 0; setTimeout(function () { pill.remove(); }, 4000); },
+        function (e) { pill.firstChild.textContent = e.message && /\s/.test(e.message) ? e.message : "Some earlier copies are still readable. Open Tools > Vault."; pill.lastChild.remove(); setTimeout(function () { pill.remove(); }, 12000); });
+  }
+  if (S.vault && S.vaultOld && S.mode === "owner" && S.base && !S.coOwner && S.base.indexOf("/t/") === 0) setTimeout(autoSweep, 3000);
   function fillVault() {
     var V = window.__frVault, st = function () { return window.__tree && window.__tree.state; };
     heading(S.vault ? "Vault is on" : "Vault (end-to-end encrypted)", S.vault
@@ -800,7 +813,11 @@
         await post(S.base + "/api/vault", o);
         if (action !== "change") await V.adopt(made.tk);
         VK = null;
-        if (action === "on") { try { await sweepOld(function (t) { msg.textContent = t; go.textContent = "Working…"; }); } catch (e) {} S.vault = 1; }
+        if (action === "on") {
+          var bar = h("progress", { max: "1", value: "0", style: "width:100%" }); msg.parentNode.insertBefore(bar, msg);
+          try { await sweepOld(function (t, n, total) { msg.textContent = t; go.textContent = "Working…"; if (total) bar.value = n / total; }); } catch (e) { /* the rest carries on from the Vault panel or the next visit */ }
+          S.vault = 1;
+        }
         wipeLocal(); location.reload();
       });
       go.dataset.l = go.textContent;
@@ -824,7 +841,7 @@
       ]));
       body.appendChild(h("h3", { text: "What happens when you turn it on" }));
       body.appendChild(h("ul", { class: "fr-note" }, [
-        L("Your existing backups, your newest 50 saved versions and every attached photo and file are scrambled in your browser with the new key and kept. Files are copied first, so you need some free file space for a moment. This can take a few minutes for a big tree, and you must stay on this page."),
+        L("Your existing backups, every saved version and every attached photo and file are scrambled in your browser with the new key and kept. Files are copied first, so you need some free file space for a moment. Switching on can take a while for a tree with a long history, a lot of files or big pictures, because every version, backup and file is scrambled on your device (a progress bar shows how far it has got). If you close the page, it carries on the next time you open the tree and nothing is lost."),
         L("Older versions, comments and suggestions the site holds readable are deleted, and every share link, invite, Ask a relative link and co-owner is switched off."),
         L("Stops working for this tree: hiding living people on links, suggested changes, comments, printed books made by the site, and the offline apps. Copies already in your Google Drive stay as they were. A readable copy of the tree may remain on devices where you opened it before."),
         L("If you lose both the passphrase and the recovery key, the tree and its files are gone for good. Nobody, including us, can reset it."),
@@ -836,7 +853,7 @@
     body.appendChild(h("div", { class: "fr-acts" }, [btn("Lock now", function () { V.forget(); location.reload(); }, "pri")]));
     if (S.vaultOld) { // an earlier turn-on was interrupted, or some copies were left readable
       var sb = btn("Scramble them now", async function () { sb.disabled = true; try { await sweepOld(function (t) { msg.textContent = t; }); S.vaultOld = 0; location.reload(); } catch (e) { sb.disabled = false; msg.textContent = explain(e); } }, "pri");
-      body.appendChild(h("div", { class: "fr-card" }, [h("b", { text: S.vaultOld + " earlier copies are still readable on the site" }), h("p", { text: "Some saved versions or backups from before the vault was turned on have not been scrambled yet. This scrambles the newest ones and deletes the rest." }), h("div", { class: "fr-acts" }, [sb])]));
+      body.appendChild(h("div", { class: "fr-card" }, [h("b", { text: S.vaultOld + " earlier copies are still readable on the site" }), h("p", { text: "Some saved versions or backups from before the vault was turned on have not been scrambled yet. This scrambles all of them, and nothing is deleted. If you close the page it carries on next time." }), h("div", { class: "fr-acts" }, [sb])]));
     }
     body.appendChild(h("p", { class: "fr-note", text: "Lock now forgets the key in this tab. Closing the tab does the same." }));
     body.appendChild(h("h3", { text: "Change the passphrase" }));
