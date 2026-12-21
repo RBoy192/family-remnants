@@ -274,7 +274,7 @@ ${chart}
 <div class="grid">
 ${priv}
 </div>
-<p class="fine">Syncing is optional. If you sign in, your tree is saved on our servers so it opens on every device. For extra privacy, turn on end-to-end encryption (Vault) for a tree, so that only people with your passphrase or recovery key can read it. Vault trees can't use invites, files or the offline apps yet. If you would rather keep a tree only on your own device, use the offline app and never sync it. <a href="/privacy">Read the privacy policy</a>.</p>
+<p class="fine">Syncing is optional. If you sign in, your tree is saved on our servers so it opens on every device. For extra privacy, turn on end-to-end encryption (Vault) for a tree, so that only people with your passphrase or recovery key can read it. Vault trees can't use invites or the offline apps yet. If you would rather keep a tree only on your own device, use the offline app and never sync it. <a href="/privacy">Read the privacy policy</a>.</p>
 </section>
 
 <section id="features" aria-labelledby="fH">
