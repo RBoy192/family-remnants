@@ -2,6 +2,7 @@
 const CTA = `<div class="cta"><p>Ready to try it?</p><div class="ctas"><a class="btn pri" href="/start">Start your family tree</a><a class="btn" href="/signup">Create free account</a></div></div>`;
 
 export const MORE_LINKS = [
+  ["move-from-ancestry", "Move your tree from Ancestry"],
   ["family-tree-school-project", "Family tree for a school project"],
   ["multicultural-family-tree", "Arabic and multicultural family trees"],
   ["family-echo-alternative", "A Family Echo alternative"],
@@ -11,6 +12,7 @@ export const MORE_LINKS = [
 ];
 
 export const MORE_LEADS = {
+  "move-from-ancestry": "Download your tree from Ancestry and keep your family here, step by step.",
   "family-tree-school-project": "A simple tree in three generations, ready to hand in.",
   "multicultural-family-tree": "Naming customs, original scripts, right-to-left languages and calendars.",
   "family-echo-alternative": "Moving a tree from Family Echo, and what is different.",
@@ -20,6 +22,51 @@ export const MORE_LEADS = {
 };
 
 export const MORE_PAGES = {
+  "move-from-ancestry": {
+    title: "Move Your Family Tree from Ancestry: Download and Import a GEDCOM",
+    desc: "How to download your tree from Ancestry as a GEDCOM file and bring it into Family Remnants, what comes across, what doesn't, and why you can keep both.",
+    h1: "How to move your family tree from Ancestry",
+    lead: "You can keep researching on Ancestry and keep your family's tree somewhere private that you control. Download your tree from Ancestry as a GEDCOM file, then import it here. Your tree on Ancestry stays exactly as it is.",
+    body: `
+<p><i>Family Remnants is an independent site and is not affiliated with Ancestry. Ancestry's menus change from time to time, so if a button has moved, look for <b>Tree Settings</b> or <b>Export tree</b>.</i></p>
+<h2>1. Download your tree from Ancestry</h2>
+<ol>
+<li>On a computer (the Ancestry mobile app can't export), sign in and open the tree from the <b>Trees</b> menu.</li>
+<li>Click the tree's name at the top left and choose <b>Tree Settings</b> (some versions say <b>View tree settings</b>).</li>
+<li>Click <b>Export tree</b> and wait while the file is built. A big tree can take a few minutes.</li>
+<li>Click <b>Download your GEDCOM file</b>. It saves as a file ending in .ged, sometimes inside a .zip.</li>
+</ol>
+<p>Only the owner of a tree can export it, and a free Ancestry account can export a tree it owns. Exporting does not change your tree on Ancestry. If you only have edit access to someone else's tree, ask the owner to send you the file.</p>
+<h2>2. Bring it into Family Remnants</h2>
+<ol>
+<li><a href="/signup">Create an account</a>, or open a new tree in the one you have.</li>
+<li>Open <b>Tools</b> in the side menu and choose <b>Import or export</b>.</li>
+<li>Choose the .ged file, or the .zip as it came.</li>
+<li>Read the match check. It lists who is in the file and lets you untick anyone you don't want, and if you are adding to a tree that already has people, it shows who looks like the same person so nobody is doubled.</li>
+<li>Confirm. Then run <b>Find duplicates</b> from Tools to tidy anything left over.</li>
+</ol>
+<div class="tip"><p><b>Good to know:</b> importing a file that came from Ancestry is part of the optional Plus plan. A GEDCOM file from most other programs imports free. Exporting your tree back out as GEDCOM is always free.</p></div>
+<h2>What comes across, and what doesn't</h2>
+<p><b>Comes across:</b> names (including married and alternate names), sex, births, deaths, burials, baptisms, marriages and divorces, places, occupations, residences, parents, partners and children (including adopted, step and foster links where Ancestry marks them), and notes you typed into the tree.</p>
+<p><b>Does not come across:</b></p>
+<ul>
+<li><b>Photos and documents.</b> A GEDCOM file is text only, so Ancestry leaves them out. Save them from each person's gallery on Ancestry and attach them to the person here.</li>
+<li><b>Source citations and record hints.</b> The links to Ancestry records stay on Ancestry. Family Remnants has its own place to record where a fact came from, which you can fill in as you go.</li>
+<li><b>DNA matches, comments and other members' trees.</b> These stay on Ancestry.</li>
+</ul>
+<h2>Living people</h2>
+<p>Ancestry hides living people from other members, but your own export contains their names and details in full. Once your tree is here, living people can be kept out of anything you share, print or export with the privacy options, and you choose exactly who can see the tree.</p>
+<h2>Keep both</h2>
+<p>Many people keep doing record research on Ancestry and use Family Remnants for the family's own tree: the stories, photos and relatives who should see it, and nobody else. When you find something new, add it in either place, or export from Ancestry again and use the match check to bring in only what is new.</p>
+${CTA}`,
+    faq: [
+      ["Can I move my tree from Ancestry for free?", "Downloading your tree from Ancestry is free for the tree's owner. Importing a file that came from Ancestry into Family Remnants is part of the optional Plus plan, and importing from most other programs is free."],
+      ["Do my photos come across from Ancestry?", "No. A GEDCOM file contains text only, so photos and documents have to be saved from Ancestry and attached to each person here."],
+      ["Will my tree on Ancestry change?", "No. Exporting only makes a copy, and your tree on Ancestry stays as it is."],
+      ["Are you affiliated with Ancestry?", "No. Family Remnants is an independent site."],
+    ],
+  },
+
   "family-tree-school-project": {
     title: "How to Make a Family Tree for a School Project (Free)",
     desc: "Make a family tree for school in minutes: start with yourself, add parents and grandparents, then print or save a picture to hand in. Free, no download.",
@@ -91,7 +138,7 @@ ${CTA}`,
 <li>In Family Remnants, open Tools, then <b>Import or export</b>, and choose the file.</li>
 <li>You'll see a match check before anything is added, so people already in your tree aren't duplicated.</li>
 </ol>
-<p>Imports from Ancestry and MyHeritage exports work the same way. <a href="/guides/import-gedcom">More on GEDCOM</a>.</p>
+<p>Imports from Ancestry and MyHeritage exports work the same way, though those two are part of the optional Plus plan. <a href="/guides/import-gedcom">More on GEDCOM</a>, or the <a href="/guides/move-from-ancestry">guide to moving from Ancestry</a>.</p>
 <h2>What you get</h2>
 <ul>
 <li>An hourglass tree that opens on whoever you pick, and a <a href="/guides/family-fan-chart">fan chart</a>.</li>
