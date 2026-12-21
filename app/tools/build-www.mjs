@@ -37,6 +37,11 @@ const tags = [...body.matchAll(/<script src="\/site\/([\w.-]+)"( defer)?><\/scri
 const list = tags.map((m) => m[1] ? `<script src="/site/${m[1]}"${m[2] || ""}></script>` : `<link rel="stylesheet" href="/site/${m[3]}">`)
   .filter((t) => !t.includes("install.js"));
 if (list.length < 30) throw new Error("could not read the add-on list from src/worker.js (" + list.length + ")");
+// add-ons the tree doesn't need to draw itself load after it (public/site/late.js), as on the website
+const late = JSON.parse(fs.readFileSync(path.join(pub, "site/late-list.json"), "utf8"));
+const lateFound = [];
+for (let n = list.length - 1; n >= 0; n--) { const m = /<script src="\/site\/([\w.-]+)" defer><\/script>/.exec(list[n]); if (m && late.includes(m[1])) { lateFound.unshift(m[1]); list.splice(n, 1); } }
+list.push("<script>window.__LATE=" + JSON.stringify(late.filter((f) => lateFound.includes(f))) + ';</script><script src="/site/late.js" defer></script>');
 // offline.js first: it sets window.__SITE for the offline app before any add-on reads it
 let html = fs.readFileSync(path.join(pub, "index.html"), "utf8");
 // the blank tree the page starts from: its fingerprint lets app-sync.js put a tree back as a local draft
