@@ -207,6 +207,7 @@ async function route(request, env) {
   if (lower === "/api/geo" && method === "GET") return geo(request, url);
   if (lower === "/api/trees/restore" && method === "POST") return restoreTree(request, env, url, user);
   if (lower === "/api/trees/purge" && method === "POST") return purgeNow(request, env, url, user);
+  if (/^\/api\/account\/export\/[\w-]{3,40}$/.test(lower) && method === "GET") return exportOwnTree(env, user, lower.slice(20));
 
   // ---- invites with a role ----
   if (lower === "/api/members/leave" && method === "POST") return leaveTree(request, env, url, user);
@@ -3125,6 +3126,15 @@ async function wipeAccount(env, user, keepTrees) {
   try { await env.DB.prepare("UPDATE requests SET by_user = NULL WHERE by_user = ?").bind(user.id).run(); } catch {}
 }
 
+// Full backup of one tree the signed-in person owns, for the "Export now" window on the delete pages.
+async function exportOwnTree(env, user, id) {
+  if (!user) return json({ error: "signed_out" }, 401);
+  const t = await env.DB.prepare("SELECT id, data FROM trees WHERE id = ? AND owner_id = ? AND deleted_at IS NULL").bind(id, user.id).first();
+  if (!t) return json({ error: "not_found" }, 404);
+  const name = (shownTitle(t.id, t.data).replace(/[^A-Za-z0-9 _-]+/g, "").trim().replace(/\s+/g, "-").slice(0, 60) || "family-tree") + "-backup.json";
+  return new Response(JSON.stringify(JSON.parse(t.data), null, 1), { headers: { ...privateHeaders("application/json; charset=utf-8"), "content-disposition": 'attachment; filename="' + name + '"' } });
+}
+
 async function deleteAccountPage(env, user, admin) {
   const plan = await accountPlan(env, user);
   const u = await totpUser(env, user.id);
@@ -3141,14 +3151,21 @@ ${fam ? `<div class="warn" role="note"><b>You own the main family tree</b>${fam.
 <h2 class="binh">What happens</h2>
 <ul class="gone">
 ${live.length ? `<li>Your trees are deleted for good, with their saved versions, attached files, backups, share links and invites. A tree with a co-owner goes to them instead.</li>` : `<li>You don't own any trees, so no trees are deleted.</li>`}
-${binned ? `<li>Trees in Recently deleted are removed now, without waiting 30 days.</li>` : ""}
+${binned ? `<li>Trees in Recently deleted are gone for good once you press “Delete my account for good” at the bottom of this page. They can’t be brought back.</li>` : ""}
 ${plan.shared ? `<li>You leave the trees other people shared with you. Their trees stay as they are.</li>` : ""}
 ${plan.drive ? `<li>Your Google Drive connection is removed. Copies already in your Drive stay there.</li>` : ""}
 <li>Comments you left on other people's trees stay, but your email is taken off them and off their change history.</li>
 <li>${u.totp_on ? "You're signed out everywhere, and your recovery code and two-step sign-in stop working." : "You're signed out everywhere, and your recovery code stops working."}</li>
 </ul>
 ${treeItems ? `<h2 class="binh">Your trees</h2><ul class="trees">${treeItems}</ul>` : ""}
-<p class="sub" style="text-align:left">Want a copy first? Open a tree and use Import or export, then Full backup.</p>
+<p class="sub" style="text-align:left">Want a copy first? Use Export now, or open a tree and use Import or export, then Full backup.</p>
+${live.length ? `<p><button class="btn" type="button" id="expNow">Export now</button></p>
+<dialog id="expDlg" aria-labelledby="expH" style="max-width:520px;width:calc(100% - 32px);border:1px solid var(--line);border-radius:10px;background:var(--card);color:var(--ink);padding:20px">
+<h2 id="expH" class="binh" style="margin-top:0">Export your trees</h2>
+<p class="sub" style="text-align:left">Download a full backup of each tree you own. Nothing is deleted by doing this.</p>
+<ul class="trees">${live.map((t) => `<li><div><b>${escHtml(t.title)}</b><small>Full backup, a .json file with everything in the tree</small></div><div class="acts"><a class="btn" href="/api/account/export/${encodeURIComponent(t.id)}" download>Download</a></div></li>`).join("")}</ul>
+<p class="sub" style="text-align:left">Need GEDCOM, a spreadsheet, a picture or a PDF? Open the tree and choose Import or export. Do that before you delete.</p>
+<p style="text-align:right;margin:0"><button class="btn" type="button" id="expX">Close</button></p></dialog>` : ""}
 <h2 class="binh">Confirm</h2>
 <form id="f" novalidate>
 <label>Type DELETE to confirm<input type="text" name="confirm" autocomplete="off" spellcheck="false" autocapitalize="characters" required></label>
@@ -3161,6 +3178,7 @@ ${u.totp_on ? `<label>6-digit code from your app, or your recovery code<input ty
 <div id="done" hidden><div class="warn" role="status" style="border-color:var(--line);background:var(--paper)"><b style="color:var(--ink)">Your account has been deleted.</b>Thank you for keeping your family's story with us.</div><a class="btn pri full" href="/">Go to the front page</a></div>`;
   const script = `${POST_JSON}
 const f=document.getElementById("f"),err=document.getElementById("err"),go=f.querySelector("[type=submit]");
+const dlg=document.getElementById("expDlg");if(dlg){document.getElementById("expNow").onclick=()=>dlg.showModal();document.getElementById("expX").onclick=()=>dlg.close()}
 const ready=()=>{go.disabled=f.confirm.value.trim().toUpperCase()!=="DELETE"||!f.password.value};
 f.addEventListener("input",ready);
 f.addEventListener("submit",async e=>{e.preventDefault();err.textContent="";if(go.disabled)return;go.disabled=true;
