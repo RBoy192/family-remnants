@@ -304,6 +304,7 @@ async function route(request, env) {
     return treePage(env, ctx, user, url);
   }
   if (rest === "/api/vault" && method === "POST") return vaultTree(request, env, ctx, url, user);
+  if (rest === "/api/vault/old" && method === "POST") return vaultOld(request, env, ctx, url, user);
   if (rest === "/api/save" && method === "POST") return saveTree(request, env, ctx, url, guestName(request, ctx));
   if (rest === "/api/files" && method === "POST") return uploadFile(request, env, ctx, url, guestName(request, ctx));
   if (rest === "/api/files/usage" && method === "GET") return fileUsage(env, ctx);
@@ -389,7 +390,7 @@ async function makeBackup(env, tree, row, kind) {
   const t = now(), id = t.replace(/[^0-9]/g, "").slice(0, 14) + "-" + newKey().slice(0, 6).replace(/[^\w]/g, "x");
   const data = safeJson(row.data), people = data && Array.isArray(data.people) ? data.people.length : 0;
   await env.FILES.put(backupKey(tree, id), row.data, { httpMetadata: { contentType: "application/json" }, customMetadata: { version: String(row.version), kind } });
-  await env.DB.prepare("INSERT INTO backups (tree_id, id, version, size, people, kind, created_at) VALUES (?, ?, ?, ?, ?, ?, ?)").bind(tree, id, row.version, enc.encode(row.data).length, people, kind, t).run();
+  await env.DB.prepare("INSERT INTO backups (tree_id, id, version, size, people, kind, created_at, enc) VALUES (?, ?, ?, ?, ?, ?, ?, ?)").bind(tree, id, row.version, enc.encode(row.data).length, people, kind, t, isVaultText(row.data) ? 1 : null).run();
   const old = await env.DB.prepare("SELECT id FROM backups WHERE tree_id = ? ORDER BY created_at DESC LIMIT -1 OFFSET ?").bind(tree, KEEP_BACKUPS).all();
   for (const o of old.results) {
     await env.FILES.delete(backupKey(tree, o.id));
@@ -403,7 +404,7 @@ async function runBackups(env) {
   const due = new Date(Date.now() - BACKUP_EVERY_MS).toISOString();
   const rows = await env.DB.prepare(
     "SELECT t.id, t.version, (SELECT b.version FROM backups b WHERE b.tree_id = t.id ORDER BY b.created_at DESC LIMIT 1) AS bv, " +
-    "(SELECT MAX(b.created_at) FROM backups b WHERE b.tree_id = t.id) AS bt FROM trees t WHERE t.deleted_at IS NULL AND t.owner_id IS NOT NULL AND substr(t.data, 1, 10) != '" + VAULT_HEAD + "'"
+    "(SELECT MAX(b.created_at) FROM backups b WHERE b.tree_id = t.id) AS bt FROM trees t WHERE t.deleted_at IS NULL AND t.owner_id IS NOT NULL"
   ).all();
   let n = 0;
   for (const r of rows.results) {
@@ -632,6 +633,9 @@ async function db(env) {
   if (!cols.results.some((c) => c.name === "pass_kind")) await env.DB.prepare("ALTER TABLE trees ADD COLUMN pass_kind TEXT").run();
   // Vault trees (src/vault.js): the tree key wrapped by the passphrase and by the recovery key (JSON); the tree itself is scrambled in trees.data
   if (!cols.results.some((c) => c.name === "vault")) await env.DB.prepare("ALTER TABLE trees ADD COLUMN vault TEXT").run();
+  // backups already scrambled with a Vault tree's key (1); older readable ones are swept by vaultOld
+  const bcols = await env.DB.prepare("PRAGMA table_info(backups)").all();
+  if (!bcols.results.some((c) => c.name === "enc")) await env.DB.prepare("ALTER TABLE backups ADD COLUMN enc INTEGER").run();
   // handing a tree to another account: hand_to = who it's offered to, until they accept; hand_keep = 1 keeps the old owner as a co-owner
   for (const c of ["hand_to", "hand_at"]) if (!cols.results.some((x) => x.name === c)) await env.DB.prepare("ALTER TABLE trees ADD COLUMN " + c + " TEXT").run();
   if (!cols.results.some((c) => c.name === "hand_keep")) await env.DB.prepare("ALTER TABLE trees ADD COLUMN hand_keep INTEGER").run();
@@ -1328,7 +1332,7 @@ async function treePage(env, ctx, user, url) {
   let swapped = false;
   let html = template.replace(DATA_RE, (m, a, b) => { swapped = true; return a + safe + b; });
   if (!swapped) return json({ error: "template" }, 500); // never fall back to another tree's data
-  html = html.replace("<head>", "<head>\n" + siteTag({ mode: ctx.mode, version: row.version, base: ctx.base, legacyOwner: !!ctx.legacyOwner, ...(vault ? { vault: 1 } : {}), files: !vault && canFiles(env, ctx) ? await usage(env, ctx.tree) : null, ...(await plusSite(env, row, user)), ...(row.pass_lock && ctx.primary ? { plock: row.pass_kind === "pin" || row.pass_kind === "pattern" ? row.pass_kind : "passphrase" } : {}), user: user ? { email: user.email, name: user.name || "", ...(user.totp_on ? { two: true } : {}), ...(ctx.mode === "owner" ? { notify: await notifyPrefs(env, user.id) } : {}) } : null, ...(ctx.member ? { role: ctx.member.role, me: ctx.member.person || null } : {}), ...(ctx.scope && ctx.mode !== "owner" ? { limited: 1 } : {}), ...(ctx.invite ? { invite: ctx.invite } : {}), ...(row.show_dead && (ctx.mode === "view" || ctx.mode === "owner") ? { pp: 1 } : {}), ...(ctx.coOwner ? { coOwner: true } : {}), ...(user && ctx.mode !== "local" ? await handoverFor(env, ctx.tree, user) : {}), view: startView(ctx, row) || (user && user.last_tree === ctx.base && user.last_view ? safeJson(user.last_view) : null) }));
+  html = html.replace("<head>", "<head>\n" + siteTag({ mode: ctx.mode, version: row.version, base: ctx.base, legacyOwner: !!ctx.legacyOwner, ...(vault ? { vault: 1, ...(ctx.primary ? await vaultOldCount(env, ctx.tree) : {}) } : {}), files: canFiles(env, ctx) ? await usage(env, ctx.tree) : null, ...(await plusSite(env, row, user)), ...(row.pass_lock && ctx.primary ? { plock: row.pass_kind === "pin" || row.pass_kind === "pattern" ? row.pass_kind : "passphrase" } : {}), user: user ? { email: user.email, name: user.name || "", ...(user.totp_on ? { two: true } : {}), ...(ctx.mode === "owner" ? { notify: await notifyPrefs(env, user.id) } : {}) } : null, ...(ctx.member ? { role: ctx.member.role, me: ctx.member.person || null } : {}), ...(ctx.scope && ctx.mode !== "owner" ? { limited: 1 } : {}), ...(ctx.invite ? { invite: ctx.invite } : {}), ...(row.show_dead && (ctx.mode === "view" || ctx.mode === "owner") ? { pp: 1 } : {}), ...(ctx.coOwner ? { coOwner: true } : {}), ...(user && ctx.mode !== "local" ? await handoverFor(env, ctx.tree, user) : {}), view: startView(ctx, row) || (user && user.last_tree === ctx.base && user.last_view ? safeJson(user.last_view) : null) }));
   const hdrs = privateHeaders("text/html; charset=utf-8");
   if ((row.pass_lock && ctx.primary) || vault) hdrs["x-fr-nocache"] = "1"; // the offline copy must not hold a locked tree
   return new Response(html, { headers: hdrs });
@@ -1689,10 +1693,16 @@ function vaultGuard(ctx, rest, method, user) {
       : json({ error: "vault" }, 403);
   }
   if (/^\/api\/(requests|comments)(\/|$)/.test(rest) && method === "GET") return json(rest.startsWith("/api/requests") ? { requests: [] } : { comments: [] });
-  if (/^\/api\/(fork|speak|privacy|members|cloud|backups|handover|requests|comments|files|title)(\/|$)/.test(rest) || rest.startsWith("/cloud/")) return json({ error: VAULT_OFF }, 403);
+  if (/^\/api\/(fork|speak|privacy|members|handover|requests|comments|title)(\/|$)/.test(rest)) return json({ error: VAULT_OFF }, 403);
   return null;
 }
 
+async function vaultOldCount(env, tree) {
+  const v = await env.DB.prepare("SELECT COUNT(*) AS n FROM versions WHERE tree_id = ? AND substr(data, 1, 10) != ?").bind(tree, VAULT_HEAD).first();
+  const b = await env.DB.prepare("SELECT COUNT(*) AS n FROM backups WHERE tree_id = ? AND enc IS NOT 1").bind(tree).first();
+  const n = (v ? v.n : 0) + (b ? b.n : 0);
+  return n ? { vaultOld: n } : {};
+}
 // a blank tree the page starts from while the real one is still scrambled; the gate writes the opened tree over it
 const VAULT_STUB = '{"v":1,"people":[{"id":"START","n":"Your name","s":"","sd":"s"}],"fams":[],"start":"START","wife":"","title":"Family tree"}';
 
@@ -1734,6 +1744,8 @@ async function vaultSave(env, ctx, body) {
   const res = await env.DB.prepare("UPDATE trees SET version = ?, data = ?, updated_at = ?, updated_by = ? WHERE id = ? AND version = ? AND substr(data, 1, 10) = ?")
     .bind(next, text, t, ctx.by, ctx.tree, base, VAULT_HEAD).run();
   if (res.meta.changes !== 1) return json({ error: (await isVaultTree(env, ctx.tree)) ? "conflict" : "unvaulted" }, 409);
+  // the site can't see which files the tree points at, so the browser lists them (ids only) to keep unused ones from piling up
+  if (env.FILES && Array.isArray(body.files)) await syncFiles(env, ctx.tree, { people: [{ docs: body.files.slice(0, 5000).map((fk) => ({ fk })) }] });
   await env.DB.batch([
     env.DB.prepare("INSERT OR REPLACE INTO versions (tree_id, version, data, saved_at, saved_by, note) VALUES (?, ?, ?, ?, ?, ?)").bind(ctx.tree, next, text, t, ctx.by, "n:" + n),
     env.DB.prepare("DELETE FROM versions WHERE tree_id = ? AND version <= ?").bind(ctx.tree, next - KEEP_VERSIONS),
@@ -1773,8 +1785,6 @@ async function vaultTree(request, env, ctx, url, user) {
     if (act === "on") {
       if (row.pass_lock) return json({ error: "Turn off Lock this tree first, then turn the vault on." }, 409);
       if (row.hand_to) return json({ error: "Cancel the offer to hand this tree over first." }, 409);
-      const f = await env.DB.prepare("SELECT COUNT(*) AS n FROM files WHERE tree_id = ? AND orphaned_at IS NULL").bind(ctx.tree).first();
-      if (f && f.n > 0) return json({ error: "has_files", n: f.n }, 409);
     }
     note = act === "on" ? "Vault turned on" : "Vault key replaced";
   } else if (act === "off") {
@@ -1789,23 +1799,72 @@ async function vaultTree(request, env, ctx, url, user) {
     .bind(next, text, act === "off" ? null : keys, t, ctx.by, ctx.tree, row.version).run();
   if (res.meta.changes !== 1) return json({ error: "conflict" }, 409);
   // earlier versions are scrambled with the old key (or readable and now outdated): start the history again
-  const gone = ["DELETE FROM versions WHERE tree_id = ?1"];
-  if (act !== "off") gone.push("DELETE FROM backups WHERE tree_id = ?1", "DELETE FROM comments WHERE tree_id = ?1", "DELETE FROM cloud_trees WHERE tree_id = ?1");
+  // Turning on keeps earlier versions and backups: the browser scrambles them next (vaultOld). A replaced key or turning off
+  // starts the history again, because copies made with the old key would be readable by whoever still holds it (or by nobody).
+  const gone = [];
+  if (act !== "on") gone.push("DELETE FROM versions WHERE tree_id = ?1", "DELETE FROM backups WHERE tree_id = ?1");
+  if (act !== "off") gone.push("DELETE FROM comments WHERE tree_id = ?1");
   await env.DB.batch(gone.map((q) => env.DB.prepare(q).bind(ctx.tree)).concat([
-    env.DB.prepare("INSERT INTO versions (tree_id, version, data, saved_at, saved_by, note) VALUES (?, ?, ?, ?, ?, ?)").bind(ctx.tree, next, text, t, ctx.by, act === "off" ? note : "n:" + n),
+    env.DB.prepare("INSERT OR REPLACE INTO versions (tree_id, version, data, saved_at, saved_by, note) VALUES (?, ?, ?, ?, ?, ?)").bind(ctx.tree, next, text, t, ctx.by, act === "off" ? note : "n:" + n),
   ]));
+  if (act !== "on") await dropPrefix(env, "backups/" + ctx.tree + "/");
+  // the browser re-made every attached file for the new state (scrambled, re-scrambled with the new key, or readable again) and sent the new ids;
+  // the old copies are deleted now rather than lingering
+  if (act !== "change") await keepOnlyFiles(env, ctx.tree, body.files);
   if (act !== "off") {
     await env.DB.batch([
       env.DB.prepare("UPDATE links SET revoked_at = ? WHERE tree_id = ? AND revoked_at IS NULL").bind(t, ctx.tree),
       env.DB.prepare("UPDATE members SET removed_at = ? WHERE tree_id = ? AND removed_at IS NULL").bind(t, ctx.tree),
     ]);
     try { await env.DB.prepare("DELETE FROM requests WHERE tree_id = ?").bind(ctx.tree).run(); } catch {}
-    await dropPrefix(env, "backups/" + ctx.tree + "/");
   } else {
     // links made while it was a vault carried the key in their address; they are meaningless now, so end them
     await env.DB.prepare("UPDATE links SET revoked_at = ? WHERE tree_id = ? AND revoked_at IS NULL").bind(t, ctx.tree).run();
   }
   return json({ ok: true, version: next });
+}
+
+// keep only these files of a tree (their ids), deleting every other one now
+async function keepOnlyFiles(env, tree, ids) {
+  if (!env.FILES || !Array.isArray(ids)) return;
+  const keep = new Set(ids.map(String).filter((x) => FILE_ID_RE.test(x)));
+  const { results } = await env.DB.prepare("SELECT id FROM files WHERE tree_id = ?").bind(tree).all();
+  const gone = results.filter((r) => !keep.has(r.id));
+  for (let i = 0; i < gone.length; i += 50) {
+    const part = gone.slice(i, i + 50);
+    await env.FILES.delete(part.map((r) => fileKey(tree, r.id)));
+    await env.DB.batch(part.map((r) => env.DB.prepare("DELETE FROM files WHERE tree_id = ? AND id = ?").bind(tree, r.id)));
+  }
+  await syncFiles(env, tree, { people: [{ docs: [...keep].map((fk) => ({ fk })) }] });
+}
+
+// Earlier versions and backups made before the vault was turned on are still readable on the site. The browser scrambles each one
+// with the tree key and sends it back here, one at a time; "done" then deletes whatever is still readable (versions the browser
+// could not fetch, or beyond the newest it handled). Also used to finish the job if it was interrupted.
+async function vaultOld(request, env, ctx, url, user) {
+  if (!ctx.primary || ctx.mode !== "owner" || !user) return json({ error: "not_owner" }, 403);
+  if (!(await isVaultTree(env, ctx.tree))) return json({ error: "not_vault" }, 409);
+  const body = await readJson(request, url);
+  if (body.done) {
+    const v = await env.DB.prepare("DELETE FROM versions WHERE tree_id = ? AND substr(data, 1, 10) != ?").bind(ctx.tree, VAULT_HEAD).run();
+    const left = await env.DB.prepare("SELECT id FROM backups WHERE tree_id = ? AND enc IS NOT 1").bind(ctx.tree).all();
+    for (const b of left.results) { await env.FILES.delete(backupKey(ctx.tree, b.id)); await env.DB.prepare("DELETE FROM backups WHERE tree_id = ? AND id = ?").bind(ctx.tree, b.id).run(); }
+    return json({ ok: true, versionsDropped: v.meta.changes || 0, backupsDropped: left.results.length });
+  }
+  const text = cleanEnvelope(body.enc);
+  if (!text) return json({ error: "bad_tree" }, 400);
+  if (body.kind === "version") {
+    const r = await env.DB.prepare("UPDATE versions SET data = ?, note = '' WHERE tree_id = ? AND version = ? AND substr(data, 1, 10) != ?").bind(text, ctx.tree, Number(body.v) || 0, VAULT_HEAD).run();
+    return json({ ok: true, changed: r.meta.changes || 0 });
+  }
+  if (body.kind === "backup" && env.FILES && /^[\w-]{6,40}$/.test(String(body.id || ""))) {
+    const row = await env.DB.prepare("SELECT version, kind FROM backups WHERE tree_id = ? AND id = ? AND enc IS NOT 1").bind(ctx.tree, body.id).first();
+    if (!row) return json({ ok: true, changed: 0 });
+    await env.FILES.put(backupKey(ctx.tree, body.id), text, { httpMetadata: { contentType: "application/json" }, customMetadata: { version: String(row.version), kind: row.kind } });
+    await env.DB.prepare("UPDATE backups SET enc = 1, size = ?, people = 0 WHERE tree_id = ? AND id = ?").bind(text.length, ctx.tree, body.id).run();
+    return json({ ok: true, changed: 1 });
+  }
+  return json({ error: "action" }, 400);
 }
 
 // the last change a save carries, from the tree's own change log
@@ -2118,7 +2177,8 @@ async function serveFile(request, env, ctx, id) {
     // view links: a file on a passed-away person's story, when the owner chose to show their full details
     if (!env.FILES || ctx.mode !== "view") return json({ error: "not_found" }, 404);
     const t = await env.DB.prepare("SELECT data, show_dead FROM trees WHERE id = ? AND deleted_at IS NULL").bind(ctx.tree).first();
-    if (!t || !t.show_dead || !deadFiles(ctx.scope ? JSON.stringify(scopeData(safeJson(t.data) || {}, ctx.scope, null)) : t.data).has(id)) return json({ error: "not_found" }, 404);
+    // a Vault tree's files are scrambled, and whoever holds a view link holds the key too, so the site just hands the bytes over
+    if (t && isVaultText(t.data) && !ctx.scope) { /* allowed */ } else if (!t || !t.show_dead || !deadFiles(ctx.scope ? JSON.stringify(scopeData(safeJson(t.data) || {}, ctx.scope, null)) : t.data).has(id)) return json({ error: "not_found" }, 404);
   }
   if (needsName(ctx) && !guestName(request, ctx)) return json({ error: "need_name" }, 401);
   const row = await env.DB.prepare("SELECT type, name, created_by, created_at FROM files WHERE tree_id = ? AND id = ?").bind(ctx.tree, id).first();
