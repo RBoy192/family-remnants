@@ -83,6 +83,12 @@ h1{font:600 clamp(2rem,4.6vw,3.1rem)/1.12 "Source Serif 4",Georgia,serif;margin:
 .frame{background:var(--card);border:1px solid var(--frame);border-radius:8px;padding:22px;box-shadow:0 0 0 8px var(--paper),0 0 0 9px color-mix(in srgb,var(--frame) 55%,transparent)}
 .frame img{display:block;width:100%;height:auto;max-width:300px;margin:0 auto}
 .chart{display:block;width:100%;height:auto;margin-top:14px}.chart .cb{fill:var(--paper);stroke:var(--frame);stroke-width:1}.chart .cme{stroke:var(--fern);stroke-width:2.5}.chart .cn{font:600 13px "Source Serif 4",Georgia,serif;fill:var(--ink);text-anchor:middle}.chart .cy{font:400 10px Inter,system-ui,sans-serif;fill:var(--muted);text-anchor:middle}.chart .ck{fill:none;stroke:var(--frame);stroke-width:2}.chart .cm{fill:none;stroke:var(--fern);stroke-width:2.5}.chart .sdb{fill:var(--blue)}.chart .sdo{fill:var(--ochre)}
+.trust{list-style:none;margin:0 0 40px;padding:14px 0;border-top:1px solid var(--line);border-bottom:1px solid var(--line);display:flex;flex-wrap:wrap;justify-content:center;gap:10px 28px;color:var(--ink);font-size:.95rem;font-weight:600}
+.trust li::before{content:"";display:inline-block;width:.55em;height:.55em;border-radius:50%;background:var(--gold);margin-right:.6em;vertical-align:.08em}
+ol.who{list-style:none;margin:0 0 22px;padding:0;display:grid;grid-template-columns:repeat(3,1fr);gap:18px;counter-reset:w}
+ol.who li{background:var(--paper);border:1px solid var(--frame);border-radius:8px;padding:18px 20px}
+ol.who b{display:block;font:600 1.15rem "Source Serif 4",Georgia,serif;margin-bottom:4px}ol.who span{color:var(--muted);font-size:.96rem}
+.fine{color:var(--muted);font-size:.9rem;margin:20px 0 0;max-width:46em}
 .row{display:flex;justify-content:center;gap:6px}
 .box{flex:0 1 112px;min-width:0;border:1px solid var(--frame);border-radius:4px;background:var(--paper);padding:6px 3px;text-align:center;font:600 .74rem/1.25 "Source Serif 4",Georgia,serif}
 .box small{display:block;font:400 .7rem Inter,system-ui,sans-serif;color:var(--muted)}
@@ -129,7 +135,7 @@ article.doc figure.shot{margin:22px 0 8px}article.doc figure.shot img{display:bl
 .glist b{display:block;font:600 1.1rem "Source Serif 4",Georgia,serif;margin-bottom:4px}
 .glist span{color:var(--muted);font-size:.95rem}
 .dlgrid{display:grid;grid-template-columns:1fr 1fr;gap:16px;margin:12px 0 0}.dlc{background:var(--card);border:1px solid var(--line);border-radius:8px;padding:18px}.dlc h3{font:600 1.15rem "Source Serif 4",Georgia,serif;margin:0 0 6px}.dlc p,.dlc li{font-size:.97rem;margin:0 0 10px}.dlc ol{margin:0;padding-left:1.2em}.dlv{color:var(--muted)}.dlc .btn{white-space:normal;height:auto;min-height:44px;padding:8px 18px;text-align:center}[dir=rtl] .dlc ol{padding-left:0;padding-right:1.2em}
-@media (max-width:860px){.hide-m{display:none}.fcols{grid-template-columns:1fr 1fr}.fcols div:last-child{grid-column:1/-1}.hero{grid-template-columns:minmax(0,1fr);padding-top:16px}.grid,ol.steps{grid-template-columns:1fr 1fr}}
+@media (max-width:860px){ol.who{grid-template-columns:minmax(0,1fr)}.hide-m{display:none}.fcols{grid-template-columns:1fr 1fr}.fcols div:last-child{grid-column:1/-1}.hero{grid-template-columns:minmax(0,1fr);padding-top:16px}.grid,ol.steps{grid-template-columns:1fr 1fr}}
 @media (max-width:640px){.dlgrid{grid-template-columns:minmax(0,1fr)}}
 @media (max-width:700px){.grid.plans{grid-template-columns:minmax(0,1fr)}}
 @media (max-width:560px){.grid,ol.steps,.glist{grid-template-columns:minmax(0,1fr)}.feat{overflow-wrap:anywhere;hyphens:auto}nav .hide-s,.brand span{display:none}.wrap{padding:0 16px}.box{font-size:.62rem;padding:5px 3px}.row{gap:5px}.frame{padding:14px}.frame img{max-width:150px}.ctas .btn{flex:1 1 auto}}
@@ -165,6 +171,7 @@ const PLANS = [
 ];
 
 const FAQ = [
+  ["Do you sell my data or show ads?", "No. There are no ads, and we don't sell or share what you save. Your tree is only shown to you and the people you choose."],
   ["Is Family Remnants really private?", "Your trees are private and only you and the people you invite or send a link to can open them."],
   ["Is Family Remnants free?", "Yes. You can make an account, build your tree, share it with family and export it without paying anything. If you want trees past 50 people, 10 GB of space for photos and recordings, or extras like the family book, charts and a map, Plus is $19 a month or $199 a year, and you can cancel any time."],
   ["Who can see my family tree?", "Only you, and the people you give a share link or invite to. You can limit a link to chosen people, and switch it off at any time."],
@@ -243,8 +250,8 @@ const chart = `<div class="frame" aria-hidden="true">
 
 export function landingHtml({ icons, themeHead, themeBtn }) {
   const head = headHtml({ title: TITLE, desc: DESC, path: "/", icons, themeHead, ld: LD_DATA });
-  const hero = `<h1>The private family tree builder</h1>
-<p class="lead">Family Remnants is a privacy-focused family tree builder, free to start. Keep your family's stories and documents together, share only what you choose with the relatives who can help, and keep living people protected.</p>`;
+  const hero = `<h1>Your family's story, seen only by your family.</h1>
+<p class="lead">Family Remnants is a family tree builder that keeps what you save private. Nothing is public, nothing is sold, and you choose, branch by branch, who sees what. Free to start.</p>`;
   const priv = PRIVACY.map(([h, p]) => `<div class="feat"><h3>${esc(h)}</h3><p>${esc(p)}</p></div>`).join("\n");
   const plans = PLANS.map(([n, pr, d, l], i) => `<div class="feat plan${i ? " plus" : ""}"><h3>${esc(n)}</h3><p class="price">${esc(pr)}</p><p>${esc(d)}</p><ul>${l.map((x) => `<li>${esc(x)}</li>`).join("")}</ul></div>`).join("\n");
   const feats = FEATURES.map(([h, p]) => `<div class="feat"><h3>${esc(h)}</h3><p>${esc(p)}</p></div>`).join("\n");
@@ -258,13 +265,16 @@ ${hero}
 </div>
 ${chart}
 </div>
+<ul class="trust" aria-label="Our privacy promises"><li>Nothing is public</li><li>No ads, and we never sell your data</li><li>You pick who sees which people</li><li>Export or delete everything, any time</li></ul>
 
 <section id="privacy" aria-labelledby="pH">
-<h2 id="pH">Privacy is built in, not bolted on</h2>
-<p class="intro">A family tree holds birthdays, maiden names and home towns. Family Remnants is made so that you decide who sees what.</p>
+<h2 id="pH">Who sees your tree is always up to you</h2>
+<p class="intro">A family tree holds birthdays, maiden names and home towns. So privacy isn't a setting here, it's how the whole site works.</p>
+<ol class="who" aria-label="Who can see your tree"><li><b>You</b><span>Your tree is private from the first name you type.</span></li><li><b>The people you pick</b><span>Send a link or an invite, limit it to one branch, and switch it off whenever you like.</span></li><li><b>Nobody else</b><span>No public profile, no public search, no strangers browsing your relatives.</span></li></ol>
 <div class="grid">
 ${priv}
 </div>
+<p class="fine">Your tree is saved on our servers so it opens on every device. It is not end-to-end encrypted, so if you want it only on your own device, use the offline app. <a href="/privacy">Read the privacy policy</a>.</p>
 </section>
 
 <section id="features" aria-labelledby="fH">
@@ -300,8 +310,8 @@ ${FAQ.map(([q, a]) => `<details><summary>${esc(q)}</summary><p>${esc(a)}</p></de
 </section>
 
 <section class="end" aria-labelledby="eH">
-<h2 id="eH">Start your private family tree today</h2>
-<p class="intro" style="margin-left:auto;margin-right:auto">The names and stories you save now are the ones your grandchildren will look for, and you decide who else sees them.</p>
+<h2 id="eH">Keep your family's story in the family</h2>
+<p class="intro" style="margin-left:auto;margin-right:auto">The names and stories you save now are the ones your grandchildren will look for. Start today, and decide who else sees them.</p>
 <div class="ctas"><a class="btn pri" href="/start">Start your family tree</a><a class="btn" href="/signup">Create free account</a></div>
 </section>
 </main>
