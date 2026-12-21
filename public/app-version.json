@@ -1,9 +1,17 @@
 {
-  "build": 1048,
+  "build": 1051,
   "url": "https://familyremnants.com/download",
   "notes": "Pictures now show when you are logged in, right-click a person to Add a file, an update bar at the top, new colour themes, and the Mac app",
-  "at": "2026-12-21T06:07:26Z",
+  "at": "2026-12-21T12:49:53Z",
   "log": [
+    {
+      "build": 1051,
+      "changes": [
+        "Lite mode: switch on for slow devices, hold back extra tools until a menu is opened",
+        "Apps hear about a new build at once: update note is kept in R2 and served from /app-version.json",
+        "Load the add-ons the tree doesn't need after the tree is up"
+      ]
+    },
     {
       "build": 1048,
       "changes": [
