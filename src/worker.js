@@ -34,7 +34,7 @@ import { splitLang, langBySlug, translate, withLangs, picker, sitemapAll } from 
 import { ownMerge, ownScope } from "./own-merge.js";
 import { parseScope, cleanScope, scopeData, scopeMerge, effective } from "./scope.js";
 import IQ from "../public/site/interview-q.json";
-import { BUILD } from "./build-id.js";
+import { BUILD, TREE } from "./build-id.js";
 import LATE from "../public/site/late-list.json";
 import { requestRoute } from "./requests.js";
 import { notifyOwners, notifyPrefs, saveNotify } from "./notify.js";
@@ -99,8 +99,9 @@ async function route(request, env) {
     url.hostname = APEX;
     return Response.redirect(url.toString(), 301);
   }
-  // add-on files asked for with the current build id never change: keep them for a year (a new deploy has a new id)
-  if ((request.method === "GET" || request.method === "HEAD") && url.pathname.startsWith("/site/") && url.searchParams.get("v") === BUILD) {
+  // add-on files asked for with the current build id never change: keep them for a year (a new deploy has a new id).
+  // The tree page's own script (public/site/tree.js, built by tools/build-page.mjs) has an id of its own.
+  if ((request.method === "GET" || request.method === "HEAD") && url.pathname.startsWith("/site/") && (url.searchParams.get("v") === BUILD || (url.pathname === "/site/tree.js" && url.searchParams.get("v") === TREE))) {
     const res = await env.ASSETS.fetch(new Request(new URL(url.pathname, url), request));
     if (!res.ok) return res;
     const out = new Response(res.body, res);
@@ -647,7 +648,7 @@ function treeFrom(html) {
   return m ? m[0].slice(m[1].length, m[0].length - m[2].length) : null;
 }
 
-// The family tree starts from the copy inside family/index.html.
+// The family tree starts from the copy inside family/index.html (built from page/ by tools/build-page.mjs).
 async function loadTree(env, id) {
   const q = () => env.DB.prepare("SELECT version, data, owner_id, deleted_at, show_dead, pass_lock FROM trees WHERE id = ?").bind(id).first();
   let row = await q();
@@ -670,9 +671,12 @@ function checkTree(data) {
 
 // the name shown for a tree (the family tree had a fixed name before trees could be renamed)
 let FAMILY_TITLE = ""; // set per request from the FAMILY_TITLE variable in the Cloudflare dashboard
-// The family page has placeholders for names that live in dashboard variables (FAMILY_TITLE, SIDE_A, SIDE_B), so no names are kept in the code.
+// The family page has placeholders (__FAMILY_TITLE__, __SIDE_A_LABEL__, __SIDE_B_LABEL__, and __JS_* inside window.__NAMES) for names that live in dashboard variables (FAMILY_TITLE, SIDE_A, SIDE_B), so no names are kept in the code.
 function familyPage(env) {
-  return familyHtml.replaceAll("__FAMILY_TITLE__", env.FAMILY_TITLE || "Family tree").replaceAll("__SIDE_A__", env.SIDE_A || "First").replaceAll("__SIDE_B__", env.SIDE_B || "Second");
+  const title = env.FAMILY_TITLE || "Family tree", a = env.SIDE_A || "First", b = env.SIDE_B || "Second";
+  const js = (v) => JSON.stringify(String(v)).slice(1, -1).replace(/</g, "\\u003c"); // inside the page's names script (window.__NAMES)
+  return familyHtml.replaceAll("__JS_FAMILY_TITLE__", js(title)).replaceAll("__JS_SIDE_A__", js(a)).replaceAll("__JS_SIDE_B__", js(b))
+    .replaceAll("__FAMILY_TITLE__", title).replaceAll("__SIDE_A_LABEL__", a + "'s side").replaceAll("__SIDE_B_LABEL__", b + "'s side");
 }
 function shownTitle(id, text) { const t = treeTitle(text); return id === FAMILY && t === "Family tree" && FAMILY_TITLE ? FAMILY_TITLE : t; }
 

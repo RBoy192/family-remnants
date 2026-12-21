@@ -10,7 +10,7 @@
  *   8 Lite mode            Appearance  html.lite + key "family-archive-lite": no shadows, fades or card photos
  *   9 Notifications        General     owners: off / pop-up / pop-up and email for notes, suggestions, edits (server: src/notify.js)
  *  10 Backup reminder      General     a gentle nudge about once a month to download a backup
- * The tree page (family/index.html and public/index.html) asks window.__frPrefs for the pieces it draws: dsp(), agHide(),
+ * The tree page (page/tree.js, built into public/site/tree.js) asks window.__frPrefs for the pieces it draws: dsp(), agHide(),
  * cardName(), quickDelete() and the new-person side. Everything else (the Settings sections, the start-up jump, the nudges)
  * is added from here, so both index.html files stay in step.
  */

@@ -57,6 +57,8 @@ jobs:
       - uses: dtolnay/rust-toolchain@stable
       - uses: swatinem/rust-cache@v2
         with: { workspaces: "app/desktop/src-tauri" }
+      - name: Install the page build tools
+        run: npm ci --ignore-scripts
       - name: Build the page
         env:
           APP_BUILD: ${{ env.BUILD_NO }}
@@ -95,6 +97,8 @@ jobs:
       - uses: dtolnay/rust-toolchain@stable
       - uses: swatinem/rust-cache@v2
         with: { workspaces: "app/desktop/src-tauri" }
+      - name: Install the page build tools
+        run: npm ci --ignore-scripts
       - name: Build the page
         env:
           APP_BUILD: ${{ env.BUILD_NO }}
@@ -139,6 +143,8 @@ jobs:
         run: |
           [ -n "$KS_B64" ] || { echo "Missing secret ANDROID_KEYSTORE_BASE64"; exit 1; }
           echo "$KS_B64" | base64 -d > "$RUNNER_TEMP/sideload.keystore"
+      - name: Install the page build tools
+        run: npm ci --ignore-scripts
       - name: Build the app
         working-directory: app/android
         env:

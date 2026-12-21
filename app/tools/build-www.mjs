@@ -1,11 +1,13 @@
 // Builds app/www: the offline copy of the tree page that the desktop program (Tauri) and the Android app (Capacitor) both load.
-// It is the same page the website serves at /start (public/index.html + the add-on scripts in public/site), with the
+// It is the same page the website serves at /start (public/index.html, built from page/ by tools/build-page.mjs, + the add-on scripts in public/site), with the
 // website-only parts left out. Nothing here changes the website itself.
 import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../..");
+// the tree page and its script are built from page/ (public/index.html and public/site/tree.js are not kept in git)
+await (await import("../../tools/build-page.mjs")).buildPage();
 const out = path.join(root, "app/www");
 const pub = path.join(root, "public");
 fs.rmSync(out, { recursive: true, force: true });
