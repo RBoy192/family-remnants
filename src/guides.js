@@ -42,7 +42,7 @@ const PAGES = {
 </ul>
 <figure class="shot"><img src="/img/how/ladder-chart.webp" width="1200" height="847" loading="lazy" decoding="async" alt="The same sample family as a ladder chart: ancestors of one side in blue, of the other side in ochre, with the couple in the middle."><figcaption>The Ladder chart lines the generations up in columns, so you can read across from the couple to their grandparents.</figcaption></figure>
 <h2>9. Keep it safe and take your data anywhere</h2>
-<p>Add two-step sign-in and keep your recovery code safe. Prefer to keep everything on your own device? Install an app and use it with no account, and sync later if you wish.</p>
+<p>Add 2 Factor Authentication and keep your recovery code safe. Prefer to keep everything on your own device? Install an app and use it with no account, and sync later if you wish.</p>
 <p>Under Tools, "Import or export" brings in a GEDCOM file from another family tree program, and saves your tree as GEDCOM, a spreadsheet, a picture or a full backup. <a href="/guides/import-gedcom">More on GEDCOM</a>.</p>
 ${CTA}`,
   },
@@ -174,7 +174,7 @@ ${CTA}`,
 <h2>Hide living people when you export</h2>
 <p>Turn on the privacy option before you export or print. Living people keep their names, but their birth dates, places, notes and stories are left out of GEDCOM files, spreadsheets, pictures, printouts and the family book.</p>
 <h2>Your account</h2>
-<p>Passwords are stored scrambled (hashed), never as plain text. Turn on two-step sign-in with an authenticator app for extra protection. When you sign up you get a recovery code: keep it safe, because it's how you get back in if you forget your password. On a phone you can also add a passcode or fingerprint lock.</p>
+<p>Passwords are stored scrambled (hashed), never as plain text. Turn on 2 Factor Authentication with an authenticator app for extra protection. When you sign up you get a recovery code: keep it safe, because it's how you get back in if you forget your password. On a phone you can also add a passcode or fingerprint lock.</p>
 <h2>Keep it on your own device</h2>
 <p>The optional apps work with no account and no internet connection, and the built-in document scanner reads papers on your own device. You can sync with your account later if you want your tree on every device.</p>
 <h2>Your data stays yours</h2>

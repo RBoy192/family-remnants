@@ -1,4 +1,4 @@
-// Two-step sign-in: time-based one-time codes (TOTP, RFC 6238) as made by authenticator apps
+// 2 Factor Authentication: time-based one-time codes (TOTP, RFC 6238) as made by authenticator apps
 // (Google Authenticator, Microsoft Authenticator, 1Password, Authy, Apple Passwords...).
 // 6 digits, a new code every 30 seconds, HMAC-SHA1: the settings every app understands.
 
