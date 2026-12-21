@@ -796,7 +796,18 @@ html.a11ylp :focus-visible{outline:3px solid var(--fern);outline-offset:2px}
   <button class="btn ghost" id="setX" type="button" aria-label="Close settings" style="position:absolute;top:10px;right:10px">✕</button>
   <h2 id="setH" title="Drag to move">Settings</h2>
   <div class="setabs" role="tablist" aria-label="Settings sections"><button type="button" role="tab" id="sett-acct" data-settab="acct" aria-controls="setp-acct" aria-selected="false" tabindex="-1">Account</button><button type="button" role="tab" id="sett-look" data-settab="look" aria-controls="setp-look" aria-selected="true" tabindex="0">Appearance</button><button type="button" role="tab" id="sett-tree" data-settab="tree" aria-controls="setp-tree" aria-selected="false" tabindex="-1">Tree</button><button type="button" role="tab" id="sett-a11y" data-settab="a11y" aria-controls="setp-a11y" aria-selected="false" tabindex="-1">Accessibility</button><button type="button" role="tab" id="sett-gen" data-settab="gen" aria-controls="setp-gen" aria-selected="false" tabindex="-1">General</button><button type="button" role="tab" id="sett-keys" data-settab="keys" aria-controls="setp-keys" aria-selected="false" tabindex="-1">Shortcuts</button></div>
-  <div class="setcols setp" role="tabpanel" id="setp-acct" aria-labelledby="sett-acct" tabindex="0" hidden></div>
+  <div class="setcols setp" role="tabpanel" id="setp-acct" aria-labelledby="sett-acct" tabindex="0" hidden>
+  <section>
+  <div class="sth">Your name, shown in the change log</div>
+  <form class="ed" data-own="1" onsubmit="return false"><input type="text" id="whoI" placeholder="Optional" autocomplete="name" aria-label="Your name"></form>
+  <div class="rsr"><button type="button" class="rsb" data-rs="who" aria-label="Reset your name to default">Reset</button></div>
+  </section>
+  <section>
+  <div class="sth">Updates</div>
+  <div class="acts" style="margin:6px 0 0"><button class="btn" type="button" id="updChk">Check for updates</button></div>
+  <small id="updMsg" role="status" aria-live="polite" style="display:block;margin-top:8px;color:var(--mute)"></small>
+  </section>
+  </div>
   <div class="setcols setp" role="tabpanel" id="setp-look" aria-labelledby="sett-look" tabindex="0">
   <section>
   <div style="font-size:12.5px;color:var(--mute);margin-bottom:6px">Appearance</div>
@@ -880,15 +891,7 @@ html.a11ylp :focus-visible{outline:3px solid var(--fern);outline-offset:2px}
   <div class="rsr"><button type="button" class="rsb" data-rs="panes" aria-label="Reset side panes to default">Reset</button></div>
   </section>
   <section>
-  <div class="sth">Your name, shown in the change log</div>
-  <form class="ed" data-own="1" onsubmit="return false"><input type="text" id="whoI" placeholder="Optional" autocomplete="name" aria-label="Your name"></form>
   <div class="acts" style="margin:18px 0 0"><button class="btn" type="button" id="tourB">Show the tour again</button></div>
-  <div class="rsr"><button type="button" class="rsb" data-rs="who" aria-label="Reset your name to default">Reset</button></div>
-  </section>
-  <section>
-  <div class="sth">Updates</div>
-  <div class="acts" style="margin:6px 0 0"><button class="btn" type="button" id="updChk">Check for updates</button></div>
-  <small id="updMsg" role="status" aria-live="polite" style="display:block;margin-top:8px;color:var(--mute)"></small>
   </section>
   </div>
 </div>
