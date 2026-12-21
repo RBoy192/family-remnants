@@ -1,7 +1,7 @@
 /* Phone version (loaded by siteTag in src/worker.js, after treebar.js; styles in phone.css).
  * Everything here only runs at max-width 900px and does nothing on wider screens:
  *  - a bottom tab bar: Tree, Search, Add, People, Menu
- *  - a "View" button that folds Reset view, Years, Present and Saved views into one menu
+ *  - a "View" button that folds Years, Present and Saved views into one menu
  *  - a round "+" on the selected card that opens the add-a-relative sheet
  *  - long-press on a card opens the card menu (iOS has no right-click); the menu is a bottom sheet with big rows
  *  - the details sheet follows the finger while dragged up
@@ -202,8 +202,8 @@
   window.addEventListener("resize", kick);
   watchWorld();
 
-  /* ---------------- View button (folds Reset view, Years, Present, Saved views) ---------------- */
-  var FOLD = [["[data-reset]", "Reset view", "reset"], ["#tsB", "Years", "years"], ["#pmB", "Present", "tv"], ["#vtB", "Saved views", "mark"]];
+  /* ---------------- View button (folds Years, Present, Saved views) ---------------- */
+  var FOLD = [["#tsB", "Years", "years"], ["#pmB", "Present", "tv"], ["#vtB", "Saved views", "mark"]];
   function foldView() {
     var col = document.querySelector("#view .head .chips.tcol");
     if (!col) return;
