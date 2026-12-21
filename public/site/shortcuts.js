@@ -67,7 +67,7 @@
   var RUN = {
     uisize: function (F) {
       if (!F.openSettings) return;
-      F.openSettings("look");
+      F.openSettings("look", ".uizs");
       setTimeout(function () { var b = document.querySelector(".uizs [aria-pressed=true]") || document.querySelector(".uizs button"); if (b) b.focus(); }, 120);
     },
     theme: function () { click("#modeB"); },

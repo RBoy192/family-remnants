@@ -304,7 +304,7 @@
   function shItems() {
     var out = [], seen = {};
     function add(k, label) { if (k && label && !seen[k]) { seen[k] = 1; out.push([k, label]); } }
-    var txt = function (b) { return (b.textContent || "").replace(/[›\s]+$/, "").replace(/\s+/g, " ").trim(); };
+    var txt = function (b) { var c = b.cloneNode(true); c.querySelectorAll("svg,span,small").forEach(function (x) { x.remove(); }); return (c.textContent || "").replace(/[›\s]+$/, "").replace(/\s+/g, " ").trim(); };
     document.querySelectorAll(".side .nav[data-page]").forEach(function (b) { var pg = b.getAttribute("data-page"); if (pg !== "tree") add("p:" + pg, txt(b)); });
     var rel = $("relB"); if (rel) add("i:relB", txt(rel));
     ["shareB", "xB", "histB", "verB", "bkB", "lockB", "dupB"].forEach(function (id) { var b = $(id); if (b) add("i:" + id, txt(b)); });
@@ -313,6 +313,25 @@
     return out;
   }
   shApply();
+
+  /* ---------- Going to a setting: scroll the section into view and blink it, so people see where to look.
+     window.__frGo(selector) is for any code that routes to a place on the site; F.openSettings(tab, selector) calls it for you. ---------- */
+  (function () {
+    var st = document.createElement("style");
+    st.textContent = "@keyframes frBlink{0%,100%{background:transparent;box-shadow:0 0 0 0 transparent}20%,60%{background:color-mix(in srgb,var(--fern) 18%,transparent);box-shadow:0 0 0 6px color-mix(in srgb,var(--fern) 18%,transparent)}40%,80%{background:transparent;box-shadow:0 0 0 0 transparent}}" +
+      ".frblink{border-radius:8px;animation:frBlink 2s ease-in-out}@media (prefers-reduced-motion:reduce){.frblink{animation:none;background:color-mix(in srgb,var(--fern) 18%,transparent);box-shadow:0 0 0 6px color-mix(in srgb,var(--fern) 18%,transparent)}}";
+    document.head.appendChild(st);
+    window.__frGo = function (sel, tries, late) {
+      var el = typeof sel === "string" ? document.querySelector(sel) : sel;
+      /* Settings rebuilds some sections as it opens, so wait a moment and look the section up again */
+      if (el && !late) { setTimeout(function () { window.__frGo(sel, tries || 0, 1); }, 120); return; }
+      if (!el || !el.getClientRects().length) { if ((tries || 0) < 12) setTimeout(function () { window.__frGo(sel, (tries || 0) + 1, late); }, 60); return; }
+      var reduce = window.matchMedia && matchMedia("(prefers-reduced-motion: reduce)").matches;
+      try { el.scrollIntoView({ block: "center", behavior: reduce ? "auto" : "smooth" }); } catch (e) { el.scrollIntoView(); }
+      el.classList.remove("frblink"); void el.offsetWidth; el.classList.add("frblink");
+      setTimeout(function () { el.classList.remove("frblink"); }, 2200);
+    };
+  })();
 
   /* ---------- Side menu: a ⋯ button fades in at the end of a row on hover; its menu unpins (hides) the row ---------- */
   var SHIDS = { relB: 1, shareB: 1, xB: 1, histB: 1, verB: 1, bkB: 1, lockB: 1, dupB: 1 };
@@ -370,7 +389,7 @@
     menu.addEventListener("click", function (e) {
       var b = e.target.closest("button"); if (!b) return; var k = menu.dataset.k;
       if (b.dataset.a === "unpin") { var h = shGet(); if (h.indexOf(k) < 0) h.push(k); shSet(h); shApply(); close(); }
-      else { close(); var sb = $("setB"); if (sb) sb.click(); setTimeout(function () { var t = $("sett-gen"); if (t) t.click(); }, 60); }
+      else { close(); var sb = $("setB"); var F0 = F(); if (F0 && F0.openSettings) F0.openSettings("gen", '#modal [data-pfs="sm"]'); else { if (sb) sb.click(); setTimeout(function () { var t = $("sett-gen"); if (t) t.click(); window.__frGo('#modal [data-pfs="sm"]'); }, 60); } }
     });
   }
 
