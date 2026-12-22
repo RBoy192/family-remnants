@@ -572,5 +572,14 @@
  "No. Family Remnants is an independent site.": "Không. Family Remnants là một trang độc lập.",
  "Imports from Ancestry and MyHeritage exports work the same way. <1>More on GEDCOM</1>, or the <2>guide to moving from Ancestry</2>.": "Việc nhập từ tệp xuất của Ancestry và MyHeritage cũng làm tương tự. <1>Xem thêm về GEDCOM</1>, hoặc <2>hướng dẫn chuyển từ Ancestry</2>.",
  "Search languages": "Tìm ngôn ngữ",
- "No matching language": "Không có ngôn ngữ phù hợp"
+ "No matching language": "Không có ngôn ngữ phù hợp",
+ "Your language": "Ngôn ngữ của bạn",
+ "Europe": "Châu Âu",
+ "Middle East and Central Asia": "Trung Đông và Trung Á",
+ "South Asia": "Nam Á",
+ "Southeast Asia and Pacific": "Đông Nam Á và Thái Bình Dương",
+ "East Asia": "Đông Á",
+ "Africa": "Châu Phi",
+ "Americas": "Châu Mỹ",
+ "Other": "Khác"
 }

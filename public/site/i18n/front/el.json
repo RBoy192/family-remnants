@@ -572,5 +572,14 @@
  "No. Family Remnants is an independent site.": "Όχι. Το Family Remnants είναι ανεξάρτητος ιστότοπος.",
  "Imports from Ancestry and MyHeritage exports work the same way. <1>More on GEDCOM</1>, or the <2>guide to moving from Ancestry</2>.": "Οι εισαγωγές από το Ancestry και από εξαγωγές του MyHeritage λειτουργούν με τον ίδιο τρόπο. <1>Περισσότερα για το GEDCOM</1> ή ο <2>οδηγός μεταφοράς από το Ancestry</2>.",
  "Search languages": "Αναζήτηση γλώσσας",
- "No matching language": "Καμία γλώσσα δεν ταιριάζει"
+ "No matching language": "Καμία γλώσσα δεν ταιριάζει",
+ "Your language": "Η γλώσσα σας",
+ "Europe": "Ευρώπη",
+ "Middle East and Central Asia": "Μέση Ανατολή και Κεντρική Ασία",
+ "South Asia": "Νότια Ασία",
+ "Southeast Asia and Pacific": "Νοτιοανατολική Ασία και Ειρηνικός",
+ "East Asia": "Ανατολική Ασία",
+ "Africa": "Αφρική",
+ "Americas": "Αμερική",
+ "Other": "Άλλες"
 }

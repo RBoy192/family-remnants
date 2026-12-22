@@ -572,5 +572,14 @@
  "No. Family Remnants is an independent site.": "خیر. Family Remnants سایتی مستقل است.",
  "Imports from Ancestry and MyHeritage exports work the same way. <1>More on GEDCOM</1>, or the <2>guide to moving from Ancestry</2>.": "وارد کردن خروجی‌های Ancestry و MyHeritage هم به همین شکل انجام می‌شود. <1>بیشتر دربارهٔ GEDCOM</1>، یا <2>راهنمای انتقال از Ancestry</2>.",
  "Search languages": "جستجوی زبان‌ها",
- "No matching language": "زبان مطابقی پیدا نشد"
+ "No matching language": "زبان مطابقی پیدا نشد",
+ "Your language": "زبان شما",
+ "Europe": "اروپا",
+ "Middle East and Central Asia": "خاورمیانه و آسیای مرکزی",
+ "South Asia": "جنوب آسیا",
+ "Southeast Asia and Pacific": "جنوب شرق آسیا و اقیانوسیه",
+ "East Asia": "شرق آسیا",
+ "Africa": "آفریقا",
+ "Americas": "قاره آمریکا",
+ "Other": "سایر"
 }

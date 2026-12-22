@@ -15,7 +15,7 @@
  */
 (function () {
   "use strict";
-  var V = "82";
+  var V = "83";
   var KEY = "family-archive-lang", DKEY = "family-archive-i18n";
   // [code, name in its own language, name in English, right to left]
   var LANGS = [
@@ -58,6 +58,18 @@
     ["cs", "Čeština", "Czech"],
     ["sv", "Svenska", "Swedish"]
   ];
+  // Region of each language in the picker. A language missing here still shows, under "Other".
+  // (The front page picker keeps the same table in src/front-i18n.js; tools/lang-regions-check.mjs checks both.)
+  var REGIONS = ["Europe", "Middle East and Central Asia", "South Asia", "Southeast Asia and Pacific", "East Asia", "Africa", "Americas"];
+  var REGION = {
+    en: 0, es: 0, fr: 0, pt: 0, de: 0, ru: 0, it: 0, pl: 0, nl: 0, uk: 0, el: 0, ro: 0, cs: 0, sv: 0,
+    ar: 1, fa: 1, tr: 1, he: 1,
+    hi: 2, bn: 2, ur: 2, mr: 2, te: 2, ta: 2, "pa-Arab": 2,
+    id: 3, vi: 3, tl: 3, ms: 3, th: 3,
+    "zh-Hans": 4, "zh-Hant-HK": 4, ja: 4, ko: 4,
+    sw: 5, ha: 5, am: 5, pcm: 5
+  };
+  function regionOf(code) { var r = REGION[code]; return typeof r === "number" ? REGIONS[r] : "Other"; }
   var byCode = {};
   LANGS.forEach(function (l) { byCode[l[0]] = l; });
   var MONTHS = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
@@ -307,6 +319,7 @@
     fmtD = fmtM = null;
     walk(document.documentElement);
     watch();
+    paintPickers();
   }
 
   function start() {
@@ -345,12 +358,14 @@
     ".fr-langb{display:inline-flex;align-items:center;justify-content:center;cursor:pointer}" +
     ".fr-langpop{position:fixed;z-index:10050;width:920px;max-width:calc(100vw - 16px);max-height:calc(100vh - 16px);overflow:auto;background:var(--card,#fff);color:var(--ink,#1f2328);border:1px solid var(--line,#ddd);border-radius:12px;box-shadow:0 12px 40px rgba(0,0,0,.22);padding:6px;font:14px/1.35 Inter,system-ui,sans-serif}" +
     ".fr-langpop h3{margin:6px 10px 6px;font-size:12px;font-weight:600;letter-spacing:.04em;text-transform:uppercase;color:var(--mute,var(--muted,#6b6f76))}" +
-    ".fr-langgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(124px,1fr));gap:4px}" +
+    ".fr-langrow{display:grid;grid-template-columns:repeat(auto-fill,minmax(124px,1fr));gap:4px}" +
+    ".fr-langreg[hidden]{display:none}.fr-langreg+.fr-langreg{margin-top:8px}" +
+    ".fr-langh{margin:6px 6px 4px;padding-bottom:3px;border-bottom:1px solid var(--line,rgba(127,127,127,.25));font:600 11px/1.3 Inter,system-ui,sans-serif;letter-spacing:.06em;text-transform:uppercase;color:var(--mute,var(--muted,#6b6f76))}" +
     ".fr-langf{box-sizing:border-box;display:block;width:100%;margin:2px 0 8px;padding:9px 12px;border:1px solid var(--line,#ddd);border-radius:8px;background:var(--bg,transparent);color:inherit;font:inherit;font-size:15px}" +
     ".fr-langf:focus{outline:2px solid var(--fern,#2f5d3a);outline-offset:-1px}" +
     ".fr-langnone{margin:18px 8px;text-align:center;color:var(--mute,var(--muted,#6b6f76))}" +
     ".fr-langpop .fr-langbox{padding:0 4px 4px}.fr-langgrid button[hidden]{display:none}" +
-    ".fr-inline .fr-langgrid{grid-template-columns:repeat(auto-fill,minmax(104px,1fr))}" +
+    ".fr-inline .fr-langrow{grid-template-columns:repeat(auto-fill,minmax(104px,1fr))}" +
     ".fr-langgrid button{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;min-height:48px;padding:6px 4px;border:1px solid transparent;border-radius:8px;background:none;color:inherit;font:inherit;font-size:14px;text-align:center;cursor:pointer;min-width:0}" +
     ".fr-langgrid button span{max-width:100%;overflow-wrap:anywhere}" +
     ".fr-langgrid button:hover,.fr-langgrid button:focus-visible{background:var(--hover,rgba(127,127,127,.12));outline:none}" +
@@ -358,8 +373,8 @@
     ".fr-langgrid button[aria-checked=true]{background:var(--fern,#2f5d3a);color:var(--fernink,var(--fern-ink,#fff))}" +
     ".fr-langgrid button small{font-size:11px;opacity:.7;line-height:1.2}" +
     ".fr-langgrid button[aria-checked=true] small{opacity:.9}" +
-    "@media(max-width:760px){.fr-langgrid{grid-template-columns:repeat(auto-fill,minmax(104px,1fr))}}" +
-    "@media(max-width:359px){.fr-langgrid{grid-template-columns:repeat(2,minmax(0,1fr))}}" +
+    "@media(max-width:760px){.fr-langrow{grid-template-columns:repeat(auto-fill,minmax(104px,1fr))}}" +
+    "@media(max-width:359px){.fr-langrow{grid-template-columns:repeat(2,minmax(0,1fr))}}" +
     ".fr-langsel{display:block;width:100%;height:40px;padding:0 10px;border:1px solid var(--line,#ccc);border-radius:10px;background:var(--card,#fff);color:var(--ink,#222);font:inherit;font-size:14px;cursor:pointer}" +
     // tree pages: the globe sits just left of the light/dark button (desktop top right, phone top bar)
     ".modeg.fr-langg{right:80px}" +
@@ -458,16 +473,38 @@
       b.appendChild(n);
       if (l[1] !== l[2]) { var e = document.createElement("small"); e.textContent = l[2]; e.lang = "en"; b.appendChild(e); }
       b.addEventListener("click", function () { pick(l[0], b); });
-      g.appendChild(b);
       return b;
     });
+    // Sections: your language and English pinned on top, then one per region (a section with nothing showing is hidden).
+    function place() {
+      var keepFocus = g.contains(document.activeElement) && document.activeElement.dataset.lang ? document.activeElement : null;
+      g.textContent = "";
+      var groups = [["Your language", bs.filter(function (b) { return b.dataset.lang === lang || b.dataset.lang === "en"; })]];
+      REGIONS.concat(["Other"]).forEach(function (r) {
+        groups.push([r, bs.filter(function (b) { return b.dataset.lang !== lang && b.dataset.lang !== "en" && regionOf(b.dataset.lang) === r; })]);
+      });
+      groups.forEach(function (gr) {
+        if (!gr[1].length) return;
+        var sec = document.createElement("section"); sec.className = "fr-langreg";
+        var h = document.createElement("h4"); h.className = "fr-langh"; h.dataset.en = gr[0]; h.textContent = tr(gr[0], 0) || gr[0];
+        var row = document.createElement("div"); row.className = "fr-langrow";
+        gr[1].forEach(function (b) { row.appendChild(b); });
+        sec.appendChild(h); sec.appendChild(row); g.appendChild(sec);
+      });
+      if (keepFocus) keepFocus.focus();
+    }
+    function sync() {
+      [].forEach.call(g.querySelectorAll(".fr-langreg"), function (sec) { sec.hidden = !sec.querySelector("button:not([hidden])"); });
+    }
+    g._place = place;
+    place();
     if (!g.querySelector("[tabindex='0']")) bs[0].tabIndex = 0;
     function vis() { return bs.filter(function (b) { return !b.hidden; }); }
     function rove(list, j) { bs.forEach(function (b) { b.tabIndex = -1; }); list[j].tabIndex = 0; list[j].focus(); }
     f.addEventListener("input", function () {
       var q = fold(f.value).trim().split(/\s+/).filter(Boolean), n = 0;
       bs.forEach(function (b) { var ok = q.every(function (w) { return b.dataset.q.indexOf(w) >= 0; }); b.hidden = !ok; if (ok) n++; });
-      none.hidden = n > 0;
+      none.hidden = n > 0; sync();
       var on = vis(); if (on.length && !on.some(function (b) { return b.tabIndex === 0; })) { bs.forEach(function (b) { b.tabIndex = -1; }); on[0].tabIndex = 0; }
     });
     f.addEventListener("keydown", function (e) {
@@ -478,14 +515,25 @@
     });
     g.addEventListener("keydown", function (e) {
       var on = vis(), i = on.indexOf(document.activeElement); if (i < 0) return;
-      var cols = 0, top = on[0].offsetTop; while (cols < on.length && on[cols].offsetTop === top) cols++;
       var rtl = getComputedStyle(g).direction === "rtl", k = e.key, j = -1;
+      var cur = on[i].getBoundingClientRect();
+      // up/down: the nearest button in the next row (or section) up or down, closest in horizontal position
+      function vert(dir) {
+        var best = -1, by = 1e9, bx = 1e9;
+        on.forEach(function (b, n) {
+          var r = b.getBoundingClientRect(), dy = (r.top - cur.top) * dir;
+          if (dy < 4) return;
+          var dx = Math.abs(r.left - cur.left);
+          if (dy < by - 4 || (Math.abs(dy - by) <= 4 && dx < bx)) { by = dy; bx = dx; best = n; }
+        });
+        return best;
+      }
       if (k === "ArrowRight") j = i + (rtl ? -1 : 1); else if (k === "ArrowLeft") j = i + (rtl ? 1 : -1);
-      else if (k === "ArrowDown") j = i + cols; else if (k === "ArrowUp") j = i - cols;
+      else if (k === "ArrowDown") j = vert(1); else if (k === "ArrowUp") j = vert(-1);
       else if (k === "Home") j = 0; else if (k === "End") j = on.length - 1; else return;
       e.preventDefault();
       if (k === "ArrowUp" && j < 0) { f.focus(); return; }
-      if (k === "ArrowDown" || k === "ArrowUp") { if (j < 0 || j >= on.length) return; } else j = Math.max(0, Math.min(on.length - 1, j));
+      if (k === "ArrowDown" || k === "ArrowUp") { if (j < 0) return; } else j = Math.max(0, Math.min(on.length - 1, j));
       rove(on, j);
     });
     grids.push(g);
@@ -506,6 +554,7 @@
       if (fi) { fi.placeholder = tr("Search languages", 0) || "Search languages"; fi.setAttribute("aria-label", fi.placeholder); }
       if (nn) nn.textContent = tr("No matching language", 0) || "No matching language";
       [].forEach.call(g.querySelectorAll("button[data-lang]"), function (b) { var on = b.dataset.lang === lang; b.setAttribute("aria-checked", String(on)); b.tabIndex = on ? 0 : -1; });
+      if (g._place) { g._place(); }
     });
   }
 
