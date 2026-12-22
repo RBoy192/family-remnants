@@ -1,9 +1,26 @@
 {
-  "build": 1055,
+  "build": 1056,
   "url": "https://familyremnants.com/download",
   "notes": "Pictures now show when you are logged in, right-click a person to Add a file, an update bar at the top, new colour themes, and the Mac app",
-  "at": "2026-12-22T05:44:19Z",
+  "at": "2026-12-22T08:46:27Z",
   "log": [
+    {
+      "build": 1056,
+      "changes": [
+        "Preview Ladder, Ring and Starburst charts for signed-out visitors",
+        "Translate nine settings-file phrases into all 32 language dictionaries",
+        "Settings: full-height phone sheet, bigger touch targets, collapsible Accessibility groups, info buttons, current values, focus trap, Reset this tab/everything",
+        "Language pickers: one grid of every language (5 columns, 3 on phones, 2 on tiny screens)",
+        "Fix sample fan chart: 2 parents ring, 4 grandparents",
+        "Settings: sync, recommendations, live preview, what changed",
+        "Settings: save/load settings file, profiles, undo last change",
+        "Settings: touch only the changing tab, skip unchanged rebuilds, lazy Shortcuts rows, one saved-settings object, slow-tree slider debounce",
+        "Settings: search box, changed-from-default dots and filter, links to a setting (#settings/tree/direction)",
+        "Settings: share one 'Reset to default' label across section Reset buttons; 'Show in tree' -> 'Show on tree'",
+        "Settings: put each section's Reset button on its heading line",
+        "Shortcuts tab: same 720px width as other tabs, tighter rows and smaller keys"
+      ]
+    },
     {
       "build": 1055,
       "changes": [
