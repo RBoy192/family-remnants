@@ -570,5 +570,7 @@
  "No. Exporting only makes a copy, and your tree on Ancestry stays as it is.": "ไม่ การส่งออกเป็นเพียงการทำสำเนา แผนผังของคุณบน Ancestry ยังคงเหมือนเดิม",
  "Are you affiliated with Ancestry?": "คุณมีส่วนเกี่ยวข้องกับ Ancestry หรือไม่",
  "No. Family Remnants is an independent site.": "ไม่ Family Remnants เป็นเว็บไซต์อิสระ",
- "Imports from Ancestry and MyHeritage exports work the same way. <1>More on GEDCOM</1>, or the <2>guide to moving from Ancestry</2>.": "การนำเข้าจากไฟล์ที่ส่งออกจาก Ancestry และ MyHeritage ก็ทำแบบเดียวกัน <1>อ่านเพิ่มเติมเกี่ยวกับ GEDCOM</1> หรือดู<2>คู่มือการย้ายจาก Ancestry</2>"
+ "Imports from Ancestry and MyHeritage exports work the same way. <1>More on GEDCOM</1>, or the <2>guide to moving from Ancestry</2>.": "การนำเข้าจากไฟล์ที่ส่งออกจาก Ancestry และ MyHeritage ก็ทำแบบเดียวกัน <1>อ่านเพิ่มเติมเกี่ยวกับ GEDCOM</1> หรือดู<2>คู่มือการย้ายจาก Ancestry</2>",
+ "Search languages": "ค้นหาภาษา",
+ "No matching language": "ไม่พบภาษาที่ตรงกัน"
 }
