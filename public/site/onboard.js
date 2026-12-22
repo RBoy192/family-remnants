@@ -186,6 +186,7 @@
       var go = h("div", "fro-go"), b = h("button", "fro-btn", n > 1 ? T("Done") : T("Next")); b.type = "button"; b.onclick = function () { if (n > 1) end(); else page(n + 1); };
       var sk = h("button", "fro-ghost", T("Skip")); sk.type = "button"; sk.onclick = end; go.appendChild(b); go.appendChild(sk); box.appendChild(go);
       b.focus();
+      if (n === 0) { var lf = box.querySelector(".fr-langf"); try { if (lf && matchMedia("(pointer:fine)").matches && innerWidth > 760) lf.focus(); } catch (x) {} }
     }
     function end() { sc.classList.add("out"); setTimeout(function () { sc.remove(); done(); }, 300); }
     sc.addEventListener("keydown", function (e) { if (e.key === "Escape") end(); });

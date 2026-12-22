@@ -38,7 +38,12 @@
     pl: ["Wyświetlić tę stronę po polsku?", "Tak", "Nie, dziękuję"],
     nl: ["Deze site in het Nederlands bekijken?", "Ja", "Nee, bedankt"],
     uk: ["Переглянути цей сайт українською?", "Так", "Ні, дякую"],
-    ms: ["Lihat laman web ini dalam Bahasa Melayu?", "Ya", "Tidak, terima kasih"]
+    ms: ["Lihat laman web ini dalam Bahasa Melayu?", "Ya", "Tidak, terima kasih"],
+    he: ["לצפות באתר בעברית?", "כן", "לא, תודה"],
+    el: ["Προβολή αυτού του ιστότοπου στα Ελληνικά;", "Ναι", "Όχι, ευχαριστώ"],
+    ro: ["Vezi acest site în română?", "Da", "Nu, mulțumesc"],
+    cs: ["Zobrazit tento web v češtině?", "Ano", "Ne, děkuji"],
+    sv: ["Visa den här webbplatsen på svenska?", "Ja", "Nej tack"]
   };
   var RTL = { ar: 1, ur: 1, "pa-Arab": 1, fa: 1 };
 

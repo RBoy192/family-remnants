@@ -570,5 +570,7 @@
  "No. Exporting only makes a copy, and your tree on Ancestry stays as it is.": "Ні. Експорт лише створює копію, а твоє дерево на Ancestry залишається таким, як є.",
  "Are you affiliated with Ancestry?": "Ви пов’язані з Ancestry?",
  "No. Family Remnants is an independent site.": "Ні. Family Remnants — незалежний сайт.",
- "Imports from Ancestry and MyHeritage exports work the same way. <1>More on GEDCOM</1>, or the <2>guide to moving from Ancestry</2>.": "Імпорт з експортів Ancestry і MyHeritage працює так само. <1>Більше про GEDCOM</1> або <2>посібник із перенесення з Ancestry</2>."
+ "Imports from Ancestry and MyHeritage exports work the same way. <1>More on GEDCOM</1>, or the <2>guide to moving from Ancestry</2>.": "Імпорт з експортів Ancestry і MyHeritage працює так само. <1>Більше про GEDCOM</1> або <2>посібник із перенесення з Ancestry</2>.",
+ "Search languages": "Пошук мови",
+ "No matching language": "Мову не знайдено"
 }

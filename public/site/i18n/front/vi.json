@@ -570,5 +570,7 @@
  "No. Exporting only makes a copy, and your tree on Ancestry stays as it is.": "Không. Việc xuất chỉ tạo ra một bản sao, và cây của bạn trên Ancestry vẫn giữ nguyên.",
  "Are you affiliated with Ancestry?": "Các bạn có liên kết với Ancestry không?",
  "No. Family Remnants is an independent site.": "Không. Family Remnants là một trang độc lập.",
- "Imports from Ancestry and MyHeritage exports work the same way. <1>More on GEDCOM</1>, or the <2>guide to moving from Ancestry</2>.": "Việc nhập từ tệp xuất của Ancestry và MyHeritage cũng làm tương tự. <1>Xem thêm về GEDCOM</1>, hoặc <2>hướng dẫn chuyển từ Ancestry</2>."
+ "Imports from Ancestry and MyHeritage exports work the same way. <1>More on GEDCOM</1>, or the <2>guide to moving from Ancestry</2>.": "Việc nhập từ tệp xuất của Ancestry và MyHeritage cũng làm tương tự. <1>Xem thêm về GEDCOM</1>, hoặc <2>hướng dẫn chuyển từ Ancestry</2>.",
+ "Search languages": "Tìm ngôn ngữ",
+ "No matching language": "Không có ngôn ngữ phù hợp"
 }

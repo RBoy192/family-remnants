@@ -570,5 +570,7 @@
  "No. Exporting only makes a copy, and your tree on Ancestry stays as it is.": "いいえ。書き出しはコピーを作るだけで、Ancestry の家系図はそのままです。",
  "Are you affiliated with Ancestry?": "Ancestry と提携していますか？",
  "No. Family Remnants is an independent site.": "いいえ。Family Remnants は独立したサイトです。",
- "Imports from Ancestry and MyHeritage exports work the same way. <1>More on GEDCOM</1>, or the <2>guide to moving from Ancestry</2>.": "Ancestry や MyHeritage から書き出したファイルも、同じ方法で取り込めます。<1>GEDCOM について詳しく</1>、または <2>Ancestry からの引っ越しガイド</2>をご覧ください。"
+ "Imports from Ancestry and MyHeritage exports work the same way. <1>More on GEDCOM</1>, or the <2>guide to moving from Ancestry</2>.": "Ancestry や MyHeritage から書き出したファイルも、同じ方法で取り込めます。<1>GEDCOM について詳しく</1>、または <2>Ancestry からの引っ越しガイド</2>をご覧ください。",
+ "Search languages": "言語を検索",
+ "No matching language": "一致する言語がありません"
 }

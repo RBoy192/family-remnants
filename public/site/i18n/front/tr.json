@@ -570,5 +570,7 @@
  "No. Exporting only makes a copy, and your tree on Ancestry stays as it is.": "Hayır. Dışa aktarma yalnızca bir kopya oluşturur, Ancestry'deki ağacınız olduğu gibi kalır.",
  "Are you affiliated with Ancestry?": "Ancestry ile bir bağlantınız var mı?",
  "No. Family Remnants is an independent site.": "Hayır. Family Remnants bağımsız bir sitedir.",
- "Imports from Ancestry and MyHeritage exports work the same way. <1>More on GEDCOM</1>, or the <2>guide to moving from Ancestry</2>.": "Ancestry ve MyHeritage dışa aktarımlarından içe aktarma aynı şekilde çalışır. <1>GEDCOM hakkında daha fazla bilgi</1> ya da <2>Ancestry'den taşıma rehberi</2>."
+ "Imports from Ancestry and MyHeritage exports work the same way. <1>More on GEDCOM</1>, or the <2>guide to moving from Ancestry</2>.": "Ancestry ve MyHeritage dışa aktarımlarından içe aktarma aynı şekilde çalışır. <1>GEDCOM hakkında daha fazla bilgi</1> ya da <2>Ancestry'den taşıma rehberi</2>.",
+ "Search languages": "Dil ara",
+ "No matching language": "Eşleşen dil yok"
 }

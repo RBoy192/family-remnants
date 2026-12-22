@@ -570,5 +570,7 @@
  "No. Exporting only makes a copy, and your tree on Ancestry stays as it is.": "Нет. При экспорте создаётся только копия, а ваше древо на Ancestry остаётся как есть.",
  "Are you affiliated with Ancestry?": "Вы связаны с Ancestry?",
  "No. Family Remnants is an independent site.": "Нет. Family Remnants — независимый сайт.",
- "Imports from Ancestry and MyHeritage exports work the same way. <1>More on GEDCOM</1>, or the <2>guide to moving from Ancestry</2>.": "Импорт из файлов экспорта Ancestry и MyHeritage работает так же. <1>Подробнее о GEDCOM</1> или <2>руководство по переносу из Ancestry</2>."
+ "Imports from Ancestry and MyHeritage exports work the same way. <1>More on GEDCOM</1>, or the <2>guide to moving from Ancestry</2>.": "Импорт из файлов экспорта Ancestry и MyHeritage работает так же. <1>Подробнее о GEDCOM</1> или <2>руководство по переносу из Ancestry</2>.",
+ "Search languages": "Поиск языка",
+ "No matching language": "Язык не найден"
 }
