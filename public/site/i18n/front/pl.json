@@ -570,5 +570,7 @@
  "No. Exporting only makes a copy, and your tree on Ancestry stays as it is.": "Nie. Eksport tworzy tylko kopię, a Twoje drzewo w Ancestry pozostaje bez zmian.",
  "Are you affiliated with Ancestry?": "Czy jesteście powiązani z Ancestry?",
  "No. Family Remnants is an independent site.": "Nie. Family Remnants to niezależna strona.",
- "Imports from Ancestry and MyHeritage exports work the same way. <1>More on GEDCOM</1>, or the <2>guide to moving from Ancestry</2>.": "Import z plików wyeksportowanych z Ancestry i MyHeritage działa tak samo. <1>Więcej o GEDCOM</1> lub <2>przewodnik po przenoszeniu z Ancestry</2>."
+ "Imports from Ancestry and MyHeritage exports work the same way. <1>More on GEDCOM</1>, or the <2>guide to moving from Ancestry</2>.": "Import z plików wyeksportowanych z Ancestry i MyHeritage działa tak samo. <1>Więcej o GEDCOM</1> lub <2>przewodnik po przenoszeniu z Ancestry</2>.",
+ "Search languages": "Szukaj języka",
+ "No matching language": "Brak pasującego języka"
 }

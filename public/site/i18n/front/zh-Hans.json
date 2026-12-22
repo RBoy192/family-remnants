@@ -570,5 +570,7 @@
  "No. Exporting only makes a copy, and your tree on Ancestry stays as it is.": "不会。导出只是生成一份副本，你在 Ancestry 上的家谱会原样保留。",
  "Are you affiliated with Ancestry?": "你们与 Ancestry 有关联吗？",
  "No. Family Remnants is an independent site.": "没有。Family Remnants 是一个独立网站。",
- "Imports from Ancestry and MyHeritage exports work the same way. <1>More on GEDCOM</1>, or the <2>guide to moving from Ancestry</2>.": "导入 Ancestry 和 MyHeritage 导出的文件，做法也一样。<1>了解更多关于 GEDCOM 的内容</1>，或查看<2>从 Ancestry 迁移的指南</2>。"
+ "Imports from Ancestry and MyHeritage exports work the same way. <1>More on GEDCOM</1>, or the <2>guide to moving from Ancestry</2>.": "导入 Ancestry 和 MyHeritage 导出的文件，做法也一样。<1>了解更多关于 GEDCOM 的内容</1>，或查看<2>从 Ancestry 迁移的指南</2>。",
+ "Search languages": "搜索语言",
+ "No matching language": "没有匹配的语言"
 }

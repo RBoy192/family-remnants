@@ -15,7 +15,7 @@
  */
 (function () {
   "use strict";
-  var V = "81";
+  var V = "82";
   var KEY = "family-archive-lang", DKEY = "family-archive-i18n";
   // [code, name in its own language, name in English, right to left]
   var LANGS = [
@@ -51,7 +51,12 @@
     ["pl", "Polski", "Polish"],
     ["nl", "Nederlands", "Dutch"],
     ["uk", "Українська", "Ukrainian"],
-    ["ms", "Bahasa Melayu", "Malay"]
+    ["ms", "Bahasa Melayu", "Malay"],
+    ["he", "עברית", "Hebrew", 1],
+    ["el", "Ελληνικά", "Greek"],
+    ["ro", "Română", "Romanian"],
+    ["cs", "Čeština", "Czech"],
+    ["sv", "Svenska", "Swedish"]
   ];
   var byCode = {};
   LANGS.forEach(function (l) { byCode[l[0]] = l; });
@@ -338,10 +343,14 @@
   var ICON = '<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c2.5 2.6 3.8 5.6 3.8 9s-1.3 6.4-3.8 9M12 3C9.5 5.6 8.2 8.6 8.2 12s1.3 6.4 3.8 9"/></svg>';
   var CSS = "html.i18n-wait body{visibility:hidden}" +
     ".fr-langb{display:inline-flex;align-items:center;justify-content:center;cursor:pointer}" +
-    ".fr-langpop{position:fixed;z-index:10050;width:640px;max-width:calc(100vw - 16px);max-height:calc(100vh - 16px);overflow:auto;background:var(--card,#fff);color:var(--ink,#1f2328);border:1px solid var(--line,#ddd);border-radius:12px;box-shadow:0 12px 40px rgba(0,0,0,.22);padding:6px;font:14px/1.35 Inter,system-ui,sans-serif}" +
+    ".fr-langpop{position:fixed;z-index:10050;width:920px;max-width:calc(100vw - 16px);max-height:calc(100vh - 16px);overflow:auto;background:var(--card,#fff);color:var(--ink,#1f2328);border:1px solid var(--line,#ddd);border-radius:12px;box-shadow:0 12px 40px rgba(0,0,0,.22);padding:6px;font:14px/1.35 Inter,system-ui,sans-serif}" +
     ".fr-langpop h3{margin:6px 10px 6px;font-size:12px;font-weight:600;letter-spacing:.04em;text-transform:uppercase;color:var(--mute,var(--muted,#6b6f76))}" +
-    ".fr-langgrid{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:4px}" +
-    ".fr-langgrid.fr-inline{grid-template-columns:repeat(auto-fill,minmax(96px,1fr))}" +
+    ".fr-langgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(124px,1fr));gap:4px}" +
+    ".fr-langf{box-sizing:border-box;display:block;width:100%;margin:2px 0 8px;padding:9px 12px;border:1px solid var(--line,#ddd);border-radius:8px;background:var(--bg,transparent);color:inherit;font:inherit;font-size:15px}" +
+    ".fr-langf:focus{outline:2px solid var(--fern,#2f5d3a);outline-offset:-1px}" +
+    ".fr-langnone{margin:18px 8px;text-align:center;color:var(--mute,var(--muted,#6b6f76))}" +
+    ".fr-langpop .fr-langbox{padding:0 4px 4px}.fr-langgrid button[hidden]{display:none}" +
+    ".fr-inline .fr-langgrid{grid-template-columns:repeat(auto-fill,minmax(104px,1fr))}" +
     ".fr-langgrid button{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;min-height:48px;padding:6px 4px;border:1px solid transparent;border-radius:8px;background:none;color:inherit;font:inherit;font-size:14px;text-align:center;cursor:pointer;min-width:0}" +
     ".fr-langgrid button span{max-width:100%;overflow-wrap:anywhere}" +
     ".fr-langgrid button:hover,.fr-langgrid button:focus-visible{background:var(--hover,rgba(127,127,127,.12));outline:none}" +
@@ -349,7 +358,7 @@
     ".fr-langgrid button[aria-checked=true]{background:var(--fern,#2f5d3a);color:var(--fernink,var(--fern-ink,#fff))}" +
     ".fr-langgrid button small{font-size:11px;opacity:.7;line-height:1.2}" +
     ".fr-langgrid button[aria-checked=true] small{opacity:.9}" +
-    "@media(max-width:760px){.fr-langgrid{grid-template-columns:repeat(3,minmax(0,1fr))}}" +
+    "@media(max-width:760px){.fr-langgrid{grid-template-columns:repeat(auto-fill,minmax(104px,1fr))}}" +
     "@media(max-width:359px){.fr-langgrid{grid-template-columns:repeat(2,minmax(0,1fr))}}" +
     ".fr-langsel{display:block;width:100%;height:40px;padding:0 10px;border:1px solid var(--line,#ccc);border-radius:10px;background:var(--card,#fff);color:var(--ink,#222);font:inherit;font-size:14px;cursor:pointer}" +
     // tree pages: the globe sits just left of the light/dark button (desktop top right, phone top bar)
@@ -401,7 +410,7 @@
     if (top + ph > innerHeight - 8) top = Math.max(8, r.top - ph - 6);
     pop.style.left = left + "px"; pop.style.top = top + "px";
     var on = pop.querySelector("[aria-checked=true]") || pop.querySelector("button[data-lang]");
-    on.focus(); on.scrollIntoView({ block: "nearest" });
+    if (fineDesktop()) pop.querySelector(".fr-langf").focus(); else { on.focus(); on.scrollIntoView({ block: "nearest" }); }
   }
   document.addEventListener("pointerdown", function (e) { if (pop && !pop.contains(e.target) && e.target.closest && !e.target.closest(".fr-langb")) closePop(); }, true);
   document.addEventListener("keydown", function (e) {
@@ -420,16 +429,31 @@
     b.addEventListener("click", function (e) { e.preventDefault(); e.stopPropagation(); openPop(b); });
     return b;
   }
-  // one grid of every language: native name with the English name small below; arrows move, Enter picks
+  // lower-case, accents and marks removed, so "turkce", "Türkçe" and "TURKCE" all match
+  function fold(x) { x = String(x || "").toLowerCase(); try { x = x.normalize("NFD").replace(/[\u0300-\u036f]/g, ""); } catch (e) {} return x.replace(/[\u0131]/g, "i").replace(/[\u0142]/g, "l").replace(/[\u00f8]/g, "o").replace(/[\u0111]/g, "d"); }
+  function fineDesktop() { try { return matchMedia("(pointer:fine)").matches && innerWidth > 760; } catch (e) { return false; } }
+  // a filter box, then one grid of every language: native name with the English name small below.
+  // Typing narrows the grid (native name, English name or code); arrows move, Enter picks the first match.
   function grid(pick, id) {
+    var box = document.createElement("div");
+    box.className = "fr-langbox"; box.setAttribute("data-i18n-skip", "");
+    if (id) box.id = id;
+    var f = document.createElement("input");
+    f.type = "search"; f.className = "fr-langf"; f.autocomplete = "off"; f.spellcheck = false; f.setAttribute("enterkeyhint", "go");
+    f.placeholder = tr("Search languages", 0) || "Search languages"; f.setAttribute("aria-label", f.placeholder);
     var g = document.createElement("div");
-    g.className = "fr-langgrid"; g.setAttribute("role", "radiogroup"); g.setAttribute("aria-label", "Language"); g.setAttribute("data-i18n-skip", "");
-    if (id) g.id = id;
+    g.className = "fr-langgrid"; g.setAttribute("role", "radiogroup"); g.setAttribute("aria-label", "Language");
+    if (id) g.dataset.keep = "1";
+    var none = document.createElement("p");
+    none.className = "fr-langnone"; none.hidden = true; none.setAttribute("role", "status");
+    none.textContent = tr("No matching language", 0) || "No matching language";
+    box.appendChild(f); box.appendChild(g); box.appendChild(none);
     var bs = LANGS.map(function (l) {
       var b = document.createElement("button");
       b.type = "button"; b.setAttribute("role", "radio"); b.setAttribute("aria-checked", String(l[0] === lang));
       b.tabIndex = l[0] === lang ? 0 : -1;
       b.setAttribute("lang", l[0]); b.dataset.lang = l[0];
+      b.dataset.q = fold(l[1] + " " + l[2] + " " + l[0]);
       var n = document.createElement("span"); n.textContent = l[1]; n.dir = "auto";
       b.appendChild(n);
       if (l[1] !== l[2]) { var e = document.createElement("small"); e.textContent = l[2]; e.lang = "en"; b.appendChild(e); }
@@ -438,18 +462,34 @@
       return b;
     });
     if (!g.querySelector("[tabindex='0']")) bs[0].tabIndex = 0;
+    function vis() { return bs.filter(function (b) { return !b.hidden; }); }
+    function rove(list, j) { bs.forEach(function (b) { b.tabIndex = -1; }); list[j].tabIndex = 0; list[j].focus(); }
+    f.addEventListener("input", function () {
+      var q = fold(f.value).trim().split(/\s+/).filter(Boolean), n = 0;
+      bs.forEach(function (b) { var ok = q.every(function (w) { return b.dataset.q.indexOf(w) >= 0; }); b.hidden = !ok; if (ok) n++; });
+      none.hidden = n > 0;
+      var on = vis(); if (on.length && !on.some(function (b) { return b.tabIndex === 0; })) { bs.forEach(function (b) { b.tabIndex = -1; }); on[0].tabIndex = 0; }
+    });
+    f.addEventListener("keydown", function (e) {
+      var on = vis();
+      if (e.key === "Enter") { e.preventDefault(); if (on.length) on[0].click(); }
+      else if (e.key === "ArrowDown" && on.length) { e.preventDefault(); rove(on, Math.max(0, on.indexOf(g.querySelector("[aria-checked=true]:not([hidden])")))); }
+      else if (e.key === "Escape" && f.value) { e.preventDefault(); e.stopPropagation(); f.value = ""; f.dispatchEvent(new Event("input")); }
+    });
     g.addEventListener("keydown", function (e) {
-      var i = bs.indexOf(document.activeElement); if (i < 0) return;
-      var cols = 0, top = bs[0].offsetTop; while (cols < bs.length && bs[cols].offsetTop === top) cols++;
+      var on = vis(), i = on.indexOf(document.activeElement); if (i < 0) return;
+      var cols = 0, top = on[0].offsetTop; while (cols < on.length && on[cols].offsetTop === top) cols++;
       var rtl = getComputedStyle(g).direction === "rtl", k = e.key, j = -1;
       if (k === "ArrowRight") j = i + (rtl ? -1 : 1); else if (k === "ArrowLeft") j = i + (rtl ? 1 : -1);
       else if (k === "ArrowDown") j = i + cols; else if (k === "ArrowUp") j = i - cols;
-      else if (k === "Home") j = 0; else if (k === "End") j = bs.length - 1; else return;
-      e.preventDefault(); if (k === "ArrowDown" || k === "ArrowUp") { if (j < 0 || j >= bs.length) return; } else j = Math.max(0, Math.min(bs.length - 1, j));
-      bs.forEach(function (b) { b.tabIndex = -1; }); bs[j].tabIndex = 0; bs[j].focus();
+      else if (k === "Home") j = 0; else if (k === "End") j = on.length - 1; else return;
+      e.preventDefault();
+      if (k === "ArrowUp" && j < 0) { f.focus(); return; }
+      if (k === "ArrowDown" || k === "ArrowUp") { if (j < 0 || j >= on.length) return; } else j = Math.max(0, Math.min(on.length - 1, j));
+      rove(on, j);
     });
     grids.push(g);
-    return g;
+    return box;
   }
   var grids = [];
   // Settings and the first-run screen: the same grid, applied straight away
@@ -460,8 +500,11 @@
   }
   function paintPickers() {
     grids.forEach(function (g) {
-      if (!g.isConnected && !g.id) return;
+      if (!g.isConnected && !g.dataset.keep) return;
       g.setAttribute("aria-label", tr("Language", 0) || "Language");
+      var bx = g.parentNode, fi = bx && bx.querySelector(".fr-langf"), nn = bx && bx.querySelector(".fr-langnone");
+      if (fi) { fi.placeholder = tr("Search languages", 0) || "Search languages"; fi.setAttribute("aria-label", fi.placeholder); }
+      if (nn) nn.textContent = tr("No matching language", 0) || "No matching language";
       [].forEach.call(g.querySelectorAll("button[data-lang]"), function (b) { var on = b.dataset.lang === lang; b.setAttribute("aria-checked", String(on)); b.tabIndex = on ? 0 : -1; });
     });
   }
@@ -486,7 +529,7 @@
     if (look && !document.getElementById("langS")) {
       var sec = document.createElement("section"), hd = document.createElement("div");
       hd.className = "sth"; hd.style.marginTop = "0"; hd.textContent = "Language";
-      var lab = document.createElement("label"); lab.appendChild(hd); lab.appendChild(select("langS"));
+      var lab = document.createElement("div"); lab.appendChild(hd); lab.appendChild(select("langS"));
       lab.style.display = "block";
       sec.appendChild(lab);
       look.insertBefore(sec, look.firstElementChild);

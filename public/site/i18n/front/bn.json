@@ -570,5 +570,7 @@
  "No. Exporting only makes a copy, and your tree on Ancestry stays as it is.": "না। এক্সপোর্ট করলে শুধু একটি কপি তৈরি হয়, আর Ancestry-তে আপনার বংশবৃক্ষ যেমন আছে তেমনই থাকে।",
  "Are you affiliated with Ancestry?": "আপনারা কি Ancestry-র সঙ্গে যুক্ত?",
  "No. Family Remnants is an independent site.": "না। Family Remnants একটি স্বাধীন সাইট।",
- "Imports from Ancestry and MyHeritage exports work the same way. <1>More on GEDCOM</1>, or the <2>guide to moving from Ancestry</2>.": "Ancestry ও MyHeritage থেকে এক্সপোর্ট করা ফাইল ইমপোর্ট করাও একইভাবে কাজ করে। <1>GEDCOM সম্পর্কে আরও</1>, অথবা <2>Ancestry থেকে নিয়ে আসার গাইড</2>।"
+ "Imports from Ancestry and MyHeritage exports work the same way. <1>More on GEDCOM</1>, or the <2>guide to moving from Ancestry</2>.": "Ancestry ও MyHeritage থেকে এক্সপোর্ট করা ফাইল ইমপোর্ট করাও একইভাবে কাজ করে। <1>GEDCOM সম্পর্কে আরও</1>, অথবা <2>Ancestry থেকে নিয়ে আসার গাইড</2>।",
+ "Search languages": "ভাষা খুঁজুন",
+ "No matching language": "কোনো ভাষা মেলেনি"
 }
