@@ -572,5 +572,14 @@
  "No. Family Remnants is an independent site.": "לא. Family Remnants הוא אתר עצמאי.",
  "Imports from Ancestry and MyHeritage exports work the same way. <1>More on GEDCOM</1>, or the <2>guide to moving from Ancestry</2>.": "ייבוא מ-Ancestry וייצוא מ-MyHeritage עובדים באותו אופן. <1>עוד על GEDCOM</1>, או <2>המדריך להעברה מ-Ancestry</2>.",
  "Search languages": "חיפוש שפות",
- "No matching language": "אין שפה תואמת"
+ "No matching language": "אין שפה תואמת",
+ "Your language": "השפה שלך",
+ "Europe": "אירופה",
+ "Middle East and Central Asia": "המזרח התיכון ומרכז אסיה",
+ "South Asia": "דרום אסיה",
+ "Southeast Asia and Pacific": "דרום-מזרח אסיה והאוקיינוס השקט",
+ "East Asia": "מזרח אסיה",
+ "Africa": "אפריקה",
+ "Americas": "אמריקה",
+ "Other": "אחר"
 }

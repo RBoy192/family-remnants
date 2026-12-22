@@ -572,5 +572,14 @@
  "No. Family Remnants is an independent site.": "冇。Family Remnants 係一個獨立網站。",
  "Imports from Ancestry and MyHeritage exports work the same way. <1>More on GEDCOM</1>, or the <2>guide to moving from Ancestry</2>.": "匯入 Ancestry 同 MyHeritage 匯出嘅檔案，做法都一樣。<1>進一步了解 GEDCOM</1>，或者睇<2>由 Ancestry 搬過嚟嘅指南</2>。",
  "Search languages": "搜尋語言",
- "No matching language": "冇符合嘅語言"
+ "No matching language": "冇符合嘅語言",
+ "Your language": "你嘅語言",
+ "Europe": "歐洲",
+ "Middle East and Central Asia": "中東及中亞",
+ "South Asia": "南亞",
+ "Southeast Asia and Pacific": "東南亞及太平洋",
+ "East Asia": "東亞",
+ "Africa": "非洲",
+ "Americas": "美洲",
+ "Other": "其他"
 }

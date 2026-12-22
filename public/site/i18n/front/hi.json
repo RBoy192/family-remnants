@@ -572,5 +572,14 @@
  "No. Family Remnants is an independent site.": "नहीं। Family Remnants एक स्वतंत्र साइट है।",
  "Imports from Ancestry and MyHeritage exports work the same way. <1>More on GEDCOM</1>, or the <2>guide to moving from Ancestry</2>.": "Ancestry और MyHeritage के एक्सपोर्ट से इम्पोर्ट भी इसी तरह काम करता है। <1>GEDCOM के बारे में और जानें</1>, या <2>Ancestry से लाने की गाइड</2> देखें।",
  "Search languages": "भाषाएँ खोजें",
- "No matching language": "कोई भाषा नहीं मिली"
+ "No matching language": "कोई भाषा नहीं मिली",
+ "Your language": "आपकी भाषा",
+ "Europe": "यूरोप",
+ "Middle East and Central Asia": "मध्य पूर्व और मध्य एशिया",
+ "South Asia": "दक्षिण एशिया",
+ "Southeast Asia and Pacific": "दक्षिण-पूर्व एशिया और प्रशांत",
+ "East Asia": "पूर्वी एशिया",
+ "Africa": "अफ़्रीका",
+ "Americas": "अमेरिका",
+ "Other": "अन्य"
 }

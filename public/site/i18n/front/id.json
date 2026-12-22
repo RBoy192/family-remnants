@@ -572,5 +572,14 @@
  "No. Family Remnants is an independent site.": "Tidak. Family Remnants adalah situs independen.",
  "Imports from Ancestry and MyHeritage exports work the same way. <1>More on GEDCOM</1>, or the <2>guide to moving from Ancestry</2>.": "Impor dari hasil ekspor Ancestry dan MyHeritage bekerja dengan cara yang sama. <1>Selengkapnya tentang GEDCOM</1>, atau <2>panduan pindah dari Ancestry</2>.",
  "Search languages": "Cari bahasa",
- "No matching language": "Tidak ada bahasa yang cocok"
+ "No matching language": "Tidak ada bahasa yang cocok",
+ "Your language": "Bahasa Anda",
+ "Europe": "Eropa",
+ "Middle East and Central Asia": "Timur Tengah dan Asia Tengah",
+ "South Asia": "Asia Selatan",
+ "Southeast Asia and Pacific": "Asia Tenggara dan Pasifik",
+ "East Asia": "Asia Timur",
+ "Africa": "Afrika",
+ "Americas": "Amerika",
+ "Other": "Lainnya"
 }

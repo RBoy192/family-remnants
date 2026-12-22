@@ -572,5 +572,14 @@
  "No. Family Remnants is an independent site.": "A'a. Family Remnants shafi ne mai zaman kansa.",
  "Imports from Ancestry and MyHeritage exports work the same way. <1>More on GEDCOM</1>, or the <2>guide to moving from Ancestry</2>.": "Shigo da bayanai daga fitarwar Ancestry da MyHeritage yana aiki haka ma. <1>Ƙari kan GEDCOM</1>, ko <2>jagorar ƙaura daga Ancestry</2>.",
  "Search languages": "Nemi harsuna",
- "No matching language": "Babu harshen da ya dace"
+ "No matching language": "Babu harshen da ya dace",
+ "Your language": "Harshenka",
+ "Europe": "Turai",
+ "Middle East and Central Asia": "Gabas ta Tsakiya da Tsakiyar Asiya",
+ "South Asia": "Kudancin Asiya",
+ "Southeast Asia and Pacific": "Kudu maso Gabashin Asiya da Pacific",
+ "East Asia": "Gabashin Asiya",
+ "Africa": "Afirka",
+ "Americas": "Amurka",
+ "Other": "Sauran"
 }

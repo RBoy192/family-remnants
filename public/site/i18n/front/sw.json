@@ -572,5 +572,14 @@
  "No. Family Remnants is an independent site.": "Hapana. Family Remnants ni tovuti huru.",
  "Imports from Ancestry and MyHeritage exports work the same way. <1>More on GEDCOM</1>, or the <2>guide to moving from Ancestry</2>.": "Kuingiza kutoka kwenye faili zilizohamishwa kutoka Ancestry na MyHeritage hufanya kazi vivyo hivyo. <1>Zaidi kuhusu GEDCOM</1>, au <2>mwongozo wa kuhama kutoka Ancestry</2>.",
  "Search languages": "Tafuta lugha",
- "No matching language": "Hakuna lugha inayolingana"
+ "No matching language": "Hakuna lugha inayolingana",
+ "Your language": "Lugha yako",
+ "Europe": "Ulaya",
+ "Middle East and Central Asia": "Mashariki ya Kati na Asia ya Kati",
+ "South Asia": "Asia ya Kusini",
+ "Southeast Asia and Pacific": "Asia ya Kusini-Mashariki na Pasifiki",
+ "East Asia": "Asia ya Mashariki",
+ "Africa": "Afrika",
+ "Americas": "Amerika",
+ "Other": "Nyingine"
 }
