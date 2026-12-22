@@ -1,9 +1,18 @@
 {
-  "build": 1056,
+  "build": 1058,
   "url": "https://familyremnants.com/download",
   "notes": "Pictures now show when you are logged in, right-click a person to Add a file, an update bar at the top, new colour themes, and the Mac app",
-  "at": "2026-12-22T08:46:27Z",
+  "at": "2026-12-22T09:24:47Z",
   "log": [
+    {
+      "build": 1058,
+      "changes": [
+        "Plus previews for signed-in free users",
+        "Intro on every new tree, plus New tree in the apps",
+        "Intro on new trees: fill in account name, skip repeat setup box",
+        "Previews for Present and Years; Plus-only previews say \"Plus feature\""
+      ]
+    },
     {
       "build": 1056,
       "changes": [
