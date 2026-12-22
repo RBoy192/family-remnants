@@ -15,7 +15,7 @@
  */
 (function () {
   "use strict";
-  var V = "70";
+  var V = "71";
   var KEY = "family-archive-lang", DKEY = "family-archive-i18n";
   // [code, name in its own language, name in English, right to left]
   var LANGS = [
@@ -162,7 +162,7 @@
         out = p.out.replace(/\{(\d+)\}/g, function (all, n) {
           var at = p.idx.indexOf(+n);
           if (at < 0) return "";
-          var part = m[at + 1], t = tr(part.trim(), deep + 1);
+          var part = m[at + 1], t = tr(part.trim(), deep + 1); if (t && t.charAt(0) === "^") t = t.slice(1);
           return t === null ? part : part.replace(part.trim(), t);
         });
         // plural forms: {0#one:giorno|few:giorni|many:giorni|other:giorni} picks by the number captured as {0}
@@ -185,7 +185,9 @@
     var x = tr(t.replace(/\s+/g, " "), 0);
     if (x === null) return null;
     var a = raw.indexOf(t);
-    return raw.slice(0, a) + x + raw.slice(a + t.length);
+    // a translation starting with ^ joins onto the text before it (Korean particles: no space after the bold word)
+    if (x.charAt(0) === "^") { x = x.slice(1); a = 0; }
+    return raw.slice(0, a) + x + raw.slice(raw.indexOf(t) + t.length);
   }
 
   function skipped(el) {
