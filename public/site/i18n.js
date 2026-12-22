@@ -15,7 +15,7 @@
  */
 (function () {
   "use strict";
-  var V = "85";
+  var V = "86";
   var KEY = "family-archive-lang", DKEY = "family-archive-i18n";
   // [code, name in its own language, name in English, right to left]
   var LANGS = [
@@ -64,7 +64,15 @@
     ["tg", "Тоҷикӣ", "Tajik"],
     ["tk", "Türkmençe", "Turkmen"],
     ["ky", "Кыргызча", "Kyrgyz"],
-    ["ug", "ئۇيغۇرچە", "Uyghur", 1]
+    ["ug", "ئۇيغۇرچە", "Uyghur", 1],
+    ["or", "ଓଡ଼ିଆ", "Odia"],
+    ["as", "অসমীয়া", "Assamese"],
+    ["sd", "سنڌي", "Sindhi", 1],
+    ["mai", "मैथिली", "Maithili"],
+    ["kok", "कोंकणी", "Konkani"],
+    ["bo", "བོད་སྐད་", "Tibetan"],
+    ["sat", "संताली", "Santali (Devanagari)"],
+    ["ks", "کٲشُر", "Kashmiri", 1]
   ];
   // Region of each language in the picker. A language missing here still shows, under "Other".
   // (The front page picker keeps the same table in src/front-i18n.js; tools/lang-regions-check.mjs checks both.)
@@ -73,6 +81,7 @@
     en: 0, es: 0, fr: 0, pt: 0, de: 0, ru: 0, it: 0, pl: 0, nl: 0, uk: 0, el: 0, ro: 0, cs: 0, sv: 0,
     ar: 1, fa: 1, tr: 1, he: 1, ps: 1, ckb: 1, ka: 1, mn: 1, tg: 1, tk: 1, ky: 1, ug: 1,
     hi: 2, bn: 2, ur: 2, mr: 2, te: 2, ta: 2, "pa-Arab": 2,
+    or: 2, as: 2, sd: 2, mai: 2, kok: 2, bo: 2, sat: 2, ks: 2,
     id: 3, vi: 3, tl: 3, ms: 3, th: 3,
     "zh-Hans": 4, "zh-Hant-HK": 4, ja: 4, ko: 4,
     sw: 5, ha: 5, am: 5, pcm: 5
@@ -96,7 +105,7 @@
 
   function setDir() {
     var l = byCode[lang];
-    de.lang = lang === "pa-Arab" ? "pa-Arab" : lang;
+    de.lang = lang;
     // account pages turn right to left as a whole; tree pages keep their frame (menu left, details right,
     // the tree itself) and turn the writing inside each pane right to left (see CSS below)
     de.dir = l[3] && !window.__SITE ? "rtl" : "ltr";

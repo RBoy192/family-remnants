@@ -170,7 +170,7 @@
   // a sheet of questions to print and take along
   function printQs() {
     var T = function (s) { return window.__i18n ? window.__i18n.t(s) : s; };
-    var p = cur && F.P.get(cur.id), rtl = document.querySelector(".pane[dir=rtl], #dbody[style*=rtl]") || /^(ar|ur|fa|pa-Arab)$/.test((window.__i18n && window.__i18n.lang) || "");
+    var p = cur && F.P.get(cur.id), rtl = document.querySelector(".pane[dir=rtl], #dbody[style*=rtl]") || /^(ar|ur|fa|pa-Arab|sd|ks)$/.test((window.__i18n && window.__i18n.lang) || "");
     var html = '<!doctype html><html lang="' + esc((window.__i18n && window.__i18n.lang) || "en") + '"' + (rtl ? ' dir="rtl"' : "") + '><meta charset="utf-8"><title>' + esc(T("Interview questions")) + "</title>" +
       "<style>body{font:15px/1.5 Inter,system-ui,sans-serif;color:#222;max-width:720px;margin:32px auto;padding:0 24px}h1{font:600 26px 'Source Serif 4',Georgia,serif;margin:0 0 4px}h2{font:600 18px 'Source Serif 4',Georgia,serif;margin:22px 0 6px;border-bottom:1px solid #ccc;padding-bottom:4px}p{color:#555;margin:0 0 10px}ol{margin:0;padding-inline-start:22px}li{margin:0 0 26px;break-inside:avoid}@media print{body{margin:0}}</style>" +
       "<h1>" + esc(T("Interview questions")) + "</h1>" + (p ? "<p>" + esc(F.label(p)) + "</p>" : "") + "<p>" + esc(T("Ask one question at a time and let them wander. Leave room to jot notes.")) + "</p>" +

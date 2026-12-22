@@ -127,7 +127,7 @@
   function printIt(m, o, k, sz) {
     loadEmblem().then(function () {
       var cm = sz === "s" ? 5 : sz === "l" ? 15 : 9, big = cm >= 9;
-      var dir = document.documentElement.getAttribute("dir") === "rtl" || /^(ar|ur|fa|pa-Arab)$/.test((window.__i18n && window.__i18n.lang) || "") ? "rtl" : "ltr";
+      var dir = document.documentElement.getAttribute("dir") === "rtl" || /^(ar|ur|fa|pa-Arab|sd|ks)$/.test((window.__i18n && window.__i18n.lang) || "") ? "rtl" : "ltr";
       var css = "@page{size:A4;margin:16mm}*{box-sizing:border-box}html,body{margin:0;background:#fff;color:#1d2228;-webkit-print-color-adjust:exact;print-color-adjust:exact}"
         + "body{font-family:Inter,'Helvetica Neue',Arial,sans-serif;display:flex;justify-content:center;padding-top:" + (big ? "18mm" : "6mm") + "}"
         + ".card{width:" + (cm + (big ? 3.6 : 2)) + "cm;border:.6pt solid #cdbf9f;outline:2.4pt solid #f4efe4;outline-offset:-4pt;padding:" + (big ? "9mm 9mm 8mm" : "4mm 4mm 3.5mm") + ";text-align:center;background:#fffdf8}"
