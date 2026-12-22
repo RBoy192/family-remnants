@@ -163,6 +163,43 @@
   var lockKey = null;
   var panel = null; // "backups": the same pop-up shows the Backups page
   var lockOpen = false;
+  // chart-style previews (Ladder, Ring, Starburst): a person has exactly 2 parents and 4 grandparents, so each sample shows 2 then 4
+  (function () {
+    var C = ["var(--sblue)", "var(--zochre)"], f = function (n) { return Math.round(n * 10) / 10; };
+    function ladder() {
+      var ys = [30, 70, 120, 160], py = [50, 140], o = '<svg viewBox="0 0 300 190"><g fill="none" stroke="var(--frame)" stroke-width="1.6">';
+      o += '<path d="M54 95H82M82 50V140M82 50H134M82 140H134"/>';
+      py.forEach(function (y, i) { o += '<path d="M180 ' + y + 'H204M204 ' + ys[i * 2] + 'V' + ys[i * 2 + 1] + 'M204 ' + ys[i * 2] + 'H226M204 ' + ys[i * 2 + 1] + 'H226"/>'; });
+      o += '</g><g stroke="var(--frame)"><rect x="14" y="83" width="40" height="24" rx="12" fill="var(--card)" stroke="var(--leaf)" stroke-width="2"/>';
+      py.forEach(function (y, i) { o += '<rect x="134" y="' + (y - 11) + '" width="46" height="22" rx="11" fill="var(--card)"/><circle cx="147" cy="' + y + '" r="5" fill="' + C[i] + '" stroke="none"/>'; });
+      ys.forEach(function (y, i) { o += '<rect x="226" y="' + (y - 10) + '" width="62" height="20" rx="10" fill="var(--card)"/><circle cx="238" cy="' + y + '" r="4.5" fill="' + C[i >> 1] + '" opacity="' + (i % 2 ? ".6" : ".85") + '" stroke="none"/>'; });
+      return o + '</g><text x="34" y="99" text-anchor="middle" font-size="10" class="s">You</text></svg>';
+    }
+    function arc(r0, r1, a0, a1) {
+      var P = function (r, a) { return f(150 + r * Math.cos(a)) + " " + f(95 + r * Math.sin(a)); }, big = a1 - a0 > Math.PI ? 1 : 0;
+      return "M" + P(r1, a0) + "A" + r1 + " " + r1 + " 0 " + big + " 1 " + P(r1, a1) + "L" + P(r0, a1) + "A" + r0 + " " + r0 + " 0 " + big + " 0 " + P(r0, a0) + "Z";
+    }
+    function ring() {
+      var T = Math.PI * 2, o = '<svg viewBox="0 0 300 190"><g stroke="var(--card)" stroke-width="2">';
+      for (var i = 0; i < 2; i++) o += '<path d="' + arc(34, 62, Math.PI / 2 + i * Math.PI + .012, Math.PI / 2 + (i + 1) * Math.PI - .012) + '" fill="' + C[i] + '" opacity=".8"/>';
+      for (var j = 0; j < 4; j++) o += '<path d="' + arc(62, 90, Math.PI / 2 + j * T / 4 + .012, Math.PI / 2 + (j + 1) * T / 4 - .012) + '" fill="' + C[j >> 1] + '" opacity="' + (j % 2 ? ".4" : ".6") + '"/>';
+      return o + '</g><circle cx="150" cy="95" r="30" fill="var(--card)" stroke="var(--frame)"/><text x="150" y="99" text-anchor="middle" font-size="11" class="s">You</text></svg>';
+    }
+    function burst() {
+      var o = '<svg viewBox="0 0 300 190"><g stroke="var(--frame)" stroke-width="1.6" fill="none">', pts = [], d2 = Math.PI * 40 / 180;
+      [0, Math.PI].forEach(function (a, i) {
+        var px = 150 + 52 * Math.cos(a), py = 95 + 52 * Math.sin(a);
+        o += '<path d="M150 95L' + f(px) + " " + f(py) + '"/>'; pts.push([px, py, 8, i, 1]);
+        [-1, 1].forEach(function (k, m) { var gx = 150 + 110 * Math.cos(a + k * d2), gy = 95 + 85 * Math.sin(a + k * d2); o += '<path d="M' + f(px) + " " + f(py) + "L" + f(gx) + " " + f(gy) + '"/>'; pts.push([gx, gy, 6, i, m ? .6 : .9]); });
+      });
+      o += '</g>';
+      pts.forEach(function (q) { o += '<circle cx="' + f(q[0]) + '" cy="' + f(q[1]) + '" r="' + q[2] + '" fill="' + C[q[3]] + '" opacity="' + q[4] + '" stroke="var(--card)" stroke-width="2"/>'; });
+      return o + '<circle cx="150" cy="95" r="15" fill="var(--card)" stroke="var(--frame)"/><text x="150" y="99" text-anchor="middle" font-size="10" class="s">You</text></svg>';
+    }
+    PV.ladder = { n: "Ladder", t: "Your ancestors as a ladder", d: "Draw your tree as a tidy ladder: you on the left, your parents next, and each earlier generation in its own column.", p: ["Every branch lines up, so you can read straight across", "Tap any name to open that person", "Show a few generations or all of them"], a: ladder() };
+    PV.ring = { n: "Ring", t: "Your ancestors in rings", d: "See your family as rings around you: two parents in the first ring, four grandparents in the next, and so on outwards.", p: ["Each ring is one generation further back", "Tap any slice to jump to that person", "Zoom and drag to explore big trees"], a: ring() };
+    PV.burst = { n: "Starburst", t: "Your ancestors as a starburst", d: "Spread your family out from the middle like a star, with every line leading to a parent. Good for seeing how far back each branch goes.", p: ["Longer arms show branches that go further back", "Tap a dot to jump to that person", "Zoom and drag to explore big trees"], a: burst() };
+  })();
   function openBackups() { openShare(null, false, "backups"); if (window.__frGo) window.__frGo("#frShareH"); }
   function openVaultPanel() { openShare(null, false, "vault"); if (window.__frGo) window.__frGo("#frShareH"); }
   function openLockPanel() { openShare(null, false, "lock"); if (window.__frGo) window.__frGo("#frShareH"); }
@@ -1261,7 +1298,7 @@
     location.href = "/" + kind + "?next=" + encodeURIComponent(location.pathname);
   }
   // signed out: every side-menu page except Family tree, and Tools, are shown but locked
-  var LOCKED = '.side .grp.pages .nav:not([data-page="tree"]), #moreD > summary, #extrasD > summary';
+  var LOCKED = '.side .grp.pages .nav:not([data-page="tree"]), #moreD > summary, #extrasD > summary, #chTop button:not([data-chm="boxes"])';
   function locked(el) { return !S.user && !!(el && el.closest && el.closest(LOCKED + ", #moreD, #extrasD")); }
   window.__frLocked = locked;
   window.__frAccount = account; // plus.js: the starter tree is full, so ask for an account (their tree comes along)
@@ -1270,7 +1307,7 @@
     var t = e.target && e.target.closest && e.target.closest(LOCKED);
     if (!t) return;
     e.preventDefault(); e.stopImmediatePropagation();
-    var pg = t.getAttribute("data-page");
+    var pg = t.getAttribute("data-page") || ({ rect: "ladder", circ: "ring", star: "burst" })[t.getAttribute("data-chm")];
     lockKey = t.id === "moreD" || t.closest("#moreD") ? "tools" : t.id === "extrasD" || t.closest("#extrasD") ? "extras" : PV[pg] ? pg : null;
     openLocked();
   }, true);

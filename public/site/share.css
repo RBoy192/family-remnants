@@ -388,3 +388,4 @@ html.fr-lite.fr-ppsel #drawer .rel.docs{display:block!important}
 #setp-acct>section{margin-bottom:18px}
 #setp-acct .fr-arow a.btn.ghost{color:var(--fern);font-weight:600}
 @media(max-width:420px){#modal .setabs button{padding:9px 3px 10px;font-size:11px}}
+.fr-box.fr-pvbox .fr-pvbadge{margin-inline-end:44px}
