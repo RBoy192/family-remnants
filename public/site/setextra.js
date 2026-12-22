@@ -74,7 +74,7 @@
     var dst = dead === "faded" ? "opacity:.68;" : "", dn = dead === "faded" ? "color:var(--mute);" : dead === "italic" ? "font-style:italic;" : "";
     var wd = "width:" + Math.min(bw, 230) + "px;";
     return '<div class="fpv-h"><span>' + esc(T("Preview")) + '</span><button type="button" data-fpv="hide">' + esc(T("Hide preview")) + "</button></div>" +
-      '<div class="fpv-row" aria-hidden="true">' +
+      '<div class="fpv-row" aria-hidden="true" data-i18n-skip>' +
       '<div class="fpv-box a" style="' + wd + '"><span class="fpv-nm" style="font-size:' + (15 * tz).toFixed(1) + 'px">' + esc(sampleName()) + '</span><span class="fpv-ln" style="font-size:' + (12 * tz).toFixed(1) + 'px">' + esc(sampleDate()) + "</span></div>" +
       '<svg viewBox="0 0 44 12"><path d="M0 6H44" fill="none" stroke="' + c + '" stroke-width="' + w + '" stroke-dasharray="' + dash + '" stroke-linecap="' + (ln.s === "dotted" ? "round" : "butt") + '"/></svg>' +
       '<div class="fpv-box b" style="' + wd + dst + '"><span class="fpv-nm" style="font-size:' + (15 * tz).toFixed(1) + "px;" + dn + '">' + esc(window.__frPrefs && window.__frPrefs.get && window.__frPrefs.get().nm === "first" ? "Samir" : "Samir Hale") + '</span><span class="fpv-ln" style="font-size:' + (12 * tz).toFixed(1) + 'px">1931 \u2013 2009</span></div>' +
@@ -111,7 +111,7 @@
       test: function () { return matchMedia("(prefers-reduced-motion: reduce)").matches && !checked("a11yM"); }, go: function () { flip("a11yM"); } },
     { id: "hc", title: "Use High contrast", why: "Your device asks for stronger contrast. This darkens text, borders and lines.", btn: "Turn on",
       test: function () { return matchMedia("(prefers-contrast: more)").matches && !checked("a11yH"); }, go: function () { flip("a11yH"); } },
-    { id: "dk", title: "Follow your device\u2019s dark mode", why: "Your device is in dark mode but this site is set to light.", btn: "Use System",
+    { id: "dk", title: "Follow your device’s dark mode", why: "Your device is in dark mode but this site is set to light.", btn: "Use System",
       test: function () { var t = lsGet("family-archive-theme"); return matchMedia("(prefers-color-scheme: dark)").matches && (t === "light" || t === "split"); },
       go: function () { var b = document.querySelector('#modal [data-theme="system"]'); if (b) b.click(); } },
     { id: "sy", title: "Sync settings across devices", why: "Sync is off, so each device keeps its own choices.", btn: "Turn on",
