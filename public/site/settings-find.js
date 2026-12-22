@@ -4,11 +4,11 @@
  *   7 Links       #settings, #settings/tree, #settings/tree/direction open Settings there; every section has a small link button
  * Nothing here stores anything. "Changed" is read from the same localStorage keys the settings write (see CH below), so a setting
  * that is added later only needs a row in SLUG and, if it saves somewhere new, a test in CH.
- * Public hooks: window.__frSettings = { open(tab, option), link(tab, option), refresh() }.
+ * Public hooks: window.__frSettingsUi = { open(tab, option), link(tab, option), refresh() }.
  */
 (function () {
   "use strict";
-  if (window.__frSettings) return;
+  if (window.__frSettingsUi) return;
   var $ = function (id) { return document.getElementById(id); };
   var T = function (s) { return window.__i18n && window.__i18n.t ? window.__i18n.t(s) : s; };
   var esc = function (s) { return String(s == null ? "" : s).replace(/[&<>"']/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]; }); };
@@ -292,7 +292,7 @@
     e.preventDefault(); location.hash = a.getAttribute("href");
   });
 
-  window.__frSettings = {
+  window.__frSettingsUi = {
     open: open, refresh: refresh,
     link: function (tab, opt) { return linkFor(tab + (opt ? "/" + opt : "")); }
   };
