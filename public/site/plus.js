@@ -120,7 +120,7 @@
     if (!on) {
       var k = entry(t);
       if (k === "tools" && S.plock && t.closest("#lockB")) k = null; // a lock that is already on can always be managed
-      if (k) { e.preventDefault(); e.stopImmediatePropagation(); FR.lock(k); return; }
+      if (k) { e.preventDefault(); e.stopImmediatePropagation(); if (!(window.__frPlusPreview && window.__frPlusPreview(t))) FR.lock(k); return; }
     }
     if (limit() && full()) {
       var c = t.closest("button, a, li, .box.add, [role=menuitem]");
