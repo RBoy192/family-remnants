@@ -19,7 +19,7 @@
   if (window.__frPrefs) return;
   var KEY = "family-archive-prefs", LITE = "family-archive-lite";
   var S = window.__SITE || {};
-  var DEF = { sv: "default", sview: "", df: "long", nm: "full", vib: 1, tap: 0, cdel: "undo", sur: "", side: "", lv: "show", lvx: 0, bk: 0 };
+  var DEF = { sv: "default", sview: "", df: "long", nm: "full", vib: 1, tap: 0, cdel: "undo", sur: "", side: "", lv: "show", lvx: 0, bk: 1 };
   var P = load();
   function load() {
     var o = {};
@@ -228,6 +228,17 @@
   function bkGet() { try { return JSON.parse(localStorage.getItem(BKK) || "{}") || {}; } catch (e) { return {}; } }
   function bkSet(o) { try { localStorage.setItem(BKK, JSON.stringify(o)); } catch (e) {} }
   function bkMark() { var o = bkGet(); o.last = Date.now(); delete o.snooze; bkSet(o); }
+  /* every way to take a copy out of the site: [button id in the page, label, how to use it] */
+  var BKF = [
+    ["expJ", "Full backup", "Keeps everything exactly, including notes and stories. Keep it somewhere safe. To restore it later, open Tools > Import or export > Choose a file."],
+    ["expG", "GEDCOM", "The standard family-tree file. Opens in Ancestry, FamilySearch, MyHeritage and Gramps. It downloads as a .zip: open it and use the .ged file inside."],
+    ["expG7", "GEDCOM 7", "The newer GEDCOM version. Choose this one only if a site asks for GEDCOM 7, otherwise use GEDCOM."],
+    ["expC", "Spreadsheet", "One row per person. Opens in Excel or Google Sheets, good for sorting and sharing a list."],
+    ["expT", "Text list", "A plain, easy-to-read list of everyone. Opens in any notes app, or print it."],
+    ["expP", "Picture", "An image of the tree as it looks on screen now. Good for sending in a message."],
+    ["expR", "Print or PDF", "The tree on screen, ready to print. In the print window choose Save as PDF to keep a PDF."],
+    ["bookB", "Family book", "A printable book with a page for each person. Pick who is in it, preview it, then print or choose Save as PDF."]
+  ];
   function backupNow() { var b = $("expJ"); if (b) b.click(); bkMark(); }
   function bkCheck() {
     if (!P.bk || S.mode === "view" || S.offline) return;
@@ -480,7 +491,9 @@
       var o = bkGet(), when = o.last ? new Date(o.last).toLocaleDateString(undefined, { day: "numeric", month: "short", year: "numeric" }) : "";
       return sec("bk", "Backup reminder", "A gentle nudge about once a month to download a copy of the tree to this device.",
         chk("pfBk", "Remind me to download a backup", P.bk && when ? T("Last backup on this device: ") + when : "", !!P.bk) +
-        '<div class="acts" style="margin:8px 0 0"><button class="btn" type="button" id="pfBkNow">' + esc(T("Download a backup now")) + "</button></div>");
+        '<div class="pfk"><div>' + esc(T("Download a copy now")) + "</div>" + BKF.map(function (f) {
+          return '<div class="pfbf" style="display:grid;gap:3px;margin:4px 0"><button class="btn" type="button" data-pfbk="' + f[0] + '">' + esc(T(f[1])) + '</button><p class="pfn" style="margin:0">' + esc(T(f[2])) + "</p></div>";
+        }).join("") + "</div>");
     }
   };
   var WHERE = { gen: ["sv", "cdel", "nw", "lv", "snd", "nf", "bk", "sm"], tree: ["df", "nm"], look: ["lite"] };
@@ -526,7 +539,7 @@
     lv: function () { P.lv = DEF.lv; P.lvx = 0; try { localStorage.removeItem("family-archive-private"); } catch (e) {} redraw(); },
     lite: function () { setLite(false); },
     nf: function () { setKey("nfc", "app"); setKey("nfr", "app"); setKey("nfe", "off"); },
-    bk: function () { P.bk = 0; },
+    bk: function () { P.bk = DEF.bk; },
     sm: function () { shSet([]); shApply(); }
   };
 
@@ -540,7 +553,12 @@
       var nb = $("modal") && $("modal").querySelector('[data-pr="' + k + '"]'); if (nb) { nb.textContent = T("Done"); setTimeout(function () { nb.textContent = T("Reset"); }, 1200); }
       return;
     }
-    if (t.closest("#pfBkNow")) { backupNow(); return; }
+    b = t.closest("[data-pfbk]");
+    if (b) {
+      var id = b.getAttribute("data-pfbk"), el = $(id); if (!el) return;
+      if (id === "bookB") { var x = $("setX"); if (x) x.click(); el.click(); return; }
+      el.click(); if (id === "expJ") bkMark(); return;
+    }
     if (t.closest("#modal [data-small]")) { shSet(shItems().map(function (x) { return x[0]; })); shApply(); rebuild("sm"); }
   });
   document.addEventListener("change", function (e) {
