@@ -9,7 +9,7 @@ export const SYNC_KEYS = new Set([
   "family-archive-lang", "family-archive-look", "family-archive-lines", "family-archive-lite", "family-archive-prefs",
   "family-archive-keys", "family-archive-sidehide", "family-archive-gencol", "family-archive-cals", "family-archive-chart",
   "family-archive-cu-show", "family-archive-widths", "family-archive-sidebar", "family-archive-legend", "family-archive-details",
-  "family-archive-more", "family-archive-extras",
+  "family-archive-more", "family-archive-extras", "family-archive-settings",
 ]);
 const MAX_BYTES = 24000;
 

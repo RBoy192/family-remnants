@@ -14,7 +14,7 @@
   var S = window.__SITE || {};
   if (!S.user || !S.settings) return;
   var P = "family-archive-", SK = P + "sync", LOOK = P + "look", PREFS = P + "prefs";
-  var OBJ = {}; OBJ[LOOK] = 1; OBJ[PREFS] = 1;
+  var SETS = P + "settings", OBJ = {}; OBJ[LOOK] = 1; OBJ[PREFS] = 1; OBJ[SETS] = 1; /* SETS: the page's one saved-settings object (window.__frSettings) */
   function not(list) { return function (p) { return list.indexOf(p) < 0; }; }
   function is(p0) { return function (p) { return p === p0; }; }
   var all = function () { return true; };
@@ -24,13 +24,13 @@
     ["lang", "Language", "", [[P + "lang"]]],
     ["lp", "Large print", "", [[LOOK, is("lp")]]],
     ["tree", "Tree look", "Box width, text size, direction, surnames, passed-away style.", [[LOOK, not(["uiz", "lp", "lines"])]]],
-    ["lines", "Line colours and styles", "", [[LOOK, is("lines")], [P + "lines"]]],
+    ["lines", "Line colours and styles", "", [[LOOK, is("lines")], [SETS, is("lines")], [P + "lines"]]],
     ["prefs", "Everyday settings", "Date format, name on cards, start-up view, sound and the rest of General.", [[PREFS, all]]],
     ["lite", "Lite mode", "", [[P + "lite"]]],
     ["keys", "Keyboard shortcuts", "", [[P + "keys"]]],
-    ["menu", "Side menu and view choices", "Hidden menu items, generation colours, calendars, chart style.", [[P + "sidehide"], [P + "gencol"], [P + "cals"], [P + "chart"], [P + "cu-show"], [P + "extras"], [P + "more"]]],
+    ["menu", "Side menu and view choices", "Hidden menu items, generation colours, calendars, chart style.", [[P + "sidehide"], [P + "gencol"], [P + "cals"], [P + "chart"], [P + "cu-show"], [P + "extras"], [P + "more"], [SETS, is("more")]]],
     ["uiz", "UI size", "Often differs between a phone and a computer.", [[LOOK, is("uiz")]], 1],
-    ["panes", "Pane sizes", "How wide the side panes are on this screen.", [[P + "widths"], [P + "sidebar"], [P + "legend"], [P + "details"]], 1]
+    ["panes", "Pane sizes", "How wide the side panes are on this screen.", [[P + "widths"], [P + "sidebar"], [P + "legend"], [P + "details"], [SETS, not(["lines", "more"])]], 1]
   ].map(function (g) { return { id: g[0], label: g[1], hint: g[2], keys: g[3], dev: !!g[4] }; });
   var BYID = {}, BYKEY = {};
   GROUPS.forEach(function (g) { BYID[g.id] = g; g.keys.forEach(function (k) { (BYKEY[k[0]] = BYKEY[k[0]] || []).push(g); }); });
