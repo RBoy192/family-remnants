@@ -135,18 +135,16 @@
   css.id = "keysCSS"; css.setAttribute("data-keep", "");
   css.textContent = [
     "@media (max-width:900px),(hover:none) and (pointer:coarse){#sett-keys,#setp-keys{display:none!important}}",
-    ".kb-list{display:flex;flex-direction:column;gap:2px;margin:6px 0 10px}",
-    /* wide screens: the Shortcuts tab is twice as wide and the rows flow down two columns, so it is half as tall */
-    "@media(min-width:900px){#modal:has(#setp-keys:not([hidden])){width:min(1200px,calc(100vw - 32px))!important}",
-    "html.uiz #modal:has(#setp-keys:not([hidden])){width:min(1200px,calc(100vw / var(--uiz) - 32px))!important}",
-    "#modal #setp-keys{column-count:1}",
-    "#setp-keys .kb-list{display:block;column-count:2;column-gap:36px}",
+    ".kb-list{display:flex;flex-direction:column;gap:0;margin:4px 0 6px}",
+    /* same 720px dialog as the other tabs; rows flow in two columns from 760px */
+    "@media(min-width:760px){#modal #setp-keys{column-count:1}",
+    "#setp-keys .kb-list{display:block;column-count:2;column-gap:24px}",
     "#setp-keys .kb-row{break-inside:avoid}}",
-    ".kb-row{display:flex;align-items:center;gap:10px;padding:7px 2px;border-bottom:1px solid var(--line)}",
-    ".kb-row>span{flex:1;min-width:0;font-size:13.5px}",
+    ".kb-row{display:flex;align-items:center;gap:8px;padding:3px 2px;border-bottom:1px solid var(--line)}",
+    ".kb-row>span{flex:1;min-width:0;font-size:13px;line-height:1.25}",
     ".kb-row small{display:block;color:#a8571c;font-size:12px;margin-top:2px}",
     ".kb-row.dup small{display:block}",
-    ".kb-key{min-width:44px;height:30px;padding:0 10px;border:1px solid var(--line);border-bottom-width:2px;border-radius:7px;background:var(--card);color:var(--ink);font:600 13px Inter,system-ui,sans-serif;cursor:pointer}",
+    ".kb-key{min-width:34px;height:24px;padding:0 8px;border:1px solid var(--line);border-bottom-width:2px;border-radius:7px;background:var(--card);color:var(--ink);font:600 12px Inter,system-ui,sans-serif;cursor:pointer}",
     ".kb-key:hover{border-color:var(--fern)}.kb-key:focus-visible{outline:2px solid var(--fern);outline-offset:2px}",
     ".kb-key.rec{border-color:var(--fern);background:var(--sel,var(--panel));font-weight:500;color:var(--mute)}",
     ".kb-row.dup .kb-key{border-color:#c4711f}",
