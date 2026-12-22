@@ -196,6 +196,9 @@
     save(); rec = null; paint();
     var nb = document.querySelector('[data-kbset="' + id + '"]'); if (nb) nb.focus();
   }, true);
-  window.addEventListener("storage", function (e) { if (e.key === KEY) { custom = load(); paint(); } });
-  if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", paint); else paint();
+  /* the tab's rows (about 40 buttons) are drawn the first time the Shortcuts tab opens, not at page load */
+  var painted = false;
+  var paint0 = paint; paint = function () { painted = true; paint0(); };
+  window.addEventListener("storage", function (e) { if (e.key === KEY) { custom = load(); if (painted) paint(); } });
+  document.addEventListener("fr-settab", function (e) { if (e.detail === "keys" && !painted) paint(); });
 })();

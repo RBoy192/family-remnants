@@ -510,8 +510,11 @@
   }
   function rebuild(k) {
     var cur = document.querySelector('#modal [data-pfs="' + k + '"]'); if (!cur || !BUILD[k]) return;
-    var t = document.createElement("div"); t.innerHTML = BUILD[k](); if (t.firstChild) cur.replaceWith(t.firstChild);
+    /* Settings open: skip the swap when the section would come out the same (no new nodes, no re-layout) */
+    var html = BUILD[k](); if (RB[k] === html && cur.isConnected) return; RB[k] = html;
+    var t = document.createElement("div"); t.innerHTML = html; if (t.firstChild) cur.replaceWith(t.firstChild);
   }
+  var RB = {};
 
   function setKey(k, v) {
     var X = F();
