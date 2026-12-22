@@ -4953,7 +4953,7 @@ if (window.__SITE && window.__SITE.mode === 'owner') {
     lmove() { lineMode = 'fade'; try { localStorage.setItem('family-archive-lines', lineMode); } catch (x) {} syncLines(); },
     layout() { const L = look(); L.dir = 'down'; delete L.org; delete L.cmp; L.blood = 0; redo(); },
     cards() { delete look().card; saveLook(); syncLook(); redrawTree(); },
-    boxes() { const L = look(); L.bw = 170; L.tz = 1; const g = $('genC'); if (g && g.checked) { g.checked = false; g.dispatchEvent(new Event('change', { bubbles: true })); } redo(); },
+    boxes() { const L = look(); L.bw = 170; L.tz = 1; const g = $('genC'); if (g && !g.checked) { g.checked = true; g.dispatchEvent(new Event('change', { bubbles: true })); } redo(); },
     dead() { look().dead = 'normal'; saveLook(); syncLook(); lookCSS(); },
     sur() { look().sur = 'cur'; saveLook(); syncLook(); namesOnly(); },
     ord() { look().ord = 'as'; saveLook(); syncLook(); namesOnly(); },
