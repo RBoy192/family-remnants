@@ -5,3 +5,4 @@ wrangler.local.jsonc
 public/index.html
 family/index.html
 public/site/tree.js
+public/site/i18n/packs.json
