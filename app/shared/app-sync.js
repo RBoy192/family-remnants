@@ -261,11 +261,41 @@
       root.appendChild(h("p", { class: "fr-intro", style: "margin:8px 0 0;font-size:12.5px", text: "This device keeps one tree at a time. Switching opens that account's main tree. The tree you are leaving is safe on the website, and anything not yet synced is set aside as a backup on this device." }));
     }
     if (accounts().length < 5) root.appendChild(h("div", { class: "fr-acts", style: "margin-top:10px" }, [h("button", { type: "button", class: "btn", text: "Add another account", onclick: function () { loginView(root, "Add another account", true); } })]));
+    root.appendChild(h("div", { class: "fr-acts", style: "margin-top:10px" }, [h("button", { type: "button", class: "btn", text: "Start a new tree", onclick: function () { newTreeView(root); } })]));
     root.appendChild(note);
     var out = h("button", { type: "button", class: "btn", text: "Log out and keep working offline" });
     out.addEventListener("click", function () { out.disabled = true; logOut(); });
     root.appendChild(h("div", { class: "fr-acts" }, [out]));
   }
+
+  // a brand-new empty tree in the same account; it opens on the first-run intro (name, mother, father, language, size, colours)
+  function newTreeView(root) {
+    var e = err();
+    var yes = h("button", { type: "button", class: "btn pri", text: "Start a new tree" });
+    yes.addEventListener("click", async function () {
+      yes.disabled = true; yes.textContent = "Starting…"; e.textContent = "";
+      try {
+        var made = await call("/api/trees", { method: "POST", body: {} }, link.token);
+        var nid = String(made.url || "").split("/")[2]; if (!nid) throw new Error("create");
+        var cur = await call("/t/" + nid + "/api/latest?v=0", {}, link.token);
+        if (!cur.data || !cur.version) throw new Error("load");
+        putLocal("fr-app-backup", JSON.stringify({ at: new Date().toISOString(), data: state() }));
+        DRAFTS.forEach(dropLocal);
+        putLocal(TREE_KEY, JSON.stringify({ id: nid, version: cur.version, text: typeof cur.data === "string" ? cur.data : JSON.stringify(cur.data) }));
+        putLocal(LINK_KEY, JSON.stringify({ token: link.token, email: link.email, name: link.name || "", treeId: nid, title: "" }));
+        location.reload();
+      } catch (x) {
+        e.textContent = x.offline ? "No internet connection. Starting a new tree needs to be online." : "That didn't work (" + ((x.j && x.j.error) || x.message) + "). Try again.";
+        yes.disabled = false; yes.textContent = "Start a new tree";
+      }
+    });
+    root.textContent = "";
+    root.appendChild(h("h2", { text: "Start a new tree?" }));
+    root.appendChild(h("p", { class: "fr-intro", text: "A new, empty tree in " + link.email + ". This device keeps one tree at a time, so it switches to the new one. The tree you leave is safe on the website, and anything not yet synced is set aside as a backup on this device." }));
+    root.appendChild(h("div", { class: "fr-acts" }, [yes, h("button", { type: "button", class: "btn ghost", text: "Cancel", onclick: close })]));
+    root.appendChild(e);
+  }
+  function openNewTree() { open(function (root) { newTreeView(root); }); }
 
   function openFromMenu() {
     open(function (root) { if (link) statusView(root); else loginView(root); });
@@ -314,6 +344,11 @@
       } });
       row.appendChild(x); box.appendChild(row);
     });
+    if (link) {
+      var nt = h("button", { class: "nav", id: "newTreeB", type: "button", onclick: openNewTree });
+      nt.innerHTML = '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>';
+      nt.appendChild(document.createTextNode("New tree")); box.appendChild(nt);
+    }
     if (link && accounts().length < 5) {
       var add = h("button", { class: "nav", id: "addAcctB", type: "button", onclick: function () { open(function (root) { loginView(root, "Add another account", true); }); } });
       add.innerHTML = '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c.6-3.6 3.2-5.5 6.5-5.5s5.9 1.9 6.5 5.5M18 7v6M15 10h6"/></svg>';
