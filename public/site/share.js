@@ -166,36 +166,48 @@
   // chart-style previews (Ladder, Ring, Starburst): a person has exactly 2 parents and 4 grandparents, so each sample shows 2 then 4
   (function () {
     var C = ["var(--sblue)", "var(--zochre)"], f = function (n) { return Math.round(n * 10) / 10; };
+    // shared drawing bits: names sit in rounded pills like the real charts (placeholder names only)
+    function pill(cx, cy, w, h, name, col, fs, rot) {
+      var t = rot == null ? "" : ' transform="rotate(' + f(rot) + " " + f(cx) + " " + f(cy) + ')"';
+      return '<g' + t + '><rect x="' + f(cx - w / 2) + '" y="' + f(cy - h / 2) + '" width="' + w + '" height="' + h + '" rx="' + h / 2 + '" fill="var(--card)" stroke="' + col + '" stroke-width="1.3"/><text x="' + f(cx) + '" y="' + f(cy + fs * .34) + '" text-anchor="middle" font-size="' + fs + '" class="s">' + name + '</text></g>';
+    }
+    var NEUT = "var(--leaf)";
     function ladder() {
-      var ys = [30, 70, 120, 160], py = [50, 140], o = '<svg viewBox="0 0 300 190"><g fill="none" stroke="var(--frame)" stroke-width="1.6">';
-      o += '<path d="M54 95H82M82 50V140M82 50H134M82 140H134"/>';
-      py.forEach(function (y, i) { o += '<path d="M180 ' + y + 'H204M204 ' + ys[i * 2] + 'V' + ys[i * 2 + 1] + 'M204 ' + ys[i * 2] + 'H226M204 ' + ys[i * 2 + 1] + 'H226"/>'; });
-      o += '</g><g stroke="var(--frame)"><rect x="14" y="83" width="40" height="24" rx="12" fill="var(--card)" stroke="var(--leaf)" stroke-width="2"/>';
-      py.forEach(function (y, i) { o += '<rect x="134" y="' + (y - 11) + '" width="46" height="22" rx="11" fill="var(--card)"/><circle cx="147" cy="' + y + '" r="5" fill="' + C[i] + '" stroke="none"/>'; });
-      ys.forEach(function (y, i) { o += '<rect x="226" y="' + (y - 10) + '" width="62" height="20" rx="10" fill="var(--card)"/><circle cx="238" cy="' + y + '" r="4.5" fill="' + C[i >> 1] + '" opacity="' + (i % 2 ? ".6" : ".85") + '" stroke="none"/>'; });
-      return o + '</g><text x="34" y="99" text-anchor="middle" font-size="10" class="s">You</text></svg>';
-    }
-    function arc(r0, r1, a0, a1) {
-      var P = function (r, a) { return f(150 + r * Math.cos(a)) + " " + f(95 + r * Math.sin(a)); }, big = a1 - a0 > Math.PI ? 1 : 0;
-      return "M" + P(r1, a0) + "A" + r1 + " " + r1 + " 0 " + big + " 1 " + P(r1, a1) + "L" + P(r0, a1) + "A" + r0 + " " + r0 + " 0 " + big + " 0 " + P(r0, a0) + "Z";
-    }
-    function ring() {
-      var T = Math.PI * 2, o = '<svg viewBox="0 0 300 190"><g stroke="var(--card)" stroke-width="2">';
-      for (var i = 0; i < 2; i++) o += '<path d="' + arc(34, 62, Math.PI / 2 + i * Math.PI + .012, Math.PI / 2 + (i + 1) * Math.PI - .012) + '" fill="' + C[i] + '" opacity=".8"/>';
-      for (var j = 0; j < 4; j++) o += '<path d="' + arc(62, 90, Math.PI / 2 + j * T / 4 + .012, Math.PI / 2 + (j + 1) * T / 4 - .012) + '" fill="' + C[j >> 1] + '" opacity="' + (j % 2 ? ".4" : ".6") + '"/>';
-      return o + '</g><circle cx="150" cy="95" r="30" fill="var(--card)" stroke="var(--frame)"/><text x="150" y="99" text-anchor="middle" font-size="11" class="s">You</text></svg>';
-    }
-    function burst() {
-      var o = '<svg viewBox="0 0 300 190"><g stroke="var(--frame)" stroke-width="1.6" fill="none">', pts = [], d2 = Math.PI * 40 / 180;
-      [0, Math.PI].forEach(function (a, i) {
-        var px = 150 + 52 * Math.cos(a), py = 95 + 52 * Math.sin(a);
-        o += '<path d="M150 95L' + f(px) + " " + f(py) + '"/>'; pts.push([px, py, 8, i, 1]);
-        [-1, 1].forEach(function (k, m) { var gx = 150 + 110 * Math.cos(a + k * d2), gy = 95 + 85 * Math.sin(a + k * d2); o += '<path d="M' + f(px) + " " + f(py) + "L" + f(gx) + " " + f(gy) + '"/>'; pts.push([gx, gy, 6, i, m ? .6 : .9]); });
+      var o = '<svg viewBox="0 0 300 190">', nm = [["Idris", "Mara"], ["Omar", "Lena"]], gn = [["Aziz", "Nadia", "Karim", "Salma"], ["Yusuf", "Hana", "Tariq", "Dina"]];
+      var py = [52, 138], gy = [32, 72, 118, 158];
+      [-1, 1].forEach(function (d, i) {
+        var X = function (x) { return 150 + d * x; }, c = C[i];
+        o += '<g fill="none" stroke="' + c + '" stroke-width="1.6"><path d="M' + X(38) + ' 95H' + X(44) + 'V' + py[0] + 'H' + X(50) + 'M' + X(44) + ' 95V' + py[1] + 'H' + X(50) + '"/>';
+        py.forEach(function (y, k) { o += '<path d="M' + X(86) + " " + y + "H" + X(91) + "V" + gy[k * 2] + "H" + X(96) + "M" + X(91) + " " + y + "V" + gy[k * 2 + 1] + "H" + X(96) + '"/>'; });
+        o += '</g>';
+        py.forEach(function (y, k) { o += pill(X(68), y, 36, 16, nm[i][k], c, 7); });
+        gy.forEach(function (y, k) { o += pill(X(114), y, 36, 16, gn[i][k], c, 6.5); });
       });
-      o += '</g>';
-      pts.forEach(function (q) { o += '<circle cx="' + f(q[0]) + '" cy="' + f(q[1]) + '" r="' + q[2] + '" fill="' + C[q[3]] + '" opacity="' + q[4] + '" stroke="var(--card)" stroke-width="2"/>'; });
-      return o + '<circle cx="150" cy="95" r="15" fill="var(--card)" stroke="var(--frame)"/><text x="150" y="99" text-anchor="middle" font-size="10" class="s">You</text></svg>';
+      o += '<path d="M148 95H152" stroke="var(--leaf)" stroke-width="1.6"/>' + pill(130, 95, 36, 16, "You", NEUT, 7.5) + pill(170, 95, 36, 16, "Partner", NEUT, 7);
+      return o + '</svg>';
     }
+    // Ring and Starburst: couple in the middle, his side in blue on the left, hers in ochre on the right
+    // (4 parents, 8 grandparents); names run along each line, like the real charts
+    function radial(star) {
+      var D = Math.PI / 180, pol = function (r, a) { return [150 + r * Math.cos(a * D), 95 + r * Math.sin(a * D)]; }, P = function (q) { return f(q[0]) + " " + f(q[1]); };
+      var pa = [238, 140, 302, 40], pn = ["Idris", "Mara", "Omar", "Lena"], gn = ["Aziz", "Nadia", "Karim", "Salma", "Yusuf", "Hana", "Tariq", "Dina"];
+      var R1 = 41, R2 = star ? 74 : 73, hl1 = 13, hl2 = 14, o = '<svg viewBox="0 0 300 190">';
+      if (!star) o += '<g fill="none" stroke="var(--frame)" stroke-width=".8" stroke-dasharray="1 3"><circle cx="150" cy="95" r="' + R1 + '"/><circle cx="150" cy="95" r="' + R2 + '"/></g>';
+      var ln = "", pl = "";
+      pa.forEach(function (a, i) {
+        var c = C[i < 2 ? 0 : 1], rot = function (x) { return Math.cos(x * D) < 0 ? x + 180 : x; };
+        var from = i < 2 ? [126, 95] : [174, 95], inner = pol(R1 - hl1, a), mid = pol(R1, a), outer = pol(R1 + hl1, a);
+        ln += '<path stroke="' + c + '" stroke-width="1.9" d="M' + P(from) + "L" + P(inner) + '"/>';
+        [-1, 1].forEach(function (k, m) {
+          var b = a + k * (star ? 21 + (i % 2) * 3 : 20), rr = star ? R2 + (i + m) % 2 * 5 : R2, gi = pol(rr - hl2, b);
+          ln += star ? '<path stroke="' + c + '" stroke-width="1.4" d="M' + P(outer) + "L" + P(gi) + '"/>' : '<path stroke="' + c + '" stroke-width="1.4" d="M' + P(outer) + "Q" + P(pol(R2 - 15, a)) + " " + P(gi) + '"/>';
+          pl += pill(pol(rr, b)[0], pol(rr, b)[1], 28, 9.5, gn[i * 2 + m], c, 5.6, rot(b));
+        });
+        pl += pill(mid[0], mid[1], 26, 11, pn[i], c, 6.6, rot(a));
+      });
+      return o + '<g fill="none" stroke-linecap="round">' + ln + '</g>' + '<path d="M146 95H154" stroke="var(--leaf)" stroke-width="1.6"/>' + pill(126, 95, 40, 16, "You", NEUT, 7.5) + pill(174, 95, 40, 16, "Partner", NEUT, 7) + pl + '</svg>';
+    }
+    var ring = function () { return radial(false); }, burst = function () { return radial(true); };
     function present() {
       return '<svg viewBox="0 0 300 190"><rect x="20" y="14" width="260" height="140" rx="10" fill="var(--card)" stroke="var(--frame)" stroke-width="2"/><rect x="104" y="166" width="92" height="8" rx="4" fill="var(--frame)"/><rect x="118" y="46" width="64" height="58" rx="8" fill="var(--paper)" stroke="var(--leaf)" stroke-width="2"/><circle cx="150" cy="68" r="11" fill="var(--sblue)" opacity=".7"/><rect x="128" y="86" width="44" height="6" rx="3" fill="var(--frame)"/><g fill="var(--card)" stroke="var(--frame)"><rect x="40" y="62" width="48" height="26" rx="6"/><rect x="212" y="62" width="48" height="26" rx="6"/></g><g fill="var(--zochre)" opacity=".7"><circle cx="52" cy="75" r="5"/><circle cx="224" cy="75" r="5"/></g><g fill="var(--frame)"><circle cx="138" cy="130" r="3"/><circle cx="150" cy="130" r="4" fill="var(--leaf)"/><circle cx="162" cy="130" r="3"/></g></svg>';
     }
@@ -204,9 +216,9 @@
       [[150, 24, 0], [90, 106, 0], [210, 106, 1]].forEach(function (q) { o += '<rect x="' + (q[0] - 26) + '" y="' + (q[1] - 12) + '" width="52" height="26" rx="6" fill="var(--card)" stroke="var(--frame)"/><circle cx="' + (q[0] - 12) + '" cy="' + q[1] + '" r="5" fill="' + C[q[2]] + '"/>'; });
       return o + '<rect x="30" y="150" width="240" height="6" rx="3" fill="var(--line)"/><rect x="30" y="150" width="150" height="6" rx="3" fill="var(--fern)"/><circle cx="180" cy="153" r="9" fill="var(--card)" stroke="var(--fern)" stroke-width="2.5"/><text x="30" y="178" font-size="10" class="m">1920</text><text x="270" y="178" font-size="10" class="m" text-anchor="end">2020</text><text x="180" y="134" font-size="12" font-weight="600" text-anchor="middle" class="s">1968</text></svg>';
     }
-    PV.ladder = { n: "Ladder", t: "Your ancestors as a ladder", d: "Draw your tree as a tidy ladder: you on the left, your parents next, and each earlier generation in its own column.", p: ["Every branch lines up, so you can read straight across", "Tap any name to open that person", "Show a few generations or all of them"], a: ladder() };
-    PV.ring = { n: "Ring", t: "Your ancestors in rings", d: "See your family as rings around you: two parents in the first ring, four grandparents in the next, and so on outwards.", p: ["Each ring is one generation further back", "Tap any slice to jump to that person", "Zoom and drag to explore big trees"], a: ring() };
-    PV.burst = { n: "Starburst", t: "Your ancestors as a starburst", d: "Spread your family out from the middle like a star, with every line leading to a parent. Good for seeing how far back each branch goes.", p: ["Longer arms show branches that go further back", "Tap a dot to jump to that person", "Zoom and drag to explore big trees"], a: burst() };
+    PV.ladder = { n: "Ladder", t: "Your ancestors as a ladder", d: "Draw your tree as a tidy ladder: you and your partner in the middle, each side's parents next, and each earlier generation in its own column.", p: ["Every branch lines up, so you can read straight across", "Tap any name to open that person", "Show a few generations or all of them"], a: ladder() };
+    PV.ring = { n: "Ring", t: "Your ancestors in rings", d: "See your family as rings around you: you and your partner in the middle, each side's parents on the first ring, grandparents on the next, and so on outwards.", p: ["Each ring is one generation further back", "Tap any name to jump to that person", "Zoom and drag to explore big trees"], a: ring() };
+    PV.burst = { n: "Starburst", t: "Your ancestors as a starburst", d: "Spread your family out from the middle like a star, with a straight line from each person to their parents. Good for seeing how far back each branch goes.", p: ["Longer arms show branches that go further back", "Tap any name to jump to that person", "Zoom and drag to explore big trees"], a: burst() };
 
     PV.present = { n: "Present", t: "Show your tree on the big screen", d: "Fill a TV with your family, one person at a time, for gatherings and holidays. It is view-only, so nothing gets changed by accident.", p: ["A slow tour of everyone on your tree", "Full screen, with no menus in the way", "Pause, skip ahead or look around any time"], a: present() };
     PV.years = { n: "Years", t: "Watch your family grow through the years", d: "Slide through time and see who was alive in each year, from the oldest births to today.", p: ["Drag the slider, or press play", "See births, marriages and passings appear", "Spot long gaps between generations"], a: years() };
