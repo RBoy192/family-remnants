@@ -15,10 +15,12 @@ fs.mkdirSync(out, { recursive: true });
 
 // 1. every file the page needs, as it is on the website (sw.js and the install button script stay out)
 const SKIP = new Set(["sw.js", "index.html", "site/install.js", "site.webmanifest"]);
-// the apps stay small: no front-page translations (website only), and only 4 of the 25 reading models (scan.js fetches the others on demand)
+// the apps stay small: no front-page translations (website only), no app dictionaries (downloaded on demand as language packs), and only 4 of the 25 reading models (scan.js fetches the others on demand)
 const KEEP_OCR = /^site\/vendor\/tesseract\/lang\/(eng|ara|fas|urd)\.traineddata\.gz$/;
 function skipped(rel) {
   if (rel === "site/i18n/front") return true;
+  // language dictionaries are not bundled: the app downloads each one on demand (Settings > Appearance > Language packs, app/shared/app-langs.js)
+  if (/^site\/i18n\/[\w-]+\.json$/.test(rel)) return true;
   return rel.startsWith("site/vendor/tesseract/lang/") && !KEEP_OCR.test(rel);
 }
 function copy(dir) {
@@ -56,6 +58,7 @@ const head = [
   '<link rel="stylesheet" href="/fonts/fonts.css">',
   "<script>window.__SITE=" + JSON.stringify({ mode: "local", version: 0, base: "", offline: true, ocrRemote: "https://familyremnants.com/site/vendor/tesseract/lang", user: { email: "", name: "This device" }, starterHash: String(starterHash), build: Number(process.env.APP_BUILD) || 0, iq }).replace(/</g, "\\u003c") + ";</script>",
   '<script src="/app-offline.js"></script>',
+  '<script src="/app-langs.js"></script>',
   ...list,
   '<script src="/app-sync.js" defer></script>',
 ].join("\n");
@@ -66,6 +69,6 @@ html = html.replace(/<head>/, "<head>\n" + head);
 // signed in to sync: the page starts from the website's copy of the tree (kept by app-offline.js) instead of the blank one
 html = html.replace(/(<script type="application\/json" id="family-data">[\s\S]*?<\/script>)/, '$1<script>(function(){var t=window.__frTreeText;if(t)document.getElementById("family-data").textContent=t})()</script>');
 fs.writeFileSync(path.join(out, "index.html"), html);
-for (const f of ["app-offline.js", "app-sync.js"]) fs.copyFileSync(path.join(root, "app/shared", f), path.join(out, f));
+for (const f of ["app-offline.js", "app-langs.js", "app-sync.js"]) fs.copyFileSync(path.join(root, "app/shared", f), path.join(out, f));
 console.log("app/www built:", list.length, "add-on tags");
 fs.cpSync(path.join(root, "app/fonts"), path.join(out, "fonts"), { recursive: true });

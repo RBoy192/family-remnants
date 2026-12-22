@@ -15,7 +15,7 @@
  */
 (function () {
   "use strict";
-  var V = "83";
+  var V = "84";
   var KEY = "family-archive-lang", DKEY = "family-archive-i18n";
   // [code, name in its own language, name in English, right to left]
   var LANGS = [
@@ -307,7 +307,12 @@
     try { var c = JSON.parse(localStorage.getItem(DKEY) || "null"); if (c && c.lang === lang && c.v === V && c.d) return c.d; } catch (e) {}
     return null;
   }
+  // the offline apps (app/shared/app-langs.js) keep dictionaries as language packs on the device: window.__frPacks.load(code) reads one
   function fetchDict(code) {
+    if (window.__frPacks) return window.__frPacks.load(code).then(function (d) {
+      try { localStorage.setItem(DKEY, JSON.stringify({ lang: code, v: V, d: d })); } catch (e) { try { localStorage.removeItem(DKEY); } catch (x) {} }
+      return d;
+    });
     return fetch("/site/i18n/" + code + ".json?v=" + V).then(function (r) { if (!r.ok) throw new Error(r.status); return r.json(); }).then(function (d) {
       try { localStorage.setItem(DKEY, JSON.stringify({ lang: code, v: V, d: d })); } catch (e) { try { localStorage.removeItem(DKEY); } catch (x) {} }
       return d;
@@ -334,7 +339,11 @@
     fetchDict(lang).then(function (d) {
       var go = function () { apply(d); clearTimeout(t); show(); };
       if (document.readyState === "loading") { apply(d); document.addEventListener("DOMContentLoaded", go); } else go();
-    }).catch(show);
+    }).catch(function () {
+      show();
+      // the app has no pack for the saved language (deleted, or storage cleared): back to English
+      if (window.__frPacks) { try { localStorage.removeItem(KEY); localStorage.removeItem(DKEY); } catch (e) {} lang = "en"; setDir(); }
+    });
   }
 
   function setLang(code) {
@@ -472,7 +481,9 @@
       var n = document.createElement("span"); n.textContent = l[1]; n.dir = "auto";
       b.appendChild(n);
       if (l[1] !== l[2]) { var e = document.createElement("small"); e.textContent = l[2]; e.lang = "en"; b.appendChild(e); }
-      b.addEventListener("click", function () { pick(l[0], b); });
+      // apps: a language whose pack is not on the device is downloaded first (or explained when offline)
+      if (window.__frPacks) window.__frPacks.mark(b, l[0]);
+      b.addEventListener("click", function () { if (window.__frPacks && window.__frPacks.need(l[0])) window.__frPacks.get(l[0], b).then(function () { pick(l[0], b); }, function () {}); else pick(l[0], b); });
       return b;
     });
     // Sections: your language and English pinned on top, then one per region (a section with nothing showing is hidden).
@@ -559,7 +570,9 @@
   }
 
   window.__i18n = {
-    langs: LANGS, get lang() { return lang; }, set: setLang,
+    langs: LANGS, get lang() { return lang; }, set: setLang, v: V,
+    // re-read the current language's dictionary (the app downloaded a newer pack)
+    reload: function () { if (lang === "en") return Promise.resolve(); return fetchDict(lang).then(function (d) { unwatch(); restore(); S = null; apply(d); try { window.dispatchEvent(new CustomEvent("fr-lang", { detail: lang })); } catch (e) {} }); },
     t: function (s) { if (typeof s !== "string") return s; var x = trText(s); return x === null ? s : x; },
     src: function (n) { var r = n && texts.get(n); return r && n.data === r.out ? r.src : n ? n.textContent : ""; },
     button: button, select: select, scan: function (root) { walk(root || de); }
