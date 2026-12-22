@@ -309,7 +309,10 @@ function treeView() {
 }
 function applyCam(animate) {
   const w = $('world'); if (!w) return;
-  const now = performance.now(), from = camNow(now); camGo = animate && !RM() ? { a: from, b: { x: cam.x, y: cam.y, z: cam.z }, t0: now } : null;
+  const now = performance.now(), from = camNow(now);
+  /* a long jump (Back to me from the far end of a big tree) must not glide: the browser would slide the whole world's layer across thousands of pixels, which on phones leaves the tree area blank until it lands. Jump straight there with a short fade instead. */
+  if (animate && !RM()) { const st = $('stage'), far = Math.max(st ? st.clientWidth : 400, st ? st.clientHeight : 600) * 1.6; if (Math.hypot(cam.x - from.x, cam.y - from.y) > far) { animate = false; w.getAnimations().forEach(a => a.cancel()); w.animate([{ opacity: .15 }, { opacity: 1 }], { duration: 260, easing: 'ease-out' }); } }
+  camGo = animate && !RM() ? { a: from, b: { x: cam.x, y: cam.y, z: cam.z }, t0: now } : null;
   w.style.transition = animate && !RM() ? 'transform .8s cubic-bezier(.22,.8,.24,1)' : 'none';
   w.style.transform = `translate(${cam.x}px,${cam.y}px) scale(${cam.z})`;
   /* GPU layer only while moving; once still, drop it so the browser re-draws text at the current zoom (crisp, not a stretched bitmap) */
