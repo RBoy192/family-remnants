@@ -52,13 +52,21 @@ export const FRONT_LANGS = [
   ["ro", "ro", "Română", 0, "Romanian"],
   ["cs", "cs", "Čeština", 0, "Czech"],
   ["sv", "sv", "Svenska", 0, "Swedish"],
+  ["ps", "ps", "پښتو", 1, "Pashto"],
+  ["ckb", "ckb", "کوردیی ناوەندی", 1, "Kurdish (Sorani)"],
+  ["ka", "ka", "ქართული", 0, "Georgian"],
+  ["mn", "mn", "Монгол", 0, "Mongolian"],
+  ["tg", "tg", "Тоҷикӣ", 0, "Tajik"],
+  ["tk", "tk", "Türkmençe", 0, "Turkmen"],
+  ["ky", "ky", "Кыргызча", 0, "Kyrgyz"],
+  ["ug", "ug", "ئۇيغۇرچە", 1, "Uyghur"],
 ];
 // Region of each language in the globe's list (same table as REGION in public/site/i18n.js; tools/lang-regions-check.mjs
 // compares them). A language missing here still shows, under "Other".
 const REGIONS = ["Europe", "Middle East and Central Asia", "South Asia", "Southeast Asia and Pacific", "East Asia", "Africa", "Americas"];
 const REGION = {
   en: 0, es: 0, fr: 0, pt: 0, de: 0, ru: 0, it: 0, pl: 0, nl: 0, uk: 0, el: 0, ro: 0, cs: 0, sv: 0,
-  ar: 1, fa: 1, tr: 1, he: 1,
+  ar: 1, fa: 1, tr: 1, he: 1, ps: 1, ckb: 1, ka: 1, mn: 1, tg: 1, tk: 1, ky: 1, ug: 1,
   hi: 2, bn: 2, ur: 2, mr: 2, te: 2, ta: 2, "pa-Arab": 2,
   id: 3, vi: 3, tl: 3, ms: 3, th: 3,
   "zh-Hans": 4, "zh-Hant-HK": 4, ja: 4, ko: 4,

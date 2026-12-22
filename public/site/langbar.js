@@ -43,9 +43,17 @@
     el: ["Προβολή αυτού του ιστότοπου στα Ελληνικά;", "Ναι", "Όχι, ευχαριστώ"],
     ro: ["Vezi acest site în română?", "Da", "Nu, mulțumesc"],
     cs: ["Zobrazit tento web v češtině?", "Ano", "Ne, děkuji"],
-    sv: ["Visa den här webbplatsen på svenska?", "Ja", "Nej tack"]
+    sv: ["Visa den här webbplatsen på svenska?", "Ja", "Nej tack"],
+    ps: ["دا سایټ په پښتو وګورئ؟", "هو", "نه، مننه"],
+    ckb: ["ئەم ماڵپەڕە بە کوردی ببینە؟", "بەڵێ", "نەخێر، سوپاس"],
+    ka: ["გსურთ ამ საიტის ქართულად ნახვა?", "დიახ", "არა, გმადლობთ"],
+    mn: ["Энэ сайтыг монголоор үзэх үү?", "Тийм", "Үгүй, баярлалаа"],
+    tg: ["Ин сайтро ба забони тоҷикӣ бинед?", "Бале", "Не, ташаккур"],
+    tk: ["Bu sahypany türkmen dilinde görmek isleýärsiňizmi?", "Hawa", "Ýok, sag boluň"],
+    ky: ["Бул сайтты кыргызча көрөсүзбү?", "Ооба", "Жок, рахмат"],
+    ug: ["بۇ تور بەتنى ئۇيغۇرچە كۆرەمسىز؟", "ھەئە", "ياق، رەھمەت"]
   };
-  var RTL = { ar: 1, ur: 1, "pa-Arab": 1, fa: 1 };
+  var RTL = { ar: 1, ur: 1, "pa-Arab": 1, fa: 1, ps: 1, ckb: 1, ug: 1 };
 
   function get(k) { try { return localStorage.getItem(k); } catch (e) { return null; } }
   function set(k, v) { try { localStorage.setItem(k, v); } catch (e) {} }
