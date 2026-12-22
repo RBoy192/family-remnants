@@ -196,9 +196,22 @@
       pts.forEach(function (q) { o += '<circle cx="' + f(q[0]) + '" cy="' + f(q[1]) + '" r="' + q[2] + '" fill="' + C[q[3]] + '" opacity="' + q[4] + '" stroke="var(--card)" stroke-width="2"/>'; });
       return o + '<circle cx="150" cy="95" r="15" fill="var(--card)" stroke="var(--frame)"/><text x="150" y="99" text-anchor="middle" font-size="10" class="s">You</text></svg>';
     }
+    function present() {
+      return '<svg viewBox="0 0 300 190"><rect x="20" y="14" width="260" height="140" rx="10" fill="var(--card)" stroke="var(--frame)" stroke-width="2"/><rect x="104" y="166" width="92" height="8" rx="4" fill="var(--frame)"/><rect x="118" y="46" width="64" height="58" rx="8" fill="var(--paper)" stroke="var(--leaf)" stroke-width="2"/><circle cx="150" cy="68" r="11" fill="var(--sblue)" opacity=".7"/><rect x="128" y="86" width="44" height="6" rx="3" fill="var(--frame)"/><g fill="var(--card)" stroke="var(--frame)"><rect x="40" y="62" width="48" height="26" rx="6"/><rect x="212" y="62" width="48" height="26" rx="6"/></g><g fill="var(--zochre)" opacity=".7"><circle cx="52" cy="75" r="5"/><circle cx="224" cy="75" r="5"/></g><g fill="var(--frame)"><circle cx="138" cy="130" r="3"/><circle cx="150" cy="130" r="4" fill="var(--leaf)"/><circle cx="162" cy="130" r="3"/></g></svg>';
+    }
+    function years() {
+      var o = '<svg viewBox="0 0 300 190"><g fill="none" stroke="var(--frame)" stroke-width="1.6"><path d="M150 36V50M150 74L90 94M150 74L210 94"/></g>';
+      [[150, 24, 0], [90, 106, 0], [210, 106, 1]].forEach(function (q) { o += '<rect x="' + (q[0] - 26) + '" y="' + (q[1] - 12) + '" width="52" height="26" rx="6" fill="var(--card)" stroke="var(--frame)"/><circle cx="' + (q[0] - 12) + '" cy="' + q[1] + '" r="5" fill="' + C[q[2]] + '"/>'; });
+      return o + '<rect x="30" y="150" width="240" height="6" rx="3" fill="var(--line)"/><rect x="30" y="150" width="150" height="6" rx="3" fill="var(--fern)"/><circle cx="180" cy="153" r="9" fill="var(--card)" stroke="var(--fern)" stroke-width="2.5"/><text x="30" y="178" font-size="10" class="m">1920</text><text x="270" y="178" font-size="10" class="m" text-anchor="end">2020</text><text x="180" y="134" font-size="12" font-weight="600" text-anchor="middle" class="s">1968</text></svg>';
+    }
     PV.ladder = { n: "Ladder", t: "Your ancestors as a ladder", d: "Draw your tree as a tidy ladder: you on the left, your parents next, and each earlier generation in its own column.", p: ["Every branch lines up, so you can read straight across", "Tap any name to open that person", "Show a few generations or all of them"], a: ladder() };
     PV.ring = { n: "Ring", t: "Your ancestors in rings", d: "See your family as rings around you: two parents in the first ring, four grandparents in the next, and so on outwards.", p: ["Each ring is one generation further back", "Tap any slice to jump to that person", "Zoom and drag to explore big trees"], a: ring() };
     PV.burst = { n: "Starburst", t: "Your ancestors as a starburst", d: "Spread your family out from the middle like a star, with every line leading to a parent. Good for seeing how far back each branch goes.", p: ["Longer arms show branches that go further back", "Tap a dot to jump to that person", "Zoom and drag to explore big trees"], a: burst() };
+
+    PV.present = { n: "Present", t: "Show your tree on the big screen", d: "Fill a TV with your family, one person at a time, for gatherings and holidays. It is view-only, so nothing gets changed by accident.", p: ["A slow tour of everyone on your tree", "Full screen, with no menus in the way", "Pause, skip ahead or look around any time"], a: present() };
+    PV.years = { n: "Years", t: "Watch your family grow through the years", d: "Slide through time and see who was alive in each year, from the oldest births to today.", p: ["Drag the slider, or press play", "See births, marriages and passings appear", "Spot long gaps between generations"], a: years() };
+    ["stats", "fan", "time", "extras", "ladder", "ring", "burst", "present", "years"].forEach(function (k) { PV[k].plus = 1; });
+    PV.tools.mixed = 1;
   })();
   function openBackups() { openShare(null, false, "backups"); if (window.__frGo) window.__frGo("#frShareH"); }
   function openVaultPanel() { openShare(null, false, "vault"); if (window.__frGo) window.__frGo("#frShareH"); }
@@ -243,7 +256,7 @@
         var art = h("div", { class: "fr-pvart" }); art.innerHTML = pv.a;
         body.appendChild(h("div", { class: "fr-pv" }, [
           h("div", { class: "fr-pvtxt" }, [
-            h("span", { class: "fr-pvbadge", text: "Preview \u00b7 free with an account" }),
+            h("span", { class: "fr-pvbadge", text: pv.plus ? "Preview \u00b7 Plus feature" : pv.mixed ? "Preview \u00b7 free and Plus tools" : "Preview \u00b7 free with an account" }),
             h("h2", { id: "frShareH", text: pv.t }),
             h("p", { class: "fr-intro", text: pv.d }),
             h("ul", { class: "fr-pvpts" }, pv.p.map(function (t) { return h("li", { text: t }); })),
@@ -251,7 +264,8 @@
               btn("Create a free account", function () { account("signup"); }, "pri"),
               btn("Log in", function () { account("login"); }),
             ]),
-            h("p", { class: "fr-note", text: starter && hasWork() ? "Your tree comes with you, so nothing you've added is lost." : "It takes a minute, and it is free." }),
+            (pv.plus || pv.mixed) ? h("p", { class: "fr-note", text: pv.plus ? "This is a Plus feature. Create a free account first, then add Plus whenever you like." : "Some of these tools are Plus. Create a free account first, then add Plus whenever you like." }) : null,
+            (starter && hasWork()) || !(pv.plus || pv.mixed) ? h("p", { class: "fr-note", text: starter && hasWork() ? "Your tree comes with you, so nothing you've added is lost." : "It takes a minute, and it is free." }) : null,
           ]),
           h("div", { class: "fr-pvsample" }, [art]),
         ]));
@@ -1298,7 +1312,7 @@
     location.href = "/" + kind + "?next=" + encodeURIComponent(location.pathname);
   }
   // signed out: every side-menu page except Family tree, and Tools, are shown but locked
-  var LOCKED = '.side .grp.pages .nav:not([data-page="tree"]), #moreD > summary, #extrasD > summary, #chTop button:not([data-chm="boxes"])';
+  var LOCKED = '.side .grp.pages .nav:not([data-page="tree"]), #moreD > summary, #extrasD > summary, #chTop button:not([data-chm="boxes"]), #pmB, #tsB';
   function locked(el) { return !S.user && !!(el && el.closest && el.closest(LOCKED + ", #moreD, #extrasD")); }
   window.__frLocked = locked;
   window.__frAccount = account; // plus.js: the starter tree is full, so ask for an account (their tree comes along)
@@ -1307,7 +1321,7 @@
     var t = e.target && e.target.closest && e.target.closest(LOCKED);
     if (!t) return;
     e.preventDefault(); e.stopImmediatePropagation();
-    var pg = t.getAttribute("data-page") || ({ rect: "ladder", circ: "ring", star: "burst" })[t.getAttribute("data-chm")];
+    var pg = t.getAttribute("data-page") || ({ rect: "ladder", circ: "ring", star: "burst" })[t.getAttribute("data-chm")] || ({ pmB: "present", tsB: "years" })[t.id];
     lockKey = t.id === "moreD" || t.closest("#moreD") ? "tools" : t.id === "extrasD" || t.closest("#extrasD") ? "extras" : PV[pg] ? pg : null;
     openLocked();
   }, true);
