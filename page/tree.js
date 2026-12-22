@@ -569,10 +569,15 @@ function closeDrawer() {
 // on wide screens the details pane is docked on the right: kept open beside the tree, or hidden to the right with a tab to bring it back (remembered on this device)
 /* wide screen or phone: kept from the last resize, since reading innerWidth can force a layout */
 let wideV = innerWidth > 900; addEventListener('resize', () => { wideV = innerWidth > 900; });
+/* One saved-settings object ("family-archive-settings") for plain on/off choices of the tree page. The old separate keys are still read (first read moves the value over), so nothing is lost. */
+const STG = (() => { const K = 'family-archive-settings'; let o = null; const load = () => { if (!o) { try { o = JSON.parse(localStorage.getItem(K) || '{}') || {}; } catch (e) { o = {}; } } return o; };
+  return { get(k, legacy) { const a = load(); if (k in a) return a[k]; try { const v = localStorage.getItem(legacy); if (v != null) { a[k] = v; return v; } } catch (e) {} return null; }, set(k, v) { load()[k] = v; try { localStorage.setItem(K, JSON.stringify(o)); } catch (e) {} } };
+})();
+window.__frSettings = STG;
 const PK = 'family-archive-details', wide = () => wideV;
 let kept = true; try { kept = localStorage.getItem(PK) !== 'hidden'; } catch (e) {}
 const AK = 'family-archive-autohide';
-let autoHide = false, peek = false, lastMoved = false; try { autoHide = localStorage.getItem(AK) === '1'; } catch (e) {}
+let autoHide = false, peek = false, lastMoved = false; try { autoHide = STG.get('autohide', AK) === '1'; } catch (e) {}
 function showEmpty() { $('dbody').innerHTML = `<div class="empty-state" style="margin-top:16px">Click anyone in the tree to see their details here.</div>`; $('dmode').textContent = 'Details'; }
 function setKept(v) { kept = v; try { localStorage.setItem(PK, v ? 'kept' : 'hidden'); } catch (e) {} syncDock(); }
 function syncDock() {
@@ -585,10 +590,10 @@ addEventListener('resize', syncDock);
 // double-click a name to open its details; with auto-hide on, clicking around the tree tucks the pane away again
 document.addEventListener('dblclick', e => { const b = e.target.closest && e.target.closest('.box[data-id]'); if (!b) return; peek = true; if (!autoHide && wide() && !kept) setKept(true); else syncDock(); });
 document.addEventListener('click', e => { if (!autoHide || !peek || !e.target.closest || !e.target.closest('#stage') || e.target.closest('.zb')) return; if (!e.target.closest('.box') && lastMoved) return; peek = false; syncDock(); }, true);
-let sideAuto = false; try { sideAuto = localStorage.getItem('family-archive-side-autohide') === '1'; } catch (e) {}
+let sideAuto = false; try { sideAuto = STG.get('sideautohide', 'family-archive-side-autohide') === '1'; } catch (e) {}
 document.addEventListener('click', e => { if (!sideAuto || !e.target.closest || !e.target.closest('#stage') || e.target.closest('.zb')) return; if (!e.target.closest('.box') && lastMoved) return; document.querySelector('.app').classList.add('sidecut'); }, true);
-$('ahS').addEventListener('change', e => { sideAuto = e.target.checked; try { localStorage.setItem('family-archive-side-autohide', sideAuto ? '1' : '0'); } catch (x) {} });
-$('ahC').addEventListener('change', e => { autoHide = e.target.checked; try { localStorage.setItem(AK, autoHide ? '1' : '0'); } catch (x) {} peek = false; syncDock(); });
+$('ahS').addEventListener('change', e => { sideAuto = e.target.checked; try { STG.set('sideautohide', sideAuto ? '1' : '0'); } catch (x) {} });
+$('ahC').addEventListener('change', e => { autoHide = e.target.checked; try { STG.set('autohide', autoHide ? '1' : '0'); } catch (x) {} peek = false; syncDock(); });
 /* pins: a pinned panel stays open while clicking around the tree; unpinned, it tucks away (the same as the auto-hide settings) */
 function syncPins() { $('dpin')?.setAttribute('aria-pressed', String(!autoHide)); $('spin')?.setAttribute('aria-pressed', String(!sideAuto)); }
 $('dpin').addEventListener('click', () => { $('ahC').click(); if (!autoHide && wide()) setKept(true); syncPins(); });
@@ -3083,7 +3088,7 @@ function mmClick(e) { if (!mmGeo) return; const r = $('mm').getBoundingClientRec
 function fitAll() { const st = $('stage'); if (!st || !SC || !SC.items.size) return; const B = bounds([...SC.items.values()]), W = visW(), H = st.clientHeight, z = Math.min(1.5, Math.max(.05, Math.min((W - 60) / (B.x1 - B.x0), (H - 130) / (B.y1 - B.y0)))); cam.z = z; cam.x = W / 2 - (B.x0 + B.x1) / 2 * z; cam.y = 70 + (H - 70) / 2 - (B.y0 + B.y1) / 2 * z; applyCam(true); }
 
 /* lines: fade (default) or glide along with the boxes */
-let lineMode = 'fade'; try { lineMode = localStorage.getItem('family-archive-lines') || 'fade'; } catch (e) {}
+let lineMode = 'fade'; try { lineMode = STG.get('lines', 'family-archive-lines') || 'fade'; } catch (e) {}
 /* where the selected person sits up and down: on phones, in the middle of the part of the tree the details sheet leaves visible */
 function aimY(s) { const h = s.clientHeight, pt = aimPad(s).top; if (wide()) return (pt + h) / 2; const dr = $('drawer'), top = s.getBoundingClientRect().top, vis = dr.classList.contains('open') ? Math.max(150, Math.min(h, innerHeight * (dr.classList.contains('full') ? .1 : .48) - top)) : h; return (Math.min(pt, vis / 3) + vis) / 2; }
 function legendMin() { try { const v = localStorage.getItem('family-archive-legend'); return v ? v === 'min' : innerWidth < 700; } catch (e) { return false; } }
@@ -3369,7 +3374,7 @@ document.addEventListener('click', e => {
   if (q('[data-legend]')) { const L = $('legend'), m = !L.classList.contains('min'); L.classList.toggle('min', m); try { localStorage.setItem('family-archive-legend', m ? 'min' : 'open'); } catch (x) {} return; }
   if ((b = q('[data-tour]'))) { tour(+b.dataset.tour); return; }
   if (q('#tourB')) { closeSettings(); tour(0); return; }
-  if ((b = q('[data-lines]'))) { lineMode = b.dataset.lines; try { localStorage.setItem('family-archive-lines', lineMode); } catch (x) {} syncLines(); return; }
+  if ((b = q('[data-lines]'))) { lineMode = b.dataset.lines; try { STG.set('lines', lineMode); } catch (x) {} syncLines(); return; }
   if (q('[data-reset]')) { trail = []; }
   if ((b = q('#hits [data-go]'))) { const id = b.dataset.go; setTimeout(() => pulse(id), 850); }
 });
@@ -3986,12 +3991,14 @@ function flipHome(h) { if (h && dirUp()) h.dir = h.dir === 'up' ? 'down' : h.dir
 var LTYPES = [['mar', 'Married', 'var(--fern)'], ['sep', 'Separated', '#b07a72'], ['divd', 'Divorced or annulled', '#9a5a52'], ['wid', 'Widowed', '#7d8597'], ['unm', 'Engaged or partners', '#3f6b4f'], ['kid', 'Parents and children', '#9b7b56'], ['sib', 'Siblings, parents not shown', '#8f86b8'], ['nb', 'Step, adoptive or foster', '#9b7b56'], ['ph', 'Missing parent', '#a8a29a']];
 var LDASH = { solid: 'none', dashed: '6 4', dotted: '0.1 5', dashdot: '11 3 2 3' };
 /* Settings that apply while you drag or tap them (person, Dec 20). Box width and Text size redraw the tree on every move of the slider (once per frame, without the slide animation); Surnames and Name order only rewrite the names on the cards, so nothing moves. */
-let LIVEADJ = false, liveRaf = 0;
+let LIVEADJ = false, liveRaf = 0, liveSlow = false, liveTo = 0;
 function liveLook(t) {
   const L = look(); if (t.id === 'bwR') { L.bw = +t.value; if ($('bwV')) $('bwV').textContent = bwText(t.value); } else { L.tz = +t.value / 100; if ($('tzV')) $('tzV').textContent = t.value + '%'; }
   saveLook(); lookCSS();
   if (liveRaf || ui.page !== 'tree') return;
-  liveRaf = requestAnimationFrame(() => { liveRaf = 0; LIVEADJ = true; try { redrawTree(); } finally { LIVEADJ = false; } });
+  /* once per frame; if a redraw took longer than a few frames (big tree, slow device) wait until the slider pauses 120ms, so dragging stays smooth and the tree redraws once when you let go. The number under the slider always follows live. */
+  const go = () => { liveRaf = 0; const t0 = performance.now(); LIVEADJ = true; try { redrawTree(); } finally { LIVEADJ = false; } liveSlow = performance.now() - t0 > 50; };
+  if (liveSlow) { clearTimeout(liveTo); liveRaf = 1; liveTo = setTimeout(go, 120); } else liveRaf = requestAnimationFrame(go);
 }
 function nmInner(p) { return esc(label(p)) + HON(p) + (p.d ? '<svg class="rip" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" role="img" aria-label="' + esc(DW()) + '"><path d="M7 20V10a5 5 0 0 1 10 0v10"/><path d="M4.5 20h15"/></svg>' : ''); }
 function namesOnly() {
@@ -4023,6 +4030,7 @@ function lookCSS() {
 /* line styles sit in Settings > Lines (they used to be in their own dialog) */
 function lineRows() {
   const box = $('lsIn'); if (!box) return; const L = look().lines || {};
+  const sig = JSON.stringify(L); if (lineRows.sig === sig && box.firstChild) return; lineRows.sig = sig;   /* same line styles as last time: keep the rows already drawn */
   box.innerHTML = LTYPES.map(([k, t, c]) => { const o = L[k] || {}; return `<div class="lsr"><span>${t}</span><input type="color" data-lsk="${k}" data-lsp="c" value="${o.c || (c.startsWith('#') ? c : '#3f6b4f')}" aria-label="${t} colour">${stylePick(k, t, o)}</div>`; }).join('');
 }
 function lineDialog() { openSettings('look'); }
@@ -4049,10 +4057,16 @@ addEventListener('resize', () => { if ($('modal') && $('modal').classList.contai
 /* Settings tabs: Appearance (with line styles), Tree, Accessibility, General. The last one chosen opens next time, until the page reloads. */
 var setTabCur = 'look';
 function setTab(k, focus) {
-  const tab = $('sett-' + k); if (!tab) return; setTabCur = k;
-  document.querySelectorAll('#modal [data-settab]').forEach(b => { const on = b === tab; b.setAttribute('aria-selected', String(on)); b.tabIndex = on ? 0 : -1; const p = $(b.getAttribute('aria-controls')); if (p) p.hidden = !on; });
+  const tab = $('sett-' + k); if (!tab) return; const prev = setTabCur; setTabCur = k;
+  /* only the tab leaving and the tab arriving change; the other panels stay hidden and untouched (no style work for them) */
+  const set = (b, on) => { if (!b) return; const was = b.getAttribute('aria-selected'); if (was === String(on)) return; b.setAttribute('aria-selected', String(on)); b.tabIndex = on ? 0 : -1; const p = $(b.getAttribute('aria-controls')); if (p && p.hidden === on) p.hidden = !on; };
+  if (!setTab.init) { setTab.init = 1; document.querySelectorAll('#modal [data-settab]').forEach(b => set(b, b === tab)); }
+  else if (prev !== k) set($('sett-' + prev), false);
+  set(tab, true);
   if (focus) tab.focus();
-  tab.scrollIntoView({ block: 'nearest', inline: 'nearest' });
+  const bar = tab.parentElement, r = tab.getBoundingClientRect(), br = bar && bar.getBoundingClientRect();
+  if (!br || r.left < br.left || r.right > br.right || r.top < br.top || r.bottom > br.bottom) tab.scrollIntoView({ block: 'nearest', inline: 'nearest' });
+  document.dispatchEvent(new CustomEvent('fr-settab', { detail: k }));
 }
 document.addEventListener('click', e => { const b = e.target.closest && e.target.closest('#modal [data-settab]'); if (b) setTab(b.dataset.settab, false); });
 document.addEventListener('keydown', e => {
@@ -4852,8 +4866,8 @@ document.addEventListener('click', e => {
   if (q('[data-mgback]')) { mgBack(); return; }
   if ((b = q('[data-mgopen]'))) { const [x, y] = b.dataset.mgopen.split('|'); mergeDialog(x || null, y || null, b.dataset.mgfrom || null); return; }
 });
-try { $('moreD').open = localStorage.getItem('family-archive-more') === 'open'; } catch (e) {}
-$('moreD').addEventListener('toggle', () => { try { localStorage.setItem('family-archive-more', $('moreD').open ? 'open' : 'shut'); } catch (e) {} });
+try { $('moreD').open = STG.get('more', 'family-archive-more') === 'open'; } catch (e) {}
+$('moreD').addEventListener('toggle', () => { try { STG.set('more', $('moreD').open ? 'open' : 'shut'); } catch (e) {} });
 
 applyTheme();
 try { document.querySelector('.app').classList.toggle('sidecut', localStorage.getItem(SK) === 'hidden'); } catch (e) {}
@@ -4950,15 +4964,15 @@ if (window.__SITE && window.__SITE.mode === 'owner') {
   const R = {
     theme() { themeFade(() => { setPal0('l', PALDEF.l); setPal0('d', PALDEF.d); try { localStorage.setItem(TK, 'light'); localStorage.setItem('family-archive-lastlight', 'light'); } catch (e) {} applyPal(); applyTheme(); }); },
     uiz() { delete look().uiz; saveLook(); applyUIZ(); },
-    lmove() { lineMode = 'fade'; try { localStorage.setItem('family-archive-lines', lineMode); } catch (x) {} syncLines(); },
+    lmove() { lineMode = 'fade'; try { STG.set('lines', lineMode); } catch (x) {} syncLines(); },
     layout() { const L = look(); L.dir = 'down'; delete L.org; delete L.cmp; L.blood = 0; redo(); },
     cards() { delete look().card; saveLook(); syncLook(); redrawTree(); },
-    boxes() { const L = look(); L.bw = 170; L.tz = 1; const g = $('genC'); if (g && g.checked) { g.checked = false; g.dispatchEvent(new Event('change', { bubbles: true })); } redo(); },
+    boxes() { const L = look(); L.bw = 170; L.tz = 1; const g = $('genC'); if (g && !g.checked) { g.checked = true; g.dispatchEvent(new Event('change', { bubbles: true })); } redo(); },
     dead() { look().dead = 'normal'; saveLook(); syncLook(); lookCSS(); },
     sur() { look().sur = 'cur'; saveLook(); syncLook(); namesOnly(); },
     ord() { look().ord = 'as'; saveLook(); syncLook(); namesOnly(); },
     a11y() { const L = look(); for (const k of ['lp', 'cv', 'sx', 'hc', 'fo', 'sp', 'rm']) delete L[k]; saveLook(); a11ySync(); a11yCSS(); applyUIZ(); },
-    panes() { autoHide = false; sideAuto = false; peek = false; try { localStorage.setItem(AK, '0'); localStorage.setItem('family-archive-side-autohide', '0'); } catch (x) {} document.querySelector('.app').classList.remove('sidecut'); syncDock(); showView(); },
+    panes() { autoHide = false; sideAuto = false; peek = false; try { STG.set('autohide', '0'); STG.set('sideautohide', '0'); } catch (x) {} document.querySelector('.app').classList.remove('sidecut'); syncDock(); showView(); },
     who() { try { localStorage.removeItem('family-archive-name'); } catch (x) {} if ($('whoI')) $('whoI').value = ''; }
   };
   document.addEventListener('click', e => {
