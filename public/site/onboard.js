@@ -4,8 +4,8 @@
  * answers are written into the tree as one normal change (so Undo and saving work as usual) and the page falls away.
  * Skip is on every step and keeps whatever was typed. Closing it (or finishing) is remembered per tree in
  * localStorage "fr-onb:<tree>", so it never nags twice and a new tree gets its own run (also a second tree in an
- * account that already has one: it runs the same name / mother / father steps, with the signed-in name filled in, but
- * skips the language / size / colour box when an earlier tree on this device already ran it).
+ * account that already has one: it runs every step again, including the language / size / colour box, with the
+ * signed-in name filled in).
  * window.__frOnboard.active is true while it is open; tour.js / phone-tour.js hold their first-visit pop-up back. */
 (function () {
   "use strict";
@@ -15,10 +15,6 @@
   var KEY = "fr-onb:" + (S.base || "start");
   function seen() { try { return !!localStorage.getItem(KEY); } catch (e) { return false; } }
   function mark() { try { localStorage.setItem(KEY, "1"); } catch (e) {} }
-  /* An earlier tree on this device already ran the intro: language, menu size and colours are device-wide settings that
-     person already chose, so a second or later tree skips the "few quick choices" box (and keeps their saved size). */
-  function repeatRun() { try { for (var i = 0; i < localStorage.length; i++) { var k = localStorage.key(i); if (k && k.indexOf("fr-onb:") === 0 && k !== KEY) return true; } } catch (e) {} return false; }
-  var REPEAT = repeatRun();
   var st = F.state, me = st && st.people && st.people.find(function (p) { return p.id === st.start; });
   var blank = st && st.people.length === 1 && !(st.fams || []).length && me && (me.n || "").trim() === "Your name" && !me.u;
   var allowed = (S.mode === "owner" || S.mode === "local") && !S.invite && !S.limited && !S.role && !F.RO;
@@ -28,7 +24,7 @@
 
   var MONTHS = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
   var EX = { d: 1 + Math.floor(Math.random() * 28), y: 1990 + Math.floor(Math.random() * 16) };
-  var A = { n: (REPEAT && S.user && S.user.name) || "", d: "", m: "", y: "", mn: "", fn: "", md: false, fd: false }, step = 0, root;
+  var A = { n: (S.user && S.user.name) || "", d: "", m: "", y: "", mn: "", fn: "", md: false, fd: false }, step = 0, root;
   var css = document.createElement("style");
   css.textContent = ".fro{position:fixed;inset:0;z-index:9500;background:var(--paper,var(--bg));color:var(--ink);font:15px/1.5 Inter,system-ui,sans-serif;overflow:auto;animation:froin .35s ease}"
     + "@keyframes froin{from{opacity:0}to{opacity:1}}@keyframes frostep{from{opacity:0;transform:translateY(14px)}to{opacity:1;transform:none}}"
@@ -165,7 +161,7 @@
   function setup(done) {
     var src = function (sel) { var e = document.querySelector(sel); return e ? e.cloneNode(true) : null; };
     var sz = src(".uizs"), ap = src("[role=group]:has([data-theme])"), pg = src("[role=group]:has([data-pal^=\"l:\"])"), dk = src("[role=group]:has([data-pal^=\"d:\"])");
-    if (REPEAT || !sz || !ap || !pg || !dk) return done();
+    if (!sz || !ap || !pg || !dk) return done();
     var sc = document.createElement("div"); sc.className = "fro-sc"; sc.setAttribute("role", "dialog"); sc.setAttribute("aria-modal", "true"); sc.setAttribute("aria-label", T("A few quick choices"));
     var box = document.createElement("div"); box.className = "fro-sb"; sc.appendChild(box); document.body.appendChild(sc);
     function h(tag, cls, html) { var e = document.createElement(tag); if (cls) e.className = cls; if (html) e.innerHTML = html; return e; }
