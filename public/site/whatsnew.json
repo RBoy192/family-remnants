@@ -1,0 +1,3 @@
+[
+{"id":"2026-12-22","date":"22 Dec","items":[{"t":"Sync settings","d":"Keep your look-and-feel choices on every device. Pick what stays on this one.","tab":"acct","sel":"#modal [data-fsync]"},{"t":"Live preview","d":"A sample card at the bottom of Settings shows colours, text size and card changes as you make them.","tab":"look","sel":null},{"t":"Suggestions","d":"Suggestions such as Large print appear at the top of Settings when they fit how you use the site.","tab":"a11y","sel":null}]}
+]
