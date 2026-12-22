@@ -39,6 +39,7 @@ import { BUILD, TREE } from "./build-id.js";
 import LATE from "../public/site/late-list.json";
 import { requestRoute } from "./requests.js";
 import { notifyOwners, notifyPrefs, saveNotify } from "./notify.js";
+import { loadSettings, saveSettings } from "./settings-sync.js";
 import { newSecret, checkCode, otpauthUri } from "./totp.js";
 import { billingRoute, limitsFor, planFor, endForDeletion, accountBlock, FREE_CAP, FREE_MAX, PLUS_FEATURES, EARLY, FREE_PEOPLE, FREE_INVITES, START_PEOPLE } from "./billing.js";
 import { isVaultText, cleanEnvelope, cleanKeys, VAULT_HEAD } from "./vault.js";
@@ -204,6 +205,8 @@ async function route(request, env) {
   if (/^\/oauth\/(google)\/callback$/.test(lower) && method === "GET") return cloudCallback(request, env, url, user, lower.split("/")[2]);
   if (lower === "/api/me/view" && method === "POST") return saveView(request, env, url, user);
   if (lower === "/api/me/notify" && method === "POST") return updateNotify(request, env, url, user);
+  if (lower === "/api/me/settings" && method === "GET") return !user ? json({ error: "signed_out" }, 401) : json({ ok: true, settings: await loadSettings(env, user) }, 200, { "cache-control": "no-store" });
+  if (lower === "/api/me/settings" && method === "POST") return pushSettings(request, env, url, user);
   if (lower === "/api/trees" && method === "POST") return createTree(request, env, url, user);
   if (lower === "/api/places" && method === "GET") return places(request, url);
   if (lower === "/api/geo" && method === "GET") return geo(request, url);
@@ -599,6 +602,8 @@ async function db(env) {
   if (!ucols.results.some((c) => c.name === "last_tree")) await env.DB.prepare("ALTER TABLE users ADD COLUMN last_tree TEXT").run();
   if (!ucols.results.some((c) => c.name === "last_view")) await env.DB.prepare("ALTER TABLE users ADD COLUMN last_view TEXT").run();
   if (!ucols.results.some((c) => c.name === "notify")) await env.DB.prepare("ALTER TABLE users ADD COLUMN notify TEXT").run();
+  // settings = look-and-feel choices that follow the account across devices (src/settings-sync.js)
+  if (!ucols.results.some((c) => c.name === "settings")) await env.DB.prepare("ALTER TABLE users ADD COLUMN settings TEXT").run();
   // recovery = hash of the account's recovery code; recovery_ok = when they confirmed they saved it
   if (!ucols.results.some((c) => c.name === "recovery")) await env.DB.prepare("ALTER TABLE users ADD COLUMN recovery TEXT").run();
   if (!ucols.results.some((c) => c.name === "recovery_ok")) await env.DB.prepare("ALTER TABLE users ADD COLUMN recovery_ok TEXT").run();
@@ -1265,6 +1270,13 @@ async function updateMe(request, env, url, user) {
   return json({ ok: true, name });
 }
 
+// Settings > Account > Sync settings: look-and-feel choices kept on the account (src/settings-sync.js)
+async function pushSettings(request, env, url, user) {
+  if (!user) return json({ error: "signed_out" }, 401);
+  const saved = await saveSettings(env, user, await readJson(request, url));
+  return saved ? json({ ok: true, settings: saved }) : json({ error: "too_big" }, 413);
+}
+
 // Settings > General > Notifications: which events email the owner (src/notify.js)
 async function updateNotify(request, env, url, user) {
   if (!user) return json({ error: "signed_out" }, 401);
@@ -1332,7 +1344,7 @@ async function treePage(env, ctx, user, url) {
   let swapped = false;
   let html = template.replace(DATA_RE, (m, a, b) => { swapped = true; return a + safe + b; });
   if (!swapped) return json({ error: "template" }, 500); // never fall back to another tree's data
-  html = html.replace("<head>", "<head>\n" + siteTag({ mode: ctx.mode, version: row.version, base: ctx.base, legacyOwner: !!ctx.legacyOwner, ...(vault ? { vault: 1, ...(ctx.primary ? await vaultOldCount(env, ctx.tree) : {}) } : {}), files: canFiles(env, ctx) ? await usage(env, ctx.tree) : null, ...(await plusSite(env, row, user)), ...(row.pass_lock && ctx.primary ? { plock: row.pass_kind === "pin" || row.pass_kind === "pattern" ? row.pass_kind : "passphrase" } : {}), user: user ? { email: user.email, name: user.name || "", ...(user.totp_on ? { two: true } : {}), ...(ctx.mode === "owner" ? { notify: await notifyPrefs(env, user.id) } : {}) } : null, ...(ctx.member ? { role: ctx.member.role, me: ctx.member.person || null } : {}), ...(ctx.scope && ctx.mode !== "owner" ? { limited: 1 } : {}), ...(ctx.invite ? { invite: ctx.invite } : {}), ...(row.show_dead && (ctx.mode === "view" || ctx.mode === "owner") ? { pp: 1 } : {}), ...(ctx.coOwner ? { coOwner: true } : {}), ...(user && ctx.mode !== "local" ? await handoverFor(env, ctx.tree, user) : {}), view: startView(ctx, row) || (user && user.last_tree === ctx.base && user.last_view ? safeJson(user.last_view) : null) }));
+  html = html.replace("<head>", "<head>\n" + siteTag({ mode: ctx.mode, version: row.version, base: ctx.base, legacyOwner: !!ctx.legacyOwner, ...(vault ? { vault: 1, ...(ctx.primary ? await vaultOldCount(env, ctx.tree) : {}) } : {}), files: canFiles(env, ctx) ? await usage(env, ctx.tree) : null, ...(await plusSite(env, row, user)), ...(user ? { settings: await loadSettings(env, user) } : {}), ...(row.pass_lock && ctx.primary ? { plock: row.pass_kind === "pin" || row.pass_kind === "pattern" ? row.pass_kind : "passphrase" } : {}), user: user ? { email: user.email, name: user.name || "", ...(user.totp_on ? { two: true } : {}), ...(ctx.mode === "owner" ? { notify: await notifyPrefs(env, user.id) } : {}) } : null, ...(ctx.member ? { role: ctx.member.role, me: ctx.member.person || null } : {}), ...(ctx.scope && ctx.mode !== "owner" ? { limited: 1 } : {}), ...(ctx.invite ? { invite: ctx.invite } : {}), ...(row.show_dead && (ctx.mode === "view" || ctx.mode === "owner") ? { pp: 1 } : {}), ...(ctx.coOwner ? { coOwner: true } : {}), ...(user && ctx.mode !== "local" ? await handoverFor(env, ctx.tree, user) : {}), view: startView(ctx, row) || (user && user.last_tree === ctx.base && user.last_view ? safeJson(user.last_view) : null) }));
   const hdrs = privateHeaders("text/html; charset=utf-8");
   if ((row.pass_lock && ctx.primary) || vault) hdrs["x-fr-nocache"] = "1"; // the offline copy must not hold a locked tree
   return new Response(html, { headers: hdrs });
@@ -1525,7 +1537,7 @@ function mergedId(data, id) {
 async function starterPage(request, env, user) {
   const res = await env.ASSETS.fetch(request);
   if (!(res.headers.get("content-type") || "").includes("text/html")) return res;
-  const ps = await plusSite(env, null, user);
+  const ps = { ...(await plusSite(env, null, user)), ...(user ? { settings: await loadSettings(env, user) } : {}) };
   const out = new HTMLRewriter()
     .on("head", { element(el) { el.prepend(siteTag({ mode: "local", version: 0, base: "", user: user ? { email: user.email, name: user.name || "" } : null, ...ps }), { html: true }); } })
     .transform(res);
@@ -1597,7 +1609,7 @@ function vs(html) { return html.replace(/(src|href)="(\/site\/[\w.\/-]+\.(?:js|c
 
 function siteTag(site) {
   return vs(lateSplit(ICONS + '\n<script>window.__SITE=' + JSON.stringify({ ...site, iq: IQ }).replace(/</g, "\\u003c") + ';</script>\n'
-    + '<script src="/site/prefs.js"></script><script src="/site/shortcuts.js"></script><script src="/site/plus.js"></script><script src="/site/phone-more.js" defer></script><script src="/site/addfile.js" defer></script>'
+    + '<script src="/site/settsync.js"></script><script src="/site/prefs.js"></script><script src="/site/shortcuts.js"></script><script src="/site/plus.js"></script><script src="/site/phone-more.js" defer></script><script src="/site/addfile.js" defer></script>'
     + '<script src="/site/vault.js"></script><script src="/site/i18n.js"></script><script src="/site/applock.js"></script><script src="/site/lockpad.js"></script><script src="/site/share.js" defer></script><script src="/site/langbar.js" defer></script><script src="/site/install.js" defer></script><link rel="stylesheet" href="/site/share.css"><link rel="stylesheet" href="/site/phone.css"><link rel="stylesheet" href="/site/phone-sys.css"><link rel="stylesheet" href="/site/phone-media.css"><link rel="stylesheet" href="/site/phone2.css">'
     + '<script src="/site/dates.js" defer></script><script src="/site/places.js" defer></script><script src="/site/map.js" defer></script><script src="/site/photos.js" defer></script><script src="/site/voice.js" defer></script><script src="/site/recipes.js" defer></script><script src="/site/interview.js" defer></script><script src="/site/poster.js" defer></script><script src="/site/reports.js" defer></script><script src="/site/tour.js" defer></script><script src="/site/onboard.js" defer></script><script src="/site/twostep-nudge.js" defer></script><script src="/site/views.js" defer></script><script src="/site/treebar.js" defer></script><script src="/site/visfloat.js" defer></script><script src="/site/phone.js" defer></script><script src="/site/phone-sys.js" defer></script><script src="/site/phone-media.js" defer></script><script src="/site/phone2.js" defer></script><script src="/site/phone-nav.js" defer></script><script src="/site/linkdrag.js" defer></script><link rel="stylesheet" href="/site/linkdrag.css"><script src="/site/sever.js" defer></script><link rel="stylesheet" href="/site/sever.css"><script src="/site/phone-add.js" defer></script><script src="/site/phone-tour.js" defer></script><script src="/site/qr.js" defer></script><script src="/site/requests.js" defer></script><script src="/site/importx.js" defer></script><script src="/site/bulk.js" defer></script><script src="/site/modes.js" defer></script><script src="/site/years.js" defer></script><script src="/site/charts.js" defer></script><script src="/site/descent.js" defer></script><script src="/site/records.js" defer></script><script src="/site/scan.js" defer></script><script src="/site/drop.js" defer></script><script src="/site/recent.js" defer></script><script src="/site/customs.js" defer></script><script src="/site/graves.js" defer></script><script src="/site/sources.js" defer></script><script src="/site/palette.js" defer></script><script src="/site/settings-ux.js" defer></script><script src="/site/restore.js" defer></script><script src="/site/setio.js" defer></script><script src="/site/settings-find.js" defer></script>'));
 }
