@@ -133,7 +133,7 @@
     if (on) return;
     MAP.forEach(function (m) { document.querySelectorAll(m[0]).forEach(function (el) {
       if (el.id === "lockB" && S.plock) return; // a lock that is already on can always be managed
-      if (!el.classList.contains("fr-pluslock")) { el.classList.add("fr-pluslock"); el.setAttribute("aria-disabled", "true"); el.setAttribute("data-plustip", "Get Plus to use this"); }
+      if (!el.classList.contains("fr-pluslock")) { el.classList.add("fr-pluslock"); el.setAttribute("aria-disabled", "true"); el.setAttribute("data-plustip", window.__frLocked && window.__frLocked(el) ? "See what this does" : "Get Plus to use this"); }
     }); });
     document.querySelectorAll("#chTop button").forEach(function (el) {
       if (CHART_STYLES[(el.textContent || "").trim()] && !el.classList.contains("fr-pluslock")) { el.classList.add("fr-pluslock"); el.setAttribute("aria-disabled", "true"); el.setAttribute("data-plustip", window.__frLocked && window.__frLocked(el) ? "See what this does" : "Get Plus to use this"); }
