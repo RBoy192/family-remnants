@@ -572,5 +572,14 @@
  "No. Family Remnants is an independent site.": "Wala. Ang Family Remnants ay isang independiyenteng site.",
  "Imports from Ancestry and MyHeritage exports work the same way. <1>More on GEDCOM</1>, or the <2>guide to moving from Ancestry</2>.": "Ganoon din ang paraan ng pag-import mula sa mga export ng Ancestry at MyHeritage. <1>Higit pa tungkol sa GEDCOM</1>, o ang <2>gabay sa paglipat mula sa Ancestry</2>.",
  "Search languages": "Maghanap ng wika",
- "No matching language": "Walang tugmang wika"
+ "No matching language": "Walang tugmang wika",
+ "Your language": "Iyong wika",
+ "Europe": "Europa",
+ "Middle East and Central Asia": "Gitnang Silangan at Gitnang Asya",
+ "South Asia": "Timog Asya",
+ "Southeast Asia and Pacific": "Timog-Silangang Asya at Pasipiko",
+ "East Asia": "Silangang Asya",
+ "Africa": "Aprika",
+ "Americas": "Amerika",
+ "Other": "Iba pa"
 }

@@ -572,5 +572,14 @@
  "No. Family Remnants is an independent site.": "የለንም። Family Remnants ራሱን የቻለ ድረ-ገጽ ነው።",
  "Imports from Ancestry and MyHeritage exports work the same way. <1>More on GEDCOM</1>, or the <2>guide to moving from Ancestry</2>.": "ከAncestry እና ከMyHeritage የወጡ ፋይሎችን ማስመጣት በተመሳሳይ መንገድ ይሠራል። <1>ስለ GEDCOM ተጨማሪ</1>፣ ወይም <2>ከAncestry የማዛወሪያ መመሪያ</2>።",
  "Search languages": "ቋንቋዎችን ይፈልጉ",
- "No matching language": "የሚዛመድ ቋንቋ የለም"
+ "No matching language": "የሚዛመድ ቋንቋ የለም",
+ "Your language": "ቋንቋዎ",
+ "Europe": "አውሮፓ",
+ "Middle East and Central Asia": "መካከለኛው ምሥራቅና መካከለኛው እስያ",
+ "South Asia": "ደቡብ እስያ",
+ "Southeast Asia and Pacific": "ደቡብ ምሥራቅ እስያና ፓሲፊክ",
+ "East Asia": "ምሥራቅ እስያ",
+ "Africa": "አፍሪካ",
+ "Americas": "አሜሪካ",
+ "Other": "ሌሎች"
 }
