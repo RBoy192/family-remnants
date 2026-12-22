@@ -1,7 +1,7 @@
 /* Settings you can carry and take back: save all settings to a file and load them on another device, switch between named
  * profiles, and undo the last settings change. Loaded late (public/site/late-list.json), General tab of Settings.
  *
- * One shared read/write helper for every setting that lives in localStorage (window.__frSettings): the settings are spread over
+ * One shared read/write helper for every setting that lives in localStorage (window.__frSettingsIO): the settings are spread over
  * about thirty "family-archive-<name>" keys (look, theme, prefs, lang, lines...). KEYS below is the list; anything not in it
  * (the passcode, drafts, caches, per-tree saved views, "seen" flags) is never exported, saved in a profile or undone.
  *   - Profile = a named copy of the settings keys except name, language and menu open/shut state (key "family-archive-profiles").
@@ -12,16 +12,16 @@
  */
 (function () {
   "use strict";
-  if (window.__frSettings) return;
+  if (window.__frSettingsIO) return;
   var P = "family-archive-", SS = "family-archive-setundo";
   var KEYS = ["prefs", "lite", "lite-auto", "lite-set", "theme", "light", "dark", "lastlight", "look", "lang", "lines", "gencol", "legend", "keys",
     "side-autohide", "autohide", "sidehide", "sidebar", "widths", "details", "view-v2", "chart", "cals", "phone", "phone2", "present-speed", "printview",
-    "private", "more", "extras", "name", "profiles"];
-  var JSONK = { prefs: 1, look: 1, keys: 1, sidehide: 1, widths: 1, "view-v2": 1, chart: 1, cals: 1, phone: 1, phone2: 1, printview: 1 };
+    "private", "more", "extras", "name", "settings", "profiles"];
+  var JSONK = { settings: 1, prefs: 1, look: 1, keys: 1, sidehide: 1, widths: 1, "view-v2": 1, chart: 1, cals: 1, phone: 1, phone2: 1, printview: 1 };
   var NOPROFILE = { name: 1, lang: 1, legend: 1, more: 1, extras: 1, profiles: 1 };
   var KEEPIFABSENT = { name: 1, lang: 1 };
   var LABEL = { prefs: "Everyday settings", lite: "Lite mode", "lite-auto": "Lite mode", "lite-set": "Lite mode", theme: "Theme", light: "Theme", dark: "Theme", lastlight: "Theme",
-    look: "Look and size", lang: "Language", lines: "Line style", gencol: "Generation colours", legend: "Key", keys: "Shortcuts", "side-autohide": "Auto-hide panes", autohide: "Auto-hide panes",
+    look: "Look and size", lang: "Language", settings: "Side panes", lines: "Line style", gencol: "Generation colours", legend: "Key", keys: "Shortcuts", "side-autohide": "Auto-hide panes", autohide: "Auto-hide panes",
     sidehide: "Side menu", sidebar: "Side pane", widths: "Pane widths", details: "Details pane", "view-v2": "Visibility", chart: "Chart style", cals: "Calendars", phone: "Phone settings",
     phone2: "Phone settings", "present-speed": "Present speed", printview: "Print view", "private": "Living people privacy", more: "Menus", extras: "Menus", name: "Your name", profiles: "Profiles" };
   var EXPORT = KEYS.filter(function (k) { return k !== "profiles"; });
@@ -283,7 +283,7 @@
   document.addEventListener("change", function (e) { if (e.target && e.target.id === "sioFile") pickFile(e.target.files && e.target.files[0]); });
   document.addEventListener("keydown", function (e) { if (e.key === "Enter" && e.target && e.target.id === "sioName") { e.preventDefault(); saveCurrent(e.target.value); } });
 
-  window.__frSettings = {
+  window.__frSettingsIO = {
     keys: EXPORT.slice(), read: read, write: function (map, list) { return write(map, list || EXPORT, null); },
     undo: undo, onChange: function (f) { listeners.push(f); }
   };
