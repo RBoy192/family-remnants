@@ -121,7 +121,16 @@
     mg: ["Te hijery amin'ny teny Malagasy ve ity tranonkala ity?","Eny","Tsia, misaotra"],
     st: ["Na u batla ho sheba sebaka sena ka Sesotho?","Ee","Che, kea leboha"],
     tn: ["A o batla go bona websaete eno ka Setswana?","Ee","Nnyaa, ke a leboga"],
-    ny: ["Kodi mukufuna kuona tsambali mu Chichewa?","Inde","Ayi, zikomo"]
+    ny: ["Kodi mukufuna kuona tsambali mu Chichewa?","Inde","Ayi, zikomo"],
+    mi: ["Kei te hiahia koe ki te tiro i tēnei pae tukutuku ki te reo Māori?", "Āe", "Kāo, mauruuru"],
+    sm: ["E te manaʻo e vaʻai i lenei saite i le gagana Sāmoa?", "Ioe", "Leai, faʻafetai"],
+    haw: ["Makemake ʻoe e nānā i kēia pūnaewele ma ka ʻōlelo Hawaiʻi?", "ʻAe", "ʻAʻole, mahalo"],
+    to: ["Te ke fie sio ki he uepisaiti ni ʻi he lea faka-Tonga?", "ʻIo", "ʻIkai, malō"],
+    fj: ["O inaki mo raica na wepsaiti oqo ena vosa vakaviti?", "Io", "Sega, vinaka"],
+    ceb: ["Gusto ba nimo tan-awon kini nga website sa Cebuano?", "Oo", "Dili, salamat"],
+    ilo: ["Kayatmo kadi a kitaen daytoy a website iti Ilokano?", "Wen", "Saan, agyamanak"],
+    hmn: ["Koj puas xav saib lub vev xaib no ua lus Hmoob?", "Yog", "Tsis yog, ua tsaug"],
+    lo: ["ທ່ານຕ້ອງການເບິ່ງເວັບໄຊນີ້ເປັນພາສາລາວບໍ?", "ແມ່ນ", "ບໍ່, ຂອບໃຈ"]
   };
   var RTL = { ar: 1, ur: 1, "pa-Arab": 1, fa: 1, ps: 1, ckb: 1, ug: 1, sd: 1, ks: 1, yi: 1 };
 
