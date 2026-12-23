@@ -104,7 +104,12 @@
     qu: ["Kay p'anqata Runasimipi qhawarinkichu?","Arí","Manan, yusulpayki"],
     gn: ["Ehecha ko tenda Avañe'ẽme?","Héẽ","Nahániri, aguyje"],
     jam: ["Yuh waan si dis sait inna Patwa?","Yes","No, tenk yuh"],
-    nah: ["¿Cuix ticnequi ticitta inin tlahcuilolamatl ipan nahuatlahtolli?","Quemah","Amo, tlazohcamati"]
+    nah: ["¿Cuix ticnequi ticitta inin tlahcuilolamatl ipan nahuatlahtolli?","Quemah","Amo, tlazohcamati"],
+    af: ["Wil jy hierdie webwerf in Afrikaans sien?", "Ja", "Nee, dankie"],
+    yo: ["Ṣé o fẹ́ wo ojúlé yìí ní èdè Yorùbá?", "Bẹ́ẹ̀ ni", "Rárá, ẹ ṣé"],
+    ig: ["Ị chọrọ ileba saịtị a n'asụsụ Igbo?", "Ee", "Mba, daalụ"],
+    zu: ["Ungathanda ukubona le webhusayithi ngesiZulu?", "Yebo", "Cha, ngiyabonga"],
+    so: ["Ma rabtaa inaad degelkan ku aragto Soomaali?", "Haa", "Maya, mahadsanid"]
   };
   var RTL = { ar: 1, ur: 1, "pa-Arab": 1, fa: 1, ps: 1, ckb: 1, ug: 1, sd: 1, ks: 1, yi: 1 };
 
