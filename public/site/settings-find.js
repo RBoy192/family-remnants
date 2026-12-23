@@ -194,11 +194,6 @@
       "#modal .sfbox button:hover{background:var(--sel)}",
       "#modal .sfonly{display:flex;align-items:center;gap:7px;font-size:13px;color:var(--mute);cursor:pointer;white-space:nowrap}",
       "#modal .sfonly input{width:18px;height:18px;accent-color:var(--fern);cursor:pointer;margin:0}",
-      "#modal .sfonly .sfd{margin:0}",
-      "#modal [data-chg]>:is(.sth,.sthr,summary){position:relative}",
-      "#modal [data-chg]>:is(.sth,.sthr,summary)::before{content:'';position:absolute;inset-inline-start:-13px;top:50%;margin-top:-3px;width:7px;height:7px;border-radius:50%;background:var(--fern)}",
-      "#modal .setabs button[data-chg]::after{content:'';display:inline-block;width:6px;height:6px;border-radius:50%;background:var(--fern);margin-inline-start:6px;vertical-align:2px}",
-      "#modal .sfonly .sfd,#modal .sfmark{display:inline-block;width:7px;height:7px;border-radius:50%;background:var(--fern)}",
       "#modal .sflink{flex:none;border:0;background:none;color:var(--mute);width:26px;height:26px;border-radius:6px;display:inline-flex;align-items:center;justify-content:center;cursor:pointer;padding:0;margin-inline-start:4px;position:relative}",
       "#modal .sthr .sflink{margin-inline-end:auto}",
       "#modal .sflink:hover,#modal .sflink:focus-visible{background:var(--sel);color:var(--fern)}",
@@ -221,7 +216,7 @@
     wrap.innerHTML = '<div class="sfbar"><div class="sfbox"><svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>' +
       '<input type="search" id="sfIn" autocomplete="off" spellcheck="false" placeholder="' + esc(T("Search settings")) + '" aria-label="' + esc(T("Search settings")) + '">' +
       '<button type="button" id="sfClear" hidden aria-label="' + esc(T("Clear search")) + '">✕</button></div>' +
-      '<label class="sfonly"><input type="checkbox" id="sfOnly"><span class="sfd" aria-hidden="true"></span><span>' + esc(T("Show only what I changed")) + '</span></label></div>' +
+      '<label class="sfonly"><input type="checkbox" id="sfOnly"><span>' + esc(T("Show only what I changed")) + '</span></label></div>' +
       '<div class="srOnly" id="sfStat" role="status" aria-live="polite" style="position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)"></div>';
     tabs.parentNode.insertBefore(wrap, tabs); wrap.appendChild(tabs);
     none = document.createElement("div"); none.className = "sfnone"; none.hidden = true; none.setAttribute("role", "status");
