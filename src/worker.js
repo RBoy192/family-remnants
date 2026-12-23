@@ -693,7 +693,7 @@ let FAMILY_TITLE = ""; // set per request from the FAMILY_TITLE variable in the 
 function familyPage(env) {
   const title = env.FAMILY_TITLE || "Family tree", a = env.SIDE_A || "First", b = env.SIDE_B || "Second";
   const js = (v) => JSON.stringify(String(v)).slice(1, -1).replace(/</g, "\\u003c"); // inside the page's names script (window.__NAMES)
-  return familyHtml.replaceAll("__JS_FAMILY_TITLE__", js(title)).replaceAll("__JS_SIDE_A__", js(a)).replaceAll("__JS_SIDE_B__", js(b))
+  return familyHtml.replaceAll("__JS_FAMILY_TITLE__", js(title)).replaceAll("__JS_SIDE_A__", js(a)).replaceAll("__JS_SIDE_B__", js(b)).replaceAll("__JS_BRANCH_LINKS__", js(env.BRANCH_LINKS || '{"s":[],"z":[]}'))
     .replaceAll("__FAMILY_TITLE__", title).replaceAll("__SIDE_A_LABEL__", a + "'s side").replaceAll("__SIDE_B_LABEL__", b + "'s side");
 }
 function shownTitle(id, text) { const t = treeTitle(text); return id === FAMILY && t === "Family tree" && FAMILY_TITLE ? FAMILY_TITLE : t; }
