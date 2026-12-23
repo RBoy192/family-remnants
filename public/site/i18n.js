@@ -15,7 +15,7 @@
  */
 (function () {
   "use strict";
-  var V = "91";
+  var V = "92";
   var KEY = "family-archive-lang", DKEY = "family-archive-i18n";
   // [code, name in its own language, name in English, right to left]
   var LANGS = [
@@ -118,6 +118,11 @@
     ["gn", "Avañe'ẽ", "Guarani"],
     ["jam", "Patwa", "Jamaican Patois"],
     ["nah", "Nāhuatl", "Nahuatl"],
+    ["af", "Afrikaans", "Afrikaans"],
+    ["yo", "Yorùbá", "Yoruba"],
+    ["ig", "Igbo", "Igbo"],
+    ["zu", "isiZulu", "Zulu"],
+    ["so", "Soomaali", "Somali"],
     ["om", "Afaan Oromoo", "Oromo"],
     ["ti", "ትግርኛ", "Tigrinya"],
     ["sn", "chiShona", "Shona"],
@@ -143,7 +148,7 @@
     id: 3, vi: 3, tl: 3, ms: 3, th: 3,
     my: 3, km: 3, jv: 3,
     "zh-Hans": 4, "zh-Hant-HK": 4, ja: 4, ko: 4,
-    sw: 5, ha: 5, am: 5, pcm: 5,
+    sw: 5, ha: 5, am: 5, pcm: 5, af: 5, yo: 5, ig: 5, zu: 5, so: 5,
     om: 5, ti: 5, sn: 5, xh: 5, wo: 5, rw: 5, ln: 5, ak: 5, mg: 5, st: 5, tn: 5, ny: 5,
     "es-419": 6, "pt-PT": 0, ht: 6, qu: 6, gn: 6, jam: 6, nah: 6
   };
