@@ -36,7 +36,11 @@ jobs:
         run: |
           if [ "${{ github.event_name }}" != "schedule" ]; then echo "build=true" >> "$GITHUB_OUTPUT"; exit 0; fi
           last=$(gh api "repos/${{ github.repository }}/releases/latest" --jq .target_commitish 2>/dev/null || true)
+          # the release commit can be gone after a history rewrite: fall back to the newest "App build" commit on main (CI writes one per shipped build)
           if [ -z "$last" ] || ! git cat-file -e "$last^{commit}" 2>/dev/null; then
+            last=$(git log --grep="^App build" -1 --format=%H origin/main || true)
+          fi
+          if [ -z "$last" ]; then
             echo "No usable last release; building"; echo "build=true" >> "$GITHUB_OUTPUT"; exit 0
           fi
           n=$(git log --no-merges --invert-grep --grep='^App build' --format=%H "$last..origin/main" | wc -l)
