@@ -33,9 +33,21 @@ export function deviceKind(ua) {
   if (/Mobi|iPhone|iPod|Android/i.test(ua)) return "phone";
   return "computer";
 }
+// The first language tag of Accept-Language, reduced to the language. For Chinese only, the script or region
+// is kept too, so Simplified, Traditional and Hong Kong/Macau can be told apart. Only the tag is used (no IP, no string).
+// A tag shows the script and region a browser is set to, not the spoken dialect: zh-HK suggests Cantonese but does not prove it.
 export function langKind(al) {
-  const m = /^\s*([a-z]{2,3})(?:[-_;,\s]|$)/i.exec(String(al || ""));
-  return m ? m[1].toLowerCase() : "none";
+  const first = String(al || "").split(",")[0].split(";")[0].trim().toLowerCase().replace(/_/g, "-");
+  const m = /^([a-z]{2,3})((?:-[a-z0-9]{2,8})*)$/.exec(first);
+  if (!m) return "none";
+  const base = m[1];
+  if (base !== "zh") return base;
+  const subs = m[2].split("-").filter(Boolean);
+  const region = subs.find((s) => /^[a-z]{2}$/.test(s) || /^\d{3}$/.test(s)) || "";
+  if (["hk", "mo"].includes(region)) return "zh-hk";
+  if (subs.includes("hant") || region === "tw") return "zh-tw";
+  if (subs.includes("hans") || ["cn", "sg"].includes(region)) return "zh-cn";
+  return "zh";
 }
 export function sourceKind(ref, host) {
   if (!ref) return "direct";
@@ -101,7 +113,7 @@ function hbars(rows, opt = {}) {
   return `<ul class="hb">${rows.map((r) => `<li><span class="hl">${esc(r.label)}</span><span class="hr"><i style="width:${Math.max(r.n ? 2 : 0, Math.round((r.n / top) * 100))}%"></i></span><span class="hn">${fmt(r.n)}${base ? ` <small>${pct(r.n, base)}%</small>` : ""}${r.note ? ` <small>${esc(r.note)}</small>` : ""}</span></li>`).join("")}</ul>`;
 }
 
-const LANGS = { en: "English", es: "Spanish", fr: "French", de: "German", pt: "Portuguese", it: "Italian", ar: "Arabic", fa: "Persian", ur: "Urdu", hi: "Hindi", bn: "Bengali", tr: "Turkish", ru: "Russian", uk: "Ukrainian", pl: "Polish", nl: "Dutch", zh: "Chinese", ja: "Japanese", ko: "Korean", vi: "Vietnamese", id: "Indonesian", th: "Thai", he: "Hebrew", sv: "Swedish", el: "Greek", ro: "Romanian", cs: "Czech", hu: "Hungarian", tl: "Filipino", fil: "Filipino", ku: "Kurdish", none: "Not sent" };
+const LANGS = { en: "English", es: "Spanish", fr: "French", de: "German", pt: "Portuguese", it: "Italian", ar: "Arabic", fa: "Persian", ur: "Urdu", hi: "Hindi", bn: "Bengali", tr: "Turkish", ru: "Russian", uk: "Ukrainian", pl: "Polish", nl: "Dutch", zh: "Chinese (variant not recorded)", "zh-cn": "Chinese (Simplified)", "zh-tw": "Chinese (Traditional)", "zh-hk": "Chinese (Traditional, Hong Kong/Macau)", ja: "Japanese", ko: "Korean", vi: "Vietnamese", id: "Indonesian", th: "Thai", he: "Hebrew", sv: "Swedish", el: "Greek", ro: "Romanian", cs: "Czech", hu: "Hungarian", tl: "Filipino", fil: "Filipino", ku: "Kurdish", none: "Not sent" };
 const SRC = { direct: "Typed or bookmarked", search: "Search engine", social: "Social sites", other: "Other websites", internal: "From our own pages" };
 const DEV = { phone: "Phone", tablet: "Tablet", computer: "Computer", bot: "Bots and previews" };
 const PATHN = { "/": "Front page", "/start": "Starter tree (/start)", "/signup": "Sign-up page", "/login": "Log-in page", "/download": "Download page", "/privacy": "Privacy policy", "/terms": "Terms", "/how-it-works": "How it works", "/guides": "Guides index" };
