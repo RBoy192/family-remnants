@@ -64,7 +64,18 @@
     uz: ["Bu saytni oʻzbek tilida koʻrasizmi?", "Ha", "Yoʻq, rahmat"],
     az: ["Bu sayta Azərbaycan dilində baxmaq istəyirsiniz?", "Bəli", "Xeyr, təşəkkür edirəm"],
     hy: ["Դիտե՞լ այս կայքը հայերենով:", "Այո", "Ոչ, շնորհակալություն"],
-    bs: ["Prikazati ovu stranicu na bosanskom?", "Da", "Ne, hvala"]
+    bs: ["Prikazati ovu stranicu na bosanskom?", "Da", "Ne, hvala"],
+    da: ["Se dette websted på dansk?", "Ja", "Nej tak"],
+    nb: ["Vis dette nettstedet på norsk?", "Ja", "Nei takk"],
+    fi: ["Näytetäänkö sivusto suomeksi?", "Kyllä", "Ei kiitos"],
+    hu: ["Megtekinti az oldalt magyarul?", "Igen", "Nem, köszönöm"],
+    bg: ["Да се покаже ли сайтът на български?", "Да", "Не, благодаря"],
+    sr: ["Прегледати овај сајт на српском?", "Да", "Не, хвала"],
+    hr: ["Prikazati ovu stranicu na hrvatskom?", "Da", "Ne, hvala"],
+    sk: ["Zobraziť túto stránku v slovenčine?", "Áno", "Nie, ďakujem"],
+    ca: ["Vols veure aquest lloc en català?", "Sí", "No, gràcies"],
+    lt: ["Peržiūrėti šią svetainę lietuviškai?", "Taip", "Ne, ačiū"],
+    sl: ["Ogledate si to spletno mesto v slovenščini?", "Da", "Ne, hvala"]
   };
   var RTL = { ar: 1, ur: 1, "pa-Arab": 1, fa: 1, ps: 1, ckb: 1, ug: 1, sd: 1, ks: 1 };
 
