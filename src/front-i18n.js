@@ -98,6 +98,13 @@ export const FRONT_LANGS = [
   ["lb", "lb", "Lëtzebuergesch", 0, "Luxembourgish"],
   ["sr-latn", "sr-Latn", "Srpski (latinica)", 0, "Serbian (Latin)"],
   ["yi", "yi", "ייִדיש", 1, "Yiddish"],
+  ["es-419", "es-419", "Español (Latinoamérica)", 0, "Spanish (Latin America)"],
+  ["pt-pt", "pt-PT", "Português (Portugal)", 0, "Portuguese (Portugal)"],
+  ["ht", "ht", "Kreyòl ayisyen", 0, "Haitian Creole"],
+  ["qu", "qu", "Runasimi", 0, "Quechua"],
+  ["gn", "gn", "Avañe'ẽ", 0, "Guarani"],
+  ["jam", "jam", "Patwa", 0, "Jamaican Patois"],
+  ["nah", "nah", "Nāhuatl", 0, "Nahuatl"],
 ];
 // Region of each language in the globe's list (same table as REGION in public/site/i18n.js; tools/lang-regions-check.mjs
 // compares them). A language missing here still shows, under "Other".
@@ -110,6 +117,7 @@ const REGION = {
   id: 3, vi: 3, tl: 3, ms: 3, th: 3,
   "zh-Hans": 4, "zh-Hant-HK": 4, ja: 4, ko: 4,
   sw: 5, ha: 5, am: 5, pcm: 5,
+  "es-419": 6, "pt-PT": 0, ht: 6, qu: 6, gn: 6, jam: 6, nah: 6,
 };
 export const regionOf = (code) => (typeof REGION[code] === "number" ? REGIONS[REGION[code]] : "Other");
 export const REGION_TABLE = REGION;
@@ -118,7 +126,7 @@ export const langBySlug = (slug) => (slug !== "en" && BY_SLUG.get(slug)) || null
 
 // "/es/guides/import-gedcom" -> ["es", "/guides/import-gedcom"]; null when the first part isn't a language
 export function splitLang(path) {
-  const m = /^\/([a-z]{2,3}(?:-[a-z]{2,4}){0,2})(\/.*)?$/.exec(path);
+  const m = /^\/([a-z]{2,3}(?:-[a-z0-9]{2,4}){0,2})(\/.*)?$/.exec(path);
   if (!m || !langBySlug(m[1])) return null;
   return [m[1], m[2] || "/"];
 }
