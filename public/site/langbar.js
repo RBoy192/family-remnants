@@ -89,7 +89,14 @@
     be: ["Паказаць гэты сайт па-беларуску?","Так","Не, дзякуй"],
     lb: ["Dëse Site op Lëtzebuergesch weisen?","Jo","Neen, merci"],
     "sr-Latn": ["Prikazati ovaj sajt na srpskom (latinica)?","Da","Ne, hvala"],
-    yi: ["צו ווײַזן דעם זײַט אױף ייִדיש?","יאָ","ניין, אַ דאַנק"]
+    yi: ["צו ווײַזן דעם זײַט אױף ייִדיש?","יאָ","ניין, אַ דאַנק"],
+    "es-419": ["¿Ver este sitio en español latinoamericano?","Sí","No, gracias"],
+    "pt-PT": ["Ver este site em português europeu?","Sim","Não, obrigado"],
+    ht: ["Wè sit sa a an Kreyòl ayisyen?","Wi","Non, mèsi"],
+    qu: ["Kay p'anqata Runasimipi qhawarinkichu?","Arí","Manan, yusulpayki"],
+    gn: ["Ehecha ko tenda Avañe'ẽme?","Héẽ","Nahániri, aguyje"],
+    jam: ["Yuh waan si dis sait inna Patwa?","Yes","No, tenk yuh"],
+    nah: ["¿Cuix ticnequi ticitta inin tlahcuilolamatl ipan nahuatlahtolli?","Quemah","Amo, tlazohcamati"]
   };
   var RTL = { ar: 1, ur: 1, "pa-Arab": 1, fa: 1, ps: 1, ckb: 1, ug: 1, sd: 1, ks: 1, yi: 1 };
 
@@ -106,6 +113,8 @@
     }
     if (p === "pa") return /-(arab|pk)/.test(t) ? "pa-Arab" : "";
     if (p === "fil") return "tl";
+    if (p === "es" && /-(419|mx|ar|cl|co|pe|ve|ec|gt|cu|bo|do|hn|py|sv|ni|cr|pa|uy|pr|us)$/.test(t)) return "es-419";
+    if (p === "pt" && /-(pt|ao|mz|cv|gw|st|tl)$/.test(t)) return "pt-PT";
     if (p === "sr" && /-latn/.test(t)) return "sr-Latn";
     if (p === "nb" || p === "nn") return "";
     for (var c in T) if (c.toLowerCase() === p) return c;
@@ -129,7 +138,7 @@
     else { if (get(KEY) || window.__i18n.lang !== "en") return; }
     if (cur === want) return;
 
-    var path = location.pathname, m = /^\/([a-z]{2,3}(?:-[a-z]{2,4}){0,2})(\/.*)?$/.exec(path.toLowerCase());
+    var path = location.pathname, m = /^\/([a-z]{2,3}(?:-[a-z0-9]{2,4}){0,2})(\/.*)?$/.exec(path.toLowerCase());
     var isLangPath = !!m && m[1] !== "en" && !!document.querySelector('link[rel="alternate"][hreflang="' + (match(m[1]) || m[1]) + '"]');
     var base = isLangPath ? (m[2] || "/") : path;
     var slug = want.toLowerCase();

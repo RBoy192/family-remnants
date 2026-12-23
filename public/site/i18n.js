@@ -15,7 +15,7 @@
  */
 (function () {
   "use strict";
-  var V = "89";
+  var V = "90";
   var KEY = "family-archive-lang", DKEY = "family-archive-i18n";
   // [code, name in its own language, name in English, right to left]
   var LANGS = [
@@ -102,7 +102,14 @@
     ["be", "Беларуская", "Belarusian"],
     ["lb", "Lëtzebuergesch", "Luxembourgish"],
     ["sr-Latn", "Srpski (latinica)", "Serbian (Latin)"],
-    ["yi", "ייִדיש", "Yiddish", 1]
+    ["yi", "ייִדיש", "Yiddish", 1],
+    ["es-419", "Español (Latinoamérica)", "Spanish (Latin America)"],
+    ["pt-PT", "Português (Portugal)", "Portuguese (Portugal)"],
+    ["ht", "Kreyòl ayisyen", "Haitian Creole"],
+    ["qu", "Runasimi", "Quechua"],
+    ["gn", "Avañe'ẽ", "Guarani"],
+    ["jam", "Patwa", "Jamaican Patois"],
+    ["nah", "Nāhuatl", "Nahuatl"]
   ];
   // Region of each language in the picker. A language missing here still shows, under "Other".
   // (The front page picker keeps the same table in src/front-i18n.js; tools/lang-regions-check.mjs checks both.)
@@ -114,7 +121,8 @@
     or: 2, as: 2, sd: 2, mai: 2, kok: 2, bo: 2, sat: 2, ks: 2,
     id: 3, vi: 3, tl: 3, ms: 3, th: 3,
     "zh-Hans": 4, "zh-Hant-HK": 4, ja: 4, ko: 4,
-    sw: 5, ha: 5, am: 5, pcm: 5
+    sw: 5, ha: 5, am: 5, pcm: 5,
+    "es-419": 6, "pt-PT": 0, ht: 6, qu: 6, gn: 6, jam: 6, nah: 6
   };
   function regionOf(code) { var r = REGION[code]; return typeof r === "number" ? REGIONS[r] : "Other"; }
   var byCode = {};
