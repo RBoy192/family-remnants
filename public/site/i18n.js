@@ -474,6 +474,9 @@
     ".fr-langgrid button:focus-visible{border-color:var(--fern,#2f5d3a)}" +
     ".fr-langgrid button[aria-checked=true]{background:var(--fern,#2f5d3a);color:var(--fernink,var(--fern-ink,#fff))}" +
     ".fr-langgrid button small{font-size:11px;opacity:.7;line-height:1.2}" +
+    ".fr-langcell{min-width:0;display:flex;flex-direction:column;gap:2px}.fr-langcell>button:first-child{flex:1 1 auto;min-width:0}" +
+    ".fr-langgrid button.fr-langdel{align-self:center;min-height:0;padding:1px 10px;margin:0 0 2px;font-size:11px;line-height:1.5;border:1px solid var(--line,rgba(127,127,127,.45));border-radius:6px;background:transparent;color:inherit;opacity:.75;flex:none}" +
+    ".fr-langgrid button.fr-langdel:hover,.fr-langgrid button.fr-langdel:focus-visible{opacity:1;border-color:#b3412f;color:#b3412f;outline:none}" +
     ".fr-langgrid button[aria-checked=true] small{opacity:.9}" +
     "@media(max-width:760px){.fr-langrow{grid-template-columns:repeat(auto-fill,minmax(104px,1fr))}}" +
     "@media(max-width:359px){.fr-langrow{grid-template-columns:repeat(2,minmax(0,1fr))}}" +
@@ -583,22 +586,33 @@
     function place() {
       var keepFocus = g.contains(document.activeElement) && document.activeElement.dataset.lang ? document.activeElement : null;
       g.textContent = "";
-      var groups = [["Your language", bs.filter(function (b) { return b.dataset.lang === lang || b.dataset.lang === "en"; })]];
+      // apps: languages whose pack is on the device sit under "Your language" too (each with a Delete), and not again in their region
+      var onDevice = function (b) { return b.dataset.lang !== "en" && !!window.__frPacks && window.__frPacks.has(b.dataset.lang); };
+      var mine = function (b) { return b.dataset.lang === lang || b.dataset.lang === "en" || onDevice(b); };
+      var groups = [["Your language", bs.filter(mine)]];
       REGIONS.concat(["Other"]).forEach(function (r) {
-        groups.push([r, bs.filter(function (b) { return b.dataset.lang !== lang && b.dataset.lang !== "en" && regionOf(b.dataset.lang) === r; })]);
+        groups.push([r, bs.filter(function (b) { return !mine(b) && regionOf(b.dataset.lang) === r; })]);
       });
       groups.forEach(function (gr) {
         if (!gr[1].length) return;
         var sec = document.createElement("section"); sec.className = "fr-langreg";
         var h = document.createElement("h4"); h.className = "fr-langh"; h.dataset.en = gr[0]; h.textContent = tr(gr[0], 0) || gr[0];
         var row = document.createElement("div"); row.className = "fr-langrow";
-        gr[1].forEach(function (b) { row.appendChild(b); });
+        gr[1].forEach(function (b) {
+          if (gr[0] !== "Your language" || !onDevice(b)) { row.appendChild(b); return; }
+          var cell = document.createElement("div"); cell.className = "fr-langcell"; b._cell = cell;
+          var x = document.createElement("button"); x.type = "button"; x.className = "fr-langdel";
+          var del = tr("Delete", 0) || "Delete", nm = b.querySelector("span");
+          x.textContent = del; x.setAttribute("aria-label", del + ": " + (nm ? nm.textContent : b.dataset.lang)); x.title = x.getAttribute("aria-label");
+          x.addEventListener("click", function (e) { e.preventDefault(); e.stopPropagation(); window.__frPacks.del(b.dataset.lang); });
+          cell.appendChild(b); cell.appendChild(x); row.appendChild(cell);
+        });
         sec.appendChild(h); sec.appendChild(row); g.appendChild(sec);
       });
       if (keepFocus) keepFocus.focus();
     }
     function sync() {
-      [].forEach.call(g.querySelectorAll(".fr-langreg"), function (sec) { sec.hidden = !sec.querySelector("button:not([hidden])"); });
+      [].forEach.call(g.querySelectorAll(".fr-langreg"), function (sec) { sec.hidden = !sec.querySelector("button[data-lang]:not([hidden])"); });
     }
     g._place = place;
     place();
@@ -607,7 +621,7 @@
     function rove(list, j) { bs.forEach(function (b) { b.tabIndex = -1; }); list[j].tabIndex = 0; list[j].focus(); }
     f.addEventListener("input", function () {
       var q = fold(f.value).trim().split(/\s+/).filter(Boolean), n = 0;
-      bs.forEach(function (b) { var ok = q.every(function (w) { return b.dataset.q.indexOf(w) >= 0; }); b.hidden = !ok; if (ok) n++; });
+      bs.forEach(function (b) { var ok = q.every(function (w) { return b.dataset.q.indexOf(w) >= 0; }); b.hidden = !ok; if (b._cell) b._cell.hidden = !ok; if (ok) n++; });
       none.hidden = n > 0; sync();
       var on = vis(); if (on.length && !on.some(function (b) { return b.tabIndex === 0; })) { bs.forEach(function (b) { b.tabIndex = -1; }); on[0].tabIndex = 0; }
     });
@@ -644,6 +658,8 @@
     return box;
   }
   var grids = [];
+  // the offline apps changed their packs (downloaded or deleted): move the languages between "Your language" and the regions
+  window.addEventListener("fr-packs", function () { paintPickers(); });
   // Settings and the first-run screen: the same grid, applied straight away
   function select(id) {
     var g = grid(function (c) { setLang(c); }, id);
