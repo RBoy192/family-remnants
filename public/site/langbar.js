@@ -75,9 +75,23 @@
     sk: ["Zobraziť túto stránku v slovenčine?", "Áno", "Nie, ďakujem"],
     ca: ["Vols veure aquest lloc en català?", "Sí", "No, gràcies"],
     lt: ["Peržiūrėti šią svetainę lietuviškai?", "Taip", "Ne, ačiū"],
-    sl: ["Ogledate si to spletno mesto v slovenščini?", "Da", "Ne, hvala"]
+    sl: ["Ogledate si to spletno mesto v slovenščini?", "Da", "Ne, hvala"],
+    lv: ["Skatīt šo vietni latviski?","Jā","Nē, paldies"],
+    et: ["Kas näidata seda saiti eesti keeles?","Jah","Ei, aitäh"],
+    sq: ["Ta shfaqim këtë faqe në shqip?","Po","Jo, faleminderit"],
+    mk: ["Да се прикаже ли сајтот на македонски?","Да","Не, благодарам"],
+    is: ["Viltu skoða vefinn á íslensku?","Já","Nei takk"],
+    ga: ["An bhfuil fonn ort an suíomh seo a fheiceáil as Gaeilge?","Tá","Níl, go raibh maith agat"],
+    cy: ["Gweld y wefan hon yn Gymraeg?","Ie","Na, diolch"],
+    eu: ["Webgune hau euskaraz ikusi nahi duzu?","Bai","Ez, eskerrik asko"],
+    gl: ["Queres ver este sitio en galego?","Si","Non, grazas"],
+    mt: ["Tixtieq tara dan is-sit bil-Malti?","Iva","Le, grazzi"],
+    be: ["Паказаць гэты сайт па-беларуску?","Так","Не, дзякуй"],
+    lb: ["Dëse Site op Lëtzebuergesch weisen?","Jo","Neen, merci"],
+    "sr-Latn": ["Prikazati ovaj sajt na srpskom (latinica)?","Da","Ne, hvala"],
+    yi: ["צו ווײַזן דעם זײַט אױף ייִדיש?","יאָ","ניין, אַ דאַנק"]
   };
-  var RTL = { ar: 1, ur: 1, "pa-Arab": 1, fa: 1, ps: 1, ckb: 1, ug: 1, sd: 1, ks: 1 };
+  var RTL = { ar: 1, ur: 1, "pa-Arab": 1, fa: 1, ps: 1, ckb: 1, ug: 1, sd: 1, ks: 1, yi: 1 };
 
   function get(k) { try { return localStorage.getItem(k); } catch (e) { return null; } }
   function set(k, v) { try { localStorage.setItem(k, v); } catch (e) {} }
@@ -92,6 +106,7 @@
     }
     if (p === "pa") return /-(arab|pk)/.test(t) ? "pa-Arab" : "";
     if (p === "fil") return "tl";
+    if (p === "sr" && /-latn/.test(t)) return "sr-Latn";
     if (p === "nb" || p === "nn") return "";
     for (var c in T) if (c.toLowerCase() === p) return c;
     return "";
