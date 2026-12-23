@@ -10,12 +10,16 @@
 // Left out on purpose: /privacy, /terms (src/legal.js) and the admin page (src/admin-stats.js) stay English.
 import fs from "node:fs";
 import path from "node:path";
+import crypto from "node:crypto";
 import { fileURLToPath } from "node:url";
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const rel = (...p) => path.join(ROOT, ...p);
 const APP_DIR = rel("public/site/i18n"), FRONT_DIR = rel("public/site/i18n/front");
 const BASE_FILE = rel("tools/i18n-baseline.json");
+const PERSONAL_FILE = rel("tools/i18n-personal.json"); // SHA-256 of personal-name strings: never listed, never stored as text
+const personalSet = new Set(fs.existsSync(PERSONAL_FILE) ? JSON.parse(fs.readFileSync(PERSONAL_FILE, "utf8")).sha256 : []);
+const isPersonal = (text) => personalSet.has(crypto.createHash("sha256").update(text).digest("hex"));
 const args = new Set(process.argv.slice(2));
 const norm = (s) => s.replace(/\s+/g, " ").trim();
 const readJson = (f) => JSON.parse(fs.readFileSync(f, "utf8"));
@@ -127,12 +131,12 @@ async function appMissing() {
 const front = await frontMissing();
 const app = await appMissing();
 if (args.has("--baseline")) {
-  fs.writeFileSync(BASE_FILE, JSON.stringify({ note: "App strings judged fine to leave out of the dictionaries (server-only text, code words). Regenerate with: node tools/i18n-check.mjs --baseline", known: app.map((a) => a.text).sort() }, null, 1) + "\n");
+  fs.writeFileSync(BASE_FILE, JSON.stringify({ note: "App strings judged fine to leave out of the dictionaries (server-only text, code words). Regenerate with: node tools/i18n-check.mjs --baseline", known: app.map((a) => a.text).filter((t) => !isPersonal(t)).sort() }, null, 1) + "\n");
   console.log(`baseline written: ${app.length} strings`);
   process.exit(0);
 }
 const known = new Set(fs.existsSync(BASE_FILE) ? readJson(BASE_FILE).known : []);
-const fresh = app.filter((a) => !known.has(a.text));
+const fresh = app.filter((a) => !known.has(a.text) && !isPersonal(a.text));
 const report = { front, app: fresh };
 if (args.has("--json")) console.log(JSON.stringify(report, null, 1));
 else {
