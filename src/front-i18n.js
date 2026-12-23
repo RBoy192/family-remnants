@@ -113,6 +113,18 @@ export const FRONT_LANGS = [
   ["gn", "gn", "Avañe'ẽ", 0, "Guarani"],
   ["jam", "jam", "Patwa", 0, "Jamaican Patois"],
   ["nah", "nah", "Nāhuatl", 0, "Nahuatl"],
+  ["om", "om", "Afaan Oromoo", 0, "Oromo"],
+  ["ti", "ti", "ትግርኛ", 0, "Tigrinya"],
+  ["sn", "sn", "chiShona", 0, "Shona"],
+  ["xh", "xh", "isiXhosa", 0, "Xhosa"],
+  ["wo", "wo", "Wolof", 0, "Wolof"],
+  ["rw", "rw", "Kinyarwanda", 0, "Kinyarwanda"],
+  ["ln", "ln", "Lingála", 0, "Lingala"],
+  ["ak", "ak", "Akan", 0, "Akan"],
+  ["mg", "mg", "Malagasy", 0, "Malagasy"],
+  ["st", "st", "Sesotho", 0, "Sesotho"],
+  ["tn", "tn", "Setswana", 0, "Setswana"],
+  ["ny", "ny", "Chichewa", 0, "Chichewa"],
 ];
 // Region of each language in the globe's list (same table as REGION in public/site/i18n.js; tools/lang-regions-check.mjs
 // compares them). A language missing here still shows, under "Other".
@@ -127,6 +139,7 @@ const REGION = {
   my: 3, km: 3, jv: 3,
   "zh-Hans": 4, "zh-Hant-HK": 4, ja: 4, ko: 4,
   sw: 5, ha: 5, am: 5, pcm: 5,
+  om: 5, ti: 5, sn: 5, xh: 5, wo: 5, rw: 5, ln: 5, ak: 5, mg: 5, st: 5, tn: 5, ny: 5,
   "es-419": 6, "pt-PT": 0, ht: 6, qu: 6, gn: 6, jam: 6, nah: 6,
 };
 export const regionOf = (code) => (typeof REGION[code] === "number" ? REGIONS[REGION[code]] : "Other");
