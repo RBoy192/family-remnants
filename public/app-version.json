@@ -1,9 +1,29 @@
 {
-  "build": 1058,
+  "build": 1061,
   "url": "https://familyremnants.com/download",
   "notes": "Pictures now show when you are logged in, right-click a person to Add a file, an update bar at the top, new colour themes, and the Mac app",
-  "at": "2026-12-22T09:24:47Z",
+  "at": "2026-12-23T05:22:40Z",
   "log": [
+    {
+      "build": 1061,
+      "changes": [
+        "Add 9 Southeast Asian and Pacific site languages (lo, ceb, ilo, hmn, mi, sm, to, fj, haw)",
+        "Add 12 African site languages (om, ti, sn, xh, wo, rw, ln, ak, mg, st, tn, ny)",
+        "Add Afrikaans, Yoruba, Igbo, Zulu and Somali site languages",
+        "Add 8 South and Southeast Asian site languages (gu, kn, ml, ne, si, my, km, jv)",
+        "Add 5 Americas languages and 2 regional variants",
+        "Add 14 European site languages",
+        "Add 11 European site languages (da, nb, fi, hu, bg, sr, hr, sk, ca, lt, sl)",
+        "Add Kazakh, Uzbek, Azerbaijani, Armenian and Bosnian site languages",
+        "Add Odia, Assamese, Sindhi, Maithili, Konkani, Tibetan, Santali and Kashmiri",
+        "Add Pashto, Kurdish Sorani, Georgian, Mongolian, Tajik, Turkmen, Kyrgyz and Uyghur",
+        "Back to me: fix blank tree after long jumps on phones",
+        "Apps: install and delete language packs on demand",
+        "Language picker: group languages by region",
+        "Wider language picker with filter box and 5 new languages",
+        "Redraw Ladder, Ring and Starburst previews to match the real charts"
+      ]
+    },
     {
       "build": 1058,
       "changes": [
