@@ -129,8 +129,11 @@ if (!ui.root || !P.has(ui.root)) ui.root = state.start;
 /* Quick access: people pinned to the side menu, saved with the tree (state.jump); until someone changes it, the two people the tree starts from */
 const jumpIds = () => (Array.isArray(state.jump) ? state.jump : [state.start, state.wife]).filter((x, i, a) => P.has(x) && a.indexOf(x) === i);
 
-const BR = { s: [['Ali Asghar', 'Ali Asghar & Wajid Un Nisa', 'dadajaan'], ['Mohamed Baqar', 'Mohamed Baqar & Bilques Begum']], z: [['Abdulrasool Masoom Muhtaram', 'Abdulrasool Muhtaram & Badriya'], ['Abdul Amir', 'Abdul Amir & Siddiqa Movahed']] };
-if (!ui.branch) ui.branch = findByName('Mohamed Baqar')?.id;
+/* Branch quick links: the relatives shown under "Branches" come from the BRANCH_LINKS dashboard variable (JSON: {"s":[[name,label,nickname?],...],"z":[...],"d":default name}), so no real names live in the public code. Empty when the variable is not set. */
+const BRL = (() => { try { const v = JSON.parse(NM.br || "null"); return v && typeof v === "object" ? v : {}; } catch (e) { return {}; } })();
+const brList = (a) => (Array.isArray(a) ? a : []).filter(e => Array.isArray(e) && typeof e[0] === "string" && typeof e[1] === "string");
+const BR = { s: brList(BRL.s), z: brList(BRL.z) }, BRD = typeof BRL.d === "string" ? BRL.d : null;
+if (!ui.branch && BRD) ui.branch = findByName(BRD)?.id;
 
 function sidebar() {
   const named = state.people.filter(p => !p.u && !p.c).length;
@@ -722,7 +725,7 @@ function removePerson(id, cd) {
   expanded = expanded.filter(e => e !== id);
   closeDrawer();
   done(`Removed ${name}`, before);
-  if (!ui.branch || !P.has(ui.branch)) ui.branch = findByName('Mohamed Baqar')?.id;
+  if (!ui.branch || !P.has(ui.branch)) ui.branch = BRD ? findByName(BRD)?.id : undefined;
 }
 /* unlinking a relationship from the details pane: both people stay, only the link between them goes (confirm first, then undo from the toast) */
 function relRow(a, b, kind, inner) { if (roFor(a) || !kind || (OWN !== null && !(kind === 'partner' || kind === 'child' || (kind === 'parent' && ownSet().has(b))))) return inner; return `<div class="rrow">${inner}${kind === 'partner' ? stPick(a, b) : ''}<button type="button" class="rx" data-unlink="${kind}" data-a="${a}" data-b="${b}" aria-label="Unlink ${esc(label(P.get(b)))}" title="Unlink (keeps both people in the tree)"><svg width="12" height="12" viewBox="0 0 12 12" aria-hidden="true"><path d="M3 3l6 6M9 3l-6 6" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg></button></div>`; }

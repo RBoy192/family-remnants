@@ -20,7 +20,7 @@ const json = (o) => JSON.stringify(o).replace(/</g, "\\u003c");
 const VARIANTS = {
   starter: {
     out: "public/index.html",
-    names: { count: "your family", shown: "Family tree", a: "Your side", b: "Partner's side", ls: "family-remnants-blank-draft-v1", ss: "family-remnants-blank-ui-v1",
+    names: { count: "your family", shown: "Family tree", a: "Your side", b: "Partner's side", ls: "family-remnants-blank-draft-v1", ss: "family-remnants-blank-ui-v1", br: "",
       save: "Your tree is kept in this browser. Use Import or export to save a copy.", saveDirty: "Kept in this browser only. Use Import or export to save a copy." },
     html: { __FAMILY_TITLE__: "your family", __SIDE_A_LABEL__: "Your side", __SIDE_B_LABEL__: "Partner's side",
       __V_SAVE_NOTE__: "Your tree is kept in this browser. Use Import or export to save a copy.", __V_DATA_TITLE__: "Your family tree",
@@ -28,7 +28,7 @@ const VARIANTS = {
   },
   family: {
     out: "family/index.html",
-    names: { count: "__JS_FAMILY_TITLE__", shown: "__JS_FAMILY_TITLE__", a: "__JS_SIDE_A__'s side", b: "__JS_SIDE_B__'s side", ls: "family-archive-draft-v1", ss: "family-archive-ui-v1",
+    names: { count: "__JS_FAMILY_TITLE__", shown: "__JS_FAMILY_TITLE__", a: "__JS_SIDE_A__'s side", b: "__JS_SIDE_B__'s side", ls: "family-archive-draft-v1", ss: "family-archive-ui-v1", br: "__JS_BRANCH_LINKS__",
       save: "Edits you make here are saved for everyone who opens this page.", saveDirty: "Only you can see these until you save them for everyone." },
     html: { __V_SAVE_NOTE__: "Edits you make here are saved for everyone who opens this page.", __V_DATA_TITLE__: "Family tree", __V_STARTER_STYLE__: "" },
   },
