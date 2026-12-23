@@ -15,7 +15,7 @@
  */
 (function () {
   "use strict";
-  var V = "92";
+  var V = "93";
   var KEY = "family-archive-lang", DKEY = "family-archive-i18n";
   // [code, name in its own language, name in English, right to left]
   var LANGS = [
@@ -134,7 +134,16 @@
     ["mg", "Malagasy", "Malagasy"],
     ["st", "Sesotho", "Sesotho"],
     ["tn", "Setswana", "Setswana"],
-    ["ny", "Chichewa", "Chichewa"]
+    ["ny", "Chichewa", "Chichewa"],
+    ["mi", "Te Reo Māori", "Māori"],
+    ["sm", "Gagana Sāmoa", "Samoan"],
+    ["haw", "ʻŌlelo Hawaiʻi", "Hawaiian"],
+    ["to", "Lea faka-Tonga", "Tongan"],
+    ["fj", "Vosa Vakaviti", "Fijian"],
+    ["ceb", "Cebuano", "Cebuano"],
+    ["ilo", "Ilokano", "Ilocano"],
+    ["hmn", "Hmoob", "Hmong"],
+    ["lo", "ລາວ", "Lao"]
   ];
   // Region of each language in the picker. A language missing here still shows, under "Other".
   // (The front page picker keeps the same table in src/front-i18n.js; tools/lang-regions-check.mjs checks both.)
@@ -147,6 +156,7 @@
     or: 2, as: 2, sd: 2, mai: 2, kok: 2, bo: 2, sat: 2, ks: 2,
     id: 3, vi: 3, tl: 3, ms: 3, th: 3,
     my: 3, km: 3, jv: 3,
+    mi: 3, sm: 3, haw: 3, to: 3, fj: 3, ceb: 3, ilo: 3, hmn: 3, lo: 3,
     "zh-Hans": 4, "zh-Hant-HK": 4, ja: 4, ko: 4,
     sw: 5, ha: 5, am: 5, pcm: 5, af: 5, yo: 5, ig: 5, zu: 5, so: 5,
     om: 5, ti: 5, sn: 5, xh: 5, wo: 5, rw: 5, ln: 5, ak: 5, mg: 5, st: 5, tn: 5, ny: 5,

@@ -130,6 +130,15 @@ export const FRONT_LANGS = [
   ["st", "st", "Sesotho", 0, "Sesotho"],
   ["tn", "tn", "Setswana", 0, "Setswana"],
   ["ny", "ny", "Chichewa", 0, "Chichewa"],
+  ["mi", "mi", "Te Reo Māori", 0, "M\u0101ori"],
+  ["sm", "sm", "Gagana Sāmoa", 0, "Samoan"],
+  ["haw", "haw", "ʻŌlelo Hawaiʻi", 0, "Hawaiian"],
+  ["to", "to", "Lea faka-Tonga", 0, "Tongan"],
+  ["fj", "fj", "Vosa Vakaviti", 0, "Fijian"],
+  ["ceb", "ceb", "Cebuano", 0, "Cebuano"],
+  ["ilo", "ilo", "Ilokano", 0, "Ilocano"],
+  ["hmn", "hmn", "Hmoob", 0, "Hmong"],
+  ["lo", "lo", "ລາວ", 0, "Lao"],
 ];
 // Region of each language in the globe's list (same table as REGION in public/site/i18n.js; tools/lang-regions-check.mjs
 // compares them). A language missing here still shows, under "Other".
@@ -142,6 +151,7 @@ const REGION = {
   or: 2, as: 2, sd: 2, mai: 2, kok: 2, bo: 2, sat: 2, ks: 2,
   id: 3, vi: 3, tl: 3, ms: 3, th: 3,
   my: 3, km: 3, jv: 3,
+  mi: 3, sm: 3, haw: 3, to: 3, fj: 3, ceb: 3, ilo: 3, hmn: 3, lo: 3,
   "zh-Hans": 4, "zh-Hant-HK": 4, ja: 4, ko: 4,
   sw: 5, ha: 5, am: 5, pcm: 5, af: 5, yo: 5, ig: 5, zu: 5, so: 5,
   om: 5, ti: 5, sn: 5, xh: 5, wo: 5, rw: 5, ln: 5, ak: 5, mg: 5, st: 5, tn: 5, ny: 5,
