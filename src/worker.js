@@ -1338,7 +1338,13 @@ async function treePage(env, ctx, user, url) {
   const vault = isVaultText(row.data);
   if (vault && !(url && url.searchParams.get("frpage") === "1")) return vaultGate(ctx, row, user);
   if (env.FILES && row.data.includes('"fd":"data:')) row = (await moveEmbeddedFiles(env, ctx.tree, row)) || row;
-  const template = ctx.tree === FAMILY ? familyPage(env) : starterHtml;
+  let template = ctx.tree === FAMILY ? familyPage(env) : starterHtml;
+  // Branch quick links (BRANCH_LINKS variable) also show on the family's own signed-in tree, which is a separate tree from the built-in "family" one.
+  // Only when that tree actually contains the first listed relative, so other people's trees never receive these names.
+  if (ctx.tree !== FAMILY && env.BRANCH_LINKS) {
+    const bl = safeJson(env.BRANCH_LINKS), first = bl && [].concat(bl.s || [], bl.z || []).find((e) => Array.isArray(e) && typeof e[0] === "string");
+    if (first && row.data.includes(JSON.stringify(first[0]))) template = template.replace('"br":""', () => '"br":"' + JSON.stringify(String(env.BRANCH_LINKS)).slice(1, -1).replace(/</g, "\\u003c") + '"');
+  }
   // view links get only what their page shows (names and who is related to whom), so hidden details never reach the browser
   const safe = (vault ? VAULT_STUB : outData(ctx, row.data, !!row.show_dead)).replace(/</g, "\\u003c");
   let swapped = false;
