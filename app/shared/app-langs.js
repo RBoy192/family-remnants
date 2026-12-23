@@ -136,6 +136,10 @@
       return tx("readonly", function (s) { return s.get(code); }).then(function (r) { if (!r || !r.d) { delete idx[code]; saveIdx(); throw new Error("nopack"); } return r.d; });
     },
     need: function (code) { return code !== "en" && !idx[code]; },
+    // is the pack on the device (the picker keeps these under "Your language", each with a Delete)
+    has: function (code) { return !!idx[code]; },
+    // delete it from the device (picker Delete; the language in use falls back to English)
+    del: function (code) { return remove(code).catch(function () {}); },
     // download it (picker, with a mark on the language button)
     get: function (code) { return download(code); },
     // the mark on a language button in the picker: size to download, progress, or an update arrow
@@ -215,6 +219,8 @@
   function refresh() {
     [].forEach.call(document.querySelectorAll(".fr-langgrid button[data-lang]"), function (b) { paint(b, b.dataset.lang); });
     build();
+    // the pickers move languages in and out of "Your language" (public/site/i18n.js listens for this)
+    try { window.dispatchEvent(new Event("fr-packs")); } catch (e) {}
   }
   window.addEventListener("fr-lang", function () { refresh(); });
   window.addEventListener("online", function () { check(); });
