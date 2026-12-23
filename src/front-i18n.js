@@ -73,12 +73,23 @@ export const FRONT_LANGS = [
   ["az", "az", "Azərbaycanca", 0, "Azerbaijani"],
   ["hy", "hy", "Հայերեն", 0, "Armenian"],
   ["bs", "bs", "Bosanski", 0, "Bosnian"],
+  ["da", "da", "Dansk", 0, "Danish"],
+  ["nb", "nb", "Norsk bokmål", 0, "Norwegian Bokmål"],
+  ["fi", "fi", "Suomi", 0, "Finnish"],
+  ["hu", "hu", "Magyar", 0, "Hungarian"],
+  ["bg", "bg", "Български", 0, "Bulgarian"],
+  ["sr", "sr", "Српски", 0, "Serbian"],
+  ["hr", "hr", "Hrvatski", 0, "Croatian"],
+  ["sk", "sk", "Slovenčina", 0, "Slovak"],
+  ["ca", "ca", "Català", 0, "Catalan"],
+  ["lt", "lt", "Lietuvių", 0, "Lithuanian"],
+  ["sl", "sl", "Slovenščina", 0, "Slovenian"],
 ];
 // Region of each language in the globe's list (same table as REGION in public/site/i18n.js; tools/lang-regions-check.mjs
 // compares them). A language missing here still shows, under "Other".
 const REGIONS = ["Europe", "Middle East and Central Asia", "South Asia", "Southeast Asia and Pacific", "East Asia", "Africa", "Americas"];
 const REGION = {
-  kk: 1, uz: 1, az: 1, hy: 1, bs: 0, en: 0, es: 0, fr: 0, pt: 0, de: 0, ru: 0, it: 0, pl: 0, nl: 0, uk: 0, el: 0, ro: 0, cs: 0, sv: 0,
+  kk: 1, uz: 1, az: 1, hy: 1, bs: 0, en: 0, es: 0, fr: 0, pt: 0, de: 0, ru: 0, it: 0, pl: 0, nl: 0, uk: 0, el: 0, ro: 0, cs: 0, sv: 0, da: 0, nb: 0, fi: 0, hu: 0, bg: 0, sr: 0, hr: 0, sk: 0, ca: 0, lt: 0, sl: 0,
   ar: 1, fa: 1, tr: 1, he: 1, ps: 1, ckb: 1, ka: 1, mn: 1, tg: 1, tk: 1, ky: 1, ug: 1,
   hi: 2, bn: 2, ur: 2, mr: 2, te: 2, ta: 2, "pa-Arab": 2,
   or: 2, as: 2, sd: 2, mai: 2, kok: 2, bo: 2, sat: 2, ks: 2,

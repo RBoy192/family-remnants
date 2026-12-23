@@ -15,7 +15,7 @@
  */
 (function () {
   "use strict";
-  var V = "87";
+  var V = "88";
   var KEY = "family-archive-lang", DKEY = "family-archive-i18n";
   // [code, name in its own language, name in English, right to left]
   var LANGS = [
@@ -77,13 +77,24 @@
     ["uz", "Oʻzbekcha", "Uzbek"],
     ["az", "Azərbaycanca", "Azerbaijani"],
     ["hy", "Հայերեն", "Armenian"],
-    ["bs", "Bosanski", "Bosnian"]
+    ["bs", "Bosanski", "Bosnian"],
+    ["da", "Dansk", "Danish"],
+    ["nb", "Norsk bokmål", "Norwegian Bokmål"],
+    ["fi", "Suomi", "Finnish"],
+    ["hu", "Magyar", "Hungarian"],
+    ["bg", "Български", "Bulgarian"],
+    ["sr", "Српски", "Serbian"],
+    ["hr", "Hrvatski", "Croatian"],
+    ["sk", "Slovenčina", "Slovak"],
+    ["ca", "Català", "Catalan"],
+    ["lt", "Lietuvių", "Lithuanian"],
+    ["sl", "Slovenščina", "Slovenian"]
   ];
   // Region of each language in the picker. A language missing here still shows, under "Other".
   // (The front page picker keeps the same table in src/front-i18n.js; tools/lang-regions-check.mjs checks both.)
   var REGIONS = ["Europe", "Middle East and Central Asia", "South Asia", "Southeast Asia and Pacific", "East Asia", "Africa", "Americas"];
   var REGION = {
-    kk: 1, uz: 1, az: 1, hy: 1, bs: 0, en: 0, es: 0, fr: 0, pt: 0, de: 0, ru: 0, it: 0, pl: 0, nl: 0, uk: 0, el: 0, ro: 0, cs: 0, sv: 0,
+    kk: 1, uz: 1, az: 1, hy: 1, bs: 0, en: 0, es: 0, fr: 0, pt: 0, de: 0, ru: 0, it: 0, pl: 0, nl: 0, uk: 0, el: 0, ro: 0, cs: 0, sv: 0, da: 0, nb: 0, fi: 0, hu: 0, bg: 0, sr: 0, hr: 0, sk: 0, ca: 0, lt: 0, sl: 0,
     ar: 1, fa: 1, tr: 1, he: 1, ps: 1, ckb: 1, ka: 1, mn: 1, tg: 1, tk: 1, ky: 1, ug: 1,
     hi: 2, bn: 2, ur: 2, mr: 2, te: 2, ta: 2, "pa-Arab": 2,
     or: 2, as: 2, sd: 2, mai: 2, kok: 2, bo: 2, sat: 2, ks: 2,
