@@ -15,7 +15,7 @@
  */
 (function () {
   "use strict";
-  var V = "89";
+  var V = "90";
   var KEY = "family-archive-lang", DKEY = "family-archive-i18n";
   // [code, name in its own language, name in English, right to left]
   var LANGS = [
@@ -57,6 +57,14 @@
     ["ro", "Română", "Romanian"],
     ["cs", "Čeština", "Czech"],
     ["sv", "Svenska", "Swedish"],
+    ["gu", "ગુજરાતી", "Gujarati"],
+    ["kn", "ಕನ್ನಡ", "Kannada"],
+    ["ml", "മലയാളം", "Malayalam"],
+    ["ne", "नेपाली", "Nepali"],
+    ["si", "සිංහල", "Sinhala"],
+    ["my", "မြန်မာ", "Burmese"],
+    ["km", "ខ្មែរ", "Khmer"],
+    ["jv", "Basa Jawa", "Javanese"],
     ["ps", "پښتو", "Pashto", 1],
     ["ckb", "کوردیی ناوەندی", "Kurdish (Sorani)", 1],
     ["ka", "ქართული", "Georgian"],
@@ -111,8 +119,10 @@
     kk: 1, uz: 1, az: 1, hy: 1, bs: 0, en: 0, es: 0, fr: 0, pt: 0, de: 0, ru: 0, it: 0, pl: 0, nl: 0, uk: 0, el: 0, ro: 0, cs: 0, sv: 0, da: 0, nb: 0, fi: 0, hu: 0, bg: 0, sr: 0, hr: 0, sk: 0, ca: 0, lt: 0, sl: 0, lv: 0, et: 0, sq: 0, mk: 0, is: 0, ga: 0, cy: 0, eu: 0, gl: 0, mt: 0, be: 0, lb: 0, "sr-Latn": 0, yi: 0,
     ar: 1, fa: 1, tr: 1, he: 1, ps: 1, ckb: 1, ka: 1, mn: 1, tg: 1, tk: 1, ky: 1, ug: 1,
     hi: 2, bn: 2, ur: 2, mr: 2, te: 2, ta: 2, "pa-Arab": 2,
+    gu: 2, kn: 2, ml: 2, ne: 2, si: 2,
     or: 2, as: 2, sd: 2, mai: 2, kok: 2, bo: 2, sat: 2, ks: 2,
     id: 3, vi: 3, tl: 3, ms: 3, th: 3,
+    my: 3, km: 3, jv: 3,
     "zh-Hans": 4, "zh-Hant-HK": 4, ja: 4, ko: 4,
     sw: 5, ha: 5, am: 5, pcm: 5
   };
