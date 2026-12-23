@@ -132,8 +132,19 @@ const jumpIds = () => (Array.isArray(state.jump) ? state.jump : [state.start, st
 /* Branch quick links: the relatives shown under "Branches" come from the BRANCH_LINKS dashboard variable (JSON: {"s":[[name,label,nickname?],...],"z":[...],"d":default name}), so no real names live in the public code. Empty when the variable is not set. */
 const BRL = (() => { try { const v = JSON.parse(NM.br || "null"); return v && typeof v === "object" ? v : {}; } catch (e) { return {}; } })();
 const brList = (a) => (Array.isArray(a) ? a : []).filter(e => Array.isArray(e) && typeof e[0] === "string" && typeof e[1] === "string");
+/* Tolerant name match for Branches: exact name first, then names that start with (or contain) the listed name, ignoring case, so "Ali Asghar" finds "Ali Asghar Mahallati". */
+const brFind = (n, nick) => {
+  const q = String(n).trim().toLowerCase(); if (!q) return undefined;
+  const ok = p => (children(p.id).length || parents(p.id).length), nm = p => String(p.n || '').toLowerCase();
+  const pool = state.people.filter(ok), withNick = nick ? pool.filter(p => p.k === nick) : [];
+  for (const L of nick ? [withNick, pool] : [pool]) {
+    const hit = L.find(p => nm(p) === q) || L.find(p => nm(p).startsWith(q + ' ')) || L.find(p => nm(p).startsWith(q)) || L.find(p => nm(p).includes(q));
+    if (hit) return hit;
+  }
+  return undefined;
+};
 const BR = { s: brList(BRL.s), z: brList(BRL.z) }, BRD = typeof BRL.d === "string" ? BRL.d : null;
-if (!ui.branch && BRD) ui.branch = findByName(BRD)?.id;
+if (!ui.branch && BRD) ui.branch = brFind(BRD)?.id;
 
 function sidebar() {
   const named = state.people.filter(p => !p.u && !p.c).length;
@@ -142,7 +153,7 @@ function sidebar() {
   $('gapct').textContent = gaps; $('gapct').style.display = gaps ? '' : 'none'; renderDays();
   const rootIds = jumpIds(); $('roots').parentElement.style.display = rootIds.length ? '' : 'none';
   $('roots').innerHTML = rootIds.map(id => { const p = P.get(id); return `<button class="nav${ui.page === 'tree' && ui.root === id ? ' on' : ''}" data-root="${id}" data-qj="1" type="button"><span class="dot" style="background:${tone(p)}"></span><span class="qjn">${esc(label(p))}</span><span class="qjx" role="button" tabindex="0" data-qjx="${id}" aria-label="Remove ${esc(label(p))} from Quick access" title="Remove from Quick access">×</span></button>`; }).join('');
-  for (const [k, el] of [['s', 'brs'], ['z', 'brz']]) $(el).innerHTML = BR[k].map(([n, t, nk]) => { const p = findByName(n, nk); if (!p) return ''; return `<button class="nav${ui.page === 'homes' && ui.branch === p.id ? ' on' : ''}" data-branch="${p.id}" type="button"><span class="dot" style="background:${tone(p)}"></span><span>${esc(t)}</span><span class="ct">${desc(p.id)}</span></button>`; }).join('');
+  for (const [k, el] of [['s', 'brs'], ['z', 'brz']]) $(el).innerHTML = BR[k].map(([n, t, nk]) => { const p = brFind(n, nk); if (!p) return ''; return `<button class="nav${ui.page === 'homes' && ui.branch === p.id ? ' on' : ''}" data-branch="${p.id}" type="button"><span class="dot" style="background:${tone(p)}"></span><span>${esc(t)}</span><span class="ct">${desc(p.id)}</span></button>`; }).join('');
   document.querySelectorAll('[data-page]').forEach(b => b.classList.toggle('on', b.dataset.page === ui.page && !(ui.page === 'tree' && rootIds.includes(ui.root) && false)));
   document.querySelector('.grp.br').hidden = !$('brs').innerHTML.trim() && !$('brz').innerHTML.trim();
   const s = $('save');
@@ -725,7 +736,7 @@ function removePerson(id, cd) {
   expanded = expanded.filter(e => e !== id);
   closeDrawer();
   done(`Removed ${name}`, before);
-  if (!ui.branch || !P.has(ui.branch)) ui.branch = BRD ? findByName(BRD)?.id : undefined;
+  if (!ui.branch || !P.has(ui.branch)) ui.branch = BRD ? brFind(BRD)?.id : undefined;
 }
 /* unlinking a relationship from the details pane: both people stay, only the link between them goes (confirm first, then undo from the toast) */
 function relRow(a, b, kind, inner) { if (roFor(a) || !kind || (OWN !== null && !(kind === 'partner' || kind === 'child' || (kind === 'parent' && ownSet().has(b))))) return inner; return `<div class="rrow">${inner}${kind === 'partner' ? stPick(a, b) : ''}<button type="button" class="rx" data-unlink="${kind}" data-a="${a}" data-b="${b}" aria-label="Unlink ${esc(label(P.get(b)))}" title="Unlink (keeps both people in the tree)"><svg width="12" height="12" viewBox="0 0 12 12" aria-hidden="true"><path d="M3 3l6 6M9 3l-6 6" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg></button></div>`; }
@@ -3714,7 +3725,7 @@ document.addEventListener('click', e => {
 /* households: a picker for the main couples on both sides, then every generation of their descendants under its own heading */
 function homesView2() {
   const S = P.get(state.start), Z = P.get(state.wife);
-  const groups = [['s', S], ['z', Z]].map(([k, who]) => [who ? first(who) + "'s side" : '', BR[k].map(([n, t, nk]) => { const p = findByName(n, nk); return p ? [p.id, t] : null; }).filter(Boolean)]).filter(g => g[1].length);
+  const groups = [['s', S], ['z', Z]].map(([k, who]) => [who ? first(who) + "'s side" : '', BR[k].map(([n, t, nk]) => { const p = brFind(n, nk); return p ? [p.id, t] : null; }).filter(Boolean)]).filter(g => g[1].length);
   if (!P.has(ui.branch) && groups.length) ui.branch = groups[0][1][0][0];
   const picker = `<div class="hpick">${groups.map(([t, list]) => `<div class="hpg"><span>${esc(t)}</span><div class="chips">${list.map(([id, l]) => `<button class="chip${ui.branch === id ? ' on' : ''}" type="button" data-branch="${id}">${esc(l)}</button>`).join('')}</div></div>`).join('')}</div>`;
   const id = ui.branch, p = P.get(id); if (!p) return `<div class="crumb">Households</div><div class="head"><div><h1>Households</h1></div></div>${picker}`;
