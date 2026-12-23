@@ -15,7 +15,7 @@
  */
 (function () {
   "use strict";
-  var V = "93";
+  var V = "94";
   var KEY = "family-archive-lang", DKEY = "family-archive-i18n";
   // [code, name in its own language, name in English, right to left]
   var LANGS = [
@@ -364,6 +364,30 @@
     seenText = []; seenEl = [];
   }
 
+  // Text that was already in the page in the old language (built with __i18n.t while another language was on, so the
+  // words are translated before the walk ever sees them) is turned back into its English key, using the old dictionary
+  // in reverse. Called before S is cleared on a language switch, so nothing stays in the previous language.
+  function unbake() {
+    if (!S) return;
+    var rev = new Map();
+    S.forEach(function (v, k) { if (v && k.charAt(0) !== "~" && !rev.has(v)) rev.set(v, k); });
+    if (!rev.size) return;
+    var w = document.createTreeWalker(de, 5, {
+      acceptNode: function (n) {
+        if (n.nodeType === 1) return skipped(n) ? 2 : 1;
+        return 1;
+      }
+    }), n;
+    var fix = function (s) { var t = s.trim(); return rev.has(t) ? s.replace(t, rev.get(t)) : s; };
+    while ((n = w.nextNode())) {
+      if (n.nodeType === 3) { if (!skipped(n.parentNode)) { var x = fix(n.data); if (x !== n.data) n.data = x; } }
+      else for (var i = 0; i < ATTRS.length; i++) {
+        var cur = n.getAttribute(ATTRS[i]);
+        if (cur !== null) { var y = fix(cur); if (y !== cur) n.setAttribute(ATTRS[i], y); }
+      }
+    }
+  }
+
   function onMut(list) {
     if (busy || !S) return;
     busy = true;
@@ -442,7 +466,7 @@
   function setLang(code) {
     if (!byCode[code] || code === lang) return Promise.resolve();
     var go = function (d) {
-      unwatch(); restore(); S = null;
+      unwatch(); restore(); unbake(); S = null;
       lang = code;
       try { if (code === "en") { localStorage.removeItem(KEY); localStorage.removeItem(DKEY); } else localStorage.setItem(KEY, code); } catch (e) {}
       setDir();
@@ -681,7 +705,7 @@
   window.__i18n = {
     langs: LANGS, get lang() { return lang; }, set: setLang, v: V,
     // re-read the current language's dictionary (the app downloaded a newer pack)
-    reload: function () { if (lang === "en") return Promise.resolve(); return fetchDict(lang).then(function (d) { unwatch(); restore(); S = null; apply(d); try { window.dispatchEvent(new CustomEvent("fr-lang", { detail: lang })); } catch (e) {} }); },
+    reload: function () { if (lang === "en") return Promise.resolve(); return fetchDict(lang).then(function (d) { unwatch(); restore(); unbake(); S = null; apply(d); try { window.dispatchEvent(new CustomEvent("fr-lang", { detail: lang })); } catch (e) {} }); },
     t: function (s) { if (typeof s !== "string") return s; var x = trText(s); return x === null ? s : x; },
     src: function (n) { var r = n && texts.get(n); return r && n.data === r.out ? r.src : n ? n.textContent : ""; },
     button: button, select: select, scan: function (root) { walk(root || de); }
