@@ -109,7 +109,19 @@
     yo: ["Ṣé o fẹ́ wo ojúlé yìí ní èdè Yorùbá?", "Bẹ́ẹ̀ ni", "Rárá, ẹ ṣé"],
     ig: ["Ị chọrọ ileba saịtị a n'asụsụ Igbo?", "Ee", "Mba, daalụ"],
     zu: ["Ungathanda ukubona le webhusayithi ngesiZulu?", "Yebo", "Cha, ngiyabonga"],
-    so: ["Ma rabtaa inaad degelkan ku aragto Soomaali?", "Haa", "Maya, mahadsanid"]
+    so: ["Ma rabtaa inaad degelkan ku aragto Soomaali?", "Haa", "Maya, mahadsanid"],
+    om: ["Marsariitii kana Afaan Oromootiin ilaaluu barbaadduu?","Eeyyee","Lakki, galatoomaa"],
+    ti: ["እዚ ድሕረ-ገጽ ብትግርኛ ክትርእዮ ትደሊ ዶ?","እወ","ኣይፋል፣ የቐንየልና"],
+    sn: ["Unoda kutarisa webhusaiti iyi muchiShona here?","Hongu","Kwete, ndatenda"],
+    xh: ["Ungathanda ukubona le sayithi ngesiXhosa?","Ewe","Hayi, enkosi"],
+    wo: ["Ndax bëgg nga gis site bi ci Wolof?","Waaw","Déedéet, jërëjëf"],
+    rw: ["Wifuza kureba uru rubuga mu Kinyarwanda?","Yego","Oya, murakoze"],
+    ln: ["Olingi komona site oyo na Lingála?","Iyo","Te, matondi"],
+    ak: ["Wopɛ sɛ wohwɛ saet yi wɔ Akan mu anaa?","Aane","Daabi, medaase"],
+    mg: ["Te hijery amin'ny teny Malagasy ve ity tranonkala ity?","Eny","Tsia, misaotra"],
+    st: ["Na u batla ho sheba sebaka sena ka Sesotho?","Ee","Che, kea leboha"],
+    tn: ["A o batla go bona websaete eno ka Setswana?","Ee","Nnyaa, ke a leboga"],
+    ny: ["Kodi mukufuna kuona tsambali mu Chichewa?","Inde","Ayi, zikomo"]
   };
   var RTL = { ar: 1, ur: 1, "pa-Arab": 1, fa: 1, ps: 1, ckb: 1, ug: 1, sd: 1, ks: 1, yi: 1 };
 
