@@ -411,7 +411,15 @@
     var laneX = function (fm) { var k = fm.side, c = fm.cm, L = GL[k + "|" + c].lanes, gw = GW[k][c + 1] || GAPX, w = c === 0 ? w0 : CW[k][c] || 0; return xc + (k === "L" ? -1 : 1) * (POS[k][c] + w / 2 + (fm.lane + 1) * gw / (L + 1)); };
     var maxY = 0; all.forEach(function (n) { maxY = Math.max(maxY, Y(n)); });
     var cols = {}; all.forEach(function (n) { var k = (n.side || "") + TC(n); (cols[k] = cols[k] || []).push(n); });
-    Object.keys(cols).forEach(function (h) { var x = X(cols[h][0]), y = medianYear(cols[h]);
+    /* a column with no birth years of its own borrows the same generation from the other side, else steps 30 years from its nearest dated column */
+    var cy = {}; Object.keys(cols).forEach(function (h) { cy[h] = medianYear(cols[h]); });
+    var cyAt = function (h) { var c = +h.replace(/^\D*/, ""), sd = h.charAt(0) === "L" || h.charAt(0) === "R" ? h.charAt(0) : "";
+      if (cy[h]) return cy[h];
+      var o = sd ? (sd === "L" ? "R" : "L") + c : "";
+      if (o && cy[o]) return cy[o];
+      for (var d = 1; d < 12; d++) for (var sg = -1; sg <= 1; sg += 2) { var k = sd + (c + sg * d); if (cy[k]) return cy[k] - sg * d * 30; }
+      return 0; };
+    Object.keys(cols).forEach(function (h) { var x = X(cols[h][0]), y = cyAt(h);
       el("line", { x1: x, y1: y0 - 36, x2: x, y2: maxY + 40, "class": "ch-gl" }, GM);
       if (y) el("text", { x: x, y: y0 - 50, "class": "ch-tm", "text-anchor": "middle" }, GM, "c. " + y); });
     /* connectors: right angles, the upright part in the gap between two columns, ending on the edge of a pill */
