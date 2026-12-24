@@ -426,6 +426,11 @@ html.fr-lite.fr-ppsel #drawer .rel.docs{display:block!important}
 /* section headings in the signed-in side menu (share.js regroup) */
 .side .fr-sh{font:600 12px Inter,sans-serif;color:var(--mute);margin:16px 0 4px;padding:0 10px}
 .side .fr-sh[hidden]{display:none}
+.side .fr-sh{display:flex;align-items:center;justify-content:space-between;cursor:pointer;user-select:none;border-radius:8px;padding:6px 10px;margin:10px 0 2px}
+.side .fr-sh:hover{color:var(--ink)}.side .fr-sh:focus-visible{outline:2px solid var(--fern);outline-offset:1px}
+.side .fr-sh .fr-shchev{font-size:16px;line-height:1;transition:transform .15s}.side .fr-sh.fr-shopen .fr-shchev{transform:rotate(90deg)}
+.side .fr-shut{display:none!important}
+@media(prefers-reduced-motion:reduce){.side .fr-sh .fr-shchev{transition:none}}
 
 /* one-tap Share (quickShare in share.js) and the "More options" fold */
 .fr-quick{margin:14px 0 10px;padding:16px;border:1px solid var(--line);border-radius:12px;background:var(--card)}

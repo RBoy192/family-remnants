@@ -1568,7 +1568,44 @@
       var hd = $i(g[0]); if (!hd) return;
       hd.hidden = !g.slice(1).some(function (k) { var e = $i(k) || nav(k); return e && !e.hidden && !e.classList.contains("fr-hide"); });
     });
+    foldSections(pages);
     return changed;
+  }
+
+  // The three headings fold their items away. Closed is the default; each device remembers what it opened.
+  // Folding uses a class (not [hidden]) so Quick find, the command palette and Settings > Side menu still see every item.
+  // A section holding the page you are on opens by itself.
+  var SHKEY = "family-archive-shsec", SHIDS = ["frShE", "frShC", "frShS"];
+  function shLoad() { try { return JSON.parse(localStorage.getItem(SHKEY) || "{}") || {}; } catch (e) { return {}; } }
+  function shMembers(hd) { var out = [], n = hd.nextElementSibling; while (n && !n.classList.contains("fr-sh")) { out.push(n); n = n.nextElementSibling; } return out; }
+  function shPaint(hd, open) {
+    hd.setAttribute("aria-expanded", open ? "true" : "false");
+    hd.classList.toggle("fr-shopen", open);
+    shMembers(hd).forEach(function (m) { m.classList.toggle("fr-shut", !open); });
+  }
+  function foldSections(pages) {
+    var st = shLoad();
+    SHIDS.forEach(function (id) {
+      var hd = document.getElementById(id); if (!hd) return;
+      if (!hd.dataset.fold) {
+        hd.dataset.fold = "1"; hd.setAttribute("role", "button"); hd.tabIndex = 0;
+        hd.insertAdjacentHTML("beforeend", '<span class="fr-shchev" aria-hidden="true">›</span>');
+        var flip = function () {
+          var cur = shLoad(), open = !hd.classList.contains("fr-shopen");
+          cur[id] = open ? 1 : 0; try { localStorage.setItem(SHKEY, JSON.stringify(cur)); } catch (e) {}
+          shPaint(hd, open);
+        };
+        hd.addEventListener("click", flip);
+        hd.addEventListener("keydown", function (e) { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); flip(); } });
+      }
+      var hasOn = shMembers(hd).some(function (m) { return m.classList.contains("on") || (m.querySelector && m.querySelector(".nav.on")); });
+      shPaint(hd, !!st[id] || hasOn);
+    });
+    if (!pages.dataset.shWatch) {
+      pages.dataset.shWatch = "1";
+      var again = function () { setTimeout(function () { foldSections(pages); }, 80); };
+      document.addEventListener("click", again, true); document.addEventListener("keyup", again, true);
+    }
   }
 
   function build() {

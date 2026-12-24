@@ -436,7 +436,7 @@ function gapsView() {
 
 // empty and error states: one plain sentence and one button (data-es handled below; add-ons call window.__fr.emptyHTML / errorHTML)
 function emptyHTML(msg, btn, act, arg) { return `<div class="empty-state"><p>${msg}</p>${btn ? `<button class="btn pri" type="button" data-es="${act}"${arg ? ` data-esa="${esc(arg)}"` : ''}>${btn}</button>` : ''}</div>`; }
-function errorHTML(msg, again) { return `<div class="empty-state err-state" role="alert"><h2>Something went wrong</h2><p>${msg || 'This page could not be shown. Your tree is safe and nothing was lost.'}</p><button class="btn pri" type="button" data-es="${again || 'retry'}">Try again</button> <button class="btn" type="button" data-es="home">Back to the home screen</button></div>`; }
+function errorHTML(msg, again) { return `<div class="empty-state err-state" role="alert"><h2>Something went wrong</h2><p>${msg || 'This page could not be shown. Your tree is safe and nothing was lost.'}</p><button class="btn pri" type="button" data-es="${again || 'retry'}">Try again</button> <button class="btn" type="button" data-es="home">Back to the family tree</button></div>`; }
 function esPerson() { return ui.sel && P.has(ui.sel) ? ui.sel : ui.root && P.has(ui.root) ? ui.root : state.start; }
 function esAct(act, arg) {
   const id = esPerson();
@@ -444,7 +444,7 @@ function esAct(act, arg) {
   else if (act === 'search') { const vis = e => e && e.offsetWidth > 0, b = ['kpB', 'mFind'].map($).find(vis); if (b) b.click(); else $('q').focus(); }
   else if (act === 'share') { const b = $('shareB'); if (b) b.click(); }
   else if (act === 'tree') { ui.page = 'tree'; render(true); }
-  else if (act === 'home') { ui.page = window.__fr.pages.home ? 'home' : 'tree'; render(true); }
+  else if (act === 'home') { ui.page = 'tree'; render(true); }
   else if (act === 'hfirst') { const b = document.querySelector('.hpick [data-hsel]'); if (b) b.click(); }
   else if (act === 'retry') render(false);
   else if (act === 'page') { const b = document.querySelector(`.side [data-page="${arg}"]`); if (b) b.click(); }

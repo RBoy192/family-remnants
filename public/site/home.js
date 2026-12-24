@@ -1,8 +1,7 @@
 /* Home screen (loaded by siteTag in src/worker.js).
  * One calm page with four big actions (Your tree, Search, Add someone, Share) and the last three people looked at.
- * It opens when the tree opens if Settings > General > Start-up view is "As usual" (prefs.js calls __frHome.start()),
- * and is always one click away: the "Home" item at the top of the left menu, .
- * It never opens over a link someone shared, a reload, the back button or the first-run setup.
+ * RETIRED as a start page (Dec 24): the left menu no longer has a Home item and the tree is always the first screen.
+ * The page code stays only so old links to ui.page "home" keep working.
  * Recently viewed people are kept on this device only (localStorage "fr-recent:<tree>"). Pages added here use the
  * same pieces as the rest of the site: __fr.pages.home, __fr.emptyHTML / errorHTML (see page/tree.js). */
 (function () {
@@ -62,25 +61,13 @@
     "@media(max-width:560px){.hm-g{gap:10px}.hm-b{min-height:0;padding:14px;gap:4px}.hm-b b{font-size:17px}.hm-b small{font-size:12.5px}}";
   document.head.appendChild(css);
 
-  /* the Home item at the top of the left menu */
-  var nav = document.querySelector(".side .grp.pages");
-  if (nav && !nav.querySelector('[data-page="home"]')) {
-    var b = document.createElement("button");
-    b.className = "nav"; b.type = "button"; b.dataset.page = "home";
-    b.innerHTML = '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 11l8-7 8 7"/><path d="M6 9.5V20h12V9.5"/></svg>' + esc(T("Home"));
-    nav.insertBefore(b, nav.firstChild);
-  }
   document.addEventListener("click", function () { setTimeout(note, 80); }, true);
   document.addEventListener("keyup", function () { setTimeout(note, 80); }, true);
   window.addEventListener("pagehide", note);
 
   window.__frHome = {
     /* opens the Home screen when the tree opens, unless the person would lose their place or is in first-run setup */
-    start: function () {
-      if (window.__frOnboard && window.__frOnboard.active) return;
-      if (F.state.people.filter(function (p) { return !p.u && !p.c; }).length < 2) return;
-      F.ui.page = "home"; F.render(false);
-    },
+    start: function () { /* the tree is always the first screen now; Home is no longer offered */ },
     open: function () { F.ui.page = "home"; F.render(false); }
   };
 })();
