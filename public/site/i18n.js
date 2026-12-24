@@ -468,6 +468,7 @@
     var go = function (d) {
       unwatch(); restore(); unbake(); S = null;
       lang = code;
+      try { if (code !== "en") localStorage.setItem("family-archive-lang-last", code); } catch (e) {}
       try { if (code === "en") { localStorage.removeItem(KEY); localStorage.removeItem(DKEY); } else localStorage.setItem(KEY, code); } catch (e) {}
       setDir();
       if (d) apply(d);
@@ -612,7 +613,9 @@
       g.textContent = "";
       // apps: languages whose pack is on the device sit under "Your language" too (each with a Delete), and not again in their region
       var onDevice = function (b) { return b.dataset.lang !== "en" && !!window.__frPacks && window.__frPacks.has(b.dataset.lang); };
-      var mine = function (b) { return b.dataset.lang === lang || b.dataset.lang === "en" || onDevice(b); };
+      var last = ""; try { last = localStorage.getItem("family-archive-lang-last") || ""; } catch (e) {}
+      // the language you chose stays pinned here, even after you switch back to English
+      var mine = function (b) { return b.dataset.lang === lang || b.dataset.lang === "en" || b.dataset.lang === last || onDevice(b); };
       var groups = [["Your language", bs.filter(mine)]];
       REGIONS.concat(["Other"]).forEach(function (r) {
         groups.push([r, bs.filter(function (b) { return !mine(b) && regionOf(b.dataset.lang) === r; })]);
