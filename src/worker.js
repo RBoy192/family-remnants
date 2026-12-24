@@ -1517,16 +1517,45 @@ function passedAway(p) {
   if (!p || p.u || p.c) return false;
   return !!(p.d || p.dd || p.bd);
 }
+// View links hide every birth date, which left the "~N yrs ago" under each GEN label with nothing to work from.
+// Instead each person gets a plain generation number ("g", 0 = the oldest line) and the tree gets "gy": for each
+// generation with at least GY_MIN dated people, the middle birth year rounded to 5 years. No single person's date can
+// be read from that, and nothing is sent for a generation with fewer dated people (the page then estimates from the others).
+const GY_MIN = 5;
+function genYears(data) {
+  const people = (Array.isArray(data.people) ? data.people : []).filter((p) => p && typeof p === "object" && p.id != null);
+  const by = new Map(people.map((p) => [p.id, p])), g = new Map();
+  const spouses = new Map();
+  for (const f of Array.isArray(data.fams) ? data.fams : []) if (f && Array.isArray(f.p) && f.p.length > 1) for (const a of f.p) { const o = spouses.get(a) || []; for (const b of f.p) if (b !== a) o.push(b); spouses.set(a, o); }
+  const lv = (id, seen) => {
+    if (g.has(id)) return g.get(id);
+    if (seen.has(id)) return 0;
+    seen.add(id); const p = by.get(id); let n = 0;
+    if (p) for (const k of [p.f, p.m]) if (k != null && by.has(k)) n = Math.max(n, lv(k, seen) + 1);
+    seen.delete(id); g.set(id, n); return n;
+  };
+  for (const p of people) lv(p.id, new Set());
+  // someone who married in sits on their partner's row
+  for (let pass = 0; pass < 3; pass++) for (const p of people) { if (p.f != null || p.m != null) continue; const sp = (spouses.get(p.id) || []).map((x) => g.get(x)).filter((x) => x != null); if (sp.length) g.set(p.id, Math.max(...sp)); }
+  const ys = new Map();
+  for (const p of people) { if (p.u || p.c || !p.b) continue; const m = String(p.b).match(/\d{4}/); if (!m) continue; const k = g.get(p.id) || 0; if (!ys.has(k)) ys.set(k, []); ys.get(k).push(+m[0]); }
+  const gy = {};
+  for (const [k, a] of ys) { if (a.length < GY_MIN) continue; a.sort((x, y) => x - y); const i = a.length >> 1, m = a.length % 2 ? a[i] : (a[i - 1] + a[i]) / 2; gy[k] = Math.round(m / 5) * 5; }
+  return { g, gy };
+}
 function viewData(text, dead = false) {
   const data = typeof text === "string" ? safeJson(text) : text;
   if (!data || typeof data !== "object") return JSON.stringify({ v: 1, people: [], fams: [] });
   const out = pick(data, VIEW_TOP);
+  const { g, gy } = genYears(data);
+  if (Object.keys(gy).length) out.gy = gy;
   const gone = new Set();
   out.people = (Array.isArray(data.people) ? data.people : []).filter((p) => p && typeof p === "object").map((p) => {
-    if (!dead || !passedAway(p)) return pick(p, VIEW_PERSON);
+    if (!dead || !passedAway(p)) { const o = pick(p, VIEW_PERSON); if (out.gy) o.g = g.get(p.id) || 0; return o; }
     gone.add(p.id);
     const full = JSON.parse(JSON.stringify(p));
     for (const k of DEAD_DROP) delete full[k];
+    if (out.gy) full.g = g.get(p.id) || 0;
     return full;
   });
   out.fams = (Array.isArray(data.fams) ? data.fams : []).filter((f) => f && typeof f === "object")

@@ -4711,6 +4711,10 @@ function genRail() {
   /* each generation's row line is worked out once per drawing of the tree */
   if (grSC !== SC) { grSC = SC; grN++; const rows = new Map(), ys = new Map(); for (const i of SC.items.values()) { if (i.d == null || i.fo) continue; const c = Math.round(i.y + i.h / 2), o = rows.get(i.d) || new Map(); o.set(c, (o.get(c) || 0) + (i.ln ? 0.01 : 1)); rows.set(i.d, o);
       if (!ys.has(i.d)) ys.set(i.d, []); const p = i.id && P.get(i.id), b = p && !p.u && p.b ? dParts(p.b) : null; if (b && b.y) ys.get(i.d).push(b.y); }
+    /* view links hide birth dates, so the server sends each person's generation (p.g) and a rounded middle birth year per generation (state.gy):
+       a row takes the figure of the generation most of its people belong to; anything it can't match keeps the estimate from the dated rows */
+    const gyr = state && state.gy; if (gyr) for (const [d, a] of ys) { const cnt = new Map(); for (const i of SC.items.values()) { if (i.d !== d || i.fo) continue; const p = i.id && P.get(i.id); if (p && !p.u && p.g != null) cnt.set(p.g, (cnt.get(p.g) || 0) + 1); }
+      const top = [...cnt.entries()].sort((a, b) => b[1] - a[1])[0]; if (top && gyr[top[0]] != null) { a.length = 0; a.push(+gyr[top[0]]); } }
     grYa = grYears(ys);
     const mainY = o => [...o.entries()].sort((a, b) => b[1] - a[1] || a[0] - b[0])[0][0]; grRows = [...rows.keys()].sort((a, b) => a - b).map(d => mainY(rows.get(d))); }
   const c = camNow(), z = c.z, ty = c.y, H = grH;
