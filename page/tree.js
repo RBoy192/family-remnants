@@ -9,7 +9,7 @@ const hash = s => { let h = 0; for (let i = 0; i < s.length; i++) h = (h * 31 + 
 const baseHash = hash(document.getElementById('family-data').textContent);
 
 let state = JSON.parse(JSON.stringify(DATA)), dirty = 0, undoStack = [];
-try { const d = JSON.parse(localStorage.getItem(LS) || 'null'); if (d && d.base === baseHash && d.data) { state = d.data; dirty = d.dirty || 1; } } catch (e) {}
+try { const d = JSON.parse(localStorage.getItem(LS) || 'null'); if (d && d.base === baseHash && d.data) { state = d.data; dirty = d.dirty || 1; } else if (d && d.data && d.srv) window.__frStale = { ...d, key: LS }; /* older copy: the website merges it into this one */ } catch (e) {}
 /* for the website's auto-sync (site/share.js): read the tree, and mark it saved once it is */
 window.__tree = { get state() { return state; }, saved() { dirty = 0; }, get view() { return { page: ui.page, root: ui.root, sel: ui.sel || null }; },
   /* someone else saved: take the merged tree, keep where the viewer is, and rebase undo/redo onto it (fix rewrites old snapshots) */
@@ -18,7 +18,7 @@ window.__tree = { get state() { return state; }, saved() { dirty = 0; }, get vie
    add whole pages (__fr.pages[name] = { view() -> html, after(), leave() }, opened with data-page="name")
    and sections at the top of the details pane's stories (__fr.docs.push({ own(doc) -> true to list it there
    instead of under "Stories and documents", html(id) -> html })). */
-window.__fr = { pages: {}, docs: [],
+window.__fr = { pages: {}, docs: [], emptyHTML: (m, b, a, g) => emptyHTML(m, b, a, g), errorHTML: (m, a) => errorHTML(m, a), esAct: (a, g) => esAct(a, g),
   get state() { return state; }, get ui() { return ui; }, get P() { return P; }, get SC() { return SC; }, get RO() { return RO; }, get OWN() { return OWN; }, ownOK: id => !roFor(id),
   render: a => render(a), commit: (m, b, q) => commit(m, b, q), snapshot: () => snapshot(), openDrawer: (...a) => openDrawer(...a), showPane: () => showPane(), sidebar: () => sidebar(),
   openG: (h, w) => openG(h, w), closeG: () => closeG(), toast: m => toast(m), label: p => label(p), esc: s => esc(s), tone: p => tone(p),
@@ -37,7 +37,7 @@ window.__fr = { pages: {}, docs: [],
   get blood() { return bloodOnly(); }, get every() { return everyOn; }, get everyone() { return everyOn; }, setEvery: on => { on = !!on; if (on === everyOn) return; if (on) everyCam = { x: cam.x, y: cam.y, z: cam.z }; everyOn = on; redrawTree(); if (on) fitAll(); else if (everyCam) { cam.x = everyCam.x; cam.y = everyCam.y; cam.z = everyCam.z; everyCam = null; applyCam(true); } window.dispatchEvent(new CustomEvent('fr-everyone', { detail: { on: everyOn } })); }, setBlood: on => { look().blood = on ? 1 : 0; saveLook(); if ($('bloodC')) $('bloodC').checked = !!on; redrawTree(); }, sceneSVG: () => withPriv(sceneSVG),
   /* record tools (public/site/records.js): data checks, place cleanup, per-person history, document scanner */
   dParts: s => dParts(s), normDate: s => normDate(s), dQual: s => dQual(s), gedDate: s => gedDate(s), skel: s => skel(s), get XF() { return XF; }, famOf: (a, b) => famOf(a, b), roFor: id => roFor(id), siblings: id => siblings(id), clearMarked: () => clearLine(),
-  /* Gaps and mistakes page: Missing info on the left (records.js adds the checks on the right) */
+  /* Missing info and mistakes page: Missing info on the left (records.js adds the checks on the right) */
   gapsHTML: () => gapsView2(true), dupPairs: () => dupPairs(),
   /* lines of descent (public/site/descent.js): light up every route from an ancestor down to one person */
   showPaths: paths => { paths = paths.filter(p => p.length && p.every(x => P.has(x))); if (!paths.length) return; const all = [...new Set(paths.flat())];
@@ -51,7 +51,7 @@ Object.assign(window.__fr, { kinName: (a, b) => kinName(a, b), kinExact: (a, b) 
   render = function (animate) {
     for (const k in X.pages) if (k !== ui.page && X.pages[k].leave) X.pages[k].leave();
     const pg = X.pages[ui.page]; if (!pg) return r0.apply(this, arguments);
-    sidebar(); const v = $('view'); v.innerHTML = pg.view(); v.classList.remove('fill', 'tpg'); if (pg.after) pg.after();
+    sidebar(); const v = $('view'); try { v.innerHTML = pg.view(); v.classList.remove('fill', 'tpg'); if (pg.after) pg.after(); } catch (err) { console.error(err); v.innerHTML = errorHTML(); v.classList.remove('fill', 'tpg'); }
   };
   docsHTML = function (id) {
     const p = P.get(id), all = p.docs; if (!X.docs.length) return d0(id);
@@ -405,7 +405,7 @@ function homesView() {
   const kids = children(id).map(c => P.get(c)).sort((a, b) => desc(b.id) - desc(a.id));
   const title = [p, ...ps.slice(0, 1)].map(label).join(' & ');
   let h = `<div class="crumb"><button type="button" data-page="homes">Households</button> / ${esc(title)}</div><div class="head"><div><h1>${esc(title)}</h1><p>${kids.length} children, ${desc(id)} descendants${yearOf(p) ? `. ${esc(first(p))} born ${yearOf(p)}` : ''}.</p></div><button class="btn pri" type="button" data-showtree="${id}">Show on tree</button></div>`;
-  if (!kids.length) return h + `<div class="empty-state">No children recorded for this household yet.</div>`;
+  if (!kids.length) return h + emptyHTML('This household has no children recorded yet. Add the first child to start the family.', 'Add a child', 'add');
   h += `<table class="hh"><thead><tr><th>Child</th><th>Partner</th><th class="hide">Their children</th><th class="num">Descendants</th></tr></thead><tbody>`;
   kids.forEach((k, i) => {
     const pr = partners(k.id).map(([q]) => `<span data-qa-id="${q}">${esc(label(P.get(q)))}</span>` + (stNote(k.id, q) ? ', ' + stNote(k.id, q) : '')).join('; ');
@@ -431,12 +431,29 @@ function gapsView() {
   return h;
 }
 
+// empty and error states: one plain sentence and one button (data-es handled below; add-ons call window.__fr.emptyHTML / errorHTML)
+function emptyHTML(msg, btn, act, arg) { return `<div class="empty-state"><p>${msg}</p>${btn ? `<button class="btn pri" type="button" data-es="${act}"${arg ? ` data-esa="${esc(arg)}"` : ''}>${btn}</button>` : ''}</div>`; }
+function errorHTML(msg, again) { return `<div class="empty-state err-state" role="alert"><h2>Something went wrong</h2><p>${msg || 'This page could not be shown. Your tree is safe and nothing was lost.'}</p><button class="btn pri" type="button" data-es="${again || 'retry'}">Try again</button> <button class="btn" type="button" data-es="home">Back to the home screen</button></div>`; }
+function esPerson() { return ui.sel && P.has(ui.sel) ? ui.sel : ui.root && P.has(ui.root) ? ui.root : state.start; }
+function esAct(act, arg) {
+  const id = esPerson();
+  if (act === 'edit') openDrawer(id, 'edit'); else if (act === 'add') openDrawer(id, 'view'); else if (act === 'story') openStory(id);
+  else if (act === 'search') { const vis = e => e && e.offsetWidth > 0, b = ['kpB', 'mFind'].map($).find(vis); if (b) b.click(); else $('q').focus(); }
+  else if (act === 'share') { const b = $('shareB'); if (b) b.click(); }
+  else if (act === 'tree') { ui.page = 'tree'; render(true); }
+  else if (act === 'home') { ui.page = window.__fr.pages.home ? 'home' : 'tree'; render(true); }
+  else if (act === 'hfirst') { const b = document.querySelector('.hpick [data-hsel]'); if (b) b.click(); }
+  else if (act === 'retry') render(false);
+  else if (act === 'page') { const b = document.querySelector(`.side [data-page="${arg}"]`); if (b) b.click(); }
+}
+
 // render (no fades)
 function render(animate = false) {
   PICX = null;
   sidebar();
   const v = $('view');
-  v.innerHTML = ui.page === 'tree' ? treeView() : ui.page === 'homes' ? homesView2() : ui.page === 'stats' ? statsView() : ui.page === 'fan' ? fanView() : ui.page === 'time' ? timeView() : ui.page === 'all' ? allView2() : ui.page === 'files' ? filesView() : gapsView2();
+  try { v.innerHTML = ui.page === 'tree' ? treeView() : ui.page === 'homes' ? homesView2() : ui.page === 'stats' ? statsView() : ui.page === 'fan' ? fanView() : ui.page === 'time' ? timeView() : ui.page === 'all' ? allView2() : ui.page === 'files' ? filesView() : gapsView2(); }
+  catch (err) { console.error(err); v.innerHTML = errorHTML(); v.classList.remove('fill', 'tpg'); return; }
   $('view').classList.toggle('fill', ui.page === 'tree' || ui.page === 'fan'); $('view').classList.toggle('tpg', ui.page === 'tree'); if (ui.page === 'fan') fanAfter();
   if (ui.page === 'tree') { if (animate) { lastL = null; } paintTree(null, animate); }
 }
@@ -1318,6 +1335,7 @@ $('xX').addEventListener('click', closeX); $('scrim').addEventListener('click', 
 // events
 document.addEventListener('click', e => {
   const t = e.target.closest('button,tr[data-id]'); if (!t) return;
+  if (t.dataset.es) { esAct(t.dataset.es, t.dataset.esa); return; }
   if (t.dataset.page) { if (ui.page !== t.dataset.page) { ui.page = t.dataset.page; render(false); } return; }
   if (t.dataset.reset) { ui.sel = null; ui.root = state.start; expanded = []; camInit = false; peek = false; closeDrawer(); render(true); return; }
   /* Quick access: a fresh tree from that person (like Reset view), with them selected */
@@ -2807,17 +2825,21 @@ function undoTo(i) { let n = 0; while (undoStack.length > i && doUndo()) n++; if
 function ago(t) { const s = Math.round((Date.now() - new Date(t).getTime()) / 1000); return s < 60 ? 'just now' : s < 3600 ? `${Math.round(s / 60)} min ago` : s < 86400 ? `${Math.round(s / 3600)} h ago` : new Date(t).toLocaleDateString(); }
 function historyHTML() {
   const rows = undoMsgs.map((u, i) => ({ ...u, i })).reverse(), log = (state.log || []).slice(-80).reverse();
-  return `<h2>History</h2><p>Changes made on this visit. Going back keeps the later steps under Redo until you make a new change.</p>
+  const T = window.__fr.timeline;
+  return `<h2>History</h2>${T ? '<div id="tlBox"></div><h3 class="gh">Steps on this visit</h3>' : ''}<p>Changes made on this visit. Going back keeps the later steps under Redo until you make a new change.</p>
   ${redoStack.length ? `<div class="acts"><button class="btn" type="button" data-redo="1">Redo: ${esc(redoStack[redoStack.length - 1].m)}</button></div>` : ''}
   ${rows.length ? `<div class="hlist">${rows.map(r => `<div class="hrow"><div><b>${esc(r.m)}</b><small>${ago(r.t)}</small></div><button class="btn" type="button" data-undoto="${r.i}">Go back to before this</button></div>`).join('')}</div>` : '<div class="empty-state">No changes yet on this visit.</div>'}
   ${srvOn() ? `<h3 class="gh">Earlier versions</h3><p style="font-size:12.5px">Every save is kept on the website (the newest 300). Going back to one is saved as a new change, so nothing is lost: you can undo it, or come back here and pick a newer version.</p><div id="srvV"><div class="empty-state">Loading earlier versions…</div></div>` : ''}
-  ${srvOn() ? '<details class="hlog"><summary class="gh">Change log</summary>' : '<h3 class="gh">Change log</h3>'}<p style="font-size:12.5px">Saved with the tree, so everyone sees it. Set your name in Settings so family know who made a change.</p>
+  ${T ? '' : oldLogHTML(log)}`;
+}
+function oldLogHTML(log) {
+  return `${srvOn() ? '<details class="hlog"><summary class="gh">Change log</summary>' : '<h3 class="gh">Change log</h3>'}<p style="font-size:12.5px">Saved with the tree, so everyone sees it. Set your name in Settings so family know who made a change.</p>
   ${log.length ? `<div class="hlist">${log.map(l => `<div class="hrow"><div><b>${esc(l.m)}</b><small>${esc(l.by || 'Someone')} · ${ago(l.t)}</small></div></div>`).join('')}</div>` : '<div class="empty-state">Nothing in the log yet.</div>'}${srvOn() ? '</details>' : ''}`;
 }
 /* earlier versions kept by the website: list them on the History page and go back to any one */
 let srvList = [];
 function srvOn() { const S = window.__SITE; return !!(S && S.base && (S.mode === 'owner' || S.mode === 'edit')); }
-function openHist() { openG(historyHTML(), true); loadSrv(); }
+function openHist() { openG(historyHTML(), true); loadSrv(); const T = window.__fr.timeline; if (T) T.mount(); }
 async function loadSrv() {
   if (!srvOn()) return;
   let list = null; try { const r = await fetch(window.__SITE.base + '/api/versions', { credentials: 'same-origin' }); if (r.ok) list = (await r.json()).versions; } catch (e) {}
@@ -3634,7 +3656,7 @@ function gapCats() {
     ['sex', 'Sex not set', named.filter(p => !p.s), ed('Set sex')]
   ];
 }
-/* bare: just the Missing info half, for the Gaps and mistakes page (records.js puts the checks beside it) */
+/* bare: just the Missing info half, for the Missing info and mistakes page (records.js puts the checks beside it) */
 function gapsView2(bare) {
   const cats = gapCats(), cur = cats.find(c => c[0] === gapK) || cats[0], list = cur[2], ctxU = new Map(gapList().map(g => [g.id, g.ctx]));
   let h = (bare ? `<h2 class="tu-h">Missing info</h2><p class="tu-sub">What the archive still needs. Pick a list, then fill in what you know; family can help with the rest.</p>` : `<div class="crumb">Missing info</div><div class="head"><div><h1>Missing info</h1><p>What the archive still needs. Pick a list, then fill in what you know; family can help with the rest.</p></div></div>`) + `<div class="chips gchips">${cats.map(c => `<button class="chip${c === cur ? ' on' : ''}" type="button" data-gapk="${c[0]}">${c[1]}<b>${c[2].length}</b></button>`).join('')}</div>`;
@@ -3658,7 +3680,7 @@ function timeView() {
   let h = `<div class="crumb">Timeline</div><div class="head"><div><h1>Timeline</h1><p>Each bar is a life, from birth to death or to today. Click a name for their details.</p></div><div class="chips">${sides.map(([k, t]) => `<button class="chip${tlSide === k ? ' on' : ''}" type="button" data-tlside="${k}">${esc(t)}</button>`).join('')}</div></div>`;
   const dated = named.filter(p => yr(p.b)).length;
   h += `<p class="tlnote">${dated} of ${named.length} people have a birth year. <button type="button" data-gapk="born">See who is missing one</button> to fill the timeline in.</p>`;
-  if (!ppl.length) return h + `<div class="empty-state">No birth years recorded here yet.</div>`;
+  if (!ppl.length) return h + emptyHTML('The timeline draws each life as a bar, from birth to today. Add a birth year to someone to start it.', 'Add a birth year', 'edit');
   const y0 = Math.floor(+yr(ppl[0].b) / 10) * 10, y1 = Math.max(now, ...ppl.map(p => +yr(p.dd) || 0)), span = Math.max(10, y1 - y0), X = y => (y - y0) / span * 100, step = wide() ? (span > 160 ? 25 : span > 80 ? 10 : 5) : (span > 80 ? 40 : 20);
   let grid = ''; for (let y = y0; y <= y1; y += step) grid += `<span style="left:${X(y).toFixed(2)}%">${y}</span>`;
   grid += `<span class="now" style="left:${X(now).toFixed(2)}%"><b>Today</b></span>`;
@@ -3923,14 +3945,14 @@ function homesView2() {
   const groups = [['s', S], ['z', Z]].map(([k, who]) => [who ? first(who) + "'s side" : '', BR[k].map(([n, t, nk]) => { const p = brFind(n, nk); return p ? [p.id, t] : null; }).filter(Boolean)]).filter(g => g[1].length);
   if (!P.has(ui.branch) && groups.length) ui.branch = groups[0][1][0][0];
   const picker = `<div class="hpick">${groups.map(([t, list]) => `<div class="hpg"><span>${esc(t)}</span><div class="chips">${list.map(([id, l]) => `<button class="chip${ui.branch === id ? ' on' : ''}" type="button" data-branch="${id}">${esc(l)}</button>`).join('')}</div></div>`).join('')}</div>`;
-  const id = ui.branch, p = P.get(id); if (!p) return `<div class="crumb">Households</div><div class="head"><div><h1>Households</h1></div></div>${picker}`;
+  const id = ui.branch, p = P.get(id); if (!p) return `<div class="crumb">Households</div><div class="head"><div><h1>Households</h1></div></div>${picker}${groups.length ? '' : emptyHTML('A household is a couple and their children. Add a husband or wife to someone to start the first one.', 'Add a husband or wife', 'add')}`;
   const ps = partners(id).map(([q]) => P.get(q)).filter(Boolean), title = [p, ...ps.slice(0, 1)].map(label).join(' & ');
   const gens = [], seen = new Set([id]); let fr = [id];
   while (fr.length && gens.length < 12) { const nx = []; for (const x of fr) for (const c of children(x).sort(byYr)) if (!seen.has(c) && P.has(c) && !P.get(c).c) { seen.add(c); nx.push(c); } if (nx.length) gens.push(nx); fr = nx; }
   const total = gens.reduce((s, g) => s + g.length, 0), GN = ['Children', 'Grandchildren', 'Great-grandchildren'];
   const gname = i => GN[i] || 'great-'.repeat(i - 1).replace(/^g/, 'G') + 'grandchildren';
   let h = `<div class="crumb">Households</div><div class="head"><div><h1>${esc(title)}</h1><p>${gens[0] ? gens[0].length : 0} children and ${total} descendants${gens.length ? ` across ${gens.length} generation${gens.length > 1 ? 's' : ''}` : ''}.</p></div><button class="btn pri" type="button" data-showtree="${id}">Show on tree</button></div>${picker}`;
-  if (!gens.length) return h + `<div class="empty-state">No children recorded for this household yet.</div>`;
+  if (!gens.length) return h + emptyHTML('This household has no children recorded yet. Add the first child to start the family.', 'Add a child', 'add');
   gens.forEach((g, i) => {
     h += `<h2 class="hgen">${gname(i)}<small>${g.length}</small></h2><table class="hh"><thead><tr><th>Name</th>${i ? '<th class="hide">Child of</th>' : ''}<th>Husband or wife</th><th class="num">Descendants</th></tr></thead><tbody>`;
     for (const k of g) {
@@ -3966,7 +3988,7 @@ function homesView3() {
   let h = `<div class="crumb">Households</div><div class="head"><div><h1>Households</h1><p>Each family starts from its oldest couple. Pick as many as you like to see them side by side.</p></div>${sel.length ? '<button class="btn" type="button" data-hclear="1">Clear selection</button>' : ''}</div>
   <div class="hpick">${groups.map(([t, cps]) => `<div class="hpg"><span>${esc(t)}, oldest first</span><div class="chips">${cps.map(chip).join('')}</div></div>`).join('')}</div>
   ${other.length ? `<details class="hmore"><summary>Other families (${other.length})</summary><div class="chips">${other.map(chip).join('')}</div></details>` : ''}`;
-  if (!sel.length) return h + `<div class="empty-state">Pick a family above to see its households.</div>`;
+  if (!sel.length) return h + (groups.length ? emptyHTML('A household is a couple and their children. Pick a family above to see it.', 'Show the first household', 'hfirst') : emptyHTML('A household is a couple and their children. Add a husband or wife to someone to start the first one.', 'Add a husband or wife', 'add'));
   const GN = ['Children', 'Grandchildren', 'Great-grandchildren'], gname = i => GN[i] || 'great-'.repeat(i - 1).replace(/^g/, 'G') + 'grandchildren';
   const who = (k, kids) => { const K = P.get(k), pr = partners(k).map(([q]) => label(P.get(q)) + (stNote(k, q) ? ` (${stNote(k, q)})` : '')).join(', '); return `<button type="button" class="hp${ui.sel === k ? ' on' : ''}" data-go="${k}"><b>${esc(label(K))}${yr(K.b) ? ` <small>${yr(K.b)}</small>` : ''}</b>${pr ? `<span>m. ${esc(pr)}</span>` : ''}${kids ? `<span>Child of ${esc(parents(k).map(q => first(P.get(q))).join(' & '))}</span>` : ''}</button>`; };
   h += `<div class="hcols">` + sel.map(cp => {
@@ -4382,7 +4404,7 @@ function filesView() {
   const ds = allDocs(), k = filesSort, srt = { date: (a, b) => b.t - a.t, name: (a, b) => (a.d.t || '').localeCompare(b.d.t || ''), type: (a, b) => a.ty.localeCompare(b.ty), size: (a, b) => b.sz - a.sz, person: (a, b) => label(a.p).localeCompare(label(b.p)) }[k];
   const kb = n => n > 1048576 ? (n / 1048576).toFixed(1) + ' MB' : n > 1024 ? Math.round(n / 1024) + ' KB' : n + ' B';
   let h = `<div class="crumb">Files</div><div class="head"><div><h1>Files</h1><p>Every story, link and file added to anyone in the tree.</p><div class="flib-top">${spaceBar()}</div></div><div class="chips">${[['date', 'Newest'], ['name', 'Name'], ['type', 'Type'], ['size', 'Size'], ['person', 'Person']].map(([v, t]) => `<button class="chip${k === v ? ' on' : ''}" type="button" data-fsort="${v}">${t}</button>`).join('')}</div></div><div class="fdrop" id="fDrop">${DROPTXT}</div>`;
-  if (!ds.length) return h + `<div class="empty-state">No stories or files yet. Open someone's details and use "Add a story or document".</div>`;
+  if (!ds.length) return h + emptyHTML('Files keeps every story, photo and document in one place. Add the first one to someone in your tree.', 'Add a story or file', 'story');
   return h + `<div class="flib">` + ds.sort(srt).map(x => `<div class="flr"><div class="flt">${fileImg(x.d) ? `<img class="fth" src="${esc(fileUrl(x.d))}" alt="" loading="lazy" decoding="async">` : ''}<div class="flm"><b${canDelFiles() && !roFor(x.p.id) ? ` class="ftl" tabindex="0" role="button" title="Click to rename" data-ftl="${x.p.id}|${esc(x.d.id)}"` : ''}>${esc(x.d.t || 'Untitled')}</b><span>${esc(x.ty)}${x.ok ? ' · ' + kb(x.sz) : ''}${x.t ? ' · added ' + new Date(x.t).toLocaleDateString(undefined, { day: 'numeric', month: 'short', year: 'numeric' }) : ''}</span></div></div><button type="button" class="lnk" data-ftree="${x.p.id}">${esc(label(x.p))}</button><span class="fla">${x.ok ? `<a href="${esc(fileUrl(x.d))}" download="${esc(x.d.fn || 'file')}">Download</a>` : x.d.u && /^https?:\/\//i.test(x.d.u) ? `<a href="${esc(x.d.u)}" target="_blank" rel="noopener">Open</a>` : ''}${canDelFiles() ? `<button type="button" class="fdel" data-fdel="${x.p.id}|${esc(x.d.id)}" aria-label="Delete ${esc(x.d.t || 'Untitled')}">Delete</button>` : ''}</span></div>`).join('') + `</div>`;
 }
 document.addEventListener('submit', e => {

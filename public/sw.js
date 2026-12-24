@@ -167,6 +167,6 @@ function offlinePage() {
 .card{max-width:420px;background:light-dark(#fff,#1c202e);border:1px solid light-dark(#b9ab8e,#555043);border-radius:8px;padding:32px;text-align:center;box-shadow:0 0 0 6px light-dark(#f7f4ec,#151824)}
 h1{font:600 1.6rem/1.2 "Source Serif 4",Georgia,serif;margin:0 0 8px}p{color:light-dark(#5b636e,#9a9dac);margin:0 0 18px}
 button{height:44px;padding:0 20px;border-radius:6px;border:0;background:light-dark(#2f5a46,#d8bf94);color:light-dark(#fff,#151824);font:600 15px Inter,system-ui,sans-serif;cursor:pointer}</style></head>
-<body><main class="card"><h1>You're offline</h1><p>This page hasn't been opened on this device with a connection yet, so there's no copy to show. Trees you've opened before still work offline.</p><button onclick="location.reload()">Try again</button></main></body></html>`;
+<body><main class="card"><h1>You're offline</h1><p>This device can't reach the website right now, and this page hasn't been saved here yet.</p><p>Check your Wi-Fi or mobile data, then press Try again. Trees you've opened before still open without internet, and any changes are saved when you're back online.</p><button onclick="location.reload()">Try again</button></main></body></html>`;
   return new Response(html, { status: 503, headers: { "content-type": "text/html; charset=utf-8", "cache-control": "no-store" } });
 }

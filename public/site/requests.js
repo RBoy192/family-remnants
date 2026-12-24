@@ -324,6 +324,7 @@
     var open0 = mine.filter(function (r) { return r.status === "open"; }).reverse(), old = mine.filter(function (r) { return r.status !== "open"; }).reverse();
     mbody.appendChild(h("p", { class: "fr-sub", text: !loaded ? T("Loading…") : open0.length ? T("Relatives who can only look at the tree suggested these. Nothing changes until you approve. Approved changes show in History.") : T("Nothing waiting. Relatives with a view link or a Can view invite can suggest changes from anyone's details.") }));
     open0.forEach(function (r) { mbody.appendChild(card(r, !onlyFor)); });
+    if (loaded && !open0.length && !old.length) mbody.appendChild(h("div", { class: "fr-acts", style: "margin-top:12px" }, [btn("Share a view link", function () { close(); var b = document.getElementById("shareB"); if (b) b.click(); }, "pri")]));
     if (old.length) {
       mbody.appendChild(h("div", { class: "fr-acts", style: "margin-top:12px" }, [btn(showOld ? T("Hide decided") : T("Show {0} decided").replace("{0}", old.length), function () { showOld = !showOld; fillQueue(); }, "ghost")]));
       if (showOld) old.forEach(function (r) { mbody.appendChild(card(r, !onlyFor)); });

@@ -3,7 +3,7 @@
  *    __fr.onLog as the change is logged). The details pane lists one person's changes, with old and new values, and
  *    "Undo this change" puts back just that one change (later changes stay). Older log lines that only have a message
  *    are matched by name and listed without details.
- *  - Gaps and mistakes page (nav "Gaps and mistakes", page "gaps"; old page name "checks" still opens it): Missing info from the tree page
+ *  - Missing info and mistakes page (nav "Missing info and mistakes", page "gaps"; old page name "checks" still opens it): Missing info from the tree page
  *    on the left (__fr.gapsHTML), and on the right "Mistakes and spellings":
  *      Possible mistakes: impossible or unlikely facts (died before born, born before a parent, aged over 120...),
  *      each with Show on tree, Open and "Not a mistake" (kept with the tree in state.ck, so family see it too).
@@ -82,7 +82,7 @@
     ".th-l .rc-more{padding:2px 0}",
     ".th-note{color:var(--mute);font-size:12.5px;margin:0;padding:0 2px 10px}",
     /* checks page */
-    /* Gaps and mistakes: two halves side by side, stacked when the page is narrow (phones, or the details pane is open) */
+    /* Missing info and mistakes: two halves side by side, stacked when the page is narrow (phones, or the details pane is open) */
     ".tu-wrap{container:tu/inline-size}",
     ".tu-cols{display:grid;grid-template-columns:minmax(0,1fr);gap:22px;align-items:start}",
     "@container tu (min-width:640px){.tu-cols{grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:24px}}",
@@ -311,7 +311,7 @@
   function findFam(ids) { var key = ids.slice().sort().join("|"); return F.state.fams.find(function (f) { return famKey(f) === key; }); }
   function undoEntry(i, id, force) {
     var e = (F.state.log || [])[i]; if (!e || !e.d) return;
-    var its = e.d.filter(function (it) { return touches(it, id) && undoable(it); }), clash = [], todo = [];
+    var its = e.d.filter(function (it) { return (!id || touches(it, id)) && undoable(it); }), clash = [], todo = [];
     its.forEach(function (it) {
       var o = it.i ? P(it.i) : findFam(it.f);
       if (!o) { clash.push([it, null]); return; }
@@ -333,9 +333,24 @@
     var before = F.snapshot();
     todo.forEach(function (t) { var o = t[0], it = t[1]; if ("o" in it) o[it.k] = JSON.parse(JSON.stringify(it.o)); else delete o[it.k]; });
     F.closeG();
-    var p = P(id);
-    F.commit("Undid one change to " + (p ? F.label(p) : "someone") + ": " + String(e.m || "").slice(0, 80), before);
-    if (P(id)) F.openDrawer(id);
+    var p = id && P(id);
+    F.commit(id ? "Undid one change to " + (p ? F.label(p) : "someone") + ": " + String(e.m || "").slice(0, 80) : "Undid a change: " + String(e.m || "").slice(0, 80), before);
+    if (id && P(id)) F.openDrawer(id);
+    else if (!id) F.render(false);
+  }
+  /* what undoing one whole log entry would do, for the History timeline's preview: lines with now / goes back to, and what can't be put back */
+  function previewUndo(i) {
+    var e = (F.state.log || [])[i]; if (!e || !e.d) return null;
+    var rows = [], stuck = 0, can = true;
+    e.d.forEach(function (it) {
+      if (!undoable(it)) { stuck++; return; }
+      var o = it.i ? P(it.i) : findFam(it.f), who = it.i ? nameOf(it.i) : (it.f || []).map(nameOf).filter(Boolean).join(" and ");
+      if (!o || ((it.k === "f" || it.k === "m") && it.o && !P(it.o))) { stuck++; return; }
+      if (it.i && !canEdit(it.i)) can = false;
+      var now = valTxt(it.k, o[it.k]), back = valTxt(it.k, it.o);
+      rows.push("<li><span class='k'>" + esc(fieldName(it.k)) + (who ? " (" + esc(who) + ")" : "") + ":</span> " + (now ? "<del>" + esc(now) + "</del>" : "<span class='k'>empty</span>") + "<span class='ar' aria-hidden='true'>\u2192</span>" + (back ? "<ins>" + esc(back) + "</ins>" : "<span class='k'>empty</span>") + "</li>");
+    });
+    return { rows: rows, stuck: stuck, can: can && rows.length > 0 };
   }
 
   /* ======================================================================
@@ -556,7 +571,7 @@
     }).join("") + "</div>";
     var all = Object.keys(PG.cnt).sort(function (a, b) { return a.localeCompare(b); });
     h += "<h3 class='gh' style='margin-top:26px'>All places</h3><p class='rc-note'>Every place in the tree. Rename one to change it everywhere it's used.</p><p class='rc-note'>If a place has a different name today, keep the old name and add today's name.</p>";
-    if (!all.length) return h + "<div class='empty-state'>No places added yet.</div>";
+    if (!all.length) return h + window.__fr.emptyHTML('Place spellings are checked here once your tree has places. Add a birthplace to someone to start.', 'Add a place', 'edit');
     h += "<input class='rc-find' id='rcFind' type='search' placeholder='Find a place' aria-label='Find a place' value='" + esc(pfind) + "' autocomplete='off'>";
     var nw = function (v) { return window.__frPlaces ? window.__frPlaces.now(v) : ""; };
     h += "<table class='rc-pl' id='rcPl'><tbody>" + all.map(function (v) {
@@ -710,9 +725,9 @@
     hMore[b.dataset.thmore] = 1; hOpen[b.dataset.thmore] = 1; rerender();
   });
 
-  /* Gaps and mistakes = Missing info (left) + Mistakes and spellings (right); stacks when the page is narrow */
+  /* Missing info and mistakes = Missing info (left) + Mistakes and spellings (right); stacks when the page is narrow */
   function tidyView() {
-    return "<div class='crumb'>Gaps and mistakes</div><div class='head'><div><h1>Gaps and mistakes</h1><p>Fill in what's missing on the left. On the right, check dates that can't be right and places spelled more than one way.</p></div></div>"
+    return "<div class='crumb'>Missing info and mistakes</div><div class='head'><div><h1>Missing info and mistakes</h1><p>Fill in what's missing on the left. On the right, check dates that can't be right and places spelled more than one way.</p></div></div>"
       + "<div class='tu-wrap'>" + healthHTML() + "<div class='tu-cols'><section class='tu-col tu-gaps'>" + (F.gapsHTML ? F.gapsHTML() : "") + "</section><section class='tu-col tu-checks'>" + view() + "</section></div></div>";
   }
   if (!VIEW && F.gapsHTML) {
@@ -783,5 +798,5 @@
       F.closeG(); renamePlaces([from], to, "Renamed the place " + from + " → " + to);
     }
   });
-  window.__frRecords = { health: health, checks: checks, placeGroups: placeGroups, diffState: diffState, counts: counts };
+  window.__frRecords = { itemHTML: itemHTML, undoable: undoable, nameOf: nameOf, fieldName: fieldName, previewUndo: previewUndo, undoEntry: undoEntry, health: health, checks: checks, placeGroups: placeGroups, diffState: diffState, counts: counts };
 })();
