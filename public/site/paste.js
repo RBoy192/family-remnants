@@ -290,7 +290,8 @@
     return { people: people, couples: couples, kids: kids, unparsed: unparsed, notes: notes };
   }
 
-  if (typeof module !== "undefined" && module.exports) { module.exports = { parseText: parseText, normKey: normKey }; return; }
+  var NODE = typeof globalThis !== "undefined" && globalThis.__pasteExports; /* set by tools/paste-check.mjs, which has no page */
+  if (NODE) { NODE.parseText = parseText; return; }
 
   /* ================= the dialog ================= */
   var F = window.__fr;

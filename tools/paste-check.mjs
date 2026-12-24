@@ -1,7 +1,11 @@
 // Checks the sentence reader behind Tools > Paste a paragraph (public/site/paste.js). Invented names only.
 //   node tools/paste-check.mjs        exit 1 if a case reads differently from what is listed here
-import { createRequire } from "node:module";
-const { parseText } = createRequire(import.meta.url)("../public/site/paste.js");
+import fs from "node:fs";
+import vm from "node:vm";
+const box = { __pasteExports: {} };
+box.globalThis = box;
+vm.runInNewContext(fs.readFileSync(new URL("../public/site/paste.js", import.meta.url), "utf8"), box);
+const { parseText } = box.__pasteExports;
 const show = (r) => ({
   people: r.people.map((p) => p.name + (p.sex ? "(" + p.sex + ")" : "") + JSON.stringify(p.f)).join(" | "),
   couples: r.couples.map((c) => `${c.a.name}+${c.b.name}${c.md ? " " + c.md : ""}${c.mp ? " @" + c.mp : ""}`).join("; "),
