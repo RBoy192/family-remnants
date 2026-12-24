@@ -41,6 +41,7 @@ import { BUILD, TREE } from "./build-id.js";
 import LATE from "../public/site/late-list.json";
 import { requestRoute } from "./requests.js";
 import { notifyOwners, notifyPrefs, saveNotify } from "./notify.js";
+import { reminderRoute, unsubRoute, runReminders } from "./reminders.js";
 import { loadSettings, saveSettings } from "./settings-sync.js";
 import { newSecret, checkCode, otpauthUri } from "./totp.js";
 import { passkeyRoute, consumeStepUp, PASSKEY_TABLES, PASSKEY_JS } from "./passkeys.js";
@@ -95,6 +96,8 @@ export default {
   },
   // Cloudflare cron (wrangler.jsonc "triggers"): once a day, back up every tree whose last backup is a week old
   async scheduled(event, env, ctx) {
+    // 11:07 UTC: the reminder digests (src/reminders.js); the other cron backs up trees
+    if (event.cron === "7 11 * * *") { ctx.waitUntil(runReminders(env, { sendMail, loadTree, safeJson, treeTitle, db }).catch((e) => console.error("reminders", e))); return; }
     ctx.waitUntil(runBackups(env).catch((e) => console.error("backups", e)));
     ctx.waitUntil(db(env).then(() => purgeOpens(env)).catch((e) => console.error("open log purge", e)));
   },
@@ -182,6 +185,7 @@ async function route(request, env, exec) {
   if (lower === "/forgot") return user ? redirect("/account") : forgotPage();
   if (lower === "/api/recover" && method === "POST") return recover(request, env, url);
   // lost the recovery code too: start over with the same email, after a link sent to that email
+  if (lower.startsWith("/reminders/off/") && (method === "GET" || method === "POST")) return unsubRoute(request, env, path.slice(15), { json, now, shell });
   if (lower === "/lost-code") return user ? redirect("/account") : lostCodePage(env);
   if (lower.startsWith("/lost-code/") && method === "GET") return restartPage(env, path.slice(11), user);
   if (lower === "/api/lost-code" && method === "POST") return lostCodeAsk(request, env, url);
@@ -211,6 +215,7 @@ async function route(request, env, exec) {
   if (/^\/oauth\/(google)\/callback$/.test(lower) && method === "GET") return cloudCallback(request, env, url, user, lower.split("/")[2]);
   if (lower === "/api/me/view" && method === "POST") return saveView(request, env, url, user);
   if (lower === "/api/me/notify" && method === "POST") return updateNotify(request, env, url, user);
+  if (lower === "/api/me/reminders" && (method === "GET" || method === "POST")) return reminderRoute(request, env, url, user, { json, readJson, now, tooMany, failed });
   if (lower === "/api/me/settings" && method === "GET") return !user ? json({ error: "signed_out" }, 401) : json({ ok: true, settings: await loadSettings(env, user) }, 200, { "cache-control": "no-store" });
   if (lower === "/api/me/settings" && method === "POST") return pushSettings(request, env, url, user);
   if (lower === "/api/trees" && method === "POST") return createTree(request, env, url, user);
@@ -1657,7 +1662,7 @@ function siteTag(site) {
   return vs(lateSplit(ICONS + '\n<script>window.__SITE=' + JSON.stringify({ ...site, iq: IQ }).replace(/</g, "\\u003c") + ';</script>\n'
     + '<script src="/site/settsync.js"></script><script src="/site/prefs.js"></script><script src="/site/shortcuts.js"></script><script src="/site/plus.js"></script><script src="/site/phone-more.js" defer></script><script src="/site/addfile.js" defer></script>'
     + '<script src="/site/vault.js"></script><script src="/site/i18n.js"></script><script src="/site/applock.js"></script><script src="/site/lockpad.js"></script><script src="/site/share.js" defer></script><script src="/site/langbar.js" defer></script><script src="/site/install.js" defer></script><link rel="stylesheet" href="/site/share.css"><link rel="stylesheet" href="/site/phone.css"><link rel="stylesheet" href="/site/phone-sys.css"><link rel="stylesheet" href="/site/phone-media.css"><link rel="stylesheet" href="/site/phone2.css">'
-    + '<script src="/site/dates.js" defer></script><script src="/site/places.js" defer></script><script src="/site/map.js" defer></script><script src="/site/photos.js" defer></script><script src="/site/voice.js" defer></script><script src="/site/recipes.js" defer></script><script src="/site/interview.js" defer></script><script src="/site/poster.js" defer></script><script src="/site/reports.js" defer></script><script src="/site/tour.js" defer></script><script src="/site/onboard.js" defer></script><script src="/site/twostep-nudge.js" defer></script><script src="/site/views.js" defer></script><script src="/site/treebar.js" defer></script><script src="/site/visfloat.js" defer></script><script src="/site/phone.js" defer></script><script src="/site/phone-sys.js" defer></script><script src="/site/phone-media.js" defer></script><script src="/site/phone2.js" defer></script><script src="/site/phone-nav.js" defer></script><script src="/site/linkdrag.js" defer></script><link rel="stylesheet" href="/site/linkdrag.css"><script src="/site/sever.js" defer></script><link rel="stylesheet" href="/site/sever.css"><script src="/site/phone-add.js" defer></script><script src="/site/phone-tour.js" defer></script><script src="/site/qr.js" defer></script><script src="/site/requests.js" defer></script><script src="/site/importx.js" defer></script><script src="/site/bulk.js" defer></script><script src="/site/paste.js" defer></script><script src="/site/modes.js" defer></script><script src="/site/years.js" defer></script><script src="/site/charts.js" defer></script><script src="/site/descent.js" defer></script><script src="/site/records.js" defer></script><script src="/site/scan.js" defer></script><script src="/site/touchup.js" defer></script><script src="/site/drop.js" defer></script><script src="/site/recent.js" defer></script><script src="/site/customs.js" defer></script><script src="/site/graves.js" defer></script><script src="/site/sources.js" defer></script><script src="/site/palette.js" defer></script><script src="/site/settings-ux.js" defer></script><script src="/site/restore.js" defer></script><script src="/site/setio.js" defer></script><script src="/site/settings-find.js" defer></script>'));
+    + '<script src="/site/dates.js" defer></script><script src="/site/places.js" defer></script><script src="/site/map.js" defer></script><script src="/site/photos.js" defer></script><script src="/site/voice.js" defer></script><script src="/site/recipes.js" defer></script><script src="/site/interview.js" defer></script><script src="/site/poster.js" defer></script><script src="/site/reports.js" defer></script><script src="/site/tour.js" defer></script><script src="/site/onboard.js" defer></script><script src="/site/twostep-nudge.js" defer></script><script src="/site/views.js" defer></script><script src="/site/treebar.js" defer></script><script src="/site/visfloat.js" defer></script><script src="/site/phone.js" defer></script><script src="/site/phone-sys.js" defer></script><script src="/site/phone-media.js" defer></script><script src="/site/phone2.js" defer></script><script src="/site/phone-nav.js" defer></script><script src="/site/linkdrag.js" defer></script><link rel="stylesheet" href="/site/linkdrag.css"><script src="/site/sever.js" defer></script><link rel="stylesheet" href="/site/sever.css"><script src="/site/phone-add.js" defer></script><script src="/site/phone-tour.js" defer></script><script src="/site/qr.js" defer></script><script src="/site/requests.js" defer></script><script src="/site/importx.js" defer></script><script src="/site/bulk.js" defer></script><script src="/site/paste.js" defer></script><script src="/site/modes.js" defer></script><script src="/site/years.js" defer></script><script src="/site/charts.js" defer></script><script src="/site/descent.js" defer></script><script src="/site/records.js" defer></script><script src="/site/scan.js" defer></script><script src="/site/touchup.js" defer></script><script src="/site/drop.js" defer></script><script src="/site/recent.js" defer></script><script src="/site/customs.js" defer></script><script src="/site/graves.js" defer></script><script src="/site/sources.js" defer></script><script src="/site/palette.js" defer></script><script src="/site/settings-ux.js" defer></script><script src="/site/restore.js" defer></script><script src="/site/setio.js" defer></script><script src="/site/settings-find.js" defer></script><script src="/site/reminders.js" defer></script>'));
 }
 
 function toLogin(url) {
@@ -3574,11 +3579,11 @@ catch(x){err.textContent=x.message;ready()}});`;
 // The main family tree's owner is left out: that account is reset from /admin.
 const RESTART_MINUTES = 60;
 
-async function sendMail(env, to, subject, text) {
+async function sendMail(env, to, subject, text, headers) {
   if (!env.RESEND_API_KEY) return false;
   const from = env.MAIL_FROM || "Family Remnants <no-reply@familyremnants.com>";
   try {
-    const r = await fetch("https://api.resend.com/emails", { method: "POST", headers: { authorization: "Bearer " + env.RESEND_API_KEY, "content-type": "application/json" }, body: JSON.stringify({ from, to: [to], subject, text }) });
+    const r = await fetch("https://api.resend.com/emails", { method: "POST", headers: { authorization: "Bearer " + env.RESEND_API_KEY, "content-type": "application/json" }, body: JSON.stringify({ from, to: [to], subject, text, ...(headers ? { headers } : {}) }) });
     return r.ok;
   } catch { return false; }
 }
