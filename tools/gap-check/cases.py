@@ -1,5 +1,5 @@
 # Writes cases.json: 3 layouts x 30 start people x 5 view distances, each with 0-3 random clicks,
-# about a third ending with "Open all the way down" on someone in view. [personal-removed]e seed = same cases.
+# about a third ending with "Open all the way down" on someone in view. Same seed = same cases.
 import json, random, sys
 random.seed(7)
 roots = ['START','W0NIK','QT71C','AIVCZ','OPATO','UZW0S','C08L9','K94K6','HK7IU','R5ST4','ZAKDW','SJ7RS','AJOJ4','LS79C','IUKRL','S4EWK','CW4O7','DVNW6','AWFZM','FJHVG','BSF7C','DJ4E9','Y169P','Z0UYR','UYSPK','KCCOX','SD5EU','LYKU8','AC2EY','P6126']

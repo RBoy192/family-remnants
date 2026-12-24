@@ -136,7 +136,7 @@
     ["tn", "Setswana", "Setswana"],
     ["ny", "Chichewa", "Chichewa"],
     ["mi", "Te Reo Māori", "Māori"],
-    ["sm", "Gagana Sāmoa", "[personal-removed]oan"],
+    ["sm", "Gagana Sāmoa", "Samoan"],
     ["haw", "ʻŌlelo Hawaiʻi", "Hawaiian"],
     ["to", "Lea faka-Tonga", "Tongan"],
     ["fj", "Vosa Vakaviti", "Fijian"],

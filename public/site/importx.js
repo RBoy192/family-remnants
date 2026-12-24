@@ -97,10 +97,10 @@
     return s.replace(/\s+/g, " ").trim();
   }
   /* names from every culture: the family name's place (between slashes), and a name in another script
-     (GEDCOM 7 TRAN, 5.5.1 ROMN or a second NAME) kept as the original-script name. [personal-removed]e rules as gedNameIn() in the tree page. */
+     (GEDCOM 7 TRAN, 5.5.1 ROMN or a second NAME) kept as the original-script name. Same rules as gedNameIn() in the tree page. */
   function script(t) {
     t = String(t || "");
-    return /[؀-ۿݐ-ݿﭐ-﷿ﹰ-﻿]/.test(t) ? "Arab" : /[֐-׿]/.test(t) ? "Hebr" : /[ऀ-෿]/.test(t) ? "Ind" : /[฀-๿]/.test(t) ? "Thai" : /[ሀ-፿]/.test(t) ? "Ethi" : /[가-힯ᄀ-ᇿ]/.test(t) ? "Kore" : /[぀-ヿ]/.test(t) ? "Jpan" : /[一-鿿㐀-䶿]/.test(t) ? "[personal-removed]" : /[Ѐ-ӿ]/.test(t) ? "Cyrl" : /[Ͱ-Ͽ]/.test(t) ? "Grek" : "";
+    return /[؀-ۿݐ-ݿﭐ-﷿ﹰ-﻿]/.test(t) ? "Arab" : /[֐-׿]/.test(t) ? "Hebr" : /[ऀ-෿]/.test(t) ? "Ind" : /[฀-๿]/.test(t) ? "Thai" : /[ሀ-፿]/.test(t) ? "Ethi" : /[가-힯ᄀ-ᇿ]/.test(t) ? "Kore" : /[぀-ヿ]/.test(t) ? "Jpan" : /[一-鿿㐀-䶿]/.test(t) ? "Hani" : /[Ѐ-ӿ]/.test(t) ? "Cyrl" : /[Ͱ-Ͽ]/.test(t) ? "Grek" : "";
   }
   function nameMore(o, raw, tr) {
     var m = String(raw || "").match(/\/([^\/]*)\//), sur = m ? m[1].trim().replace(/\s+/g, " ") : "";
@@ -348,10 +348,10 @@
     var sk = A.map(skel).join(" ") === B.map(skel).join(" ") ? 0.85 : 0;
     var lev = function (s, t) { if (Math.abs(s.length - t.length) > 3) return 9; var d = []; for (var i = 0; i <= s.length; i++) { d[i] = [i]; } for (var j = 1; j <= t.length; j++) d[0][j] = j; for (i = 1; i <= s.length; i++) for (j = 1; j <= t.length; j++) d[i][j] = Math.min(d[i - 1][j] + 1, d[i][j - 1] + 1, d[i - 1][j - 1] + (s[i - 1] === t[j - 1] ? 0 : 1)); return d[s.length][t.length]; };
     var close = A.length === B.length && A.every(function (t, i) { var e = lev(t, B[i]); return e === 0 || (e <= 1 && t.length >= 4) || (e <= 2 && t.length >= 7); }) ? 0.85 : 0;
-    var first[personal-removed]e = A[0] === B[0] && (A.length === 1 || B.length === 1 || A[A.length - 1] === B[B.length - 1]) ? 0.75 : 0;
+    var firstSame = A[0] === B[0] && (A.length === 1 || B.length === 1 || A[A.length - 1] === B[B.length - 1]) ? 0.75 : 0;
     var uniq = function (a) { return a.filter(function (t, i) { return a.indexOf(t) === i; }).length; };
     var sub = (uniq(A) >= 2 && uniq(B) >= 2 && (A.every(function (t) { return B.indexOf(t) >= 0; }) || B.every(function (t) { return A.indexOf(t) >= 0; }))) ? 0.8 : 0;
-    return Math.max(j, sk, close, first[personal-removed]e, sub);
+    return Math.max(j, sk, close, firstSame, sub);
   }
   var M = null; // { rows: [{q, cands:[{p, sc, why}], pick}], d }
   function fileRel(d) {

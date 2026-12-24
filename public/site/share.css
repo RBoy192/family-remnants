@@ -362,7 +362,7 @@ html.fr-lite.fr-ppsel #drawer .rel.docs{display:block!important}
 .fr-pvpts li{display:flex;gap:9px}
 .fr-pvpts li:before{content:"";width:6px;height:6px;border-radius:50%;background:var(--fern);margin-top:8px;flex:none}
 .fr-pvsample{background:var(--paper);border:1px solid var(--frame);border-radius:12px;padding:14px;position:relative;min-width:0}
-.fr-pvsample:after{content:"[personal-removed]ple";position:absolute;top:7px;right:10px;font:600 10px Inter,system-ui,sans-serif;letter-spacing:.08em;text-transform:uppercase;color:var(--mute)}
+.fr-pvsample:after{content:"Sample";position:absolute;top:7px;right:10px;font:600 10px Inter,system-ui,sans-serif;letter-spacing:.08em;text-transform:uppercase;color:var(--mute)}
 .fr-pvart svg{width:100%;height:auto;display:block;margin-top:10px}
 .fr-pvart text{font-family:Inter,system-ui,sans-serif;fill:var(--ink)}
 .fr-pvart .s{font-family:"Source Serif 4",Georgia,serif}

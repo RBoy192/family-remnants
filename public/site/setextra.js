@@ -65,7 +65,7 @@
   var DASH = { solid: "none", dashed: "6 4", dotted: "0.1 5", dashdot: "11 3 2 3" };
   function sampleName() {
     var P = window.__frPrefs && window.__frPrefs.get ? window.__frPrefs.get() : {}, m = P.nm || "full";
-    return m === "first" ? "[personal-removed]" : m === "nick" ? "[personal-removed] \u201cMimi\u201d Hale" : "[personal-removed] Hale";
+    return m === "first" ? "Wren" : m === "nick" ? "Wren \u201cMimi\u201d Hale" : "Wren Hale";
   }
   function sampleDate() { var fp = window.__frPrefs; var s = "8 November 1987"; try { return fp && fp.date ? fp.date(s) : s; } catch (e) { return s; } }
   function pvHTML() {
@@ -77,7 +77,7 @@
       '<div class="fpv-row" aria-hidden="true" data-i18n-skip>' +
       '<div class="fpv-box a" style="' + wd + '"><span class="fpv-nm" style="font-size:' + (15 * tz).toFixed(1) + 'px">' + esc(sampleName()) + '</span><span class="fpv-ln" style="font-size:' + (12 * tz).toFixed(1) + 'px">' + esc(sampleDate()) + "</span></div>" +
       '<svg viewBox="0 0 44 12"><path d="M0 6H44" fill="none" stroke="' + c + '" stroke-width="' + w + '" stroke-dasharray="' + dash + '" stroke-linecap="' + (ln.s === "dotted" ? "round" : "butt") + '"/></svg>' +
-      '<div class="fpv-box b" style="' + wd + dst + '"><span class="fpv-nm" style="font-size:' + (15 * tz).toFixed(1) + "px;" + dn + '">' + esc(window.__frPrefs && window.__frPrefs.get && window.__frPrefs.get().nm === "first" ? "[personal-removed]ir" : "[personal-removed]ir Hale") + '</span><span class="fpv-ln" style="font-size:' + (12 * tz).toFixed(1) + 'px">1931 \u2013 2009</span></div>' +
+      '<div class="fpv-box b" style="' + wd + dst + '"><span class="fpv-nm" style="font-size:' + (15 * tz).toFixed(1) + "px;" + dn + '">' + esc(window.__frPrefs && window.__frPrefs.get && window.__frPrefs.get().nm === "first" ? "Kit" : "Kit Hale") + '</span><span class="fpv-ln" style="font-size:' + (12 * tz).toFixed(1) + 'px">1931 \u2013 2009</span></div>' +
       "</div>";
   }
   function pv() {

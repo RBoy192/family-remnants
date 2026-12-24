@@ -4,7 +4,7 @@
  *  - registers the offline service worker (/sw.js) on every page, so the installed app opens with no signal;
  *  - keeps the browser's top bar (theme-color) the same colour as the page, in every light and dark theme;
  *  - un-hides any element with [data-install] when this browser can install the site, and opens the right
- *    install step when one is clicked: Chrome, Edge and [personal-removed]sung Internet show their own install box;
+ *    install step when one is clicked: Chrome, Edge and Samsung Internet show their own install box;
  *    iPhone and iPad (any browser), Safari on a Mac and Firefox on Android get a short how-to instead,
  *    because those browsers have no install button a page can press;
  *  - on phones, shows a one-time "Add Family Remnants to your home screen" card to signed-in people from
@@ -50,7 +50,7 @@
   var macSafari = !ios && /Macintosh/.test(ua) && /Version\/(1[7-9]|[2-9]\d)/.test(ua) && /Safari/.test(ua) && !/Chrome|Chromium|CriOS|Edg|OPR|Firefox|FxiOS/.test(ua);
   var androidFox = /Android/.test(ua) && /Firefox/.test(ua);
   var phone = ios || /Android|Mobi/.test(ua);
-  var deferred = null; // Chrome/Edge/[personal-removed]sung: the browser's own install box, kept until a button asks for it
+  var deferred = null; // Chrome/Edge/Samsung: the browser's own install box, kept until a button asks for it
   var how = ios ? "ios" : macSafari ? "mac" : androidFox ? "fox" : "";
 
   function can() { return !standalone && (!!deferred || (!!how && !st.done)); }
