@@ -19,7 +19,7 @@
   var S = window.__SITE || {};
   // The desktop and Android apps have no server-sent plan: they are locked unless the signed-in account has Plus
   // (app-offline.js puts that in S.plus). The website always gets S.plus from the server.
-  var APPLOCK = {}; ["book","backups","charts","map","voice","recipes","present","scanner","bulk","timeline","coowners","extras","tools","sources","invites"].forEach(function (k) { APPLOCK[k] = 1; });
+  var APPLOCK = {}; ["book","backups","charts","map","voice","recipes","present","scanner","bulk","timeline","coowners","extras","tools","sources","research","invites"].forEach(function (k) { APPLOCK[k] = 1; });
   var X = S.plus || (S.offline ? { on: false, lock: APPLOCK, people: 250, start: 0, early: [], invites: 10 } : { on: true, lock: {}, people: 250, start: 0, early: [], invites: 10 });
   var on = !!X.on;
   var FR = window.FRPlus = { on: on, can: function (k) { return on || !(k in (X.lock || {})); } };
@@ -30,6 +30,7 @@
     ['.side .nav[data-page="fan"]', "charts"],
     ['.side .nav[data-page="map"]', "map"],
     ['.side .nav[data-page="interview"], [data-vmrec]', "voice"],
+    ['.side .nav[data-page="research"]', "research"],
     ['[data-rcadd]', "recipes"],
     ['#pmB, .side .nav[data-page="kids"]', "present"],
     ["#repB", "book"],

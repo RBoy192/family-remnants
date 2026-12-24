@@ -10,7 +10,9 @@
   if (S.mode === "view" || S.mode === "own" || S.role === "own" || S.mode === "local") return;
   if (document.documentElement.classList.contains("fr-lite")) return; // /start before signing in
   var esc = F.esc;
-  var canEdit = function () { return !F.RO; };
+  // Research is a Plus feature. Without Plus, notes already saved stay readable and can be downloaded, but nothing can be added or changed.
+  var plusOK = function () { return !window.FRPlus || window.FRPlus.can("research"); };
+  var canEdit = function () { return !F.RO && plusOK(); };
   var real = function (p) { return !!p && !p.u && !p.c; };
   var notes = function (p) { return (p && p.rn) || {}; };
   var items = function (p) { return Array.isArray(notes(p).t) ? notes(p).t : []; };
@@ -35,6 +37,7 @@
     var p = F.P.get(id); if (!real(p)) return "";
     var its = items(p).slice().sort(function (a, b) { return (a.d ? 1 : 0) - (b.d ? 1 : 0); });
     var open = its.filter(function (t) { return !t.d; }).length;
+    if (!plusOK() && !its.length && !notes(p).nt) return "";
     var h = '<div class="rel rn-sec" data-rnsec="' + esc(id) + '"><h3>Research notes' + (open ? ' <small class="rn-n">' + open + " open</small>" : "") + '</h3>' +
       '<p class="rn-priv">Private: only you and anyone you let edit can see these. They are never in view links, invites, reports or exports.</p>';
     if (its.length) h += '<ul class="rn-list">' + its.map(function (t) { return row(id, t); }).join("") + "</ul>";
@@ -43,7 +46,10 @@
         '<select name="pr" aria-label="Priority"><option value="">Normal</option><option value="h">High</option><option value="l">Low</option></select>' +
         '<input type="date" name="due" aria-label="Due date"><button type="submit" class="rn-b">Add</button></form>' +
         '<label class="rn-nl">Notes<textarea data-rnnote="' + esc(id) + '" rows="3" maxlength="6000" placeholder="Where you looked, who to ask, what you found">' + esc(notes(p).nt || "") + "</textarea></label>";
-    } else if (notes(p).nt) h += '<p class="rn-nt">' + esc(notes(p).nt).replace(/\n/g, "<br>") + "</p>";
+    } else {
+      if (notes(p).nt) h += '<p class="rn-nt">' + esc(notes(p).nt).replace(/\n/g, "<br>") + "</p>";
+      if (!F.RO && !plusOK()) h += '<p class="rn-priv">Adding or changing research notes is part of Plus. Yours are kept, and you can still read them and download the open items.</p><div class="rn-pl"><button type="button" class="rn-b" data-rnplus="1">Get Plus</button> <button type="button" class="rn-b ghost" data-rndl="1">Download open items</button></div>';
+    }
     return h + "</div>";
   }
 
@@ -151,6 +157,7 @@
     if ((b = t.closest("[data-rndel]"))) { var k = b.dataset.rndel.split("|"); save(k[0], "research item removed", function (rn) { rn.t = (rn.t || []).filter(function (x) { return x.id !== k[1]; }); }); return; }
     if ((b = t.closest("[data-rnf]"))) { var kv = b.dataset.rnf.split("|"); flt[kv[0]] = kv[1]; F.render(false); return; }
     if (t.closest("[data-rndl]")) { download(); return; }
+    if (t.closest("[data-rnplus]")) { var nv = document.querySelector('.side .nav[data-page="research"]'); if (!(window.__frPlusPreview && nv && window.__frPlusPreview(nv)) && window.FRPlus) window.FRPlus.lock("research"); return; }
     if ((b = t.closest("[data-rnopen]")) && window.__tree && window.__tree.go) { window.__tree.go(b.dataset.rnopen); }
   });
 
@@ -168,7 +175,8 @@
     ".rn-sec .rn-x,.rn-it .rn-x{all:unset;box-sizing:border-box;cursor:pointer;font:18px/1 Inter,system-ui,sans-serif;color:var(--mute);padding:2px 6px;border-radius:6px;margin-inline-start:auto}",
     ".rn-it .rn-x:hover{color:var(--ink);background:var(--line)}",
     ".rn-it .rn-x:focus-visible,.rn-grp .rn-lk:focus-visible,.rn-add .rn-b:focus-visible{outline:2px solid var(--fern);outline-offset:2px}",
-    ".rn-add .rn-b{all:unset;box-sizing:border-box;cursor:pointer;font:500 14px Inter,system-ui,sans-serif;padding:7px 14px;border-radius:8px;background:var(--fern);color:#fff}",
+    ".rn-pl{display:flex;gap:8px;flex-wrap:wrap}.rn-pl .rn-b.ghost{background:none;color:var(--ink);border:1px solid var(--line)}",
+    ".rn-pl .rn-b,.rn-add .rn-b{all:unset;box-sizing:border-box;cursor:pointer;font:500 14px Inter,system-ui,sans-serif;padding:7px 14px;border-radius:8px;background:var(--fern);color:#fff}",
     ".rn-grp h2 .rn-lk{all:unset;cursor:pointer;font:inherit;color:var(--ink)}",
     ".rn-grp h2 .rn-lk:hover{text-decoration:underline}",
     ".rn-add{display:flex;flex-wrap:wrap;gap:6px;margin:0 0 10px}",

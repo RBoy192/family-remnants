@@ -1709,6 +1709,14 @@ async function saveTree(request, env, ctx, url, cookieName = "") {
     body.data = inc;
     if (text === row.data) return json({ ok: true, version: row.version, ...(trimmed ? { trimmed: true, data: outData(ctx, text) } : {}) });
   }
+  // Research notes (p.rn, public/site/research.js) are Plus. A free tree keeps the notes it already has and may delete them,
+  // but a save that adds or changes any note is refused, so the lock is not only in the page.
+  if (text.includes('"rn":') && !(await treePlus(env, ctx.tree))) {
+    const row = await env.DB.prepare("SELECT data FROM trees WHERE id = ?").bind(ctx.tree).first();
+    const was = new Map(), cur = safeJson(row && row.data);
+    for (const p of (cur && Array.isArray(cur.people) ? cur.people : [])) if (p && p.id !== undefined && p.rn !== undefined) was.set(p.id, JSON.stringify(p.rn));
+    for (const p of (body.data && Array.isArray(body.data.people) ? body.data.people : [])) if (p && p.rn !== undefined && was.get(p.id) !== JSON.stringify(p.rn)) return plusNeeded("research", "Research notes are part of Family Remnants Plus. The notes you already have are kept.");
+  }
   // free trees hold up to FREE_PEOPLE people. A tree already over that keeps everyone and stays editable; it just can't grow.
   const now_n = body.data && Array.isArray(body.data.people) ? body.data.people.length : 0;
   if (now_n > FREE_PEOPLE) {
