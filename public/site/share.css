@@ -362,7 +362,7 @@ html.fr-lite.fr-ppsel #drawer .rel.docs{display:block!important}
 .fr-pvpts li{display:flex;gap:9px}
 .fr-pvpts li:before{content:"";width:6px;height:6px;border-radius:50%;background:var(--fern);margin-top:8px;flex:none}
 .fr-pvsample{background:var(--paper);border:1px solid var(--frame);border-radius:12px;padding:14px;position:relative;min-width:0}
-.fr-pvsample:after{content:"[personal-removed]ple";position:absolute;top:7px;right:10px;font:600 10px Inter,system-ui,sans-serif;letter-spacing:.08em;text-transform:uppercase;color:var(--mute)}
+.fr-pvsample:after{content:"Sample";position:absolute;top:7px;right:10px;font:600 10px Inter,system-ui,sans-serif;letter-spacing:.08em;text-transform:uppercase;color:var(--mute)}
 .fr-pvart svg{width:100%;height:auto;display:block;margin-top:10px}
 .fr-pvart text{font-family:Inter,system-ui,sans-serif;fill:var(--ink)}
 .fr-pvart .s{font-family:"Source Serif 4",Georgia,serif}
@@ -389,3 +389,16 @@ html.fr-lite.fr-ppsel #drawer .rel.docs{display:block!important}
 #setp-acct .fr-arow a.btn.ghost{color:var(--fern);font-weight:600}
 @media(max-width:420px){#modal .setabs button{padding:9px 3px 10px;font-size:11px}}
 .fr-box.fr-pvbox .fr-pvbadge{margin-inline-end:44px}
+
+/* link open log: per-link line and the Link activity card */
+.fr-opens{margin:6px 0 0;font-size:12.5px;color:var(--mute,#6b6b6b)}
+.fr-card.fr-act .fr-actlist{list-style:none;margin:10px 0 0;padding:0;display:flex;flex-direction:column;gap:4px;font-size:13px;max-height:220px;overflow:auto}
+.fr-card.fr-act .fr-actlist li{display:flex;flex-wrap:wrap;gap:0 6px}
+/* Hide details (share.js hideRow, hideNote) */
+.fr-hidebox{margin-top:8px;display:flex;flex-direction:column;gap:6px}
+.fr-hidel{display:flex;align-items:flex-start;gap:8px;cursor:pointer;font:500 14px Inter,system-ui,sans-serif;color:var(--ink)}
+.fr-card .fr-hidel input{width:16px;height:16px;min-width:16px;margin:2px 0 0;padding:0;accent-color:var(--fern)}
+.fr-hidel>span{flex:1;text-align:left;line-height:1.35}
+.fr-hidel small{display:block}
+.fr-hidel small{color:var(--mute);font-size:12.5px;font-weight:400}
+.fr-hidnote{margin:0 0 10px;padding:6px 10px;border-left:3px solid var(--line);color:var(--mute);font:13px/1.4 Inter,system-ui,sans-serif}

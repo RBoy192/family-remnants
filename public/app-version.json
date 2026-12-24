@@ -1,9 +1,36 @@
 {
-  "build": 1062,
+  "build": 1068,
   "url": "https://familyremnants.com/download",
   "notes": "Pictures now show when you are logged in, right-click a person to Add a file, an update bar at the top, new colour themes, and the Mac app",
-  "at": "2026-12-23T05:46:17Z",
+  "at": "2026-12-24T04:39:24Z",
   "log": [
+    {
+      "build": 1068,
+      "changes": [
+        "Fix text damaged by the history cleanup and remove the marker everywhere",
+        "Remove the one-off cleanup workflow and script",
+        "Quick access drag: use the exact name under the pointer in table cells",
+        "Drag names into Quick access from every chart and name view",
+        "Add one-off Actions workflow to clean old branches, tags and history",
+        "Remove the temporary left-menu diagnostic lines",
+        "Make Branches name matching ignore spaces, hyphens and a separate Al",
+        "Show the owner what broke when the left menu fails to draw",
+        "Drag a tree card onto Quick access to add that person",
+        "Remove a relative's name from a comment in the Branches name matcher",
+        "Explain an empty Branches group to the tree owner",
+        "Send Branches names only to the signed-in owner",
+        "Make Branches name matching tolerant",
+        "Show Branches quick links on the family's own signed-in tree",
+        "Remove the personal-name hash check and keep the nightly build working after the history rewrite",
+        "Move branch quick-link names into a dashboard variable",
+        "Translate the app update popup and remaining app phrases into 124 languages",
+        "Keep personal names out of the i18n baseline",
+        "Translate the update popup and fix mixed-language text",
+        "Remove the changed-from-default dots in Settings",
+        "Split Chinese visits by variant in Site numbers",
+        "Keep downloaded app languages under Your language, with Delete"
+      ]
+    },
     {
       "build": 1062,
       "changes": [

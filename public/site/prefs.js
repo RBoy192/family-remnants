@@ -457,7 +457,7 @@
       return sec("nw", "New people", "What a new relative starts with, so you type less.",
         '<div class="pfx"><label class="pfl">' + esc(T("Family name to start with")) + '<input type="text" id="pfSur" maxlength="60" autocomplete="off" placeholder="' + esc(T("Leave empty for none")) + '" value="' + esc(P.sur) + '"></label></div>' +
         '<div class="sth" style="margin-top:12px;font-size:13px">' + esc(T("Side")) + "</div>" +
-        seg("side", "pf2", [["", "[personal-removed]e as the relative"], ["s", sn[0], 1], ["z", sn[1], 1], ["b", "Both sides"]], P.side, "Side for new people"));
+        seg("side", "pf2", [["", "Same as the relative"], ["s", sn[0], 1], ["z", sn[1], 1], ["b", "Both sides"]], P.side, "Side for new people"));
     },
     lv: function () {
       return sec("lv", "Living people", "Protect birth dates of people who may still be alive. Editing a person still shows their real date to anyone allowed to edit.",

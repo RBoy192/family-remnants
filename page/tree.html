@@ -9,7 +9,7 @@
 <title>Family archive</title>
 <meta name="claude:search" content="A family archive app with a sidebar of family branches and an hourglass family tree in the middle, drawn like a framed heirloom chart: older generations above the chosen person, children and grandchildren below, and the tree animates to re-centre on anyone clicked. People can search relatives, open anyone's details, edit names, dates, places and notes, add missing parents, and save changes for everyone. Also called a genealogy app, pedigree chart or ancestry tree.">
 <link rel="preconnect" href="https://fonts.googleapis.com" data-keep><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin data-keep>
-<link href="https://fonts.googleapis.com/css2?family=Source+Serif+4:ital,opsz,wght@0,8..60,400;0,8..60,600;1,8..60,400&family=Inter:wght@300;400;500;600&display=swap" rel="stylesheet" data-keep>
+<link rel="preload" as="style" href="https://fonts.googleapis.com/css2?family=Source+Serif+4:ital,opsz,wght@0,8..60,400;0,8..60,600;1,8..60,400&family=Inter:wght@300;400;500;600&display=swap" onload="this.onload=null;this.rel='stylesheet'" data-keep><noscript><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Source+Serif+4:ital,opsz,wght@0,8..60,400;0,8..60,600;1,8..60,400&family=Inter:wght@300;400;500;600&display=swap" data-keep></noscript>
 <style data-keep>
 html.expo body{visibility:hidden;overflow:hidden}html.expo #xmodal,html.expo #xmodal *{visibility:visible}html.expo #xmodal{position:fixed;inset:0;left:0;top:0;transform:none;width:auto;height:auto;max-height:none;overflow:auto;opacity:1;pointer-events:auto;border:0;border-radius:0;box-shadow:none;background:var(--card);padding:14px}html.expo #xmodal>:nth-child(n+9),html.expo #xmodal .xi,html.expo #xX,html.expo #xH,html.expo #xmodal>p:first-of-type{display:none!important}html.expo,html.expo body{background:var(--card)}
 </style>
@@ -337,6 +337,12 @@ table.hh .num{text-align:right;font-variant-numeric:tabular-nums}
 .seg button[aria-pressed=true]{background:var(--card);box-shadow:0 1px 3px rgb(16 24 40/.12)}
 .stp{display:flex;align-items:center;gap:8px;padding:6px 0}
 .stp>div{flex:1;font-size:14px}
+/* drag a card onto Quick access (tree.js): the group shows while a card is dragged, even when empty */
+html.qa-drag .app .side .grp.rooted{display:flex!important;outline:2px dashed var(--fern,#3f6b4f);outline-offset:3px;border-radius:10px}
+html.qa-drag #roots:empty::after{content:"Drop a card here";display:block;padding:10px;font-size:13px;color:var(--mute,#667)}
+html.qa-drag,html.qa-drag *{user-select:none!important;cursor:grabbing!important}
+.qa-ghost{position:fixed;z-index:99999;pointer-events:none;max-width:260px;padding:6px 12px;border-radius:999px;background:var(--card,#fff);color:var(--ink,#222);border:1px solid var(--fern,#3f6b4f);box-shadow:0 6px 18px rgb(16 24 40/.22);font:600 13px Inter,sans-serif;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.grp.rooted.qa-over{outline-style:solid!important;background:color-mix(in srgb,var(--fern,#3f6b4f) 14%,transparent)}
 #roots .nav{position:relative}
 #roots .qjn{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .qjx{flex:none;width:24px;height:24px;margin:-4px -4px -4px auto;border-radius:6px;display:flex;align-items:center;justify-content:center;font-size:16px;line-height:1;color:var(--mute);opacity:0;transition:opacity .15s,background .15s}
@@ -781,6 +787,7 @@ html.a11ylp :focus-visible{outline:3px solid var(--fern);outline-offset:2px}
 .mgwarn{margin:12px 0 0;padding:9px 12px;border-radius:10px;border:1px solid color-mix(in srgb,var(--zochre) 55%,var(--line));background:color-mix(in srgb,var(--zochre) 10%,var(--card));font-size:13.5px}
 .mgacts{margin-top:14px}
 .mgfoot{margin:8px 0 0;font-size:12px;color:var(--mute)}
+.dupc{display:inline-block;font-size:11px;font-weight:600;border-radius:99px;padding:1px 8px;margin-right:8px;border:1px solid var(--line);color:var(--mute);vertical-align:1px}.dupc.high{background:var(--fern);color:var(--fernink);border-color:var(--fern)}.dupc.likely{border-color:var(--fern);color:var(--fern)}.dupb:before{content:'≈ ';font-weight:400;color:var(--mute)}.dupw{display:flex;flex-wrap:wrap;gap:4px;margin-top:4px}.dupw span{font-size:11.5px;color:var(--mute);background:var(--panel);border-radius:6px;padding:1px 7px}@media(max-width:700px){.hrow.dup{flex-direction:column;align-items:stretch}}
 .dupany{display:flex;justify-content:flex-start;margin:-4px 0 10px}
 @media (max-width:640px){
   .mgp{grid-template-columns:1fr}.mgplus{display:none}
@@ -1098,6 +1105,9 @@ html,body{height:100%;overflow:hidden}
 .app .side{position:fixed;left:0;top:0;bottom:0;width:min(320px,86vw);max-height:none;z-index:85;flex-direction:column;flex-wrap:nowrap;align-items:stretch;padding:18px 14px calc(16px + env(safe-area-inset-bottom));border-right:1px solid var(--line);border-bottom:0;transform:translateX(-105%);transition:transform .28s cubic-bezier(.2,.7,.2,1),box-shadow .28s;box-shadow:none;overflow:auto;margin:0!important}
 .app.mopen .side{transform:none;box-shadow:18px 0 40px rgb(16 24 40/.18)}
 .app .side .grp.rooted,.app .side .grp.br,.app .side .grp.days,.app .side .save p{display:flex}
+/* phone menu: Quick access sits right under the search box instead of below Tools */
+.app .side .brand,.app .side .search{order:-3}
+.app .side .grp.rooted{order:-2}
 .app .side .save p{display:block}
 .app .side .grp.pages{flex-direction:column;overflow:visible;flex-wrap:nowrap}
 .app .side .grp.pages .nav{width:100%;flex:none}

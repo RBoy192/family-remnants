@@ -22,9 +22,9 @@ window.__fr = { pages: {}, docs: [],
   get state() { return state; }, get ui() { return ui; }, get P() { return P; }, get SC() { return SC; }, get RO() { return RO; }, get OWN() { return OWN; }, ownOK: id => !roFor(id),
   render: a => render(a), commit: (m, b, q) => commit(m, b, q), snapshot: () => snapshot(), openDrawer: (...a) => openDrawer(...a), showPane: () => showPane(), sidebar: () => sidebar(),
   openG: (h, w) => openG(h, w), closeG: () => closeG(), toast: m => toast(m), label: p => label(p), esc: s => esc(s), tone: p => tone(p),
-  openStory: id => openStory(id), fileUrl: d => fileUrl(d), fileImg: d => fileImg(d), fileSpace: () => fileSpace(), mbTxt: n => mbTxt(n), spaceBar: () => spaceBar(), findPeople: t => findPeople(t),
+  openStory: id => openStory(id), fileUrl: d => fileUrl(d), fileImg: d => fileImg(d), fileSpace: () => fileSpace(), mbTxt: n => mbTxt(n), spaceBar: () => spaceBar(), findPeople: t => findPeople(t), whyHit: id => hitWhy.get(id) || '',
   privOn: () => privOn(), privData: () => privData(), lineSty: c => lineSty(c), lineInk: c => lineInk(c),
-  openSettings: (t, sel) => { openSettings(t); if (sel && window.__frGo) window.__frGo(sel); }, closeSettings: () => closeSettings(), hideCtx: () => hideCtx(), showCtx: (id, x, y) => showCtx(id, x, y), ctxSub: (w, o, f) => ctxSub(w, o, f), closeDrawer: () => closeDrawer(),
+  openSettings: (t, sel) => { openSettings(t); if (sel && window.__frGo) window.__frGo(sel); }, closeSettings: () => closeSettings(), hideCtx: () => hideCtx(), showCtx: (id, x, y) => showCtx(id, x, y), quick: { ids: () => jumpIds(), has: id => jumpIds().includes(id), can: id => P.has(id) && ownCtx(id, 'jump'), toggle: id => quickToggle(id) }, ctxSub: (w, o, f) => ctxSub(w, o, f), closeDrawer: () => closeDrawer(),
   /* tree view tools (public/site/views.js): saved views, focus mode, generation colours */
   get expanded() { return expanded; }, setExpanded: a => { expanded = a; }, get VIEW() { return VIEW; },
   setVIEW: v => { for (const k of ['u', 'v', 'h']) if (v && Number.isFinite(+v[k])) VIEW[k] = Math.min(100, Math.max(0, Math.round(+v[k]))); try { localStorage.setItem(VK, JSON.stringify(VIEW)); } catch (x) {} showView(); syncLook(); },
@@ -38,7 +38,7 @@ window.__fr = { pages: {}, docs: [],
   /* record tools (public/site/records.js): data checks, place cleanup, per-person history, document scanner */
   dParts: s => dParts(s), normDate: s => normDate(s), dQual: s => dQual(s), gedDate: s => gedDate(s), skel: s => skel(s), get XF() { return XF; }, famOf: (a, b) => famOf(a, b), roFor: id => roFor(id), siblings: id => siblings(id), clearMarked: () => clearLine(),
   /* Gaps and mistakes page: Missing info on the left (records.js adds the checks on the right) */
-  gapsHTML: () => gapsView2(true),
+  gapsHTML: () => gapsView2(true), dupPairs: () => dupPairs(),
   /* lines of descent (public/site/descent.js): light up every route from an ancestor down to one person */
   showPaths: paths => { paths = paths.filter(p => p.length && p.every(x => P.has(x))); if (!paths.length) return; const all = [...new Set(paths.flat())];
     closeG(); hlPath = paths[0]; hlPaths = paths; gapOne = null; dupPair = null; hlSet = new Set(all);
@@ -97,7 +97,7 @@ try { const si = Storage.prototype.setItem, ri = Storage.prototype.removeItem; S
 try { document.fonts.addEventListener('loadingdone', e => { if ([...(e.fontfaces || [])].some(ff => /Source Serif|Inter/i.test(ff.family))) sceneBump(); }); document.fonts.ready.then(() => sceneBump()); } catch (e) {}
 let P, kidsOf, famsOf;
 function index() {
-  if (typeof sceneBump === 'function') sceneBump();
+  if (typeof sceneBump === 'function') sceneBump(); sIdx = null; sMemo = null;
   for (const p of state.people) { if (p.b) p.b = normDate(p.b); if (p.dd) p.dd = normDate(p.dd); }
   P = new Map(state.people.map(p => [p.id, p]));
   kidsOf = new Map(); famsOf = new Map();
@@ -132,13 +132,15 @@ const jumpIds = () => (Array.isArray(state.jump) ? state.jump : [state.start, st
 /* Branch quick links: the relatives shown under "Branches" come from the BRANCH_LINKS dashboard variable (JSON: {"s":[[name,label,nickname?],...],"z":[...],"d":default name}), so no real names live in the public code. Empty when the variable is not set. */
 const BRL = (() => { try { const v = JSON.parse(NM.br || "null"); return v && typeof v === "object" ? v : {}; } catch (e) { return {}; } })();
 const brList = (a) => (Array.isArray(a) ? a : []).filter(e => Array.isArray(e) && typeof e[0] === "string" && typeof e[1] === "string");
-/* Tolerant name match for Branches: exact name first, then names that start with (or contain) the listed name, ignoring case, so "Ali Asghar" finds "Ali Asghar Mahallati". */
+/* Tolerant name match for Branches: exact name first, then names that start with (or contain) the listed name, ignoring case. */
 const brFind = (n, nick) => {
-  const q = String(n).trim().toLowerCase(); if (!q) return undefined;
-  const ok = p => (children(p.id).length || parents(p.id).length), nm = p => String(p.n || '').toLowerCase();
+  /* ignore case, accents, spaces, hyphens, apostrophes and a separate "Al" word, so a listed name split into two words still finds the same name written as one word, and a name without "Al-" finds one with it */
+  const norm = t => String(t || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/\bal[\s-]+/g, '').replace(/[^a-z0-9\u0600-\u06ff]/g, '');
+  const q = norm(n); if (!q) return undefined;
+  const ok = p => (children(p.id).length || parents(p.id).length), nm = p => norm(p.n);
   const pool = state.people.filter(ok), withNick = nick ? pool.filter(p => p.k === nick) : [];
   for (const L of nick ? [withNick, pool] : [pool]) {
-    const hit = L.find(p => nm(p) === q) || L.find(p => nm(p).startsWith(q + ' ')) || L.find(p => nm(p).startsWith(q)) || L.find(p => nm(p).includes(q));
+    const hit = L.find(p => nm(p) === q) || L.find(p => nm(p).startsWith(q)) || L.find(p => nm(p).includes(q));
     if (hit) return hit;
   }
   return undefined;
@@ -156,10 +158,6 @@ function sidebar() {
   for (const [k, el] of [['s', 'brs'], ['z', 'brz']]) $(el).innerHTML = BR[k].map(([n, t, nk]) => { const p = brFind(n, nk); if (!p) return ''; return `<button class="nav${ui.page === 'homes' && ui.branch === p.id ? ' on' : ''}" data-branch="${p.id}" type="button"><span class="dot" style="background:${tone(p)}"></span><span>${esc(t)}</span><span class="ct">${desc(p.id)}</span></button>`; }).join('');
   document.querySelectorAll('[data-page]').forEach(b => b.classList.toggle('on', b.dataset.page === ui.page && !(ui.page === 'tree' && rootIds.includes(ui.root) && false)));
   document.querySelector('.grp.br').hidden = !$('brs').innerHTML.trim() && !$('brz').innerHTML.trim();
-  if (NM.bd && document.querySelector('.grp.br').hidden) { /* owner only: say why Branches is empty */
-    const why = !BRL.s && !BRL.z ? 'the BRANCH_LINKS variable was not received or is not valid JSON' : (BR.s.length + BR.z.length ? 'none of the ' + (BR.s.length + BR.z.length) + ' listed names matched a person in this tree' : 'BRANCH_LINKS has no names listed');
-    document.querySelector('.grp.br').hidden = false; $('brs').innerHTML = '<div class="muted" style="font-size:12px;padding:4px 10px;line-height:1.4">Branches is empty: ' + why + '.</div>';
-  }
   const s = $('save');
   s.classList.toggle('dirty', dirty > 0);
   $('saveT').textContent = dirty ? `${dirty} unsaved change${dirty > 1 ? 's' : ''}` : 'All changes saved';
@@ -410,8 +408,8 @@ function homesView() {
   if (!kids.length) return h + `<div class="empty-state">No children recorded for this household yet.</div>`;
   h += `<table class="hh"><thead><tr><th>Child</th><th>Partner</th><th class="hide">Their children</th><th class="num">Descendants</th></tr></thead><tbody>`;
   kids.forEach((k, i) => {
-    const pr = partners(k.id).map(([q]) => esc(label(P.get(q))) + (stNote(k.id, q) ? ', ' + stNote(k.id, q) : '')).join('; ');
-    const kk = children(k.id).map(c => esc(first(P.get(c)))).join(', ');
+    const pr = partners(k.id).map(([q]) => `<span data-qa-id="${q}">${esc(label(P.get(q)))}</span>` + (stNote(k.id, q) ? ', ' + stNote(k.id, q) : '')).join('; ');
+    const kk = children(k.id).map(c => `<span data-qa-id="${c}">${esc(first(P.get(c)))}</span>`).join(', ');
     h += `<tr data-id="${k.id}" class="${ui.sel === k.id ? 'on' : ''}" style="animation-delay:${i * 25}ms"><td class="n">${esc(label(k))}</td><td>${pr || '<span style="color:var(--mute)">None recorded</span>'}</td><td class="hide" style="color:var(--mute)">${kk || 'None recorded'}</td><td class="num">${desc(k.id)}</td></tr>`;
   });
   return h + `</tbody></table>`;
@@ -481,8 +479,46 @@ document.addEventListener('keydown', e => { const f = e.target.closest && e.targ
 $('dback').addEventListener('pointerdown', () => { const f = document.querySelector('#dbody form[data-autoadd]'); if (f) { f.dataset.cancelling = '1'; clearTimeout(addT); } });
 $('dback').addEventListener('click', () => { if (dview) openDrawer(dview.id, 'view'); });
 document.addEventListener('pointerdown', e => { const c = e.target.closest && e.target.closest('form[data-autoadd] [data-cancel]'); if (c) { c.closest('form').dataset.cancelling = '1'; clearTimeout(addT); } }, true);
+/* pin or unpin a person (context menu, phone People sheet, details sheet); returns true when they are pinned afterwards */
+function quickToggle(id) { if (!P.has(id) || !ownCtx(id, 'jump')) return jumpIds().includes(id); const before = snapshot(), ids = jumpIds(), on = ids.includes(id); state.jump = on ? ids.filter(x => x !== id) : [...ids, id]; commit(`${label(P.get(id))} ${on ? 'removed from' : 'added to'} Quick access`, before); return !on; }
 /* the × beside a Quick access name takes it off the list */
 function qjRemove(id) { const before = snapshot(), ids = jumpIds(); if (!ids.includes(id)) return; state.jump = ids.filter(x => x !== id); commit(`${label(P.get(id))} removed from Quick access`, before); }
+/* Drag any person's name onto the Quick access group in the left panel to add them (mouse/pen; the panel is hidden on phones). Works from tree cards, every chart layout (ring, ladder, starburst, circular/rectangular), households, fan chart, timeline, lists, search results, gaps, files, kids view and recent changes. Add-ons can mark their own names with data-qa-id="<person id>". It only listens: the hold-and-drag link line (linkdrag.js) and pan gestures run as usual, and dropping on the panel is not on a card, so no link question opens. */
+(function () {
+  let qd = null, over = false, ghost = null;
+  const SRC = '#world .box[data-id]:not(.ghost):not(.add), #chV [data-pid], #chV .ch-n[data-id], [data-fan], [data-go], [data-ftree], [data-otdgo], [data-kdgo], [data-kdme], [data-dupdet], [data-patb][data-id], .rcr[data-id], tr[data-id] > td.n, .chip[data-branch], [data-qa-id]';
+  const idOf = el => el.dataset.qaId || el.dataset.pid || el.dataset.fan || el.dataset.go || el.dataset.ftree || el.dataset.otdgo || el.dataset.kdgo || el.dataset.kdme || el.dataset.dupdet || el.dataset.id || el.dataset.branch || (el.matches('td.n') && el.parentElement.dataset.id) || '';
+  const grp = () => $('roots') && $('roots').parentElement, cls = (c, on) => document.documentElement.classList.toggle(c, on);
+  const end = () => { qd = null; over = false; cls('qa-drag', false); const g = grp(); if (g) g.classList.remove('qa-over'); if (ghost) { ghost.remove(); ghost = null; } };
+  const hit = (x, y) => { const g = grp(); if (!g) return false; const r = g.getBoundingClientRect(); return r.width > 0 && x >= r.left && x <= r.right && y >= r.top && y <= r.bottom; };
+  document.addEventListener('pointerdown', e => {
+    end(); if (!e.isPrimary || e.pointerType === 'touch' || (e.pointerType === 'mouse' && e.button !== 0) || RO || OWN !== null) return;
+    const t = e.target; if (!t.closest || t.closest('#roots, .nmenu, .ctx, input, textarea, select, [contenteditable="true"]')) return;
+    const b = t.closest(SRC); if (!b) return;
+    const id = idOf(b); if (!id || !P.has(id) || isPh(id) || P.get(id).c) return;
+    qd = { id, x: e.clientX, y: e.clientY, on: false, box: b.matches('#world .box') };
+  }, true);
+  document.addEventListener('pointermove', e => {
+    if (!qd || !e.isPrimary) return;
+    if (!qd.on) {
+      if (Math.hypot(e.clientX - qd.x, e.clientY - qd.y) <= 5) return; qd.on = true; cls('qa-drag', true);
+      try { if (typeof fanDrag !== 'undefined') { fanDrag = null; fanPts.clear(); } } catch (x) {}
+      ghost = document.createElement('div'); ghost.className = 'qa-ghost'; ghost.textContent = label(P.get(qd.id)); document.body.appendChild(ghost);
+    }
+    if (ghost) { ghost.style.left = e.clientX + 14 + 'px'; ghost.style.top = e.clientY + 14 + 'px'; }
+    over = hit(e.clientX, e.clientY); const g = grp(); if (g) g.classList.toggle('qa-over', over);
+  }, true);
+  document.addEventListener('pointerup', e => {
+    if (!qd) return; const q = qd, drop = q.on && hit(e.clientX, e.clientY); end();
+    if (q.on && (drop || !q.box)) { const eat = ev => { ev.stopPropagation(); ev.preventDefault(); }; document.addEventListener('click', eat, true); setTimeout(() => document.removeEventListener('click', eat, true), 400); }
+    if (!drop || !P.has(q.id)) return;
+    const ids = jumpIds(); if (ids.includes(q.id)) { toast(`${label(P.get(q.id))} is already in Quick access`); return; }
+    const before = snapshot(); state.jump = [...ids, q.id]; commit(`${label(P.get(q.id))} added to Quick access`, before);
+  }, true);
+  document.addEventListener('dragstart', e => { if (qd) e.preventDefault(); }, true);
+  document.addEventListener('pointercancel', end, true);
+  document.addEventListener('keydown', e => { if (e.key === 'Escape') end(); }, true);
+})();
 document.addEventListener('click', e => { const x = e.target.closest && e.target.closest('[data-qjx]'); if (!x) return; e.preventDefault(); e.stopImmediatePropagation(); qjRemove(x.dataset.qjx); }, true);
 document.addEventListener('keydown', e => { const x = e.target.closest && e.target.closest('[data-qjx]'); if (x && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); e.stopImmediatePropagation(); qjRemove(x.dataset.qjx); } }, true);
 /* right-click only does something on a person's card; text boxes keep the usual menu for copy and paste */
@@ -2628,13 +2664,17 @@ document.addEventListener('submit', e => {
     if (f.dataset.autoadd) showNow(id, typing); else openDrawer(id);
   }
 });
-$('q').addEventListener('input', () => {
-  const t = $('q').value.trim().toLowerCase(), h = $('hits');
+/* the search box: results are drawn 80 ms after the last key on big trees, and Enter draws them first */
+let qTimer = 0;
+const hitWhyHTML = w => w ? `<small style="display:block;font-family:Inter,sans-serif;font-size:11.5px;color:var(--mute)">${w.split(' · ').map(x => `<span>${esc(x)}</span>`).join(' · ')}</small>` : '';
+function drawHits() {
+  qTimer = 0; const t = $('q').value.trim(), h = $('hits');
   const r = t ? findPeople(t).slice(0, 8) : [];
-  h.innerHTML = r.length ? r.map((p, i) => `<button type="button" data-go="${p.id}" class="${i ? '' : 'on'}"><span class="serif">${esc(p.n)}${hitWhy.get(p.id) ? `<small style="display:block;font-family:Inter,sans-serif;font-size:11.5px;color:var(--mute)">${esc(hitWhy.get(p.id))}</small>` : ''}</span><small>${yearOf(p) || (p.sd === 's' ? NM.a : p.sd === 'z' ? NM.b : '')}</small></button>`).join('') : (t ? `<p style="margin:0;padding:10px;color:var(--mute)">No one by that name yet.</p>` : '');
+  h.innerHTML = r.length ? r.map((p, i) => `<button type="button" data-go="${p.id}" class="${i ? '' : 'on'}"><span class="serif">${esc(p.n)}${hitWhyHTML(hitWhy.get(p.id))}</span><small>${yearOf(p) || (p.sd === 's' ? NM.a : p.sd === 'z' ? NM.b : '')}</small></button>`).join('') : (t ? `<p style="margin:0;padding:10px;color:var(--mute)">No one by that name yet.</p>` : '');
   h.classList.toggle('open', !!t);
-});
-$('q').addEventListener('keydown', e => { if (e.key === 'Enter') { const b = $('hits').querySelector('button'); if (b) b.click(); } });
+}
+$('q').addEventListener('input', () => { clearTimeout(qTimer); if (state.people.length < 300) drawHits(); else qTimer = setTimeout(drawHits, 80); });
+$('q').addEventListener('keydown', e => { if (e.key === 'Enter') { if (qTimer) { clearTimeout(qTimer); drawHits(); } const b = $('hits').querySelector('button'); if (b) b.click(); } });
 $('hits').addEventListener('click', () => { $('hits').classList.remove('open'); $('q').value = ''; });
 document.addEventListener('keydown', e => { if (e.key === 'Escape') { $('hits').classList.remove('open'); if ($('gmodal').classList.contains('open')) return; if ($('modal').classList.contains('open')) closeSettings(); else closeDrawer(); } });
 /* Esc with nothing else open (no card selected, no dialog, menu or typing) opens Settings; while Settings is open the handler above closes it */
@@ -2877,7 +2917,7 @@ function showCtx(id, x, y) {
 }
 /* Dec 13 (person: "consolidate some of these into submenus"): View / Share / More submenus. Items other scripts add later (focus on a branch, lines of descent, start my own tree, ask them) are folded in by the observer on the menu. Edit details and Add a story stay on top. */
 const CTX_GROUPS = [
-  ['view', 'View', b => ['down', 'up', 'root', 'jump'].includes(b.dataset.ctx) || 'vtfocus' in b.dataset || 'ldopen' in b.dataset, b => b.dataset.ctx === 'down' ? 0 : b.dataset.ctx === 'up' ? 1 : b.dataset.ctx === 'root' ? 2 : 'vtfocus' in b.dataset ? 3 : 'ldopen' in b.dataset ? 4 : 5],
+  ['view', 'View', b => ['down', 'up', 'root', ...(matchMedia('(max-width:900px)').matches ? [] : ['jump'])].includes(b.dataset.ctx) || 'vtfocus' in b.dataset || 'ldopen' in b.dataset, b => b.dataset.ctx === 'down' ? 0 : b.dataset.ctx === 'up' ? 1 : b.dataset.ctx === 'root' ? 2 : 'vtfocus' in b.dataset ? 3 : 'ldopen' in b.dataset ? 4 : 5],
   ['share', 'Share', b => b.dataset.ctx === 'share' || b.classList.contains('fr-fork') || b.classList.contains('fr-ask'), b => b.dataset.ctx === 'share' ? 0 : 1],
   ['more', 'More', b => ['story', 'dead', 'merge', 'remove'].includes(b.dataset.ctx), b => ['story', 'dead', 'merge', 'remove'].indexOf(b.dataset.ctx)]
 ];
@@ -2952,7 +2992,7 @@ function ctxAct(k, id) {
   if (k === 'down') { openDown(id); return; }
   if (k === 'up') { openUp(id); return; }
   if (k === 'relate') { startRelate(id); return; }
-  if (k === 'jump') { const before = snapshot(), ids = jumpIds(), on = ids.includes(id); state.jump = on ? ids.filter(x => x !== id) : [...ids, id]; commit(`${label(P.get(id))} ${on ? 'removed from' : 'added to'} Quick access`, before); return; }
+  if (k === 'jump') { quickToggle(id); return; }
   if (k === 'story') { openStory(id); return; }
   if (k === 'merge') { mergeDialog(id, null); if (!wide()) mClose(); return; }
   if (k === 'dead') { const p = P.get(id), before = snapshot(), was = p.d || p.dd; if (was) { delete p.d; delete p.dd; delete p.dp; } else p.d = 1; commit(`${label(p)} marked as ${was ? 'living' : 'passed away'}`, before); if (dview && dview.id === id) openDrawer(id); return; }
@@ -3199,30 +3239,71 @@ document.addEventListener('submit', async e => {
 function delDoc(v) { const [id, did] = v.split('|'), p = P.get(id); if (!p || !p.docs) return; const before = snapshot(), gone = p.docs.find(d => d.id === did), F = fileSpace();
   if (F && gone && gone.fk && !state.people.some(q => (q.docs || []).some(d => d !== gone && d.fk === gone.fk))) F.used = Math.max(0, F.used - (+gone.fs || 0)); p.docs = p.docs.filter(d => d.id !== did); if (!p.docs.length) delete p.docs; commit(`Removed a story from ${label(p)}`, before); openDrawer(id); }
 
-/* duplicate finder */
-function getIgn() { try { return JSON.parse(localStorage.getItem('family-archive-notdup') || '[]'); } catch (e) { return []; } }
-function dupPairs() {
-  const ign = getIgn(), by = new Map(), out = [];
-  for (const p of state.people) { if (p.u || p.c || !p.n) continue; const k = p.n.toLowerCase().replace(/[^a-z]/g, ''); if (!by.has(k)) by.set(k, []); by.get(k).push(p); }
-  for (const g of by.values()) for (let i = 0; i < g.length; i++) for (let j = i + 1; j < g.length; j++) {
-    const a = g[i], b = g[j], ya = +yr(a.b), yb = +yr(b.b);
-    if (ya && yb && Math.abs(ya - yb) > 2) continue;
-    if (isPartner(a.id, b.id) || parents(a.id).includes(b.id) || parents(b.id).includes(a.id) || ign.includes(a.id + '|' + b.id)) continue;
-    out.push([a, b]);
+/* duplicate finder (Dec 24): candidates come from name keys (exact, word order, transliteration skeleton), not all pairs, then each pair is scored on name closeness, birth/death year, shared parents, shared spouse and birthplace. Never merges by itself. */
+const NDK = 'family-archive-notdup';
+function getIgn() { let a = []; try { a = JSON.parse(localStorage.getItem(NDK) || '[]'); } catch (e) {} return a.concat(Array.isArray(state.nd) ? state.nd : []); }
+function notDup(a, b) {
+  const k = a < b ? a + '|' + b : b + '|' + a, before = snapshot();
+  try { const ig = JSON.parse(localStorage.getItem(NDK) || '[]'); ig.push(k); localStorage.setItem(NDK, JSON.stringify(ig)); } catch (x) {}
+  state.nd = [...new Set([...(Array.isArray(state.nd) ? state.nd : []), k])]; commit('Marked two people as different', before, true);
+}
+const DUP_PART = new Set(['al', 'el', 'bin', 'ibn', 'bint', 'de', 'van', 'von', 'der']);
+function dupToks(s) { return String(s || '').normalize('NFKD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^\p{L}\p{N}]+/gu, ' ').trim().split(' ').filter(t => t && !DUP_PART.has(t)); }
+function dupSkel(t) {
+  if (/[^a-z]/.test(t) || t.length < 2) return t;
+  t = t.replace(/ph/g, 'f').replace(/[kgstd]h/g, m => m[0]).replace(/ck/g, 'k').replace(/[qc]/g, 'k').replace(/x/g, 'ks').replace(/([aeiouy])h$/, '$1');
+  return (t[0] + t.slice(1).replace(/[aeiouy]/g, '')).replace(/(.)\1+/g, '$1');
+}
+function dupLev(a, b) { if (a === b) return 0; const m = a.length, n = b.length; if (Math.abs(m - n) > 1) return 2; let p = Array.from({ length: n + 1 }, (_, j) => j); for (let i = 1; i <= m; i++) { const c = [i]; for (let j = 1; j <= n; j++) c[j] = Math.min(p[j] + 1, c[j - 1] + 1, p[j - 1] + (a[i - 1] === b[j - 1] ? 0 : 1)); p = c; } return p[n]; }
+function dupVariants(p) { return [p.n, ...String(p.ns || '').split(',')].map(dupToks).filter(t => t.length).map(t => ({ t, k: t.join(' '), s: [...t].sort().join(' '), sk: t.map(dupSkel) })); }
+/* how close two names are: [points, reason] or null */
+function dupName(A, B) {
+  let best = null; const up = (n, r) => { if (!best || n > best[0]) best = [n, r]; };
+  for (const a of A) for (const b of B) {
+    if (a.k === b.k) up(50, 'Same name');
+    else if (a.s === b.s) up(46, 'Same name, different order');
+    else if (a.sk.join(' ') === b.sk.join(' ')) up(40, 'Spelling variant');
+    else if (a.t.length === b.t.length && a.t.every((x, i) => x === b.t[i] || a.sk[i] === b.sk[i] || (x.length > 3 && dupLev(x, b.t[i]) <= 1))) up(34, 'Spelling variant');
+    else if (a.t.length > 1 && b.t.length > 1 && a.sk[0] === b.sk[0] && a.sk[a.sk.length - 1] === b.sk[b.sk.length - 1]) up(30, 'Middle name differs');
   }
-  return out;
+  return best;
+}
+function dupPairs() {
+  const ign = new Set(getIgn()), vs = new Map(), blocks = new Map(), seen = new Set(), out = [];
+  for (const p of state.people) {
+    if (p.u || p.c || !p.n) continue; const v = dupVariants(p); if (!v.length) continue; vs.set(p.id, v);
+    for (const x of v) for (const k of [x.sk.length > 1 ? 'f' + x.sk[0] + '|' + x.sk[x.sk.length - 1] : 'o' + x.sk[0], 't' + [...x.sk].sort().join(' ')]) { let g = blocks.get(k); if (!g) blocks.set(k, g = new Set()); g.add(p.id); }
+  }
+  for (const [k, g] of blocks) {
+    if (g.size < 2 || g.size > (k[0] === 'o' ? 30 : 80)) continue; const ids = [...g];
+    for (let i = 0; i < ids.length; i++) for (let j = i + 1; j < ids.length; j++) {
+      const a = P.get(ids[i]), b = P.get(ids[j]), pk = a.id < b.id ? a.id + '|' + b.id : b.id + '|' + a.id; if (seen.has(pk)) continue; seen.add(pk);
+      if (ign.has(a.id + '|' + b.id) || ign.has(b.id + '|' + a.id) || (a.s && b.s && a.s !== b.s)) continue;
+      const nm = dupName(vs.get(a.id), vs.get(b.id)); if (!nm) continue;
+      const ya = +yr(a.b), yb = +yr(b.b), da = +yr(a.dd), db = +yr(b.dd), why = [nm[1]]; let sc = nm[0];
+      if (ya && yb) { const d = Math.abs(ya - yb); if (d > 3) continue; if (d === 0) { sc += 25; why.push('Same birth year'); } else if (d <= 2) { sc += 12; why.push('Birth years close'); } }
+      if (da && db) { const d = Math.abs(da - db); if (d > 3) continue; if (d === 0) { sc += 10; why.push('Same death year'); } }
+      const sp = (a.f && a.f === b.f ? 1 : 0) + (a.m && a.m === b.m ? 1 : 0);
+      if (sp) { if (ya && yb && ya !== yb) sc -= 30; else { sc += 12 * sp; why.push(sp > 1 ? 'Same parents' : 'Same parent'); } }
+      const pa = new Set(partners(a.id).map(x => x[0])); if (partners(b.id).some(x => pa.has(x[0]))) { sc += 20; why.push('Same spouse'); }
+      if (a.pl && b.pl && dupToks(a.pl).join(' ') === dupToks(b.pl).join(' ')) { sc += 6; why.push('Same birthplace'); }
+      if (sc < 45 || mgClash(a.id, b.id)) continue;
+      out.push({ a, b, sc: Math.min(100, sc), why });
+    }
+  }
+  return out.sort((x, y) => y.sc - x.sc).slice(0, 100);
 }
 function whoLine(p) { const ps = parents(p.id).map(x => first(P.get(x))), sp = partners(p.id).map(([q]) => first(P.get(q))), k = children(p.id).length; return [ps.length ? 'child of ' + ps.join(' & ') : '', sp.length ? 'married to ' + sp.join(', ') : '', k ? k + (k > 1 ? ' children' : ' child') : '', yr(p.b) ? 'born ' + yr(p.b) : ''].filter(Boolean).join(', ') || 'no relatives linked'; }
 function dupsHTML() {
   const ps = dupPairs();
-  return `<h2>Possible duplicates</h2><p>People with the same name and no clash in birth year. Merge only if they are the same person: you check both side by side first, and you can undo it.</p><div class="dupany"><button class="btn" type="button" data-mgopen="|" data-mgfrom="dups">Merge any two entries…</button></div>${ps.length ? `<div class="hlist">${ps.map(([a, b]) => { const links = q => children(q.id).length + parents(q.id).length + partners(q.id).length, [keep, drop] = links(a) >= links(b) ? [a, b] : [b, a]; return `<div class="hrow dup"><div><b>${esc(label(a))}</b><small>${esc(whoLine(a))}</small><small>${esc(whoLine(b))}</small></div><div class="acts" style="margin:0"><button class="btn" type="button" data-dupshow="${a.id}|${b.id}">Show on tree</button><button class="btn pri" type="button" data-mgopen="${keep.id}|${drop.id}" data-mgfrom="dups">[personal-removed]e person: merge</button><button class="btn" type="button" data-dupskip="${a.id}|${b.id}">Not the same</button></div></div>`; }).join('')}</div>` : '<div class="empty-state">No likely duplicates found.</div>'}`;
+  return `<h2>Possible duplicates</h2><p>People whose names match or are spelled differently, scored by birth year, parents and spouse. Merge only if they are the same person: you check both side by side first, and you can undo it. Two people with the same name who are family (like a grandson named after a grandfather) are skipped.</p><div class="dupany"><button class="btn" type="button" data-mgopen="|" data-mgfrom="dups">Merge any two entries…</button></div>${ps.length ? `<div class="hlist">${ps.map(({ a, b, sc, why }) => { const links = q => children(q.id).length + parents(q.id).length + partners(q.id).length, [keep, drop] = links(a) >= links(b) ? [a, b] : [b, a], band = sc >= 85 ? 'High' : sc >= 65 ? 'Likely' : 'Possible'; return `<div class="hrow dup"><div><span class="dupc ${band.toLowerCase()}">${band}</span><b>${esc(label(a))}</b>${a.n !== b.n ? ` <b class="dupb">${esc(label(b))}</b>` : ''}<small>${esc(whoLine(a))}</small><small>${esc(whoLine(b))}</small><span class="dupw">${why.map(w => `<span>${w}</span>`).join('')}</span></div><div class="acts" style="margin:0"><button class="btn" type="button" data-dupshow="${a.id}|${b.id}">Show on tree</button><button class="btn pri" type="button" data-mgopen="${keep.id}|${drop.id}" data-mgfrom="dups">Same person: merge</button><button class="btn" type="button" data-dupskip="${a.id}|${b.id}">Not the same</button></div></div>`; }).join('')}</div>` : '<div class="empty-state">No likely duplicates found.</div>'}`;
 }
 
 /* statistics */
 function statsView() {
   const ppl = state.people.filter(p => !p.c), named = ppl.filter(p => !p.u && !p.pt), now = new Date(), NY = now.getFullYear();
   const SN = { s: NM.a, z: NM.b }, onSide = (p, k) => p.sd === k || p.sd === 'b';
-  const card = (n, t) => `<div class="stat"><b>${n}</b><span>${t}</span></div>`, who = p => `<button type="button" data-showtree="${p.id}">${esc(label(p))}</button>`;
+  const card = (n, t) => `<div class="stat"><b>${n}</b><span>${t}</span></div>`, who = p => `<button type="button" data-qa-id="${p.id}" data-showtree="${p.id}">${esc(label(p))}</button>`;
   const none = t => `<p class="snone">${t}</p>`, pct = (a, b) => Math.round(100 * a / Math.max(1, b));
   /* generations: walk out from the starting person (partners share a row, parents one up, children one down) */
   const lv = new Map(), st = P.has(state.start) ? state.start : (named[0] || {}).id, qq = st ? [st] : [];
@@ -3386,7 +3467,7 @@ document.addEventListener('click', e => {
   if ((b = q('[data-srvgo]'))) { srvGo(+b.dataset.srvgo, b); return; }
   if (q('#dupB')) { openG(dupsHTML(), true); return; }
   if ((b = q('[data-merge]'))) { const [a, c] = b.dataset.merge.split('|'); doMerge(a, c); openG(dupsHTML(), true); return; }
-  if ((b = q('[data-dupskip]'))) { const ig = getIgn(); ig.push(b.dataset.dupskip); try { localStorage.setItem('family-archive-notdup', JSON.stringify(ig)); } catch (x) {} openG(dupsHTML(), true); return; }
+  if ((b = q('[data-dupskip]'))) { { const [x, y] = b.dataset.dupskip.split('|'); notDup(x, y); } openG(dupsHTML(), true); return; }
   if ((b = q('.fan [data-addfor]'))) { openDrawer(b.dataset.addfor, 'add', b.dataset.role); return; }
   if ((b = q('[data-fandown]'))) { fanDown(b.dataset.fandown, b); return; }
   if ((b = q('[data-fango]'))) { hideCtx(); fanGo(b.dataset.fango); return; }
@@ -3421,17 +3502,125 @@ function ltSel(kind) { const o = kind === 'child' ? [['', 'Birth child'], ['step
 /* ages */
 function parentAges(id) { const p = P.get(id), b = +yr(p.b); if (!b) return ''; return parents(id).map(q => { const Q = P.get(q), a = b - (+yr(Q.b) || b); return Q.u || !yr(Q.b) || a < 10 || a > 80 ? '' : `${first(Q)} ${a}`; }).filter(Boolean).join(', '); }
 /* search: nicknames, other spellings and names that sound alike */
+/* search: one box that forgives spelling and understands short phrases. Everything runs on this device. The words of every person are indexed once (index() clears it),
+   then each query is scored against that: accents and case ignored, other spellings, Arabic/Cyrillic/Greek/Hebrew names matched with Latin spellings, one or two typos tolerated.
+   Phrases ("cousins born after 1990", "born in <place>", "married 1975", "children of <person>", "alive", "passed away", "over 80") narrow the list; hitWhy holds a short reason per person ("A · B" parts). */
 function skel(s) { const w = String(s || '').toLowerCase().normalize('NFKD').replace(/[̀-ͯ]/g, '').replace(/[^a-z]/g, '').replace(/ph/g, 'f').replace(/q/g, 'k').replace(/ou|oo/g, 'u'); if (!w) return ''; return (w[0] + w.slice(1).replace(/[aeiouy]/g, '')).replace(/(.)\1+/g, '$1').replace(/(.)h$/, '$1'); }
+var sIdx = null, sMemo = null;
+const S_TL = {}; for (const e of 'ا a|ب b|ت t|ث th|ج j|ح h|خ kh|د d|ذ dh|ر r|ز z|س s|ش sh|ص s|ض d|ط t|ظ z|ع a|غ gh|ف f|ق q|ك k|ل l|م m|ن n|ه h|و w|ي y|ء  |ئ y|ؤ w|پ p|چ ch|ژ zh|گ g|а a|б b|в v|г g|д d|е e|ж zh|з z|и i|к k|л l|м m|н n|о o|п p|р r|с s|т t|у u|ф f|х kh|ц ts|ч ch|ш sh|щ shch|ы y|э e|ю yu|я ya|ъ  |ь  |є ye|і i|ї yi|ґ g|α a|β v|γ g|δ d|ε e|ζ z|η i|θ th|ι i|κ k|λ l|μ m|ν n|ξ x|ο o|π p|ρ r|σ s|ς s|τ t|υ y|φ f|χ ch|ψ ps|ω o|א a|ב b|ג g|ד d|ה h|ו v|ז z|ח h|ט t|י y|כ k|ך k|ל l|מ m|ם m|נ n|ן n|ס s|ע a|פ p|ף p|צ ts|ץ ts|ק k|ר r|ש sh|ת t'.split('|')) S_TL[e[0]] = e.slice(2).trim();
+function sFold(s) { return String(s || '').toLowerCase().normalize('NFKD').replace(/[\u0300-\u036f\u064b-\u065f\u0670\u0640\u05b0-\u05c7]/g, '').replace(/[أإآٱ]/g, 'ا').replace(/ى|ی/g, 'ي').replace(/ة|ھ/g, 'ه').replace(/ک/g, 'ك').replace(/ß/g, 'ss').replace(/æ/g, 'ae').replace(/œ/g, 'oe').replace(/ø/g, 'o').replace(/đ/g, 'd').replace(/ł/g, 'l').replace(/ı/g, 'i').replace(/þ/g, 'th').replace(/['’`ʻʼ‘.]/g, ''); }
+const sLat = w => /[^\u0000-\u024f]/.test(w) ? [...w].map(c => S_TL[c] !== undefined ? S_TL[c] : c).join('') : w;
+const sWord = raw => { const w = sFold(raw).replace(/[^\p{L}\p{N}]/gu, ''); if (!w) return null; const l = sLat(w); return { w, l, s: skel(l) }; };
+const sTerms = t => sFold(t).split(/[\s\u2010-\u2015-]+/).map(sWord).filter(Boolean);
+/* true when a and b are within m edits (a swap of two letters counts as one) */
+function sNear(a, b, m) {
+  const la = a.length, lb = b.length; if (Math.abs(la - lb) > m) return false;
+  let p2 = null, p1 = Array.from({ length: lb + 1 }, (_, j) => j);
+  for (let i = 1; i <= la; i++) {
+    const c = [i]; let mn = i;
+    for (let j = 1; j <= lb; j++) { let v = Math.min(p1[j] + 1, c[j - 1] + 1, p1[j - 1] + (a[i - 1] === b[j - 1] ? 0 : 1)); if (i > 1 && j > 1 && a[i - 1] === b[j - 2] && a[i - 2] === b[j - 1]) v = Math.min(v, p2[j - 2] + 1); c[j] = v; if (v < mn) mn = v; }
+    if (mn > m) return false; p2 = p1; p1 = c;
+  }
+  return p1[lb] <= m;
+}
+function sBuild() {
+  const all = [], byId = new Map(), my = new Map(), Y = s => +yr(s) || 0;
+  for (const f of state.fams) if (f.md && Y(f.md)) for (const id of f.p) { if (!my.has(id)) my.set(id, []); my.get(id).push(Y(f.md)); }
+  for (const p of state.people) {
+    if (p.u || p.c) continue;
+    const toks = [], seen = new Set(), add = (txt, lab, fz) => { for (const raw of String(txt || '').split(/[\s\u2010-\u2015-]+/)) { const k = sWord(raw); if (!k || seen.has(k.w)) continue; seen.add(k.w); k.lab = lab; k.fz = fz; toks.push(k); } };
+    add(p.n, '', 'Similar spelling'); add(p.k, 'Known as ' + p.k, 'Similar to ' + p.k); add(p.mn, '', 'Similar spelling');
+    for (const a of String(p.ns || '').split(',').map(x => x.trim()).filter(Boolean)) add(a, 'Also written ' + a, 'Similar to ' + a);
+    add(p.os, 'Original script: ' + p.os, 'Similar to ' + p.os); add(p.pat, 'Lineage: ' + p.pat, 'Similar to ' + p.pat); add(p.cl, 'Clan or tribe: ' + p.cl, 'Similar to ' + p.cl);
+    const r = { p, toks, bY: Y(p.b), dY: Y(p.dd), dead: !!(p.d || p.dd), pl: sFold(p.pl), dp: sFold(p.dp), my: my.get(p.id) || [] };
+    all.push(r); byId.set(p.id, r);
+  }
+  return (sIdx = { all, byId });
+}
+/* how well one typed word matches one name word: 0 none, 6/5 same or starts like it, 4.5 same in Latin letters, 3 inside, 2 sounds alike, 1.5 a typo away */
+function sTok(q, k) {
+  if (k.w.startsWith(q.w)) return k.w === q.w ? 6 : 5;
+  if (q.l && k.l.startsWith(q.l)) return 4.5;
+  if (k.w.includes(q.w)) return 3;
+  if (q.s.length >= 3 && k.s.startsWith(q.s)) return 2;
+  const n = q.l.length; if (n >= 4) { const m = n >= 8 ? 2 : 1; if (sNear(q.l, k.l, m) || (k.l.length > n && sNear(q.l, k.l.slice(0, n), m))) return 1.5; }
+  return 0;
+}
+/* people (index records) whose name words match every typed word, best first; spelling guesses only join when there are few sure matches */
+function sRank(terms, recs) {
+  const strong = [], weak = [];
+  for (const r of recs) {
+    let tot = 0, min = 9, why = '';
+    for (const q of terms) { let best = 0, bt = null; for (const k of r.toks) { const s = sTok(q, k); if (s > best) { best = s; bt = k; } } if (!best) { min = 0; break; } tot += best; if (best < min) min = best; if (!why && bt) why = best >= 3 ? bt.lab : bt.fz; }
+    if (min >= 3) strong.push({ r, tot, why }); else if (min) weak.push({ r, tot, why });
+  }
+  const by = (a, b) => b.tot - a.tot;
+  return strong.sort(by).concat(strong.length < 6 ? weak.sort(by) : []);
+}
+const S_REL = [['children|child|kids', 'child'], ['sons?', 'child', 'M'], ['daughters?', 'child', 'F'], ['siblings?', 'sib'], ['brothers?', 'sib', 'M'], ['sisters?', 'sib', 'F'], ['parents?', 'par'], ['fathers?|dads?', 'par', 'M'], ['mothers?|moms?|mums?', 'par', 'F'],
+  ['grandchildren|grandchild', 'gch'], ['grandsons?', 'gch', 'M'], ['granddaughters?', 'gch', 'F'], ['grandparents?', 'gpar'], ['grandfathers?|grandpas?', 'gpar', 'M'], ['grandmothers?|grandmas?', 'gpar', 'F'], ['cousins?', 'cus'],
+  ['aunts and uncles|aunties', 'au'], ['aunts?', 'au', 'F'], ['uncles?', 'au', 'M'], ['nieces?', 'nn', 'F'], ['nephews?', 'nn', 'M'], ['partners?|spouses?', 'sp'], ['wife|wives', 'sp', 'F'], ['husbands?', 'sp', 'M'], ['descendants?', 'dsc'], ['ancestors?', 'anc']];
+const S_REL_RE = new RegExp('\\b(' + S_REL.map(r => r[0]).sort((a, b) => b.length - a.length).join('|') + ')\\b(?: of (.+))?');
+const S_REL_SAY = { child: ['Daughter', 'Son', 'Child'], sib: ['Sister', 'Brother', 'Sibling'], par: ['Mother', 'Father', 'Parent'], gch: ['Granddaughter', 'Grandson', 'Grandchild'], gpar: ['Grandmother', 'Grandfather', 'Grandparent'], cus: ['Cousin', 'Cousin', 'Cousin'], au: ['Aunt', 'Uncle', 'Aunt or uncle'], nn: ['Niece', 'Nephew', 'Niece or nephew'], sp: ['Wife', 'Husband', 'Partner'], dsc: ['Descendant', 'Descendant', 'Descendant'], anc: ['Ancestor', 'Ancestor', 'Ancestor'] };
+function sKin(kind, a) {
+  const fl = x => x.flatMap(i => i), up = id => parents(id), dn = id => children(id), out = new Set();
+  const walk = (f, depth) => { let cur = [a]; for (let d = 0; d < depth && cur.length; d++) { cur = [...new Set(fl(cur.map(f)))]; for (const x of cur) out.add(x); } };
+  if (kind === 'child') dn(a).forEach(x => out.add(x)); else if (kind === 'sib') siblings(a).forEach(x => out.add(x)); else if (kind === 'par') up(a).forEach(x => out.add(x));
+  else if (kind === 'gch') fl(dn(a).map(dn)).forEach(x => out.add(x)); else if (kind === 'gpar') fl(up(a).map(up)).forEach(x => out.add(x));
+  else if (kind === 'au') fl(up(a).map(siblings)).forEach(x => out.add(x)); else if (kind === 'nn') fl(siblings(a).map(dn)).forEach(x => out.add(x));
+  else if (kind === 'cus') { fl(fl(up(a).map(siblings)).map(dn)).forEach(x => out.add(x)); }
+  else if (kind === 'sp') partners(a).forEach(([x]) => out.add(x)); else if (kind === 'dsc') walk(dn, 14); else if (kind === 'anc') walk(up, 14);
+  out.delete(a); return out;
+}
+/* a typed phrase as filters, or null when it is just a name. Words that are not part of a filter stay as name words. */
+function sParse(t) {
+  let s = ' ' + sFold(t).replace(/[,;?!()]/g, ' ').replace(/\s+/g, ' ') + ' ';
+  const tests = [], now = new Date().getFullYear(), take = (re, fn) => { let hit = false; s = s.replace(re, (...m) => { hit = true; fn(m); return ' '; }); return hit; };
+  const num = (get, say, cmp) => tests.push({ f: r => { const y = get(r); return y > 0 && cmp(y); }, say: r => say + ' ' + get(r) });
+  const cmpOf = (w, y) => /after/.test(w) ? v => v > y : /since|from/.test(w) ? v => v >= y : /before|until|prior/.test(w) ? v => v < y : v => v === y;
+  let m;
+  take(/ married (in |around |about |after |before |since |until )?(\d{4}) /, x => { const w = x[1] || 'in', y = +x[2], c = cmpOf(w, y); tests.push({ f: r => r.my.some(c), say: r => 'Married ' + (r.my.find(c) || '') }); });
+  take(/ (?:died|death|passed away|passed) (in|after|before|since|until|around|about)? ?(\d{4}) /, x => num(r => r.dY, 'Died', cmpOf(x[1] || 'in', +x[2])));
+  take(/ born (?:in |during )?(?:the )?(\d{4})s /, x => { const y = +x[1]; num(r => r.bY, 'Born', v => v >= y && v < y + 10); });
+  take(/ born (?:between|from) (\d{4}) (?:and|to) (\d{4}) /, x => { const a = Math.min(+x[1], +x[2]), b = Math.max(+x[1], +x[2]); num(r => r.bY, 'Born', v => v >= a && v <= b); });
+  take(/ born (after|since|from|before|until|prior to|in|around|about|circa)? ?(\d{4}) /, x => num(r => r.bY, 'Born', cmpOf(x[1] || 'in', +x[2])));
+  take(/ (after|since|before|until) (\d{4}) /, x => num(r => r.bY, 'Born', cmpOf(x[1], +x[2])));
+  take(/ (?:aged? )?(over|under|above|below|older than|younger than) (\d{1,3}) (?:years? old )?/, x => { const n = +x[2], up = /over|above|older/.test(x[1]); const age = r => !r.bY ? -1 : (r.dY || (r.dead ? 0 : now)) - r.bY; tests.push({ f: r => { const a = age(r); return a >= 0 && (r.dY || !r.dead) && (up ? a > n : a < n); }, say: r => 'Age ' + age(r) }); });
+  take(/ (?:still )?(alive|living) /, () => tests.push({ f: r => !r.dead }));
+  take(/ (passed away|passed on|deceased|dead|died|late) /, () => tests.push({ f: r => r.dead }));
+  take(/ (women|girls|females?|ladies) /, () => tests.push({ f: r => r.p.s === 'F' })); take(/ (men|boys|males?) /, () => tests.push({ f: r => r.p.s === 'M' }));
+  if ((m = / (born|from|died|lived|living) in (.+?) *$/.exec(s))) { const pl = sFold(m[2]).replace(/[^\p{L}\p{N} ]/gu, '').trim(), w = m[1], dead = w === 'died'; if (pl) { s = s.slice(0, m.index) + ' '; tests.push({ f: r => (dead ? r.dp : r.pl).includes(pl) || (w === 'from' && r.dp.includes(pl)), say: r => dead ? 'Died in ' + r.p.dp : 'Born in ' + r.p.pl }); } }
+  let rel = null; if ((m = S_REL_RE.exec(s))) { const row = S_REL.find(r => new RegExp('^(?:' + r[0] + ')$').test(m[1])); rel = { kind: row[1], sex: row[2] || '', of: (m[2] || '').trim() }; s = s.slice(0, m.index) + ' ' + s.slice(m.index + m[0].length); }
+  if (!tests.length && !rel) return null;
+  const rest = s.replace(/\b(people|persons?|everyone|everybody|who|that|are|were|was|is|the|all|my|of|in|and|with|show|find|me|list|a|born|died)\b/g, ' ').replace(/\s+/g, ' ').trim();
+  return { tests, rel, rest };
+}
+function sPhrase(t) {
+  const q = sParse(t); if (!q) return null; if (!sIdx) sBuild();
+  let pool = sIdx.all, anchor = null;
+  if (q.rel) {
+    const r0 = q.rel.of ? (sRank(sTerms(q.rel.of), sIdx.all)[0] || {}).r : sIdx.byId.get([ui.sel, ui.root, state.start].find(x => x && P.has(x)));
+    if (!r0) return null; anchor = r0.p;
+    const set = sKin(q.rel.kind, anchor.id); pool = pool.filter(r => set.has(r.p.id) && (!q.rel.sex || r.p.s === q.rel.sex));
+  }
+  pool = pool.filter(r => q.tests.every(x => x.f(r)));
+  const terms = q.rest ? sTerms(q.rest) : [];
+  let rows = terms.length ? sRank(terms, pool) : pool.map(r => ({ r, tot: 0, why: '' })).sort((a, b) => (a.r.bY || 9999) - (b.r.bY || 9999));
+  hitWhy = new Map();
+  for (const h of rows) {
+    const p = h.r.p, say = q.rel ? S_REL_SAY[q.rel.kind][p.s === 'F' ? 0 : p.s === 'M' ? 1 : 2] + ' of ' + first(anchor) : '';
+    const bits = [say, ...q.tests.map(x => x.say && x.say(h.r))].filter(Boolean); if (h.why) bits.push(h.why);
+    if (bits.length) hitWhy.set(p.id, bits.slice(0, 3).join(' · '));
+  }
+  return rows.map(h => h.r.p);
+}
 function findPeople(t) {
-  hitWhy = new Map(); const low = t.toLowerCase(), qs = skel(low), out = [], seen = new Set(), named = state.people.filter(p => !p.u && !p.c);
-  const add = (p, why) => { if (seen.has(p.id)) return; seen.add(p.id); out.push(p); if (why) hitWhy.set(p.id, why); };
-  const alts = p => String(p.ns || '').split(',').map(s => s.trim()).filter(Boolean);
-  for (const p of named) if ((p.n || '').toLowerCase().includes(low)) add(p);
-  for (const p of named) if ((p.k || '').toLowerCase().includes(low)) add(p, 'Known as ' + p.k);
-  for (const p of named) { if (p.os && p.os.toLowerCase().includes(low)) add(p, 'Original script: ' + p.os); else if (p.pat && p.pat.toLowerCase().includes(low)) add(p, 'Lineage: ' + p.pat); else if (p.cl && p.cl.toLowerCase().includes(low)) add(p, 'Clan or tribe: ' + p.cl); else if (p.mn && p.mn.toLowerCase().includes(low)) add(p); }
-  for (const p of named) { const a = alts(p).find(s => s.toLowerCase().includes(low)); if (a) add(p, 'Also written ' + a); }
-  if (qs.length >= 3) for (const p of named) for (const nm of [p.n, p.k, ...alts(p)].filter(Boolean)) { const ws = nm.toLowerCase().split(/[\s-]+/).filter(Boolean); if (ws.some((w, i) => skel(ws.slice(i).join('')).startsWith(qs))) { add(p, nm === p.n ? 'Similar spelling' : 'Similar to ' + nm); break; } }
-  return out;
+  t = String(t || '').trim(); const key = t + '|' + (ui.sel || ui.root || '');
+  if (sMemo && sMemo.k === key) { hitWhy = sMemo.w; return sMemo.o; }
+  if (!sIdx) sBuild();
+  let out = null; try { out = sPhrase(t); } catch (e) { out = null; }
+  if (!out) { hitWhy = new Map(); const terms = sTerms(t); out = terms.length ? sRank(terms, sIdx.all).map(h => { if (h.why) hitWhy.set(h.r.p.id, h.why); return h.r.p; }) : []; }
+  sMemo = { k: key, o: out, w: hitWhy }; return out;
 }
 /* missing info */
 function gapCats() {
@@ -3537,14 +3726,14 @@ function dupCmpHTML() {
   return `<div class="dch"><b>Are these the same person?</b><button class="dcx" type="button" data-hlclear="1" aria-label="Close">×</button></div>
   <table><thead><tr><th></th><th><button type="button" data-dupdet="${A.id}">${esc(label(A))}</button></th><th><button type="button" data-dupdet="${B.id}">${esc(label(B))}</button></th></tr></thead>
   <tbody>${rows.map(([t, f]) => { const x = f(A), y = f(B); return `<tr${x !== y ? ' class="df"' : ''}><th>${t}</th><td>${x}</td><td>${y}</td></tr>`; }).join('')}</tbody></table>
-  <div class="acts"><button class="btn pri" type="button" data-dupmerge="${keep.id}|${drop.id}">[personal-removed]e person: merge</button><button class="btn" type="button" data-dupnot="${A.id}|${B.id}">Not the same</button><button class="btn" type="button" data-hlclear="1">Clear</button></div>`;
+  <div class="acts"><button class="btn pri" type="button" data-dupmerge="${keep.id}|${drop.id}">Same person: merge</button><button class="btn" type="button" data-dupnot="${A.id}|${B.id}">Not the same</button><button class="btn" type="button" data-hlclear="1">Clear</button></div>`;
 }
 document.addEventListener('click', e => {
   const t = e.target; if (!t || !t.closest) return; const q = s => t.closest(s); let b;
   if ((b = q('[data-dupshow]'))) { const [x, y] = b.dataset.dupshow.split('|'); if (P.has(x) && P.has(y)) showDup(x, y); return; }
   if ((b = q('[data-dupdet]'))) { openDrawer(b.dataset.dupdet); return; }
   if ((b = q('[data-dupmerge]'))) { const [x, y] = b.dataset.dupmerge.split('|'); clearLine(); mergeDialog(x, y, 'dups'); return; }
-  if ((b = q('[data-dupnot]'))) { const ig = getIgn(); ig.push(b.dataset.dupnot); try { localStorage.setItem('family-archive-notdup', JSON.stringify(ig)); } catch (x) {} clearLine(); openG(dupsHTML(), true); return; }
+  if ((b = q('[data-dupnot]'))) { { const [x, y] = b.dataset.dupnot.split('|'); notDup(x, y); } clearLine(); openG(dupsHTML(), true); return; }
 });
 /* missing info: show one person on the tree, with their close family, outlined like compared duplicates */
 function showGap(id) {
@@ -3745,8 +3934,8 @@ function homesView2() {
   gens.forEach((g, i) => {
     h += `<h2 class="hgen">${gname(i)}<small>${g.length}</small></h2><table class="hh"><thead><tr><th>Name</th>${i ? '<th class="hide">Child of</th>' : ''}<th>Husband or wife</th><th class="num">Descendants</th></tr></thead><tbody>`;
     for (const k of g) {
-      const K = P.get(k), pr = partners(k).map(([q]) => esc(label(P.get(q))) + (stNote(k, q) ? ', ' + stNote(k, q) : '')).join('; ');
-      h += `<tr data-id="${k}" class="${ui.sel === k ? 'on' : ''}"><td class="n">${esc(label(K))}${yr(K.b) ? ` <small style="color:var(--mute);font:12px Inter,sans-serif">${yr(K.b)}</small>` : ''}</td>${i ? `<td class="hide" style="color:var(--mute)">${esc(parents(k).map(q => first(P.get(q))).join(' & ') || 'Not recorded')}</td>` : ''}<td>${pr || '<span style="color:var(--mute)">None recorded</span>'}</td><td class="num">${desc(k)}</td></tr>`;
+      const K = P.get(k), pr = partners(k).map(([q]) => `<span data-qa-id="${q}">${esc(label(P.get(q)))}</span>` + (stNote(k, q) ? ', ' + stNote(k, q) : '')).join('; ');
+      h += `<tr data-id="${k}" class="${ui.sel === k ? 'on' : ''}"><td class="n">${esc(label(K))}${yr(K.b) ? ` <small style="color:var(--mute);font:12px Inter,sans-serif">${yr(K.b)}</small>` : ''}</td>${i ? `<td class="hide" style="color:var(--mute)">${(parents(k).map(q => `<span data-qa-id="${q}">${esc(first(P.get(q)))}</span>`).join(' & ') || 'Not recorded')}</td>` : ''}<td>${pr || '<span style="color:var(--mute)">None recorded</span>'}</td><td class="num">${desc(k)}</td></tr>`;
     }
     h += `</tbody></table>`;
   });
@@ -3830,7 +4019,7 @@ function dispName(p) {
 }
 /* the writing system of a name, for lang="und-Xxxx" (right fonts) and GEDCOM 7 TRAN */
 function scriptOf(s) { const t = String(s || '');
-  return /[؀-ۿݐ-ݿﭐ-﷿ﹰ-﻿]/.test(t) ? 'Arab' : /[֐-׿]/.test(t) ? 'Hebr' : /[ऀ-ॿ]/.test(t) ? 'Deva' : /[ঀ-৿]/.test(t) ? 'Beng' : /[਀-੿]/.test(t) ? 'Guru' : /[઀-૿]/.test(t) ? 'Gujr' : /[஀-௿]/.test(t) ? 'Taml' : /[ఀ-౿]/.test(t) ? 'Telu' : /[ಀ-೿]/.test(t) ? 'Knda' : /[ഀ-ൿ]/.test(t) ? 'Mlym' : /[඀-෿]/.test(t) ? 'Sinh' : /[฀-๿]/.test(t) ? 'Thai' : /[က-႟]/.test(t) ? 'Mymr' : /[ሀ-፿]/.test(t) ? 'Ethi' : /[가-힯ᄀ-ᇿ]/.test(t) ? 'Kore' : /[぀-ヿ]/.test(t) ? 'Jpan' : /[一-鿿㐀-䶿]/.test(t) ? '[personal-removed]' : /[Ѐ-ӿ]/.test(t) ? 'Cyrl' : /[Ͱ-Ͽ]/.test(t) ? 'Grek' : /[԰-֏]/.test(t) ? 'Armn' : /[Ⴀ-ჿ]/.test(t) ? 'Geor' : ''; }
+  return /[؀-ۿݐ-ݿﭐ-﷿ﹰ-﻿]/.test(t) ? 'Arab' : /[֐-׿]/.test(t) ? 'Hebr' : /[ऀ-ॿ]/.test(t) ? 'Deva' : /[ঀ-৿]/.test(t) ? 'Beng' : /[਀-੿]/.test(t) ? 'Guru' : /[઀-૿]/.test(t) ? 'Gujr' : /[஀-௿]/.test(t) ? 'Taml' : /[ఀ-౿]/.test(t) ? 'Telu' : /[ಀ-೿]/.test(t) ? 'Knda' : /[ഀ-ൿ]/.test(t) ? 'Mlym' : /[඀-෿]/.test(t) ? 'Sinh' : /[฀-๿]/.test(t) ? 'Thai' : /[က-႟]/.test(t) ? 'Mymr' : /[ሀ-፿]/.test(t) ? 'Ethi' : /[가-힯ᄀ-ᇿ]/.test(t) ? 'Kore' : /[぀-ヿ]/.test(t) ? 'Jpan' : /[一-鿿㐀-䶿]/.test(t) ? 'Hani' : /[Ѐ-ӿ]/.test(t) ? 'Cyrl' : /[Ͱ-Ͽ]/.test(t) ? 'Grek' : /[԰-֏]/.test(t) ? 'Armn' : /[Ⴀ-ჿ]/.test(t) ? 'Geor' : ''; }
 function nameExtra(p) { if (!p || p.u || p.c) return ''; const os = p.os ? `<p class="dos" data-i18n-skip><bdi dir="auto" lang="und-${scriptOf(p.os) || 'Zyyy'}">${esc(p.os)}</bdi></p>` : '', x = [p.pat, p.cl].filter(Boolean).map(esc).join(' · '); return os + (x ? `<p class="dnx" data-i18n-skip>${x}</p>` : ''); }
 var NCS = [['', 'Given name first, family name last'], ['ff', 'Family name first'], ['ns', 'No fixed family name']];
 function ncName(k) { const m = NCS.find(x => x[0] === (k || '')); return m && k ? m[1] : ''; }
@@ -4740,7 +4929,7 @@ document.addEventListener('click', e => {
 });
 
 /* ===== merge helper: compare two entries for the same person side by side, pick what to keep, then combine them =====
-   Opened from Find duplicates ("[personal-removed]e person: merge", "Merge any two people"), the compare card on the tree, and the right-click menu.
+   Opened from Find duplicates ("Same person: merge", "Merge any two people"), the compare card on the tree, and the right-click menu.
    Nothing is ever merged without this check: two people can share a name (a grandson named after his grandfather).
    The entry that goes away is remembered in state.mg {oldId: keptId}, so comments, "Share from here" and "Ask a relative"
    links made for it still find the person. Undo puts everything back, aliases included. */
@@ -4885,7 +5074,7 @@ document.addEventListener('click', e => {
   if ((b = q('[data-mgpick]'))) { const [k, s] = b.dataset.mgpick.split('|'); mgSel[k] = s === 'both' && mgSel[k] === 'both' ? 'a' : s; const w = $('gmodal'), st = w.scrollTop; mgPaint(); w.scrollTop = st; return; }
   if ((b = q('[data-mgall]'))) { const s = b.dataset.mgall, A = P.get(mgA), B = P.get(mgB); for (const [, fs] of mgFields()) for (const [k] of fs) { const x = mgVal(A, k), y = mgVal(B, k); if (x && y && x !== y) mgSel[k] = s; } const w = $('gmodal'), st = w.scrollTop; mgPaint(); w.scrollTop = st; return; }
   if (q('[data-mgdo]')) { if (!mgA || !mgB || mgClash(mgA, mgB)) return; const a = mgA, from = mgFrom; doMerge(mgA, mgB, Object.assign({}, mgSel)); mgA = mgB = null; if (from === 'dups') openG(dupsHTML(), true); else { closeG(); if (P.has(a)) { ui.sel = a; openDrawer(a); } } return; }
-  if (q('[data-mgnot]')) { if (mgA && mgB) { const ig = getIgn(); ig.push(mgA + '|' + mgB, mgB + '|' + mgA); try { localStorage.setItem('family-archive-notdup', JSON.stringify(ig)); } catch (x) {} } toast('Marked as different people. They won’t be suggested as duplicates again.', false); mgBack(); return; }
+  if (q('[data-mgnot]')) { if (mgA && mgB) notDup(mgA, mgB); toast('Marked as different people. They won’t be suggested as duplicates again.', false); mgBack(); return; }
   if (q('[data-mgback]')) { mgBack(); return; }
   if ((b = q('[data-mgopen]'))) { const [x, y] = b.dataset.mgopen.split('|'); mergeDialog(x || null, y || null, b.dataset.mgfrom || null); return; }
 });

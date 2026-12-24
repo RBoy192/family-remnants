@@ -74,7 +74,7 @@
     try { out = F.findPeople(q).filter(function (p) { return p && !p.c && !p.u; }).slice(0, 8); } catch (e) {}
     return out.map(function (p) {
       var yrs = lifeYears(p), rel = "";
-      try { rel = F.relTo(p.id) || ""; } catch (e) {}
+      try { rel = (F.whyHit && F.whyHit(p.id)) || F.relTo(p.id) || ""; } catch (e) {}
       return { kind: "p", key: "p:" + p.id, id: p.id, label: F.label(p), sub: rel, right: yrs, icon: IC.person, side: p.sd === "s" || p.sd === "z" ? p.sd : "b" };
     });
   }

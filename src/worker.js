@@ -23,6 +23,7 @@
 // saved versions live in the D1 database bound as DB. Files attached to people (stories and
 // documents) live in the R2 bucket bound as FILES, with a row each in the files table.
 
+import { logOpen, purgeOpens, opensRoute, opensByRef, openLogOff } from "./open-log.js";
 import familyHtml from "../family/index.html";
 import starterHtml from "../public/index.html";
 import { checkSignupEmail } from "./email-check.js";
@@ -34,6 +35,7 @@ import { EN_ONLY_PATHS } from "./guides-more.js";
 import { splitLang, langBySlug, translate, withLangs, picker, sitemapAll } from "./front-i18n.js";
 import { ownMerge, ownScope } from "./own-merge.js";
 import { parseScope, cleanScope, scopeData, scopeMerge, effective } from "./scope.js";
+import { parseHide, cleanHide, hideData, hideMerge, hidesPhotos } from "./hide.js";
 import IQ from "../public/site/interview-q.json";
 import { BUILD, TREE } from "./build-id.js";
 import LATE from "../public/site/late-list.json";
@@ -41,6 +43,7 @@ import { requestRoute } from "./requests.js";
 import { notifyOwners, notifyPrefs, saveNotify } from "./notify.js";
 import { loadSettings, saveSettings } from "./settings-sync.js";
 import { newSecret, checkCode, otpauthUri } from "./totp.js";
+import { passkeyRoute, consumeStepUp, PASSKEY_TABLES, PASSKEY_JS } from "./passkeys.js";
 import { billingRoute, limitsFor, planFor, endForDeletion, accountBlock, FREE_CAP, FREE_MAX, PLUS_FEATURES, EARLY, FREE_PEOPLE, FREE_INVITES, START_PEOPLE } from "./billing.js";
 import { isVaultText, cleanEnvelope, cleanKeys, VAULT_HEAD } from "./vault.js";
 import { CLOUDS, cloudReady, authUrl, exchange, refresh as cloudRefresh, revoke as cloudRevoke, upload as cloudUpload, seal, unseal, backupName } from "./cloud.js";
@@ -79,7 +82,7 @@ export default {
     const app = APP_ORIGINS.has(origin);
     if (app && request.method === "OPTIONS") return new Response(null, { status: 204, headers: appCors(origin) });
     try {
-      const res = keepOutOfSearch(request, await route(request, env));
+      const res = keepOutOfSearch(request, await route(request, env, ctx));
       if (!app) return res;
       const out = new Response(res.body, res);
       for (const [k, v] of Object.entries(appCors(origin))) out.headers.set(k, v);
@@ -93,10 +96,11 @@ export default {
   // Cloudflare cron (wrangler.jsonc "triggers"): once a day, back up every tree whose last backup is a week old
   async scheduled(event, env, ctx) {
     ctx.waitUntil(runBackups(env).catch((e) => console.error("backups", e)));
+    ctx.waitUntil(db(env).then(() => purgeOpens(env)).catch((e) => console.error("open log purge", e)));
   },
 };
 
-async function route(request, env) {
+async function route(request, env, exec) {
   const url = new URL(request.url);
   if (url.hostname === "www." + APEX) {
     url.hostname = APEX;
@@ -169,6 +173,8 @@ async function route(request, env) {
   if (lower === "/api/2fa/start" && method === "POST") return totpStart(request, env, url, user);
   if (lower === "/api/2fa/enable" && method === "POST") return totpEnable(request, env, url, user);
   if (lower === "/api/2fa/disable" && method === "POST") return totpDisable(request, env, url, user);
+  // ---- passkeys: sign in with a fingerprint, face or screen lock (src/passkeys.js) ----
+  if (lower.startsWith("/api/passkey/")) { const r = await passkeyRoute(lower, method, request, env, url, user, passkeyHelpers); if (r) return r; }
   // ---- handing a tree to another account ----
   if (lower === "/api/handover/accept" && method === "POST") return acceptHandover(request, env, url, user);
   if (lower === "/api/handover/decline" && method === "POST") return declineHandover(request, env, url, user);
@@ -244,7 +250,7 @@ async function route(request, env) {
       const m = await memberOf(env, id, user.id);
       if (!m) return messagePage(403, "Not your tree", "This tree belongs to another account. Ask its owner for a share link or an invite.", user);
       // a co-owner can do what the owner does, except delete the tree, hand it over, or add and remove co-owners
-      ctx = m.role === "owner" ? { tree: id, mode: "owner", by: user.email, base: "/t/" + id, coOwner: true } : { tree: id, mode: m.mode, by: user.email, base: "/t/" + id, member: m, scope: m.scope, scopeRef: m.scope ? ["members", m.id] : null };
+      ctx = m.role === "owner" ? { tree: id, mode: "owner", by: user.email, base: "/t/" + id, coOwner: true } : { tree: id, mode: m.mode, by: user.email, base: "/t/" + id, member: m, scope: m.scope, scopeRef: m.scope ? ["members", m.id] : null, hideRaw: m.hide };
     }
   } else if (lower.startsWith("/i/")) {
     // an invite link opens the tree straight away, no account needed: the key itself carries the role.
@@ -261,16 +267,16 @@ async function route(request, env) {
       await env.DB.prepare("UPDATE members SET used_at = ? WHERE id = ?").bind(now(), inv.id).run();
     const named = inviteName(inv);
     ctx = { tree: inv.tree_id, mode: roleMode(inv.role), by: user ? user.email : (named || "Invited relative") + " (invite)", base: "/i/" + key,
-      member: { id: inv.id, role: inv.role, person: inv.person || null, mode: roleMode(inv.role) }, invite: { name: named, joined: !!inv.user_id }, inviteName: named, start: inv.start || null, scope: parseScope(inv.scope), scopeRef: inv.scope ? ["members", inv.id] : null };
+      member: { id: inv.id, role: inv.role, person: inv.person || null, mode: roleMode(inv.role) }, invite: { name: named, joined: !!inv.user_id }, inviteName: named, start: inv.start || null, scope: parseScope(inv.scope), scopeRef: inv.scope ? ["members", inv.id] : null, hideRaw: parseHide(inv.hide) };
   } else if (lower.startsWith("/s/")) {
     const key = path.slice(3).split("/")[0];
-    const link = key && key.length >= 16 ? await env.DB.prepare("SELECT tree_id, mode, start, scope, created_at, expires_at FROM links WHERE key = ? AND revoked_at IS NULL").bind(key).first() : null;
+    const link = key && key.length >= 16 ? await env.DB.prepare("SELECT tree_id, mode, start, scope, hide, created_at, expires_at FROM links WHERE key = ? AND revoked_at IS NULL").bind(key).first() : null;
     if (link && linkExpired(link)) return messagePage(404, "This link has expired", "The person who shared it set it to stop working after a while. Ask them for a new link.", user);
     if (link && !(await loadTree(env, link.tree_id))) return messagePage(404, "This link doesn't work", "The tree behind this link has been deleted.", user);
     if (!link) return messagePage(404, "This link doesn't work", "This share link has been switched off or was copied wrong. Ask whoever sent it for a new one.", user);
     // "Ask a relative": a link that opens a short form for one person's own details, never the tree
     if (link.mode === "ask") { if (await passLocked(env, link.tree_id)) return messagePage(404, "This link doesn't work", "The tree's owner has locked it for now. This link works again if they turn the lock off.", user); return askRoute(request, env, url, key, link, path.slice(3 + key.length), method); }
-    ctx = { tree: link.tree_id, mode: link.mode, by: user ? user.email : link.mode + " link", base: "/s/" + key, legacyOwner: link.mode === "owner", start: link.start || null, scope: parseScope(link.scope), scopeRef: link.scope ? ["links", key] : null };
+    ctx = { tree: link.tree_id, mode: link.mode, by: user ? user.email : link.mode + " link", base: "/s/" + key, legacyOwner: link.mode === "owner", start: link.start || null, scope: parseScope(link.scope), scopeRef: link.scope ? ["links", key] : null, hideRaw: parseHide(link.hide) };
   } else {
     // the front page stays put when signed in (with a "Continue to my tree" button). Only the installed app
     // (start_url "/?app=1") and the quick-action links (?go=add...) carry straight on to the last tree.
@@ -281,6 +287,12 @@ async function route(request, env) {
   }
 
   const rest = path.slice(ctx.base.length);
+  // "Hide details": the link's own pick, else the tree's default (owners and co-owners always see everything)
+  if (ctx.mode !== "owner") {
+    let hd = ctx.hideRaw;
+    if (!hd) { const r = await env.DB.prepare("SELECT hide_default FROM trees WHERE id = ?").bind(ctx.tree).first(); hd = hd || parseHide(r && r.hide_default); }
+    if (hd && hd.length) ctx.hide = hd;
+  }
   // a Vault tree (end-to-end encrypted) can't be read by the site, so what needs reading is switched off (vaultGuard)
   const isVault = await isVaultTree(env, ctx.tree);
   if (isVault) { const g = vaultGuard(ctx, rest, method, user); if (g) return g; }
@@ -304,8 +316,11 @@ async function route(request, env) {
     // accounts without a saved recovery code are asked to save one before carrying on
     if (user && needsCode(user)) return toRecovery(url);
     if (user && user.last_tree !== ctx.base) await env.DB.prepare("UPDATE users SET last_tree = ?, last_view = NULL WHERE id = ?").bind(ctx.base, user.id).run();
+    // share link open log: written after the response is sent, never slows the page (src/open-log.js)
+    if (exec && method === "GET" && (ctx.base.startsWith("/s/") || ctx.base.startsWith("/i/"))) exec.waitUntil(logOpen(env, ctx, request, user));
     return treePage(env, ctx, user, url);
   }
+  if (rest === "/api/opens" && (method === "GET" || method === "POST")) return opensRoute(request, env, ctx, url, { json, readJson });
   if (rest === "/api/vault" && method === "POST") return vaultTree(request, env, ctx, url, user);
   if (rest === "/api/vault/old" && method === "POST") return vaultOld(request, env, ctx, url, user);
   if (rest === "/api/save" && method === "POST") return saveTree(request, env, ctx, url, guestName(request, ctx));
@@ -375,6 +390,13 @@ async function route(request, env) {
 async function setPrivacy(request, env, ctx, url) {
   if (ctx.mode !== "owner") return json({ error: "not_owner" }, 403);
   const body = await readJson(request, url);
+  if (body.hide !== undefined) {
+    // the tree-wide default for "Hide details" (links and invites that picked nothing of their own follow it)
+    const hd = body.hide === null ? null : cleanHide(body.hide);
+    if (hd === undefined) return json({ error: "hide" }, 400);
+    await env.DB.prepare("UPDATE trees SET hide_default = ? WHERE id = ?").bind(hd && hd !== "[]" ? hd : null, ctx.tree).run();
+    return json({ ok: true, hide: hd ? parseHide(hd) : [] });
+  }
   await env.DB.prepare("UPDATE trees SET show_dead = ? WHERE id = ?").bind(body.dead ? 1 : null, ctx.tree).run();
   return json({ ok: true, dead: !!body.dead });
 }
@@ -489,11 +511,11 @@ async function cloudConnect(env, ctx, url, user, p) {
   if (!cloudReady(env, p)) return messagePage(503, CLOUDS[p].name + " isn't set up yet", "The site's owner still needs to add the " + CLOUDS[p].name + " keys. Your backups are still kept on the site.", user);
   const state = newKey();
   return new Response(null, { status: 302, headers: { location: authUrl(env, p, cloudRedirect(url, p), state),
-    "set-cookie": `${OAUTH_COOKIE}=${state}.${p}.${encodeURIComponent(ctx.tree)}.${encodeURIComponent(ctx.base)}; Path=/; HttpOnly; Secure; [personal-removed]eSite=Lax; Max-Age=900`, "cache-control": "no-store" } });
+    "set-cookie": `${OAUTH_COOKIE}=${state}.${p}.${encodeURIComponent(ctx.tree)}.${encodeURIComponent(ctx.base)}; Path=/; HttpOnly; Secure; SameSite=Lax; Max-Age=900`, "cache-control": "no-store" } });
 }
 
 async function cloudCallback(request, env, url, user, p) {
-  const back = (base, res) => new Response(null, { status: 302, headers: { location: (base || "/account") + "?cloud=" + p + "-" + res, "set-cookie": `${OAUTH_COOKIE}=; Path=/; HttpOnly; Secure; [personal-removed]eSite=Lax; Max-Age=0`, "cache-control": "no-store" } });
+  const back = (base, res) => new Response(null, { status: 302, headers: { location: (base || "/account") + "?cloud=" + p + "-" + res, "set-cookie": `${OAUTH_COOKIE}=; Path=/; HttpOnly; Secure; SameSite=Lax; Max-Age=0`, "cache-control": "no-store" } });
   const [state, cp, treeEnc, baseEnc] = (cookie(request, OAUTH_COOKIE) || "").split(".");
   const tree = decodeURIComponent(treeEnc || ""), base = decodeURIComponent(baseEnc || "");
   const safeBase = /^\/t\/[\w-]+$/.test(base) ? base : "";
@@ -595,6 +617,12 @@ async function db(env) {
     env.DB.prepare("CREATE TABLE IF NOT EXISTS backups (tree_id TEXT NOT NULL, id TEXT NOT NULL, version INTEGER NOT NULL, size INTEGER NOT NULL, people INTEGER, kind TEXT NOT NULL, created_at TEXT NOT NULL, PRIMARY KEY (tree_id, id))"),
     // 2 Factor Authentication: a password that was right, waiting for the code from the authenticator app (only a hash of the ticket is kept)
     env.DB.prepare("CREATE TABLE IF NOT EXISTS logins (id TEXT PRIMARY KEY, user_id TEXT NOT NULL, created_at TEXT NOT NULL, expires_at TEXT NOT NULL, tries INTEGER NOT NULL DEFAULT 0)"),
+    // share link open log (src/open-log.js): when a link or invite opened, coarse device and country only (no IP, no names), kept 90 days
+    env.DB.prepare("CREATE TABLE IF NOT EXISTS link_opens (id INTEGER PRIMARY KEY AUTOINCREMENT, tree_id TEXT NOT NULL, kind TEXT NOT NULL, ref TEXT NOT NULL, at TEXT NOT NULL, device TEXT NOT NULL, country TEXT NOT NULL DEFAULT '')"),
+    env.DB.prepare("CREATE INDEX IF NOT EXISTS link_opens_ref ON link_opens (ref, at)"),
+    env.DB.prepare("CREATE INDEX IF NOT EXISTS link_opens_tree ON link_opens (tree_id, at)"),
+    // passkeys (src/passkeys.js): public keys only, plus one-use challenges
+    ...PASSKEY_TABLES.map((q) => env.DB.prepare(q)),
   ]);
   const ucols = await env.DB.prepare("PRAGMA table_info(users)").all();
   if (!ucols.results.some((c) => c.name === "name")) await env.DB.prepare("ALTER TABLE users ADD COLUMN name TEXT").run();
@@ -628,12 +656,18 @@ async function db(env) {
   // "Who is included": a link or invite can be limited to some people (JSON list of ids; empty = everyone), src/scope.js
   if (!mcols.results.some((c) => c.name === "scope")) await env.DB.prepare("ALTER TABLE members ADD COLUMN scope TEXT").run();
   if (!lcols.results.some((c) => c.name === "scope")) await env.DB.prepare("ALTER TABLE links ADD COLUMN scope TEXT").run();
+  // "Hide details": kinds of details (dates, places, contact, notes, photos, work) a link or invite never sends; null = follow the tree default (src/hide.js)
+  if (!mcols.results.some((c) => c.name === "hide")) await env.DB.prepare("ALTER TABLE members ADD COLUMN hide TEXT").run();
+  if (!lcols.results.some((c) => c.name === "hide")) await env.DB.prepare("ALTER TABLE links ADD COLUMN hide TEXT").run();
   // links can stop working after a day, a week or a month (ISO time; null = never)
   if (!lcols.results.some((c) => c.name === "expires_at")) await env.DB.prepare("ALTER TABLE links ADD COLUMN expires_at TEXT").run();
   const cols = await env.DB.prepare("PRAGMA table_info(trees)").all();
+  if (!cols.results.some((c) => c.name === "hide_default")) await env.DB.prepare("ALTER TABLE trees ADD COLUMN hide_default TEXT").run();
   if (!cols.results.some((c) => c.name === "deleted_at")) await env.DB.prepare("ALTER TABLE trees ADD COLUMN deleted_at TEXT").run();
   // owner's privacy setting: 1 = view links and view-only invites see full details of people who have passed away
   if (!cols.results.some((c) => c.name === "show_dead")) await env.DB.prepare("ALTER TABLE trees ADD COLUMN show_dead INTEGER").run();
+  // owner switch: 1 = don't log share link opens (and the log is cleared)
+  if (!cols.results.some((c) => c.name === "open_log_off")) await env.DB.prepare("ALTER TABLE trees ADD COLUMN open_log_off INTEGER").run();
   if (!cols.results.some((c) => c.name === "pass_lock")) await env.DB.prepare("ALTER TABLE trees ADD COLUMN pass_lock TEXT").run();
   if (!cols.results.some((c) => c.name === "pass_kind")) await env.DB.prepare("ALTER TABLE trees ADD COLUMN pass_kind TEXT").run();
   // Vault trees (src/vault.js): the tree key wrapped by the passphrase and by the recovery key (JSON); the tree itself is scrambled in trees.data
@@ -668,7 +702,7 @@ function treeFrom(html) {
 
 // The family tree starts from the copy inside family/index.html (built from page/ by tools/build-page.mjs).
 async function loadTree(env, id) {
-  const q = () => env.DB.prepare("SELECT version, data, owner_id, deleted_at, show_dead, pass_lock, vault, hand_to FROM trees WHERE id = ?").bind(id).first();
+  const q = () => env.DB.prepare("SELECT version, data, owner_id, deleted_at, show_dead, hide_default, pass_lock, vault, hand_to FROM trees WHERE id = ?").bind(id).first();
   let row = await q();
   if (!row && id === FAMILY) {
     const t = now();
@@ -766,7 +800,7 @@ async function startSession(env, userId) {
   const expires = new Date(Date.now() + SESSION_DAYS * 864e5);
   await env.DB.prepare("INSERT INTO sessions (id, user_id, created_at, expires_at) VALUES (?, ?, ?, ?)")
     .bind(await sha256(token), userId, now(), expires.toISOString()).run();
-  return `${COOKIE}=${token}; Path=/; HttpOnly; Secure; [personal-removed]eSite=Lax; Max-Age=${SESSION_DAYS * 86400}`;
+  return `${COOKIE}=${token}; Path=/; HttpOnly; Secure; SameSite=Lax; Max-Age=${SESSION_DAYS * 86400}`;
 }
 
 // ---- several accounts in one browser --------------------------------------
@@ -775,7 +809,7 @@ async function startSession(env, userId) {
 // 2 Factor Authentication code where it is on), so switching never skips a check; a tree unlock belongs to its session, so it stays with its account.
 const ALT = "__Host-fr_alt";
 const MAX_ACCOUNTS = 5;
-const cookieStr = (name, value, age) => `${name}=${value}; Path=/; HttpOnly; Secure; [personal-removed]eSite=Lax; Max-Age=${age}`;
+const cookieStr = (name, value, age) => `${name}=${value}; Path=/; HttpOnly; Secure; SameSite=Lax; Max-Age=${age}`;
 const altCookie = (tokens) => tokens.length ? cookieStr(ALT, tokens.join("."), SESSION_DAYS * 86400) : cookieStr(ALT, "", 0);
 function altTokens(request) {
   return (cookie(request, ALT) || "").split(".").filter((t) => /^[\w-]{20,200}$/.test(t)).slice(0, MAX_ACCOUNTS - 1);
@@ -954,6 +988,8 @@ const totpUser = (env, id) => env.DB.prepare("SELECT id, email, totp, totp_on, t
 // An app code is used up: the same one (or an older one) never works again for this account.
 async function secondFactor(env, u, typed) {
   const raw = String(typed || "");
+  // a passkey check made just now on the same page ("pk:<one-use token>") stands in for the code
+  if (raw.startsWith("pk:")) return (await consumeStepUp(env, passkeyHelpers, u.id, raw)) ? "passkey" : "";
   if (/^\s*\d{3}\s?\d{3}\s*$/.test(raw) && u.totp) {
     const step = await checkCode(u.totp, raw, u.totp_step == null ? -1 : Number(u.totp_step));
     if (step < 0) return "";
@@ -1075,6 +1111,8 @@ async function setNewPassword(env, userId, password) {
   await env.DB.batch([
     env.DB.prepare("UPDATE users SET pass = ?, recovery = ?, recovery_ok = NULL WHERE id = ?").bind(await hashPassword(password), await codeHash(userId, code), userId),
     env.DB.prepare("DELETE FROM sessions WHERE user_id = ?").bind(userId),
+    // whoever got in through a reset may not be the person who added the passkeys: they have to be added again
+    env.DB.prepare("DELETE FROM passkeys WHERE user_id = ?").bind(userId),
   ]);
   return { code, cookie: await startSession(env, userId) };
 }
@@ -1225,7 +1263,7 @@ async function places(request, url) {
 }
 
 // Map of places: where on the map one place name is ({ ll: [lat, lon] }, or ll: null when Photon doesn't know it).
-// [personal-removed]e Photon search as /api/places, any kind of place, cached for 30 days. The page keeps its own copy too.
+// Same Photon search as /api/places, any kind of place, cached for 30 days. The page keeps its own copy too.
 async function geo(request, url) {
   const site = request.headers.get("sec-fetch-site");
   if (site && site !== "same-origin") return json({ error: "origin" }, 403);
@@ -1346,14 +1384,12 @@ async function treePage(env, ctx, user, url) {
     const first = bl && [].concat(bl.s || [], bl.z || [], typeof bl.d === "string" ? [[bl.d]] : []).find((e) => Array.isArray(e) && typeof e[0] === "string" && e[0].trim() && low.includes(e[0].trim().toLowerCase()));
     if (first) template = template.replace('"br":""', () => '"br":"' + JSON.stringify(String(env.BRANCH_LINKS)).slice(1, -1).replace(/</g, "\\u003c") + '"');
   }
-  // The owner's page also gets a small flag so the Branches group can say why it is empty (variable missing, unreadable, or no name matched), without showing any names.
-  if (user && ctx.primary && ctx.mode === "owner") template = template.replace('"br":"', '"bd":1,"br":"');
   // view links get only what their page shows (names and who is related to whom), so hidden details never reach the browser
   const safe = (vault ? VAULT_STUB : outData(ctx, row.data, !!row.show_dead)).replace(/</g, "\\u003c");
   let swapped = false;
   let html = template.replace(DATA_RE, (m, a, b) => { swapped = true; return a + safe + b; });
   if (!swapped) return json({ error: "template" }, 500); // never fall back to another tree's data
-  html = html.replace("<head>", "<head>\n" + siteTag({ mode: ctx.mode, version: row.version, base: ctx.base, legacyOwner: !!ctx.legacyOwner, ...(vault ? { vault: 1, ...(ctx.primary ? await vaultOldCount(env, ctx.tree) : {}) } : {}), files: canFiles(env, ctx) ? await usage(env, ctx.tree) : null, ...(await plusSite(env, row, user)), ...(user ? { settings: await loadSettings(env, user) } : {}), ...(row.pass_lock && ctx.primary ? { plock: row.pass_kind === "pin" || row.pass_kind === "pattern" ? row.pass_kind : "passphrase" } : {}), user: user ? { email: user.email, name: user.name || "", ...(user.totp_on ? { two: true } : {}), ...(ctx.mode === "owner" ? { notify: await notifyPrefs(env, user.id) } : {}) } : null, ...(ctx.member ? { role: ctx.member.role, me: ctx.member.person || null } : {}), ...(ctx.scope && ctx.mode !== "owner" ? { limited: 1 } : {}), ...(ctx.invite ? { invite: ctx.invite } : {}), ...(row.show_dead && (ctx.mode === "view" || ctx.mode === "owner") ? { pp: 1 } : {}), ...(ctx.coOwner ? { coOwner: true } : {}), ...(user && ctx.mode !== "local" ? await handoverFor(env, ctx.tree, user) : {}), view: startView(ctx, row) || (user && user.last_tree === ctx.base && user.last_view ? safeJson(user.last_view) : null) }));
+  html = html.replace("<head>", "<head>\n" + siteTag({ mode: ctx.mode, version: row.version, base: ctx.base, legacyOwner: !!ctx.legacyOwner, ...(vault ? { vault: 1, ...(ctx.primary ? await vaultOldCount(env, ctx.tree) : {}) } : {}), files: canFiles(env, ctx) ? await usage(env, ctx.tree) : null, ...(await plusSite(env, row, user)), ...(user ? { settings: await loadSettings(env, user) } : {}), ...(row.pass_lock && ctx.primary ? { plock: row.pass_kind === "pin" || row.pass_kind === "pattern" ? row.pass_kind : "passphrase" } : {}), user: user ? { email: user.email, name: user.name || "", ...(user.totp_on ? { two: true } : {}), ...(ctx.mode === "owner" ? { notify: await notifyPrefs(env, user.id) } : {}) } : null, ...(ctx.member ? { role: ctx.member.role, me: ctx.member.person || null } : {}), ...(ctx.scope && ctx.mode !== "owner" ? { limited: 1 } : {}), ...(ctx.hide && ctx.mode !== "owner" ? { hid: ctx.hide } : {}), ...(ctx.mode === "owner" ? { hd: parseHide(row.hide_default) || [] } : {}), ...(ctx.invite ? { invite: ctx.invite } : {}), ...(row.show_dead && (ctx.mode === "view" || ctx.mode === "owner") ? { pp: 1 } : {}), ...(ctx.coOwner ? { coOwner: true } : {}), ...(user && ctx.mode !== "local" ? await handoverFor(env, ctx.tree, user) : {}), view: startView(ctx, row) || (user && user.last_tree === ctx.base && user.last_view ? safeJson(user.last_view) : null) }));
   const hdrs = privateHeaders("text/html; charset=utf-8");
   if ((row.pass_lock && ctx.primary) || vault) hdrs["x-fr-nocache"] = "1"; // the offline copy must not hold a locked tree
   return new Response(html, { headers: hdrs });
@@ -1520,6 +1556,7 @@ function outData(ctx, text, dead = false) {
     const d = safeJson(t);
     t = JSON.stringify(scopeData(d || { people: [], fams: [] }, ctx.scope, ctx.start && d ? mergedId(d, ctx.start) : null));
   }
+  if (ctx.hide && ctx.mode !== "owner") { const d = safeJson(t); if (d) t = JSON.stringify(hideData(d, ctx.hide)); }
   return ctx.mode === "view" ? viewData(t, dead) : t;
 }
 // people a limited link may open comments, files and suggestions for
@@ -1620,7 +1657,7 @@ function siteTag(site) {
   return vs(lateSplit(ICONS + '\n<script>window.__SITE=' + JSON.stringify({ ...site, iq: IQ }).replace(/</g, "\\u003c") + ';</script>\n'
     + '<script src="/site/settsync.js"></script><script src="/site/prefs.js"></script><script src="/site/shortcuts.js"></script><script src="/site/plus.js"></script><script src="/site/phone-more.js" defer></script><script src="/site/addfile.js" defer></script>'
     + '<script src="/site/vault.js"></script><script src="/site/i18n.js"></script><script src="/site/applock.js"></script><script src="/site/lockpad.js"></script><script src="/site/share.js" defer></script><script src="/site/langbar.js" defer></script><script src="/site/install.js" defer></script><link rel="stylesheet" href="/site/share.css"><link rel="stylesheet" href="/site/phone.css"><link rel="stylesheet" href="/site/phone-sys.css"><link rel="stylesheet" href="/site/phone-media.css"><link rel="stylesheet" href="/site/phone2.css">'
-    + '<script src="/site/dates.js" defer></script><script src="/site/places.js" defer></script><script src="/site/map.js" defer></script><script src="/site/photos.js" defer></script><script src="/site/voice.js" defer></script><script src="/site/recipes.js" defer></script><script src="/site/interview.js" defer></script><script src="/site/poster.js" defer></script><script src="/site/reports.js" defer></script><script src="/site/tour.js" defer></script><script src="/site/onboard.js" defer></script><script src="/site/twostep-nudge.js" defer></script><script src="/site/views.js" defer></script><script src="/site/treebar.js" defer></script><script src="/site/visfloat.js" defer></script><script src="/site/phone.js" defer></script><script src="/site/phone-sys.js" defer></script><script src="/site/phone-media.js" defer></script><script src="/site/phone2.js" defer></script><script src="/site/phone-nav.js" defer></script><script src="/site/linkdrag.js" defer></script><link rel="stylesheet" href="/site/linkdrag.css"><script src="/site/sever.js" defer></script><link rel="stylesheet" href="/site/sever.css"><script src="/site/phone-add.js" defer></script><script src="/site/addperson.js" defer></script><script src="/site/phone-tour.js" defer></script><script src="/site/qr.js" defer></script><script src="/site/requests.js" defer></script><script src="/site/importx.js" defer></script><script src="/site/bulk.js" defer></script><script src="/site/modes.js" defer></script><script src="/site/years.js" defer></script><script src="/site/charts.js" defer></script><script src="/site/descent.js" defer></script><script src="/site/records.js" defer></script><script src="/site/scan.js" defer></script><script src="/site/drop.js" defer></script><script src="/site/recent.js" defer></script><script src="/site/customs.js" defer></script><script src="/site/graves.js" defer></script><script src="/site/sources.js" defer></script><script src="/site/palette.js" defer></script><script src="/site/settings-ux.js" defer></script><script src="/site/restore.js" defer></script><script src="/site/setio.js" defer></script><script src="/site/settings-find.js" defer></script>'));
+    + '<script src="/site/dates.js" defer></script><script src="/site/places.js" defer></script><script src="/site/map.js" defer></script><script src="/site/photos.js" defer></script><script src="/site/voice.js" defer></script><script src="/site/recipes.js" defer></script><script src="/site/interview.js" defer></script><script src="/site/poster.js" defer></script><script src="/site/reports.js" defer></script><script src="/site/tour.js" defer></script><script src="/site/onboard.js" defer></script><script src="/site/twostep-nudge.js" defer></script><script src="/site/views.js" defer></script><script src="/site/treebar.js" defer></script><script src="/site/visfloat.js" defer></script><script src="/site/phone.js" defer></script><script src="/site/phone-sys.js" defer></script><script src="/site/phone-media.js" defer></script><script src="/site/phone2.js" defer></script><script src="/site/phone-nav.js" defer></script><script src="/site/linkdrag.js" defer></script><link rel="stylesheet" href="/site/linkdrag.css"><script src="/site/sever.js" defer></script><link rel="stylesheet" href="/site/sever.css"><script src="/site/phone-add.js" defer></script><script src="/site/addperson.js" defer></script><script src="/site/phone-tour.js" defer></script><script src="/site/qr.js" defer></script><script src="/site/requests.js" defer></script><script src="/site/importx.js" defer></script><script src="/site/bulk.js" defer></script><script src="/site/modes.js" defer></script><script src="/site/years.js" defer></script><script src="/site/charts.js" defer></script><script src="/site/descent.js" defer></script><script src="/site/records.js" defer></script><script src="/site/scan.js" defer></script><script src="/site/touchup.js" defer></script><script src="/site/drop.js" defer></script><script src="/site/recent.js" defer></script><script src="/site/customs.js" defer></script><script src="/site/graves.js" defer></script><script src="/site/sources.js" defer></script><script src="/site/palette.js" defer></script><script src="/site/settings-ux.js" defer></script><script src="/site/restore.js" defer></script><script src="/site/setio.js" defer></script><script src="/site/settings-find.js" defer></script>'));
 }
 
 function toLogin(url) {
@@ -1653,7 +1690,7 @@ async function saveTree(request, env, ctx, url, cookieName = "") {
   const base = Number(body.base) || 0, next = base + 1, t = now();
   // "own details" members: only their own corner of the tree is taken from what they send (src/own-merge.js)
   let trimmed = false, added = [];
-  if (ctx.mode === "own" || ctx.scope) {
+  if (ctx.mode === "own" || ctx.scope || ctx.hide) {
     const row = await env.DB.prepare("SELECT version, data FROM trees WHERE id = ?").bind(ctx.tree).first();
     if (!row || row.version !== base) return json({ error: "conflict" }, 409);
     const cur = safeJson(row.data);
@@ -1670,6 +1707,8 @@ async function saveTree(request, env, ctx, url, cookieName = "") {
       if (!r) return json({ error: "bad_tree" }, 400);
       inc = r.data; added = r.added; trimmed = trimmed || r.trimmed;
     }
+    // hidden kinds of details never reached this editor's page: what the site holds is put back over whatever came in
+    if (ctx.hide && cur) inc = hideMerge(cur, inc, ctx.hide);
     text = checkTree(inc);
     if (!text) return json({ error: "bad_tree" }, 400);
     body.data = inc;
@@ -1900,7 +1939,7 @@ function noteOf(data) {
 // saves the old copy as a new change, so going back is itself in the history.
 async function listVersions(env, ctx) {
   if (ctx.mode !== "owner" && ctx.mode !== "edit") return json({ error: "not_writer" }, 403);
-  if (ctx.scope) return json({ error: "limited" }, 403); // saved versions hold the whole tree
+  if (ctx.scope || ctx.hide) return json({ error: "limited" }, 403); // saved versions hold the whole tree
   const { results } = await env.DB.prepare(
     "SELECT v.version, v.saved_at, v.saved_by, v.note, u.name FROM versions v LEFT JOIN users u ON u.email = v.saved_by WHERE v.tree_id = ? ORDER BY v.version DESC LIMIT ?"
   ).bind(ctx.tree, KEEP_VERSIONS).all();
@@ -1916,7 +1955,7 @@ async function listVersions(env, ctx) {
 
 async function getVersion(env, ctx, v) {
   if (ctx.mode !== "owner" && ctx.mode !== "edit") return json({ error: "not_writer" }, 403);
-  if (ctx.scope) return json({ error: "limited" }, 403);
+  if (ctx.scope || ctx.hide) return json({ error: "limited" }, 403);
   const row = await env.DB.prepare("SELECT data FROM versions WHERE tree_id = ? AND version = ?").bind(ctx.tree, v).first();
   // the owner's browser may always read a still-readable old version of a tree that has become a Vault, to scramble it (vaultOld); going back stays Plus
   const sweep = ctx.primary && row && !isVaultText(row.data) && (await isVaultTree(env, ctx.tree));
@@ -2125,6 +2164,8 @@ function canFiles(env, ctx) { return !!env.FILES && (ctx.mode === "owner" || ctx
 async function fileId(bytes) { return hex(await crypto.subtle.digest("SHA-256", bytes)).slice(0, 32); }
 
 // ---- Plus (src/billing.js) ----
+// what src/passkeys.js needs from this file (defined as functions, so it can be used before the helpers are declared)
+const passkeyHelpers = { json: (...a) => json(...a), readJson: (...a) => readJson(...a), tooMany: (...a) => tooMany(...a), failed: (...a) => failed(...a), now: () => now(), sha256: (x) => sha256(x), checkPassword: (...a) => checkPassword(...a), secondFactor: (...a) => secondFactor(...a), totpUser: (...a) => totpUser(...a), signInCookies: (...a) => signInCookies(...a), markLogin: (...a) => markLogin(...a), lastTree: (...a) => lastTree(...a), cleanName: (v) => cleanName(v) };
 const billingHelpers = { json, readJson, shell: (...a) => shell(...a), escHtml: (x) => escHtml(x), redirect: (t) => redirect(t), cleanEmail: (e) => cleanEmail(e), okEmail: (e) => okEmail(e), ownerUsed: (e, o) => ownerUsed(e, o) };
 Object.defineProperty(billingHelpers, "POST_JSON", { get: () => POST_JSON });
 // does the account that owns this tree have Plus? (a tree with no owner account is never limited)
@@ -2205,6 +2246,11 @@ async function serveFile(request, env, ctx, id) {
   }
   if (needsName(ctx) && !guestName(request, ctx)) return json({ error: "need_name" }, 401);
   const row = await env.DB.prepare("SELECT type, name, created_by, created_at FROM files WHERE tree_id = ? AND id = ?").bind(ctx.tree, id).first();
+  // photos and files hidden from this link: only what it uploaded itself in the last hour (not saved yet) opens
+  if (ctx.hide && hidesPhotos(ctx.hide) && ctx.mode !== "owner") {
+    const mine = row && row.created_by && row.created_by === ctx.by && Date.now() - Date.parse(row.created_at) < 36e5;
+    if (!mine) return json({ error: "not_found" }, 404);
+  }
   // a limited link opens only files attached to the people it includes (or ones it uploaded in the last hour, not saved yet)
   if (ctx.scope && row) {
     const t = await env.DB.prepare("SELECT data FROM trees WHERE id = ? AND deleted_at IS NULL").bind(ctx.tree).first();
@@ -2276,7 +2322,7 @@ async function moveEmbeddedFiles(env, tree, row) {
 // after a save: files the tree points at count; files it stopped pointing at are set aside for deletion
 async function syncFiles(env, tree, data) {
   const want = new Set();
-  for (const p of (data && data.people) || []) for (const d of (p && Array.isArray(p.docs) ? p.docs : [])) if (d && FILE_ID_RE.test(d.fk || "")) want.add(d.fk);
+  for (const p of (data && data.people) || []) for (const d of (p && Array.isArray(p.docs) ? p.docs : [])) { if (d && FILE_ID_RE.test(d.fk || "")) want.add(d.fk); if (d && d.og && FILE_ID_RE.test(d.og.fk || "")) want.add(d.og.fk); } // og = the untouched original kept by Touch up (public/site/touchup.js)
   const { results } = await env.DB.prepare("SELECT id, seen, orphaned_at, created_at FROM files WHERE tree_id = ?").bind(tree).all();
   const t = now(), hourAgo = new Date(Date.now() - 36e5).toISOString(), ops = [];
   for (const r of results) {
@@ -2372,20 +2418,22 @@ const EXPIRY_MS = { day: 864e5, week: 6048e5, month: 2592e6 };
 function linkExpired(l) { return !!(l && l.expires_at && l.expires_at <= now()); }
 
 async function listLinks(env, ctx, url) {
-  const { results } = await env.DB.prepare("SELECT key, mode, start, scope, created_at, expires_at FROM links WHERE tree_id = ? AND revoked_at IS NULL AND (expires_at IS NULL OR expires_at > ?) AND mode IN ('view', 'edit', 'ask') ORDER BY created_at DESC").bind(ctx.tree, now()).all();
+  const { results } = await env.DB.prepare("SELECT key, mode, start, scope, hide, created_at, expires_at FROM links WHERE tree_id = ? AND revoked_at IS NULL AND (expires_at IS NULL OR expires_at > ?) AND mode IN ('view', 'edit', 'ask') ORDER BY created_at DESC").bind(ctx.tree, now()).all();
   const out = { view: null, edit: null, from: [], ask: [] };
+  const opens = await opensByRef(env, ctx.tree).catch(() => ({}));
   for (const r of results) {
-    const l = { url: url.origin + "/s/" + r.key, created: r.created_at, scope: parseScope(r.scope), expires: r.expires_at || null };
+    const l = { url: url.origin + "/s/" + r.key, created: r.created_at, scope: parseScope(r.scope), hide: parseHide(r.hide), expires: r.expires_at || null, opens: opens[r.key] || null };
     // ask links are only listed for the person they were made for (share.js "Ask to fill in"), never in the Share panel
     if (r.mode === "ask") { if (r.start && askLive(r.created_at)) out.ask.push({ ...l, start: r.start, expires: askEnds(r.created_at) }); continue; }
     if (r.start) out.from.push({ ...l, mode: r.mode, start: r.start });
     else if (!out[r.mode]) out[r.mode] = l;
   }
+  out.logOff = await openLogOff(env, ctx.tree).catch(() => false);
   return json(out);
 }
 
 async function makeLink(request, env, ctx, url) {
-  const { mode, start, scope, setScope, expiresIn, setExpiry } = await readJson(request, url);
+  const { mode, start, scope, setScope, expiresIn, setExpiry, hide, setHide } = await readJson(request, url);
   if (mode !== "view" && mode !== "edit" && mode !== "ask") return json({ error: "mode" }, 400);
   if (mode === "ask" && (start == null || start === "")) return json({ error: "start" }, 400);
   let from = null;
@@ -2404,6 +2452,13 @@ async function makeLink(request, env, ctx, url) {
     sc = cleanScope(scope, data);
     if (sc === undefined) return json({ error: "scope" }, 400);
   }
+  // "Hide details": kinds of details this link never sends (src/hide.js); null = follow the tree's default
+  let hd = null;
+  if (mode !== "ask" && hide != null) {
+    hd = cleanHide(hide);
+    if (hd === undefined) return json({ error: "hide" }, 400);
+  }
+  if (row && isVaultText(row.data) && (hide != null || setHide)) return json({ error: "A Vault tree's links open the whole tree, so single kinds of details can't be hidden." }, 400);
   // expiry: "day" | "week" | "month" | null (never). Ask links have their own timer.
   let exp = null;
   if (mode !== "ask" && expiresIn != null && expiresIn !== "") {
@@ -2426,10 +2481,17 @@ async function makeLink(request, env, ctx, url) {
     await q.run();
     return json({ ok: true });
   }
+  if (setHide && mode !== "ask") {
+    const q = from
+      ? env.DB.prepare("UPDATE links SET hide = ? WHERE tree_id = ? AND mode = ? AND start = ? AND revoked_at IS NULL").bind(hd, ctx.tree, mode, from)
+      : env.DB.prepare("UPDATE links SET hide = ? WHERE tree_id = ? AND mode = ? AND start IS NULL AND revoked_at IS NULL").bind(hd, ctx.tree, mode);
+    await q.run();
+    return json({ ok: true });
+  }
   const key = newKey(), t = now();
   await env.DB.batch([
     revokeStmt(env, ctx.tree, mode, from, t),
-    env.DB.prepare("INSERT INTO links (key, tree_id, mode, created_at, start, scope, expires_at) VALUES (?, ?, ?, ?, ?, ?, ?)").bind(key, ctx.tree, mode, t, from, sc, exp),
+    env.DB.prepare("INSERT INTO links (key, tree_id, mode, created_at, start, scope, hide, expires_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?)").bind(key, ctx.tree, mode, t, from, sc, hd, exp),
   ]);
   return json({ ok: true, url: url.origin + "/s/" + key });
 }
@@ -2467,8 +2529,8 @@ const MEMBERS_PER_TREE = 200;
 const roleMode = (r) => (r === "owner" ? "owner" : r === "edit" ? "edit" : r === "own" ? "own" : "view");
 
 async function memberOf(env, tree, userId) {
-  const m = await env.DB.prepare("SELECT id, role, person, scope FROM members WHERE tree_id = ? AND user_id = ? AND removed_at IS NULL AND joined_at IS NOT NULL ORDER BY joined_at DESC LIMIT 1").bind(tree, userId).first();
-  return m ? { id: m.id, role: m.role, person: m.person || null, mode: roleMode(m.role), scope: parseScope(m.scope) } : null;
+  const m = await env.DB.prepare("SELECT id, role, person, scope, hide FROM members WHERE tree_id = ? AND user_id = ? AND removed_at IS NULL AND joined_at IS NOT NULL ORDER BY joined_at DESC LIMIT 1").bind(tree, userId).first();
+  return m ? { id: m.id, role: m.role, person: m.person || null, mode: roleMode(m.role), scope: parseScope(m.scope), hide: parseHide(m.hide) } : null;
 }
 
 async function personIn(env, tree, id) {
@@ -2478,19 +2540,20 @@ async function personIn(env, tree, id) {
 }
 
 async function listMembers(env, ctx, url) {
-  const { results } = await env.DB.prepare("SELECT m.id, m.user_id, m.label, m.role, m.person, m.start, m.scope, m.invite, m.created_at, m.joined_at, m.used_at, u.email, u.name FROM members m LEFT JOIN users u ON u.id = m.user_id WHERE m.tree_id = ? AND m.removed_at IS NULL ORDER BY m.created_at").bind(ctx.tree).all();
+  const { results } = await env.DB.prepare("SELECT m.id, m.user_id, m.label, m.role, m.person, m.start, m.scope, m.hide, m.invite, m.created_at, m.joined_at, m.used_at, u.email, u.name FROM members m LEFT JOIN users u ON u.id = m.user_id WHERE m.tree_id = ? AND m.removed_at IS NULL ORDER BY m.created_at").bind(ctx.tree).all();
   // the main owner, and a handover waiting for an answer (shown in the Owners part of Share and Collaborate)
   const t = await env.DB.prepare("SELECT t.owner_id, t.hand_to, t.hand_at, t.hand_keep, u.email, u.name FROM trees t LEFT JOIN users u ON u.id = t.owner_id WHERE t.id = ?").bind(ctx.tree).first();
+  const opens = await opensByRef(env, ctx.tree).catch(() => ({}));
   let handover = null;
   if (t && t.hand_to && t.hand_at > handCutoff()) {
     const to = await env.DB.prepare("SELECT email, name FROM users WHERE id = ?").bind(t.hand_to).first();
     if (to) handover = { email: to.email, name: to.name || "", at: t.hand_at, keep: !!t.hand_keep, until: new Date(Date.parse(t.hand_at) + HAND_DAYS * 864e5).toISOString() };
   }
-  return json({ primary: !!ctx.primary, owner: t ? { email: t.email || "", name: t.name || "" } : null, handover,
+  return json({ logOff: await openLogOff(env, ctx.tree).catch(() => false), primary: !!ctx.primary, owner: t ? { email: t.email || "", name: t.name || "" } : null, handover,
     siteTools: ctx.tree === FAMILY && !String(env.ADMIN_EMAILS || "").trim(), members: results.map((r) => ({
-    id: r.id, label: r.label || "", role: r.role, person: r.person || null, start: r.start || null, scope: parseScope(r.scope), created: r.created_at,
+    id: r.id, label: r.label || "", role: r.role, person: r.person || null, start: r.start || null, scope: parseScope(r.scope), hide: parseHide(r.hide), created: r.created_at,
     joined: r.joined_at || null, email: r.joined_at ? r.email || "" : "", name: r.joined_at ? r.name || "" : "",
-    url: r.invite ? url.origin + "/i/" + r.invite : null, used: r.used_at || null,
+    url: r.invite ? url.origin + "/i/" + r.invite : null, used: r.used_at || null, opens: opens[r.id] || null,
   })) });
 }
 
@@ -2531,7 +2594,11 @@ async function memberFields(env, ctx, body, old) {
     const ids = parseScope(scope) || [];
     if (!ids.includes(start)) start = null;
   }
-  return { role, person, label, start, scope };
+  // "Hide details" (null = follow the tree's default); co-owners always see everything
+  let hide = body.hide === undefined && old ? old.hide || null : body.hide === null || body.hide === undefined ? null : cleanHide(body.hide);
+  if (hide === undefined) throw new HttpError(400, "hide");
+  if (role === "owner") hide = null;
+  return { role, person, label, start, scope, hide };
 }
 
 async function addMember(request, env, ctx, url) {
@@ -2546,14 +2613,14 @@ async function addMember(request, env, ctx, url) {
   const n = await env.DB.prepare("SELECT COUNT(*) AS n FROM members WHERE tree_id = ? AND removed_at IS NULL").bind(ctx.tree).first();
   if (n && n.n >= MEMBERS_PER_TREE) return json({ error: "too_many" }, 400);
   const id = newKey().slice(0, 20), key = newKey();
-  await env.DB.prepare("INSERT INTO members (id, tree_id, invite, label, role, person, start, scope, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)")
-    .bind(id, ctx.tree, key, f.label || null, f.role, f.person, f.start, f.scope, now()).run();
+  await env.DB.prepare("INSERT INTO members (id, tree_id, invite, label, role, person, start, scope, hide, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)")
+    .bind(id, ctx.tree, key, f.label || null, f.role, f.person, f.start, f.scope, f.hide, now()).run();
   return json({ ok: true, id, url: url.origin + "/i/" + key });
 }
 
 async function changeMember(request, env, ctx, url, id) {
   const body = await readJson(request, url);
-  const old = await env.DB.prepare("SELECT role, person, label, start, scope FROM members WHERE id = ? AND tree_id = ? AND removed_at IS NULL").bind(id, ctx.tree).first();
+  const old = await env.DB.prepare("SELECT role, person, label, start, scope, hide FROM members WHERE id = ? AND tree_id = ? AND removed_at IS NULL").bind(id, ctx.tree).first();
   if (!old) return json({ error: "not_found" }, 404);
   const f = await memberFields(env, ctx, body, old);
   if ((old.role === "owner" || f.role === "owner") && !ctx.primary) return json({ error: "Only the tree's main owner can change co-owners." }, 403);
@@ -2569,8 +2636,8 @@ async function changeMember(request, env, ctx, url, id) {
   // newLink: a fresh invite link (the old one stops working at once). stopLink: no link at all
   // (an account they added it to keeps its access until the owner presses Remove)
   const link = body.newLink ? ", invite = ?, used_at = NULL" : body.stopLink ? ", invite = NULL" : "";
-  await env.DB.prepare("UPDATE members SET role = ?, person = ?, label = ?, start = ?, scope = ?" + link + " WHERE id = ? AND tree_id = ?")
-    .bind(...[f.role, f.person, f.label || null, f.start, f.scope].concat(body.newLink ? [newKey()] : [], [id, ctx.tree])).run();
+  await env.DB.prepare("UPDATE members SET role = ?, person = ?, label = ?, start = ?, scope = ?, hide = ?" + link + " WHERE id = ? AND tree_id = ?")
+    .bind(...[f.role, f.person, f.label || null, f.start, f.scope, f.hide].concat(body.newLink ? [newKey()] : [], [id, ctx.tree])).run();
   return json({ ok: true });
 }
 
@@ -2591,7 +2658,7 @@ async function leaveTree(request, env, url, user) {
 
 async function findInvite(env, key) {
   if (!key || key.length < 16 || !/^[A-Za-z0-9_-]+$/.test(key)) return null;
-  const r = await env.DB.prepare("SELECT m.id, m.tree_id, m.role, m.person, m.start, m.scope, m.label, m.user_id, m.used_at, t.data, t.owner_id, t.deleted_at FROM members m JOIN trees t ON t.id = m.tree_id WHERE m.invite = ? AND m.removed_at IS NULL").bind(key).first();
+  const r = await env.DB.prepare("SELECT m.id, m.tree_id, m.role, m.person, m.start, m.scope, m.hide, m.label, m.user_id, m.used_at, t.data, t.owner_id, t.deleted_at FROM members m JOIN trees t ON t.id = m.tree_id WHERE m.invite = ? AND m.removed_at IS NULL").bind(key).first();
   return r && !r.deleted_at ? r : null;
 }
 
@@ -2925,7 +2992,7 @@ i.focus();if(i.value)i.select();
 f.addEventListener("submit",e=>{e.preventDefault();const v=i.value.replace(/[<>]/g,"").replace(/\\s+/g," ").trim().slice(0,60);
 if(v.length<2){err.textContent="Type your name so the family knows who made each change.";i.focus();return}
 try{localStorage.setItem("family-archive-name",v)}catch(x){}
-document.cookie=${JSON.stringify(NAME_COOKIE)}+"="+encodeURIComponent(v)+"; Path="+${JSON.stringify(ctx.base).replace(/</g, "\u003c")}+"; Secure; [personal-removed]eSite=Lax";
+document.cookie=${JSON.stringify(NAME_COOKIE)}+"="+encodeURIComponent(v)+"; Path="+${JSON.stringify(ctx.base).replace(/</g, "\u003c")}+"; Secure; SameSite=Lax";
 location.reload()});`;
   return shell("Your name", body, script);
 }
@@ -2961,7 +3028,7 @@ input:focus-visible,button:focus-visible,a:focus-visible{outline:3px solid var(-
 .err .linkish,.alt .linkish{background:none;border:0;padding:0;font:inherit;color:var(--fern);text-decoration:underline;cursor:pointer}
 .alt{margin:18px 0 0;text-align:center;color:var(--muted);font-size:.92rem}
 .alt a,.top a{color:var(--fern)}
-.alt a.dangerlink{color:var(--err)}ul.gone{margin:6px 0 18px;padding-left:20px;line-height:1.55;font-size:.95rem}ul.gone li{margin:0 0 6px}
+.alt a.dangerlink{color:var(--err)}.pkor{display:flex;align-items:center;gap:10px;margin:14px 0;color:var(--muted);font-size:.85rem}.pkor::before,.pkor::after{content:"";flex:1;border-top:1px solid var(--line)}.pkor[hidden],#pkLogin[hidden]{display:none}ul.gone{margin:6px 0 18px;padding-left:20px;line-height:1.55;font-size:.95rem}ul.gone li{margin:0 0 6px}
 .top{display:flex;justify-content:space-between;align-items:center;gap:12px;font-size:.9rem;color:var(--muted);margin:0 0 18px}
 .top button{background:none;border:0;color:var(--fern);font:inherit;text-decoration:underline;cursor:pointer;padding:0}
 ul.trees{list-style:none;margin:0 0 22px;padding:0;border-top:1px solid var(--line)}
@@ -3164,6 +3231,11 @@ function safeNext(n) {
   return n && /^\/(?!\/)[\w\-\/?=&%.]*$/.test(n) ? n : "";
 }
 
+// the "Log in with a passkey" button on the login page (the passkey says who it is, so no email or password is typed)
+const PK_LOGIN_JS = (next, add) => `(function(){if(!PK.ok)return;var b=document.getElementById("pkLogin"),o=document.getElementById("pkor");b.hidden=false;o.hidden=false;
+b.onclick=async function(){var er=document.getElementById("err");er.textContent="";b.disabled=true;
+try{var j=await PK.login(${add ? "{add:true}" : "{}"});location.href=${JSON.stringify(next).replace(/</g, "\\u003c")}||j.next||"/account"}catch(x){er.textContent=x.message;b.disabled=false}}})();`;
+
 function authPage(kind, user, url, last) {
   const next = safeNext(url.searchParams.get("next"));
   const add = !!user && kind === "login" && url.searchParams.get("add") === "1"; // "Add another account": stay signed in to this one
@@ -3182,9 +3254,10 @@ ${isUp ? "" : '<a class="forgot" href="/forgot">Forgot password?</a>'}
 <p class="err" id="err" role="alert"></p>
 <button class="btn pri full" type="submit">${isUp ? "Create account" : "Log in"}</button>
 </form>
+${isUp ? "" : `<div class="pkor" id="pkor" hidden><span>or</span></div><button class="btn full" type="button" id="pkLogin" hidden>Log in with a passkey</button>`}
 ${add ? `<p class="alt"><a href="/account">Cancel</a></p>` : `<p class="alt">${isUp ? "Already have an account?" : "New here?"} <a href="/${other}${escHtml(q)}">${isUp ? "Log in" : "Create an account"}</a></p>`}`;
   const script = `${POST_JSON}
-${CODE_JS}
+${CODE_JS}${isUp ? "" : PASSKEY_JS + PK_LOGIN_JS(next, add)}
 const f=document.getElementById("f"),err=document.getElementById("err");
 f.addEventListener("submit",async e=>{e.preventDefault();err.textContent="";const b=f.querySelector("button");b.disabled=true;
 try{const j=await post("/api/${kind}",{name:f.name?f.name.value:"",email:f.email.value,password:f.password.value${add ? ",add:true" : ""}${isUp && !next ? ",fresh:true" : ""}});const to=${JSON.stringify(next).replace(/</g, "\\u003c")}||j.next||"/account";
@@ -3227,7 +3300,7 @@ ${items ? `<ul class="trees">${items}</ul>` : `<p class="empty">You don't have a
 ${sharedItems ? `<h2 class="binh">Shared with you</h2><p class="sub" style="text-align:left;margin-bottom:10px">Trees other people invited you to.</p><ul class="trees">${sharedItems}</ul>` : ""}
 ${await accountBlock(env, user, billingHelpers)}
 <p class="alt" data-install><a href="#">Install app</a></p>
-<p class="alt"><a href="/recovery">Recovery code</a> · <a href="/security">2 Factor Authentication${user.totp_on ? " (on)" : ""}</a>${admin ? ' · <a href="/admin">Admin page</a>' : ""}</p>
+<p class="alt"><a href="/recovery">Recovery code</a> · <a href="/security">2 Factor Authentication${user.totp_on ? " (on)" : ""}</a> · <a href="/security#passkeys">Passkeys</a>${admin ? ' · <a href="/admin">Admin page</a>' : ""}</p>
 <p class="alt"><a class="dangerlink" href="/account/delete">Delete account</a></p>
 ${bin ? `<h2 class="binh">Recently deleted</h2><p class="sub" style="text-align:left;margin-bottom:10px">Deleted trees and their share links stop working. You can bring one back for 30 days.</p><ul class="trees bin">${bin}</ul>` : ""}`;
   const script = `${POST_JSON}
@@ -3342,7 +3415,7 @@ async function purgeTree(env, id) {
   const last = id === FAMILY
     ? env.DB.prepare("UPDATE trees SET owner_id = NULL, data = '{}', version = version + 1, deleted_at = ?, updated_by = ?, hand_to = NULL, hand_at = NULL, hand_keep = NULL, show_dead = NULL WHERE id = ?").bind(now(), GONE_NAME, id)
     : env.DB.prepare("DELETE FROM trees WHERE id = ?").bind(id);
-  await env.DB.batch(["versions", "links", "members", "files", "backups", "comments", "cloud_trees"].map((tb) => env.DB.prepare("DELETE FROM " + tb + " WHERE tree_id = ?").bind(id)).concat([last]));
+  await env.DB.batch(["versions", "links", "members", "files", "backups", "comments", "cloud_trees", "link_opens"].map((tb) => env.DB.prepare("DELETE FROM " + tb + " WHERE tree_id = ?").bind(id)).concat([last]));
   try { await env.DB.prepare("DELETE FROM requests WHERE tree_id = ?").bind(id).run(); } catch {} // made the first time someone suggests a change
 }
 
@@ -3352,7 +3425,7 @@ async function deleteAccount(request, env, url, user) {
   const bad = await deleteCheck(env, user, body);
   if (bad) return bad;
   await wipeAccount(env, user, false);
-  return json({ ok: true }, 200, { "set-cookie": `${COOKIE}=; Path=/; HttpOnly; Secure; [personal-removed]eSite=Lax; Max-Age=0` });
+  return json({ ok: true }, 200, { "set-cookie": `${COOKIE}=; Path=/; HttpOnly; Secure; SameSite=Lax; Max-Age=0` });
 }
 
 // Takes an account and all its access away. A tree with a joined co-owner goes to the one who joined first.
@@ -3387,6 +3460,8 @@ async function wipeAccount(env, user, keepTrees) {
     env.DB.prepare("UPDATE files SET created_by = NULL WHERE created_by = ?").bind(user.email),
     env.DB.prepare("DELETE FROM resets WHERE user_id = ?").bind(user.id),
     env.DB.prepare("DELETE FROM logins WHERE user_id = ?").bind(user.id),
+    env.DB.prepare("DELETE FROM passkeys WHERE user_id = ?").bind(user.id),
+    env.DB.prepare("DELETE FROM pk_challenges WHERE user_id = ?").bind(user.id),
     env.DB.prepare("DELETE FROM sessions WHERE user_id = ?").bind(user.id),
     env.DB.prepare("DELETE FROM attempts WHERE key IN (?, ?, ?)").bind("em:" + user.email, key, "2fs:u:" + user.id),
     env.DB.prepare("DELETE FROM users WHERE id = ?").bind(user.id),
@@ -3438,13 +3513,13 @@ ${live.length ? `<p><button class="btn" type="button" id="expNow">Export now</bu
 <form id="f" novalidate>
 <label>Type DELETE to confirm<input type="text" name="confirm" autocomplete="off" spellcheck="false" autocapitalize="characters" required></label>
 <label>Password<input type="password" name="password" autocomplete="current-password" required></label>
-${u.totp_on ? `<label>6-digit code from your app, or your recovery code<input type="text" name="code" autocomplete="one-time-code" spellcheck="false" required></label>` : ""}
+${u.totp_on ? `<label>6-digit code from your app, or your recovery code<input type="text" name="code" autocomplete="one-time-code" spellcheck="false" required></label>${await pkStepLink(env, user.id)}` : ""}
 <p class="err" id="err" role="alert"></p>
 <button class="btn danger solid full" type="submit" disabled>Delete my account for good</button>
 <a class="btn full" href="/account" style="margin-top:10px">Cancel</a>
 </form>
 <div id="done" hidden><div class="warn" role="status" style="border-color:var(--line);background:var(--paper)"><b style="color:var(--ink)">Your account has been deleted.</b>Thank you for keeping your family's story with us.</div><a class="btn pri full" href="/">Go to the front page</a></div>`;
-  const script = `${POST_JSON}
+  const script = `${POST_JSON}${PASSKEY_JS}${PKSTEP_JS}
 const f=document.getElementById("f"),err=document.getElementById("err"),go=f.querySelector("[type=submit]");
 const dlg=document.getElementById("expDlg");if(dlg){document.getElementById("expNow").onclick=()=>dlg.showModal();document.getElementById("expX").onclick=()=>dlg.close();dlg.querySelectorAll("[data-more]").forEach(b=>b.onclick=()=>{const li=b.closest("li"),old=li.querySelector("iframe");if(old){old.remove();b.setAttribute("aria-expanded","false");return}dlg.querySelectorAll("li iframe").forEach(x=>{x.remove()});dlg.querySelectorAll("[data-more]").forEach(x=>x.setAttribute("aria-expanded","false"));const fr=document.createElement("iframe");fr.src="/t/"+encodeURIComponent(b.dataset.more)+"?export=1";fr.setAttribute("style","flex-basis:100%;width:100%;height:430px;border:1px solid var(--line);border-radius:8px;margin-top:10px;background:var(--card)");li.appendChild(fr);b.setAttribute("aria-expanded","true")})}
 const ready=()=>{go.disabled=f.confirm.value.trim().toUpperCase()!=="DELETE"||!f.password.value};
@@ -3477,12 +3552,12 @@ ${now ? `<li>The tree is deleted for good straight away, with its saved versions
 <form id="f" novalidate>
 <label>Type DELETE to confirm<input type="text" name="confirm" autocomplete="off" spellcheck="false" autocapitalize="characters" required></label>
 <label>Password<input type="password" name="password" autocomplete="current-password" required></label>
-${u.totp_on ? `<label>6-digit code from your app, or your recovery code<input type="text" name="code" autocomplete="one-time-code" spellcheck="false" required></label>` : ""}
+${u.totp_on ? `<label>6-digit code from your app, or your recovery code<input type="text" name="code" autocomplete="one-time-code" spellcheck="false" required></label>${await pkStepLink(env, user.id)}` : ""}
 <p class="err" id="err" role="alert"></p>
 <button class="btn danger solid full" type="submit" disabled>${now ? "Delete this tree for good" : "Delete this tree"}</button>
 <a class="btn full" href="/account" style="margin-top:10px">Cancel</a>
 </form>`;
-  const script = `${POST_JSON}
+  const script = `${POST_JSON}${PASSKEY_JS}${PKSTEP_JS}
 const f=document.getElementById("f"),err=document.getElementById("err"),go=f.querySelector("[type=submit]");
 const ready=()=>{go.disabled=f.confirm.value.trim().toUpperCase()!=="DELETE"||!f.password.value};
 f.addEventListener("input",ready);
@@ -3657,6 +3732,44 @@ document.getElementById("mk").onclick=async e=>{e.target.disabled=true;try{const
   return shell("Recovery code", body, script);
 }
 
+// "Use a passkey instead" under a 2 Factor code box, when the account has a passkey (the passkey check stands in for the code, once)
+async function pkStepLink(env, userId) {
+  const n = await env.DB.prepare("SELECT COUNT(*) AS n FROM passkeys WHERE user_id = ?").bind(userId).first();
+  return n && n.n ? `<p class="alt" style="margin:-6px 0 14px;text-align:left"><button type="button" class="linkish" data-pkstep>Use a passkey instead</button></p>` : "";
+}
+const PK_SECTION = (two) => `
+<h2 class="binh" id="passkeys" style="margin-top:28px">Passkeys and fingerprint</h2>
+<p class="sub" style="text-align:left">Log in with your fingerprint, face or screen lock instead of typing a password. Your password and recovery code still work too.</p>
+<p class="err" id="pkNo" role="alert" hidden>This browser or device can't use passkeys.</p>
+<ul class="trees" id="pkList"></ul>
+<form id="pkf" novalidate hidden>
+<label id="pkNameL">Name this passkey (optional)<input type="text" name="name" maxlength="40" placeholder="My phone" autocomplete="off"></label>
+<label>Password<input type="password" name="password" autocomplete="current-password" required></label>
+${two ? `<label>6-digit code from your app, or your recovery code<input type="text" name="code" autocomplete="one-time-code" spellcheck="false" required></label>` : ""}
+<p class="err" id="pkErr" role="alert"></p>
+<button class="btn pri full" type="submit" id="pkGo">Add a passkey</button>
+<button class="btn full" type="button" id="pkCancel" style="margin-top:10px">Cancel</button>
+</form>
+<button class="btn full" type="button" id="pkAdd">Add a passkey</button>`;
+const PK_MANAGE_JS = String.raw`(function(){var list=document.getElementById("pkList");if(!list)return;
+var f=document.getElementById("pkf"),er=document.getElementById("pkErr"),addB=document.getElementById("pkAdd"),mode="add",target="";
+if(!PK.ok){document.getElementById("pkNo").hidden=false;addB.hidden=true}
+function fmt(t){try{return new Date(t).toLocaleDateString(undefined,{day:"numeric",month:"short",year:"numeric"})}catch(e){return ""}}
+async function load(){var r=await fetch("/api/passkey/list",{credentials:"same-origin"}),j=await r.json();list.textContent="";
+(j.passkeys||[]).forEach(function(p){var li=document.createElement("li"),d=document.createElement("div"),b=document.createElement("b"),s=document.createElement("small"),a=document.createElement("span"),x=document.createElement("button");
+b.textContent=p.name;s.textContent="Added "+fmt(p.created)+(p.last?" · Last used "+fmt(p.last):"");d.append(b,s);a.className="acts";x.type="button";x.className="btn ghost danger";x.textContent="Remove";
+x.onclick=function(){open("remove",p.id)};a.append(x);li.append(d,a);list.append(li)})}
+function open(m,id){mode=m;target=id||"";f.hidden=false;addB.hidden=true;er.textContent="";f.reset();document.getElementById("pkNameL").hidden=m==="remove";document.getElementById("pkGo").textContent=m==="remove"?"Remove this passkey":"Add a passkey";f.password.focus()}
+function close(){f.hidden=true;addB.hidden=!PK.ok}
+addB.onclick=function(){open("add")};document.getElementById("pkCancel").onclick=close;
+f.addEventListener("submit",async function(e){e.preventDefault();er.textContent="";var b=document.getElementById("pkGo");if(b.disabled)return;b.disabled=true;
+try{if(mode==="remove")await post("/api/passkey/delete",{id:target,password:f.password.value,code:f.code?f.code.value:""});
+else await PK.add(f.password.value,f.code?f.code.value:"",f.name.value);close();await load()}
+catch(x){er.textContent=x.message}b.disabled=false});
+load()})();`;
+const PKSTEP_JS = String.raw`document.querySelectorAll("[data-pkstep]").forEach(function(b){b.onclick=async function(){var f=b.closest("form"),er=f.querySelector(".err");er.textContent="";
+try{var t=await PK.stepup();f.code.type="password";f.code.value=t;b.textContent="Passkey checked. Now press the button below."}catch(x){er.textContent=x.message}}});`;
+
 // Account > 2 Factor Authentication: set it up with an authenticator app, or turn it off
 async function securityPage(env, user) {
   const u = await totpUser(env, user.id);
@@ -3672,10 +3785,12 @@ async function securityPage(env, user) {
 <form id="f" novalidate>
 <label>Password<input type="password" name="password" autocomplete="current-password" required></label>
 <label>6-digit code from your app, or your recovery code<input type="text" name="code" autocomplete="one-time-code" spellcheck="false" required></label>
+${await pkStepLink(env, user.id)}
 <p class="err" id="err" role="alert"></p>
 <button class="btn danger full" type="submit">Turn off 2 Factor Authentication</button>
-</form>`;
-    const script = `${POST_JSON}
+</form>
+${PK_SECTION(true)}`;
+    const script = `${POST_JSON}${PASSKEY_JS}${PKSTEP_JS}${PK_MANAGE_JS}
 ${CODE_JS}
 const f=document.getElementById("f"),err=document.getElementById("err");
 f.addEventListener("submit",async e=>{e.preventDefault();err.textContent="";const b=f.querySelector("button");b.disabled=true;
@@ -3707,8 +3822,9 @@ catch(x){err.textContent=x.message;b.disabled=false}});`;
 <div id="s2" hidden>
 <div class="warn" role="note" style="border-color:color-mix(in srgb,var(--fern) 40%,var(--line));background:color-mix(in srgb,var(--fern) 8%,transparent)"><b style="color:var(--fern)">2 Factor Authentication is on.</b>Every other device has been signed out. Next time you log in, have your phone ready. Keep your recovery code safe too: it's how you get in if you lose your phone.</div>
 <a class="btn pri full" href="/account">Back to My trees</a>
-</div>`;
-  const script = `${POST_JSON}
+</div>
+${PK_SECTION(false)}`;
+  const script = `${POST_JSON}${PASSKEY_JS}${PK_MANAGE_JS}
 const go=document.getElementById("go"),f=document.getElementById("f"),err=document.getElementById("err");
 go.onclick=async()=>{go.disabled=true;document.getElementById("err0").textContent="";
 try{const j=await post("/api/2fa/start",{});const q=qrcode(0,"M");q.addData(j.uri);q.make();
