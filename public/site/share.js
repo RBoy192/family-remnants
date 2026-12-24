@@ -388,6 +388,41 @@
     }
   }
 
+  // "Link lasts": Never, 1 day, 7 days, 30 days or a date the owner picks. For a link or invite that already exists
+  // `save(value)` stores the change at once (this is also how a link is extended) and resolves to {expires}.
+  var exSeq = 0;
+  function expiryPicker(iso, save) {
+    var id = "fr-exs" + (++exSeq);
+    var sel = h("select", { class: "fr-exsel", id: id, "aria-label": "Link lasts" }, [["", "Never"], ["day", "1 day"], ["week", "7 days"], ["month", "30 days"], ["date", "Pick a date…"]].map(function (o) { return h("option", { value: o[0], text: o[1] }); }));
+    var tomorrow = new Date(Date.now() + 864e5), pad = function (n) { return (n < 10 ? "0" : "") + n; };
+    var ymd = function (d) { return d.getFullYear() + "-" + pad(d.getMonth() + 1) + "-" + pad(d.getDate()); };
+    var dt = h("input", { type: "date", class: "fr-exdate", "aria-label": "Pick a date…", min: ymd(tomorrow) });
+    var note = h("span", { class: "fr-exnote", role: "status" });
+    var el = h("div", { class: "fr-exrow" }, [h("label", { for: id, text: "Link lasts" }), sel, dt, note]);
+    var fmt = function (t) { try { return new Date(t).toLocaleString([], { dateStyle: "medium", timeStyle: "short" }); } catch (e) { return ""; } };
+    var show = function (when) {
+      var gone = !!when && Date.parse(when) <= Date.now();
+      el.classList.toggle("gone", gone);
+      if (when) { sel.value = "date"; var d = new Date(when); dt.value = ymd(d); dt.min = ymd(gone ? tomorrow : new Date(Math.min(d, tomorrow))); note.textContent = (gone ? "Stopped working " : "Stops working ") + fmt(when) + (gone ? ". Choose a new time to turn it back on." : ""); }
+      else { sel.value = ""; dt.value = ""; note.textContent = ""; }
+      dt.hidden = sel.value !== "date";
+    };
+    var val = function () {
+      if (sel.value === "date") return dt.value ? { expiresAt: new Date(dt.value + "T23:59:59").toISOString() } : null;
+      return sel.value ? { expiresIn: sel.value } : {};
+    };
+    var go = function () {
+      dt.hidden = sel.value !== "date";
+      var v = val(); if (!v || !save) return;
+      note.textContent = "Saving…";
+      save(v).then(function (r) { show(r && r.expires || null); }, function (e) { note.textContent = ""; show(iso); fail(e); });
+    };
+    sel.onchange = function () { dt.hidden = sel.value !== "date"; if (sel.value === "date" && !dt.value) { dt.value = ymd(new Date(Date.now() + 7 * 864e5)); } go(); };
+    dt.onchange = go;
+    show(iso || null);
+    return { el: el, val: val, bad: function () { return !val(); } };
+  }
+
   function card(kind, link, cards, start) {
     var view = kind === "view";
     var title = view ? "Can view" : "Can edit";
@@ -401,23 +436,13 @@
     var hr = null;
     if (!start && !S.vault) hr = hideRow(link ? link.hide : linkHide[kind], link ? function (v) { return post(S.base + "/api/links", withScope({ setHide: true, hide: v })); } : null, true);
     var scopeOf = function () { if (!sc) return {}; if (sc.bad()) { errBox.textContent = "Tick at least one person, or choose Everyone."; return null; } return Object.assign({ scope: sc.get() }, hr ? { hide: hr.get() } : {}); };
-    // "Expires": tick the box to make the link stop working after a day, a week or a month
-    var exSel = h("select", { class: "fr-exsel", "aria-label": "Link lasts" }, [h("option", { value: "day", text: "1 day" }), h("option", { value: "week", text: "1 week" }), h("option", { value: "month", text: "1 month" })]);
-    exSel.value = "week";
-    var exCk = h("input", { type: "checkbox", id: "fr-ex-" + kind + (start || "") });
-    var exNote = h("span", { class: "fr-exnote", role: "status" });
-    var exRow = start ? null : h("div", { class: "fr-exrow" }, [h("label", { for: exCk.id }, [exCk, document.createTextNode(" Link expires after ")]), exSel, exNote]);
-    var exDate = function (iso) { try { return "Stops working " + new Date(iso).toLocaleString([], { dateStyle: "medium", timeStyle: "short" }); } catch (e) { return ""; } };
-    var exVal = function () { return exCk.checked ? exSel.value : null; };
-    if (link && link.expires) { exCk.checked = true; exNote.textContent = exDate(link.expires); }
-    if (exRow && link) {
-      var exSave = function () { exNote.textContent = "Saving…"; post(S.base + "/api/links", withScope({ setExpiry: true, expiresIn: exVal() })).then(function (r) { exNote.textContent = r && r.expires ? exDate(r.expires) : "Never expires"; }, function (e) { exNote.textContent = ""; fail(e); }); };
-      exCk.onchange = exSave; exSel.onchange = function () { if (exCk.checked) exSave(); };
-    }
+    // "Link lasts": Never, 1 day, 7 days, 30 days or a date. An existing link saves a change at once (that is how to extend it).
+    var ex = start ? null : expiryPicker(link && link.expires, link ? function (v) { return post(S.base + "/api/links", withScope(Object.assign({ setExpiry: true }, v))); } : null);
+    var exRow = ex && ex.el, exVal = function () { return ex ? ex.val() : {}; };
     var off = function () { redo(); post(S.base + "/api/links", withScope(), "DELETE").then(function () { loadLinks(cards); }, function (e) { fail(e); loadLinks(cards); }); };
     // "New link" keeps who is included; "Create link" uses what was just picked
-    var create = function () { var ex = scopeOf(); if (!ex) return; ex = Object.assign({}, ex, { expiresIn: exVal() }); linkScope[kind] = null; linkHide[kind] = null; redo(); post(S.base + "/api/links", withScope(ex)).then(function () { loadLinks(cards); }, function (e) { fail(e); loadLinks(cards); }); };
-    var renew = function () { redo(); post(S.base + "/api/links", withScope(Object.assign(link && link.scope ? { scope: link.scope } : {}, link && link.hide ? { hide: link.hide } : {}, { expiresIn: exVal() }))).then(function () { loadLinks(cards); }, function (e) { fail(e); loadLinks(cards); }); };
+    var create = function () { var ex1 = scopeOf(); if (!ex1) return; var ev = exVal(); if (!ev) { errBox.textContent = "Pick a date…"; return; } ex1 = Object.assign({}, ex1, ev); linkScope[kind] = null; linkHide[kind] = null; redo(); post(S.base + "/api/links", withScope(ex1)).then(function () { loadLinks(cards); }, function (e) { fail(e); loadLinks(cards); }); };
+    var renew = function () { var ev = exVal(); if (!ev) { errBox.textContent = "Pick a date…"; return; } redo(); post(S.base + "/api/links", withScope(Object.assign(link && link.scope ? { scope: link.scope } : {}, link && link.hide ? { hide: link.hide } : {}, ev))).then(function () { loadLinks(cards); }, function (e) { fail(e); loadLinks(cards); }); };
     if (!link) return h("div", { class: "fr-card" }, [top, sc ? sc.el : null, hr ? hr.el : null, exRow, h("div", { class: "fr-acts" }, [btn("Create link", create, "pri")])]);
     var box = linkBox(link.url);
     return h("div", { class: "fr-card on" }, [top, box, start ? null : opensLine(link.opens), exRow, sc ? sc.el : null, hr ? hr.el : null, h("div", { class: "fr-acts" }, [copyBtn(box), qrBtn(link.url, kind, start ? personName(start) : null), btn("New link", renew), btn("Turn off", off, "ghost")])]);
@@ -717,19 +742,21 @@
       if (!hit.length) hit = all.filter(function (p) { return p.n.toLowerCase().indexOf(t + " ") === 0; });
       if (hit.length === 1) who.value = hit[0].id;
     });
-    var sc = scopeRow(null), hr = role === "owner" ? null : hideRow(null, null, true);
+    var sc = scopeRow(null), hr = role === "owner" ? null : hideRow(null, null, true), exp = expiryPicker(null, null);
     var go = btn("Create invite", async function () {
       errBox.textContent = "";
+      if (exp.bad()) { errBox.textContent = "Pick a date…"; return; }
       if (sc.bad()) { errBox.textContent = "Tick at least one person, or choose Everyone."; return; }
       if (role === "own" && !who.value) { errBox.textContent = "Pick who they are in the tree, so the site knows which details are theirs."; who.focus(); return; }
+      if (exp.bad()) { errBox.textContent = "Pick a date…"; return; }
       go.disabled = true; go.textContent = "Creating…";
       try {
-        await post(S.base + "/api/members", { label: name.value, role: role, person: role === "own" ? who.value : null, start: start.value || null, scope: sc.get(), hide: hr ? hr.get() : null });
+        await post(S.base + "/api/members", Object.assign({ label: name.value, role: role, person: role === "own" ? who.value : null, start: start.value || null, scope: sc.get(), hide: hr ? hr.get() : null }, exp.val()));
         name.value = ""; await loadMembers(list, true);
       } catch (e) { fail(e); }
       go.disabled = false; go.textContent = "Create invite";
     }, "pri");
-    var f = h("div", { class: "fr-card fr-invite" }, [h("b", { text: pick.start ? "Share from " + personName(pick.start) : "Invite someone" }), h("p", { text: "The link opens the tree straight away, no account needed. Anyone you pass it to gets the same access, so send it only to them. Remove stops it at once." }), name, startRow, roleRadios("frRole", role, function (r) { role = r; sync(); if (r === "own" && !who.value) who.focus(); }), whoRow, sc.el, h("div", { class: "fr-acts" }, [go])]);
+    var f = h("div", { class: "fr-card fr-invite" }, [h("b", { text: pick.start ? "Share from " + personName(pick.start) : "Invite someone" }), h("p", { text: "The link opens the tree straight away, no account needed. Anyone you pass it to gets the same access, so send it only to them. Remove stops it at once." }), name, startRow, roleRadios("frRole", role, function (r) { role = r; sync(); if (r === "own" && !who.value) who.focus(); }), whoRow, sc.el, exp.el, h("div", { class: "fr-acts" }, [go])]);
     sync();
     return f;
   }
@@ -789,6 +816,7 @@
     var head = h("div", { class: "fr-mtop" }, [whoBox, roleSel]);
     var row = h("div", { class: "fr-card fr-mem" + (m.joined ? "" : " wait") + (open ? " on" : "") }, [head]);
     if (box) { row.appendChild(box); var ol = opensLine(m.opens); if (ol) row.appendChild(ol); }
+    if (m.role !== "owner" && m.url) row.appendChild(expiryPicker(m.expires, function (v) { return post(S.base + "/api/members/" + m.id, Object.assign({ setExpiry: true }, v)).then(function (r) { m.expires = r && r.expires || null; return r; }); }).el);
     if (m.role !== "owner") {
       // change where the invite link opens the tree
       var st0 = startSelect(m.start || ""); st0.setAttribute("aria-label", "Where " + title + "'s link opens the tree");
