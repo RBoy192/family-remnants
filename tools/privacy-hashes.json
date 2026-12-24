@@ -1,0 +1,1 @@
+{ "note": "Salted scrypt hashes of names that must never appear in this repository. Hashes only. Add entries with: node tools/privacy-check.mjs --hash \"Full Name\" (never commit the name). Optional; the PRIVACY_NAMES secret is the main list.", "salt": "", "hashes": [] }

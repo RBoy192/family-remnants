@@ -1,0 +1,70 @@
+name: Checks
+
+# Runs on every pull request and every push to main.
+#   Privacy:   no names from the private list, no leftover redaction markers, no real email addresses in what a change adds
+#              (code, comments, tests, commit messages, PR title and text). See tools/privacy-check.mjs.
+#   Integrity: JSON files parse, the page builds, eslint no-undef over public/site/*.js, the translation-gaps checker runs,
+#              and the starter page loads in a headless browser with no script or console errors.
+# The names live only in the repository secret PRIVACY_NAMES (and, optionally, salted hashes in tools/privacy-hashes.json).
+# Pull requests from forks get no secrets: the name-list part is then skipped with a notice, everything else still runs.
+# Only reads the repository (no pull_request_target, no write permission, no secrets in the integrity job).
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: checks-${{ github.event.pull_request.number || github.sha }}
+  cancel-in-progress: true
+
+jobs:
+  privacy:
+    name: Privacy
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - name: Look for names, markers and email addresses
+        env:
+          PRIVACY_NAMES: ${{ secrets.PRIVACY_NAMES }}
+          PR_TITLE: ${{ github.event.pull_request.title }}
+          PR_BODY: ${{ github.event.pull_request.body }}
+          PR_BASE: ${{ github.event.pull_request.base.sha }}
+          PUSH_BEFORE: ${{ github.event.before }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha || github.sha }}
+        run: |
+          if [ -n "$PR_BASE" ]; then
+            git fetch -q --no-tags origin "$PR_BASE" || true
+            BASE_SHA=$(git merge-base "$PR_BASE" "$HEAD_SHA" 2>/dev/null || echo "$PR_BASE")
+          else
+            BASE_SHA="$PUSH_BEFORE"
+            git cat-file -e "$BASE_SHA^{commit}" 2>/dev/null || BASE_SHA=""
+          fi
+          export BASE_SHA HEAD_SHA
+          node tools/privacy-check.mjs | tee report.txt
+          { echo "### Privacy check"; echo '```'; cat report.txt; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
+
+  integrity:
+    name: Integrity and smoke test
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - name: Install the check tools (the app's own dev tools are not needed)
+        run: npm i --omit=dev --no-save --no-package-lock --ignore-scripts --no-audit --no-fund terser@5 eslint@9 globals@15 playwright-core@1
+      - name: JSON, build, translation-gaps checker
+        run: node tools/integrity-check.mjs
+      - name: ESLint no-undef over public/site/*.js
+        run: npx eslint -c tools/eslint.config.mjs "public/site/*.js"
+      - name: Starter page loads without errors
+        run: node tools/smoke-test.mjs
