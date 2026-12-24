@@ -38,7 +38,7 @@ window.__fr = { pages: {}, docs: [],
   /* record tools (public/site/records.js): data checks, place cleanup, per-person history, document scanner */
   dParts: s => dParts(s), normDate: s => normDate(s), dQual: s => dQual(s), gedDate: s => gedDate(s), skel: s => skel(s), get XF() { return XF; }, famOf: (a, b) => famOf(a, b), roFor: id => roFor(id), siblings: id => siblings(id), clearMarked: () => clearLine(),
   /* Gaps and mistakes page: Missing info on the left (records.js adds the checks on the right) */
-  gapsHTML: () => gapsView2(true),
+  gapsHTML: () => gapsView2(true), dupPairs: () => dupPairs(),
   /* lines of descent (public/site/descent.js): light up every route from an ancestor down to one person */
   showPaths: paths => { paths = paths.filter(p => p.length && p.every(x => P.has(x))); if (!paths.length) return; const all = [...new Set(paths.flat())];
     closeG(); hlPath = paths[0]; hlPaths = paths; gapOne = null; dupPair = null; hlSet = new Set(all);
