@@ -463,12 +463,28 @@
     });
   }
 
+  // Pinned languages: every one the person picks or pins stays under "Your language" (kept per device; the front page globe shares the list)
+  var PINK = "family-archive-lang-pins";
+  function getPins() {
+    try {
+      var a = JSON.parse(localStorage.getItem(PINK) || "null");
+      if (!Array.isArray(a)) { var o = localStorage.getItem("family-archive-lang-last"); a = o ? [o] : []; }
+      return a.filter(function (c, i) { return typeof c === "string" && c !== "en" && byCode[c] && a.indexOf(c) === i; });
+    } catch (e) { return []; }
+  }
+  function setPins(a) { try { localStorage.setItem(PINK, JSON.stringify(a)); } catch (e) {} }
+  function pinLang(c, on) {
+    var a = getPins().filter(function (x) { return x !== c; });
+    if (on && c !== "en") a.push(c);
+    setPins(a); paintPickers();
+  }
+
   function setLang(code) {
     if (!byCode[code] || code === lang) return Promise.resolve();
     var go = function (d) {
       unwatch(); restore(); unbake(); S = null;
       lang = code;
-      try { if (code !== "en") localStorage.setItem("family-archive-lang-last", code); } catch (e) {}
+      if (code !== "en" && getPins().indexOf(code) < 0) setPins(getPins().concat(code));
       try { if (code === "en") { localStorage.removeItem(KEY); localStorage.removeItem(DKEY); } else localStorage.setItem(KEY, code); } catch (e) {}
       setDir();
       if (d) apply(d);
@@ -501,10 +517,14 @@
     ".fr-langgrid button:focus-visible{border-color:var(--fern,#2f5d3a)}" +
     ".fr-langgrid button[aria-checked=true]{background:var(--fern,#2f5d3a);color:var(--fernink,var(--fern-ink,#fff))}" +
     ".fr-langgrid button small{font-size:11px;opacity:.7;line-height:1.2}" +
-    ".fr-langcell{min-width:0;display:flex;flex-direction:column;gap:2px}.fr-langcell>button:first-child{flex:1 1 auto;min-width:0}" +
+    ".fr-langcell{position:relative;min-width:0;display:flex;flex-direction:column;gap:2px}.fr-langcell>button:first-child{flex:1 1 auto;min-width:0}" +
     ".fr-langgrid button.fr-langdel{align-self:center;min-height:0;padding:1px 10px;margin:0 0 2px;font-size:11px;line-height:1.5;border:1px solid var(--line,rgba(127,127,127,.45));border-radius:6px;background:transparent;color:inherit;opacity:.75;flex:none}" +
     ".fr-langgrid button.fr-langdel:hover,.fr-langgrid button.fr-langdel:focus-visible{opacity:1;border-color:#b3412f;color:#b3412f;outline:none}" +
     ".fr-langgrid button[aria-checked=true] small{opacity:.9}" +
+    ".fr-langgrid button.fr-langpin{position:absolute;top:2px;inset-inline-end:2px;min-height:0;width:26px;height:26px;padding:0;display:flex;align-items:center;justify-content:center;font-size:15px;line-height:1;border-radius:6px;opacity:0;color:inherit}" +
+    ".fr-langcell:hover .fr-langpin,.fr-langcell:focus-within .fr-langpin,.fr-langpin[aria-pressed=true]{opacity:.8}.fr-langgrid button.fr-langpin:hover,.fr-langgrid button.fr-langpin:focus-visible{opacity:1;background:var(--hover,rgba(127,127,127,.2))}" +
+    ".fr-langpin[aria-pressed=true]{color:var(--gold,#b8873a)}.fr-langcell>button[aria-checked=true]~.fr-langpin{color:inherit}" +
+    "@media (hover:none){.fr-langgrid button.fr-langpin{opacity:.6;width:32px;height:32px}.fr-langgrid button.fr-langpin[aria-pressed=true]{opacity:1}}" +
     "@media(max-width:760px){.fr-langrow{grid-template-columns:repeat(auto-fill,minmax(104px,1fr))}}" +
     "@media(max-width:359px){.fr-langrow{grid-template-columns:repeat(2,minmax(0,1fr))}}" +
     ".fr-langsel{display:block;width:100%;height:40px;padding:0 10px;border:1px solid var(--line,#ccc);border-radius:10px;background:var(--card,#fff);color:var(--ink,#222);font:inherit;font-size:14px;cursor:pointer}" +
@@ -615,10 +635,11 @@
       g.textContent = "";
       // apps: languages whose pack is on the device sit under "Your language" too (each with a Delete), and not again in their region
       var onDevice = function (b) { return b.dataset.lang !== "en" && !!window.__frPacks && window.__frPacks.has(b.dataset.lang); };
-      var last = ""; try { last = localStorage.getItem("family-archive-lang-last") || ""; } catch (e) {}
-      // the language you chose stays pinned here, even after you switch back to English
-      var mine = function (b) { return b.dataset.lang === lang || b.dataset.lang === "en" || b.dataset.lang === last || onDevice(b); };
-      var groups = [["Your language", bs.filter(mine)]];
+      var pins = getPins();
+      // every language you chose or pinned stays here, even after you switch back to English
+      var mine = function (b) { return b.dataset.lang === lang || b.dataset.lang === "en" || pins.indexOf(b.dataset.lang) >= 0 || onDevice(b); };
+      var rank = function (b) { var c = b.dataset.lang, i = pins.indexOf(c); return c === "en" ? -2 : c === lang ? -1 : i >= 0 ? i : 1e3; };
+      var groups = [["Your language", bs.filter(mine).sort(function (a, b) { return rank(a) - rank(b); })]];
       REGIONS.concat(["Other"]).forEach(function (r) {
         groups.push([r, bs.filter(function (b) { return !mine(b) && regionOf(b.dataset.lang) === r; })]);
       });
@@ -639,7 +660,7 @@
               e.preventDefault(); e.stopPropagation();
               var packs = extras.filter(onDevice);
               if (packs.length && !confirm(tr("Delete the downloaded languages and reset?", 0) || "Delete the downloaded languages and reset?")) return;
-              try { if (localStorage.getItem("family-archive-lang-last") !== lang) localStorage.removeItem("family-archive-lang-last"); } catch (er) {}
+              setPins([]);
               packs.forEach(function (b) { window.__frPacks.del(b.dataset.lang); });
               paintPickers();
             });
@@ -656,13 +677,27 @@
           h.addEventListener("keydown", function (e) { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); flip(); } });
         }
         gr[1].forEach(function (b) {
-          if (gr[0] !== "Your language" || !onDevice(b)) { row.appendChild(b); return; }
-          var cell = document.createElement("div"); cell.className = "fr-langcell"; b._cell = cell;
-          var x = document.createElement("button"); x.type = "button"; x.className = "fr-langdel";
-          var del = tr("Delete", 0) || "Delete", nm = b.querySelector("span");
-          x.textContent = del; x.setAttribute("aria-label", del + ": " + (nm ? nm.textContent : b.dataset.lang)); x.title = x.getAttribute("aria-label");
-          x.addEventListener("click", function (e) { e.preventDefault(); e.stopPropagation(); window.__frPacks.del(b.dataset.lang); });
-          cell.appendChild(b); cell.appendChild(x); row.appendChild(cell);
+          var c = b.dataset.lang, nm = b.querySelector("span"), nmt = nm ? nm.textContent : c;
+          var cell = document.createElement("div"); cell.className = "fr-langcell"; b._cell = cell; b.__pin = null;
+          cell.appendChild(b);
+          // pin / unpin star (English and the language in use are always shown, so they have none)
+          if (c !== "en" && c !== lang) {
+            var on = pins.indexOf(c) >= 0, pn = document.createElement("button");
+            pn.type = "button"; pn.className = "fr-langpin"; pn.tabIndex = -1; pn.setAttribute("aria-pressed", String(on));
+            pn.textContent = on ? "\u2605" : "\u2606";
+            var pl = (on ? tr("Unpin", 0) || "Unpin" : tr("Pin", 0) || "Pin") + ": " + nmt;
+            pn.setAttribute("aria-label", pl); pn.title = pl;
+            pn.addEventListener("click", function (e) { e.preventDefault(); e.stopPropagation(); pinLang(c, !on); });
+            cell.appendChild(pn); b.__pin = pn;
+          }
+          if (gr[0] === "Your language" && onDevice(b)) {
+            var x = document.createElement("button"); x.type = "button"; x.className = "fr-langdel";
+            var del = tr("Delete", 0) || "Delete";
+            x.textContent = del; x.setAttribute("aria-label", del + ": " + nmt); x.title = x.getAttribute("aria-label");
+            x.addEventListener("click", function (e) { e.preventDefault(); e.stopPropagation(); window.__frPacks.del(c); });
+            cell.appendChild(x);
+          }
+          row.appendChild(cell);
         });
         sec.appendChild(h); sec.appendChild(row); g.appendChild(sec);
       });
@@ -709,6 +744,7 @@
     });
     g.addEventListener("keydown", function (e) {
       var on = vis(), i = on.indexOf(document.activeElement); if (i < 0) return;
+      if ((e.key === "p" || e.key === "P") && !e.ctrlKey && !e.metaKey && !e.altKey && on[i].__pin) { e.preventDefault(); on[i].__pin.click(); return; }
       var rtl = getComputedStyle(g).direction === "rtl", k = e.key, j = -1;
       var cur = on[i].getBoundingClientRect();
       // up/down: the nearest button in the next row (or section) up or down, closest in horizontal position
