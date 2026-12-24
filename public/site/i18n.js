@@ -488,6 +488,8 @@
     ".fr-langrow{display:grid;grid-template-columns:repeat(auto-fill,minmax(124px,1fr));gap:4px}" +
     ".fr-langreg[hidden]{display:none}.fr-langreg+.fr-langreg{margin-top:8px}" +
     ".fr-langh{margin:6px 6px 4px;padding-bottom:3px;border-bottom:1px solid var(--line,rgba(127,127,127,.25));font:600 11px/1.3 Inter,system-ui,sans-serif;letter-spacing:.06em;text-transform:uppercase;color:var(--mute,var(--muted,#6b6f76))}" +
+    ".fr-langh[role=button]{display:flex;align-items:center;gap:6px;cursor:pointer;user-select:none}.fr-langh[role=button]:hover{color:var(--ink,inherit)}.fr-langh[role=button]:focus-visible{outline:2px solid var(--fern,#2f5d3a);outline-offset:1px;border-radius:4px}.fr-langh .fr-langchev{flex:none;width:10px;height:10px;transition:transform .15s}.fr-langh[aria-expanded=true] .fr-langchev{transform:rotate(90deg)}[dir=rtl] .fr-langh .fr-langchev{transform:scaleX(-1)}[dir=rtl] .fr-langh[aria-expanded=true] .fr-langchev{transform:scaleX(-1) rotate(90deg)}.fr-langrow[hidden]{display:none}@media(prefers-reduced-motion:reduce){.fr-langh .fr-langchev{transition:none}}" +
+    ".fr-langrst{margin-inline-start:auto;padding:1px 8px;border:1px solid var(--line,rgba(127,127,127,.35));border-radius:6px;background:none;color:inherit;font:inherit;font-size:11px;letter-spacing:.04em;text-transform:uppercase;cursor:pointer}.fr-langrst:hover{background:var(--hover,rgba(127,127,127,.12))}.fr-langh:has(.fr-langrst){display:flex;align-items:center}" +
     ".fr-langf{box-sizing:border-box;display:block;width:100%;margin:2px 0 8px;padding:9px 12px;border:1px solid var(--line,#ddd);border-radius:8px;background:var(--bg,transparent);color:inherit;font:inherit;font-size:15px}" +
     ".fr-langf:focus{outline:2px solid var(--fern,#2f5d3a);outline-offset:-1px}" +
     ".fr-langnone{margin:18px 8px;text-align:center;color:var(--mute,var(--muted,#6b6f76))}" +
@@ -623,8 +625,36 @@
       groups.forEach(function (gr) {
         if (!gr[1].length) return;
         var sec = document.createElement("section"); sec.className = "fr-langreg";
-        var h = document.createElement("h4"); h.className = "fr-langh"; h.dataset.en = gr[0]; h.textContent = tr(gr[0], 0) || gr[0];
+        var h = document.createElement("h4"); h.className = "fr-langh"; h.dataset.en = gr[0];
         var row = document.createElement("div"); row.className = "fr-langrow";
+        var pinnedSec = gr[0] === "Your language";
+        if (pinnedSec) {
+          var ht = document.createElement("span"); ht.textContent = tr(gr[0], 0) || gr[0]; h.appendChild(ht);
+          // Reset: forget the extra languages pinned here (last picked, and in the apps the downloaded packs)
+          var extras = gr[1].filter(function (b) { return b.dataset.lang !== "en" && b.dataset.lang !== lang; });
+          if (extras.length) {
+            var rs = document.createElement("button"); rs.type = "button"; rs.className = "fr-langrst";
+            rs.textContent = tr("Reset", 0) || "Reset"; rs.setAttribute("aria-label", rs.textContent);
+            rs.addEventListener("click", function (e) {
+              e.preventDefault(); e.stopPropagation();
+              var packs = extras.filter(onDevice);
+              if (packs.length && !confirm(tr("Delete the downloaded languages and reset?", 0) || "Delete the downloaded languages and reset?")) return;
+              try { if (localStorage.getItem("family-archive-lang-last") !== lang) localStorage.removeItem("family-archive-lang-last"); } catch (er) {}
+              packs.forEach(function (b) { window.__frPacks.del(b.dataset.lang); });
+              paintPickers();
+            });
+            h.appendChild(rs);
+          }
+        }
+        else {
+          // regions fold open and shut (shut by default; remembered on this device)
+          h.setAttribute("role", "button"); h.tabIndex = 0; h.dataset.reg = gr[0];
+          h.innerHTML = '<svg class="fr-langchev" viewBox="0 0 10 10" aria-hidden="true"><path d="M3 1l4 4-4 4" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+          var tx = document.createElement("span"); tx.textContent = tr(gr[0], 0) || gr[0]; h.appendChild(tx);
+          var flip = function () { var o = regOpen(); o[gr[0]] = !o[gr[0]]; if (!o[gr[0]]) delete o[gr[0]]; regSave(o); fold2(); };
+          h.addEventListener("click", flip);
+          h.addEventListener("keydown", function (e) { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); flip(); } });
+        }
         gr[1].forEach(function (b) {
           if (gr[0] !== "Your language" || !onDevice(b)) { row.appendChild(b); return; }
           var cell = document.createElement("div"); cell.className = "fr-langcell"; b._cell = cell;
@@ -636,21 +666,40 @@
         });
         sec.appendChild(h); sec.appendChild(row); g.appendChild(sec);
       });
+      fold2();
       if (keepFocus) keepFocus.focus();
+    }
+    // which regions are open: remembered per device; while the search box has text every region with a match is open
+    function regOpen() { try { return JSON.parse(localStorage.getItem("family-archive-lang-regions") || "{}") || {}; } catch (e) { return {}; } }
+    function regSave(o) { try { localStorage.setItem("family-archive-lang-regions", JSON.stringify(o)); } catch (e) {} }
+    function fold2() {
+      var o = regOpen(), searching = !!f.value.trim();
+      [].forEach.call(g.querySelectorAll(".fr-langreg"), function (sec) {
+        var h = sec.querySelector(".fr-langh"), row = sec.querySelector(".fr-langrow");
+        if (!h || !row) return;
+        var open = !h.dataset.reg || searching || !!o[h.dataset.reg];
+        row.hidden = !open;
+        if (h.dataset.reg) h.setAttribute("aria-expanded", String(open));
+      });
+      fixTab();
+    }
+    // keep one reachable button in the Tab order even when its region is folded
+    function fixTab() {
+      var on = vis(); if (on.length && !on.some(function (b) { return b.tabIndex === 0; })) { bs.forEach(function (b) { b.tabIndex = -1; }); on[0].tabIndex = 0; }
     }
     function sync() {
       [].forEach.call(g.querySelectorAll(".fr-langreg"), function (sec) { sec.hidden = !sec.querySelector("button[data-lang]:not([hidden])"); });
+      fold2();
     }
     g._place = place;
     place();
     if (!g.querySelector("[tabindex='0']")) bs[0].tabIndex = 0;
-    function vis() { return bs.filter(function (b) { return !b.hidden; }); }
+    function vis() { return bs.filter(function (b) { return !b.hidden && b.isConnected && !b.closest(".fr-langrow[hidden]"); }); }
     function rove(list, j) { bs.forEach(function (b) { b.tabIndex = -1; }); list[j].tabIndex = 0; list[j].focus(); }
     f.addEventListener("input", function () {
       var q = fold(f.value).trim().split(/\s+/).filter(Boolean), n = 0;
       bs.forEach(function (b) { var ok = q.every(function (w) { return b.dataset.q.indexOf(w) >= 0; }); b.hidden = !ok; if (b._cell) b._cell.hidden = !ok; if (ok) n++; });
       none.hidden = n > 0; sync();
-      var on = vis(); if (on.length && !on.some(function (b) { return b.tabIndex === 0; })) { bs.forEach(function (b) { b.tabIndex = -1; }); on[0].tabIndex = 0; }
     });
     f.addEventListener("keydown", function (e) {
       var on = vis();
