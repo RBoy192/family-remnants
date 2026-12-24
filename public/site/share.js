@@ -329,7 +329,7 @@
       return;
     }
     if (S.mode === "owner") {
-      heading("Share with family", S.vault ? "This is a Vault tree. A link below carries the tree's key after the #, so whoever has the whole link can read the whole tree. Send it only to people you trust, and through a private message." : "Pick who you want to share with, then send them the link. Nobody else can find your tree.");
+      heading("Share with family", S.vault ? "This is a Vault tree. A link below carries the tree's key after the #, so whoever has the whole link can read the whole tree. Send it only to people you trust, and through a private message." : "Share your tree in one tap. Want to choose exactly who sees what? Open More options.");
       var cards = h("div", { class: "fr-cards" }, [h("p", { class: "fr-note", text: "Loading your links…" })]);
       body.appendChild(cards);
       body.appendChild(h("ol", { class: "fr-steps" }, [
@@ -351,9 +351,12 @@
       loadLinks(cards);
       // two columns: sharing on the left, every invite sent (searchable) on the right; stacked on phones
       var left = h("div", { class: "fr-col" }), split = h("div", { class: "fr-split" }, S.vault ? [left] : [left, sentPanel()]);
-      while (body.firstChild) left.appendChild(body.firstChild);
-      body.appendChild(split);
-      body.parentNode.classList.add("fr-wide");
+      // the heading and the one-tap card stay on top; everything else (roles, who is included, expiry, QR, invites...) waits under "More options"
+      Array.prototype.slice.call(body.children, 2).forEach(function (n) { left.appendChild(n); });
+      var more = h("details", { class: "fr-moreo" }, [h("summary", { text: "More options" }), split]);
+      more.addEventListener("toggle", function () { var bx = body.parentNode; if (bx) bx.classList.toggle("fr-wide", more.open); });
+      body.appendChild(quickShare(cards, more));
+      body.appendChild(more);
       return;
     }
     if (S.role) {
@@ -446,6 +449,40 @@
     if (!link) return h("div", { class: "fr-card" }, [top, sc ? sc.el : null, hr ? hr.el : null, exRow, h("div", { class: "fr-acts" }, [btn("Create link", create, "pri")])]);
     var box = linkBox(link.url);
     return h("div", { class: "fr-card on" }, [top, box, start ? null : opensLine(link.opens), exRow, sc ? sc.el : null, hr ? hr.el : null, h("div", { class: "fr-acts" }, [copyBtn(box), qrBtn(link.url, kind, start ? personName(start) : null), btn("New link", renew), btn("Turn off", off, "ghost")])]);
+  }
+
+  // One tap: make (or reuse) the view-only link for the whole tree, copy it, and say so. Everything else lives under More options.
+  function quickShare(cards, more) {
+    var out = h("div", { class: "fr-quick" }), status = h("p", { class: "fr-qnote", role: "status" });
+    var go = btn("Share a view link", run, "pri fr-big");
+    function showMore() { more.open = true; var c = cards.querySelector(".fr-card"); if (c && c.scrollIntoView) c.scrollIntoView({ block: "start", behavior: "smooth" }); }
+    async function getLinks() { var r = await fetch(S.base + "/api/links", { credentials: "same-origin" }); if (!r.ok) throw err("http_" + r.status); return r.json(); }
+    async function run() {
+      go.disabled = true; status.textContent = "Making your link…"; errBox.textContent = "";
+      try {
+        var j = await getLinks(), made = !j.view;
+        if (made) { await post(S.base + "/api/links", { mode: "view", expiresIn: null }); j = await getLinks(); }
+        var url = j.view.url;
+        if (S.vault) url += "#k=" + await window.__frVault.linkKey();
+        var box = linkBox(url), copied = true;
+        try { await navigator.clipboard.writeText(url); } catch (x) { copied = false; }
+        var acts = [copyBtn(box)];
+        if (navigator.share) acts.push(btn("Send…", function () { navigator.share({ title: "Our family tree", text: "Here is our family tree to look at.", url: url }).catch(function () {}); }));
+        acts.push(btn("Change who sees what", showMore, "ghost"));
+        var notes = ["Anyone with this link can look at your tree. They can't change anything."];
+        if (j.view.scope) notes.push("This link shows only the people you picked.");
+        if (j.view.expires) notes.push(exDateText(j.view.expires));
+        out.textContent = "";
+        out.appendChild(h("div", { class: "fr-qdone" }, [
+          h("p", { class: "fr-qok", role: "status", text: copied ? "✓ Link copied. Paste it into a message." : "✓ Your link is ready. Press Copy link." }),
+          h("p", { class: "fr-qnote", text: notes.join(" ") }), box, h("div", { class: "fr-acts" }, acts)]));
+        loadLinks(cards);
+      } catch (e) { go.disabled = false; status.textContent = ""; fail(e); }
+    }
+    function exDateText(iso) { try { return "It stops working " + new Date(iso).toLocaleString([], { dateStyle: "medium", timeStyle: "short" }) + "."; } catch (e) { return ""; } }
+    out.appendChild(h("div", { class: "fr-qtop" }, [go, status]));
+    out.appendChild(h("p", { class: "fr-qnote", text: "Makes a link that lets people look at your tree but not change it, and copies it for you." }));
+    return out;
   }
 
   function oldFromLinks(from, cards) {
@@ -1462,7 +1499,7 @@
     location.href = "/" + kind + "?next=" + encodeURIComponent(location.pathname);
   }
   // signed out: every side-menu page except Family tree, and Tools, are shown but locked
-  var LOCKED = '.side .grp.pages .nav:not([data-page="tree"]), #moreD > summary, #extrasD > summary, #chTop button:not([data-chm="boxes"]), #pmB, #tsB';
+  var LOCKED = '.side .grp.pages .nav:not([data-page="tree"]):not([data-page="home"]), #moreD > summary, #extrasD > summary, #chTop button:not([data-chm="boxes"]), #pmB, #tsB';
   function locked(el) { return !S.user && !!(el && el.closest && el.closest(LOCKED + ", #moreD, #extrasD")); }
   window.__frLocked = locked;
   window.__frAccount = account; // plus.js: the starter tree is full, so ask for an account (their tree comes along)
@@ -1492,7 +1529,7 @@
     document.querySelectorAll(LOCKED).forEach(function (b) { b.setAttribute("aria-disabled", "true"); b.setAttribute("title", "See what this does"); });
   }
 
-  var EXTRAS = ["map", "interview", "all", "#relB"];
+  var EXTRAS = ["map", "interview", "research", "all", "#relB"];
   function fillExtras() {
     var ex = document.getElementById("extrasD"); if (!ex) return;
     var box = ex.querySelector(":scope > .fr-slide") || ex;
@@ -2618,6 +2655,7 @@
       var shown = list.filter(function (c) { return person(c.person) && (allDone || !c.done); });
       var nDone = list.filter(function (c) { return c.done && person(c.person); }).length;
       mbody.appendChild(h("p", { class: "fr-sub", text: shown.length ? "Notes and corrections relatives left on people in this tree. Newest first." : loaded ? (nDone ? "Nothing open. Every comment has been marked done." : "No comments yet. Relatives with a share link can leave notes and corrections on anyone's details.") : "Loading…" }));
+      if (loaded && !list.length) mbody.appendChild(h("div", { class: "fr-acts", style: "margin-top:12px" }, [btn("Share a view link", function () { closeAll(); openShare(null); }, "pri")]));
       var by = {}, order = [];
       shown.slice().reverse().forEach(function (c) { if (!by[c.person]) { by[c.person] = []; order.push(c.person); } by[c.person].push(c); });
       order.forEach(function (id) {

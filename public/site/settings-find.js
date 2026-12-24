@@ -20,12 +20,13 @@
     layout: "direction", cards: "cards", boxes: "boxes", dead: "passed-away", sur: "surnames", ord: "name-order", fields: "own-fields",
     a11y: "reading", keys: "shortcuts", panes: "side-panes", who: "your-name", upd: "updates", tour: "tour",
     sv: "start-up", df: "date-format", nm: "name-on-cards", snd: "sound", cdel: "deleting", nw: "new-people", lv: "living-people",
-    sm: "side-menu", lite: "lite-mode", nf: "notifications", bk: "backup-reminder"
+    sm: "side-menu", lite: "lite-mode", nf: "notifications", bk: "backup-reminder", cal: "calendars", lang: "language"
   };
   var ALIAS = { "tree-direction": "layout", "large-families": "layout", compact: "layout", "blood-relatives": "layout", dark: "theme", light: "theme", colour: "theme", color: "theme", colours: "theme", theme: "theme", "text-size": "boxes", "box-width": "boxes", "large-print": "a11y", "colour-blind": "a11y", "high-contrast": "a11y", "less-motion": "a11y", accessibility: "a11y", zoom: "uiz", "line-colours": "lines", "date-formats": "df", dates: "df", privacy: "lv", backup: "bk", backups: "bk" };
   var WORDS = {
     theme: "dark mode light mode night colour color palette theme",
-    uiz: "zoom bigger smaller menu size scale",
+    uiz: "zoom bigger smaller larger menu size scale text font",
+    cal: "calendar hijri hebrew islamic chinese",
     layout: "direction up down ancestors zig-zag one row compact blood relatives in-laws",
     boxes: "box width text size font generation colours",
     a11y: "large print colour blind contrast keyboard outline screen reader motion symbols",
@@ -34,7 +35,7 @@
     lv: "privacy birth dates hide",
     df: "dates format day month year"
   };
-  var TABS = { account: "acct", appearance: "look", look: "look", tree: "tree", accessibility: "a11y", a11y: "a11y", shortcuts: "keys", keys: "keys", general: "gen", gen: "gen", acct: "acct" };
+  var TABS = { basics: "look", basic: "look", account: "acct", appearance: "look", look: "look", tree: "tree", accessibility: "a11y", a11y: "a11y", shortcuts: "keys", keys: "keys", general: "gen", gen: "gen", acct: "acct" };
 
   /* ---------- reading the saved values ---------- */
   function ls(k) { try { return localStorage.getItem(k); } catch (e) { return null; } }
@@ -64,6 +65,7 @@
     lv: function () { var p = js("family-archive-prefs"); return "lv" in p || "lvx" in p; },
     bk: function () { return "bk" in js("family-archive-prefs"); },
     lite: function () { return ls("family-archive-lite") === "1" && ls("family-archive-lite-auto") !== "1"; },
+    cal: function () { try { var a = JSON.parse(ls("family-archive-cals") || "[]"); return Array.isArray(a) && a.length > 0; } catch (e) { return false; } },
     sm: function () { try { var a = JSON.parse(ls("family-archive-sidehide") || "[]"); return Array.isArray(a) && a.length > 0; } catch (e) { return false; } }
   };
   var PANEL_CH = { keys: function () { return Object.keys(js("family-archive-keys")).length > 0; } };
@@ -82,6 +84,8 @@
     if (s.querySelector("#updChk")) return "upd";
     if (s.querySelector("#tourB")) return "tour";
     if (s.querySelector("#ahC")) return "panes";
+    if (s.classList.contains("fr-calset")) return "cal";
+    if (s.querySelector("#langS")) return "lang";
     if (s.querySelector("[data-lines]")) return "lmove";
     return "";
   }
@@ -93,7 +97,7 @@
     s.querySelectorAll("[aria-label],[title]").forEach(function (n) { t += " " + (n.getAttribute("aria-label") || "") + " " + (n.getAttribute("title") || ""); });
     return norm(t + " " + (WORDS[k] || ""));
   }
-  function headText(s) { var h = s.querySelector(".sth, .sthr, summary, h3"); return h ? (h.firstChild && h.firstChild.nodeType === 3 ? h.firstChild.textContent : h.textContent) : ""; }
+  function headText(s) { var h = s.querySelector(".sth, .sthr, summary, h3"); var tt = h && h.querySelector(".sattl"); if (tt) return tt.textContent; return h ? (h.firstChild && h.firstChild.nodeType === 3 ? h.firstChild.textContent : h.textContent) : ""; }
 
   /* ---------- changed from default ---------- */
   var busy = false;
@@ -258,6 +262,7 @@
   /* scroll the Settings box so the section sits just under the sticky search and tabs, then blink its heading */
   function jump(sel, n) {
     var el = document.querySelector(sel); if (!el) return;
+    if (window.__frSS) window.__frSS.reveal(el);
     if (!el.getClientRects().length) { if (n < 12) setTimeout(function () { jump(sel, n + 1); }, 60); return; }
     var top = el.getBoundingClientRect().top - modal.getBoundingClientRect().top - (wrap ? wrap.offsetHeight : 0) - 14;
     modal.scrollTop = Math.max(0, modal.scrollTop + top);
@@ -271,6 +276,7 @@
     var r = resolve(String(tab || "").toLowerCase(), String(opt || "").toLowerCase());
     if (input) { input.value = ""; only.checked = false; }
     F.openSettings(r.tab || undefined);
+    if (/^basics?$/.test(String(tab || "").toLowerCase()) && window.__frSS) window.__frSS.show("basic");
     if (r.sel) setTimeout(function () { jump(r.sel, 0); }, 120);
     else if (r.q && input) { input.value = r.q; filter(); }
   }

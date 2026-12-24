@@ -22,7 +22,7 @@
   var GROUPS = [
     ["theme", "Light or dark, and colours", "Page colour, dark colour and layout.", [[P + "theme"], [P + "light"], [P + "dark"], [P + "lastlight"]]],
     ["lang", "Language", "", [[P + "lang"]]],
-    ["lp", "Large print", "", [[LOOK, is("lp")]]],
+    ["lp", "Large print and Easy mode", "", [[LOOK, is("lp")], [P + "easy"], [P + "easy-prev"]]],
     ["tree", "Tree look", "Box width, text size, direction, surnames, passed-away style.", [[LOOK, not(["uiz", "lp", "lines"])]]],
     ["lines", "Line colours and styles", "", [[LOOK, is("lines")], [SETS, is("lines")], [P + "lines"]]],
     ["prefs", "Everyday settings", "Date format, name on cards, start-up view, sound and the rest of General.", [[PREFS, all]]],

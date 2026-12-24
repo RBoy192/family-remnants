@@ -1,5 +1,5 @@
 /* Quick tour: 9 short chapters that point at the real buttons, plus a "What's new" run.
-   Opened from Settings > General ("Show the tour again") and on a first visit.
+   Opened from Settings > Account ("Show the tour again") and on a first visit.
    The page's own tour(i) hands over to window.__frTour when this file has loaded. */
 (function () {
   "use strict";
@@ -40,6 +40,7 @@
   function nv() { return Array.prototype.filter.call(document.querySelectorAll(".side .nav, .side summary"), function (e) { return window.__frLocked && window.__frLocked(e); }); }
   function lang() { var g = document.getElementById("langG"), m = document.getElementById("langM"); return shown(g) ? g : shown(m) ? m : null; }
   function canInstall() { try { return !!(window.__frInstall && window.__frInstall.can && window.__frInstall.can()); } catch (e) { return false; } }
+  function reveal(sel) { try { if (window.__frSS) window.__frSS.reveal(sel); } catch (e) {} }
   function openSet(tab) { var a = $(".app"); if (a) a.classList.remove("mopen"); if (F.openSettings) F.openSettings(tab); }
   function notView() { return !view(); }
   var tourChart = false;
@@ -113,9 +114,9 @@
       { t: "Everyone, in one press", nw: 4, need: "#tbEv", pre: function () { closeAll(); treePage(); }, at: tbEv,
         b: function () { return "<p>The Everyone button opens every card on the tree at once. Press it again to go back to the view you had. It also ends Focus on this branch.</p>"; } },
       { t: "Saved views", nw: 2, need: "#vtB", pre: function () { closeAll(); treePage(); }, at: function () { return document.getElementById("vtB"); },
-        b: function () { return "<p>Save the tree as it looks now, then come back to it with one tap.</p>" + w("<p>Keys 1 to 9 jump to your first nine views, and ? lists every shortcut. You can change them under Settings, Shortcuts.</p>", ""); },
+        b: function () { return "<p>Save the tree as it looks now, then come back to it with one tap.</p>" + w("<p>Keys 1 to 9 jump to your first nine views, and ? lists every shortcut. You can change them under Settings, Account, Shortcut keys.</p>", ""); },
         show: ["Open Saved views", click("#vtB")] },
-      { t: "Blood relatives only, and turning the tree over", pre: function () { openSet("tree"); }, at: function () { return rangeOf([$("#setp-tree [data-ldir]") && $("#setp-tree [data-ldir]").closest(".seg"), $("#bloodC") && $("#bloodC").closest("label")]); },
+      { t: "Blood relatives only, and turning the tree over", pre: function () { openSet("tree"); reveal("#setp-tree [data-ldir]"); }, at: function () { return rangeOf([$("#setp-tree [data-ldir]") && $("#setp-tree [data-ldir]").closest(".seg"), $("#bloodC") && $("#bloodC").closest("label")]); },
         b: function () { return "<p><b>Blood relatives only</b> hides in-laws' families; husbands and wives still stand beside their partner.</p><p><b>Ancestors below</b> turns the tree over, so it grows upward from you like roots.</p>"; } }
     ] },
     { t: "Adding and fixing people", s: w("Add relatives, Delete with Undo, merge duplicates", "Add, remove and merge relatives"), steps: [
@@ -230,15 +231,15 @@
         b: function () { return "<p>Lost your connection? The tree still opens and any changes are kept on this device. They are sent as soon as you are back online.</p>"; } }
     ] },
     { t: "Make it yours", s: "Settings tabs, themes, accessibility, your name", steps: [
-      { t: "Settings, in tabs", pre: function () { closeAll(); openSet("look"); }, at: function () { return $(".setabs"); },
-        b: function () { return "<p><b>Appearance</b>, <b>Tree</b>, <b>Accessibility</b>, <b>General</b>" + w(" and <b>Shortcuts</b>", "") + "." + w(" Drag the Settings heading to move it out of the way while you watch the tree change.", "") + "</p>"; } },
+      { t: "Settings, in tabs", pre: function () { closeAll(); openSet("look"); }, at: function () { return $(".stabs") || $(".setabs"); },
+        b: function () { return "<p><b>Basics</b> holds the few settings most people change, <b>Look</b> the colours, size and accessibility, <b>Tree</b> how the tree is drawn, and <b>Account</b> everything else. Search finds any setting." + w(" Drag the Settings heading to move it out of the way while you watch the tree change.", "") + "</p>"; } },
       { t: "Your own shortcut keys", need: "#sett-keys", only: function () { return !TOUCH; }, pre: function () { openSet("keys"); }, at: function () { return $("#setp-keys"); },
-        b: function () { return "<p>The Shortcuts tab lists every single-key shortcut, such as U for UI size and L for light or dark. Press a key button, then the key you would rather use. A warning shows if two share one, and Reset all puts the originals back.</p>"; } },
-      { t: "Themes for light and dark", pre: function () { openSet("look"); }, at: function () { return $("#setp-look section"); },
+        b: function () { return "<p>The Shortcut keys section, under Account, lists every single-key shortcut, such as U for UI size and L for light or dark. Press a key button, then the key you would rather use. A warning shows if two share one, and Reset all puts the originals back.</p>"; } },
+      { t: "Themes for light and dark", pre: function () { openSet("look"); reveal("#setp-look [data-sk=theme]"); }, at: function () { return $("#setp-look [data-sk=theme]") || $("#setp-look section"); },
         b: function () { return "<p>Choose light, dark or follow your device, then pick a colour theme for each. <b>UI size</b> makes menus and buttons bigger or smaller.</p>"; } },
-      { t: "Large print", nw: 3, need: "#a11yL", pre: function () { openSet("a11y"); }, at: function () { return $("#a11yL") && $("#a11yL").closest("label"); },
+      { t: "Large print", nw: 3, need: "#a11yL", pre: function () { openSet("look"); reveal("#a11yL"); }, at: function () { return $("#a11yL") && $("#a11yL").closest("label"); },
         b: function () { return "<p>Turn on Large print for bigger text and larger buttons in every menu, pane and dialog. For the tree itself, raise Text size under Tree.</p>"; } },
-      { t: "Accessibility", pre: function () { openSet("a11y"); }, at: function () { return $("#setp-a11y"); },
+      { t: "Accessibility", pre: function () { openSet("look"); reveal("#setp-a11y [data-sk=a11y]"); }, at: function () { return $("#setp-a11y [data-sk=a11y]") || $("#setp-a11y"); },
         b: function () { return "<p>Colour modes for colour blindness, high contrast and the other comfort options all live together here, and work with every theme.</p>"; } },
       { t: "Phone comforts", nw: 4, only: function () { return TOUCH; }, pre: function () { openSet("gen"); }, at: function () { return $("#setp-gen"); },
         b: function () { return "<p>On a phone, Settings also holds an app lock with a passcode, a Data saver that keeps photos behind a tap, and a True black dark theme for OLED screens. View › Phone gestures replays the gesture tips.</p>"; } },
@@ -366,7 +367,7 @@
     var cs = chapters(), c = cs.filter(function (x) { return x.i === run.c; })[0], p = cs[cs.indexOf(c) - 1];
     if (!p) return picker(); run.c = p.i; run.i = p.steps.length - 1; draw();
   }
-  function finish() { put({ at: null, seen: NEWV }); closeAll(); end(); try { F.toast("Tour finished. Find it again in Settings › General."); } catch (e) {} }
+  function finish() { put({ at: null, seen: NEWV }); closeAll(); end(); try { F.toast("Tour finished. Find it again in Settings › Account."); } catch (e) {} }
 
   function bar(x) {
     if (run.news) { var h = ""; for (var j = 0; j < x.of; j++) h += "<i class=\"" + (j < run.i ? "d" : j === run.i ? "c" : "") + "\" style=\"--p:100%\"></i>"; return "<div class=\"frt-bar\" style=\"--n:" + x.of + "\">" + h + "</div>"; }

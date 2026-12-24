@@ -124,7 +124,7 @@
     var chips = md === "heat" ? heatChips() : KINDS.map(function (k) { return '<button type="button" class="chip' + (flt[k[0]] ? " on" : "") + '" data-mpk="' + k[0] + '" aria-pressed="' + (flt[k[0]] ? "true" : "false") + '"><i class="mpg mpg-' + k[0] + '"></i>' + k[1] + "</button>"; }).join("");
     var seg = '<div class="mp-seg" role="group" aria-label="What the map shows"><button type="button" data-mpmode="pins" aria-pressed="' + (md === "pins") + '">Pins</button><button type="button" data-mpmode="heat" aria-pressed="' + (md === "heat") + '">Birthplace heat map</button></div>';
     var h = '<div class="crumb">Map of places</div><div class="head"><div><h1>Map of places</h1><p id="mpSum">' + summary(places.size) + '</p></div><div class="mp-ctl">' + seg + '<div class="chips" id="mpChips">' + chips + "</div></div></div>";
-    if (!evs.length) return h + '<div class="empty-state">No places in the tree yet. Add a birth place, a marriage place, an address, or a death or burial place to someone, and it shows up here.</div>';
+    if (!evs.length) return h + F.emptyHTML("The map shows where your family lived. Add a birthplace to someone to put the first pin on it.", "Add a place", "edit");
     h += '<div class="mp-wrap"><div class="mp-map" id="mpMap" role="region" aria-label="Map of family places"></div>';
     if (span[0]) h += '<div class="mp-time"><button type="button" class="btn ico" id="mpPlay" aria-label="Play through the years" title="Play through the years">' + playIcon(false) + '</button><input type="range" id="mpYr" min="' + span[0] + '" max="' + (span[1] + 1) + '" step="1" value="' + yr + '" aria-label="Show places up to this year"><output id="mpYrT" for="mpYr">' + yrTxt() + "</output></div>";
     h += '</div><div id="mpTop"></div><div id="mpMiss"></div>';
@@ -227,7 +227,7 @@
       ro = new ResizeObserver(function () { if (map) map.invalidateSize(); }); ro.observe(el);
       draw(!view);
     }, function () {
-      el.innerHTML = '<div class="empty-state">The map did not load. Check your connection and open Map again.</div>';
+      el.innerHTML = F.errorHTML("The map could not load. Check your internet connection, then try again.", "retry");
     });
     var r = document.getElementById("mpYr");
     if (r) r.addEventListener("input", function () { yr = +r.value; stop(); draw(false); });
