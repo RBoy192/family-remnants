@@ -22,7 +22,7 @@
   var KEEPIFABSENT = { name: 1, lang: 1 };
   var LABEL = { prefs: "Everyday settings", lite: "Faster, simpler look", "lite-auto": "Faster, simpler look", "lite-set": "Faster, simpler look", theme: "Theme", light: "Theme", dark: "Theme", lastlight: "Theme",
     look: "Look and size", lang: "Language", settings: "Side panes", lines: "Line style", gencol: "Generation colours", legend: "Key", keys: "Shortcuts", "side-autohide": "Auto-hide panes", autohide: "Auto-hide panes",
-    sidehide: "Side menu", sidebar: "Side pane", widths: "Pane widths", details: "Details pane", "view-v2": "How much to show", chart: "Chart style", cals: "Calendars", phone: "Phone settings",
+    sidehide: "Side menu", sidebar: "Side pane", widths: "Pane widths", details: "Details pane", "view-v2": "Visibility", chart: "Chart style", cals: "Calendars", phone: "Phone settings",
     phone2: "Phone settings", "present-speed": "Present speed", printview: "Print view", "private": "Living people privacy", more: "Menus", extras: "Menus", name: "Your name", profiles: "Profiles" };
   var EXPORT = KEYS.filter(function (k) { return k !== "profiles"; });
   var PROFILE = KEYS.filter(function (k) { return !NOPROFILE[k]; });

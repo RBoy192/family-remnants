@@ -667,7 +667,7 @@
     if (gl) gl.style.display = st.src === "scene" ? "none" : "";
     var cl = document.getElementById("poCenL"); if (cl) cl.style.display = st.id === "wheel" ? "" : "none";
     var R = rootId(), rn = R && F.P.has(R) ? F.label(F.P.get(R)) : "";
-    if (ab) ab.textContent = st.about + (st.src === "scene" ? " Open more or fewer relatives first (How much to show, in the side menu) to choose who is on it." : st.src === "desc" ? "" : " Built around " + rn + ", the person the tree is started from.");
+    if (ab) ab.textContent = st.about + (st.src === "scene" ? " Open more or fewer relatives first (Visibility, in the side menu) to choose who is on it." : st.src === "desc" ? "" : " Built around " + rn + ", the person the tree is started from.");
     document.querySelectorAll(".po-sty").forEach(function (bt) { var on = bt.getAttribute("data-posty") === opt.style; bt.classList.toggle("on", on); bt.setAttribute("aria-pressed", String(on)); });
   }
   function preview() {

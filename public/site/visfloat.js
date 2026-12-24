@@ -1,5 +1,5 @@
 /* Visibility on the phone tree (loaded by siteTag in src/worker.js, after treebar.js).
- * On narrow screens (max-width 900px) the "How much to show" block (older/younger generations, siblings and cousins, Reset) that
+ * On narrow screens (max-width 900px) the "Visibility" block (older/younger generations, siblings and cousins, Reset) that
  * normally sits at the bottom of the side menu moves onto the tree window, bottom-left, above the zoom bar. It shows
  * as a small "Visibility" chip; a tap opens the steppers, and they fold back after a few seconds of no use or when the
  * tree is tapped. The Synced pill rides above it (var --vis-h). It is the same element as the menu's, so every handler,
@@ -36,7 +36,7 @@
   var chip = document.createElement("button");
   chip.type = "button"; chip.className = "vf-chip"; chip.setAttribute("aria-expanded", "false");
   chip.setAttribute("aria-label", "Visibility");
-  chip.innerHTML = '<span>How much to show</span><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 15l6-6 6 6"/></svg>';
+  chip.innerHTML = '<span>Visibility</span><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 15l6-6 6 6"/></svg>';
   wrap.appendChild(chip);
   /* tapping inside must not start a tree drag or the tree's own tap handlers */
   wrap.addEventListener("pointerdown", function (e) { e.stopPropagation(); poke(); });

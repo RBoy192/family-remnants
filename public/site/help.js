@@ -45,7 +45,7 @@
   /* ---------- 1. "?" tips ---------- */
   // [where, English label, tip]. The label is matched on the element's own text, ignoring a trailing "(on)".
   var TIPS = [
-    [".side .rhd span, .side .grp h2", "How much to show", "How far the tree opens from the person you picked: older generations (parents, grandparents), younger ones (children) and siblings and cousins. Raise a number to see more of the family."],
+    [".side .rhd span, .side .grp h2", "Visibility", "How far the tree opens from the person you picked: older generations (parents, grandparents), younger ones (children) and siblings and cousins. Raise a number to see more of the family."],
     [".side .grp h2", "Quick access", "People you pinned for one-tap return. Drag a name here to pin it."],
     [".side .nav", "Households", "Groups relatives by the home they share, so you can see who lives together."],
     [".side .nav", "Missing info and mistakes", "Lists what is still empty (like a missing birth year) and things that look wrong (like a child born before a parent)."],
@@ -58,7 +58,7 @@
     ["#modal .sth", "Help bubbles", "The short tips that show the first time you open a screen."],
     ["#modal .stp div", "Faster, simpler look", "Turns off shadows, fades and photos on cards so the tree draws faster on an older phone or a slow computer."],
     ["#modal .sth", "Side menu", "Choose which items show in the menu on the left. Hidden items can still be found with the search box (Ctrl or Cmd + K)."],
-    [".fr-modal b", "Which relatives to show", "Leave it on everyone, or pick just some relatives. People you leave out are never sent to this link at all."],
+    [".fr-modal b", "Who is included", "Leave it on everyone, or pick just some relatives. People you leave out are never sent to this link at all."],
     [".fr-modal b", "What a Vault tree can't share", "An extra-private tree is scrambled, so links that need the website to read it (invites, co-owners, limited links) are switched off."],
   ];
   var openTip = null;

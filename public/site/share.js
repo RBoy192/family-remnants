@@ -535,7 +535,7 @@
     } catch (e) { cards.textContent = ""; fail(e); }
   }
 
-  // ---- "Which relatives to show": limit a link or invite to some people (worker: src/scope.js) ----
+  // ---- "Who is included": limit a link or invite to some people (worker: src/scope.js) ----
   // scopePicker(ids) -> { el, get() }. ids = list of people, or null for everyone. get() returns null (everyone) or a list.
   // The site does the limiting: people left out are never sent to that link, and when someone with edit access saves,
   // their changes are merged into the full tree so nobody outside the list is lost or changed.
@@ -593,7 +593,7 @@
     return { el: el, count: function () { var n = 0; all.forEach(function (p) { if (on[p.id]) n++; }); return n; }, total: all.length,
       get: function () { var ids = all.filter(function (p) { return on[p.id]; }).map(function (p) { return p.id; }); return ids.length >= all.length ? null : ids; } };
   }
-  // a collapsed "Which relatives to show" row: summary + Change. ids = current list (null = everyone). onSave(ids) is optional: with it the
+  // a collapsed "Who is included" row: summary + Change. ids = current list (null = everyone). onSave(ids) is optional: with it the
   // picker shows a Save button (changing something that exists already); without it the choice is read later with get().
   function scopeRow(ids, onSave) {
     var total = ((window.__tree && window.__tree.state && window.__tree.state.people) || []).filter(function (p) { return p && !p.c; }).length;
@@ -602,7 +602,7 @@
     var note = h("p", { class: "fr-ppnote", role: "status" });
     var label = function () { summary.textContent = cur ? cur.length + " of " + total + " people" : "Everyone"; };
     var change = h("button", { type: "button", class: "fr-all", text: "Change" });
-    var row = h("div", { class: "fr-scoperow" }, [h("b", { text: "Which relatives to show" }), summary, change]);
+    var row = h("div", { class: "fr-scoperow" }, [h("b", { text: "Who is included" }), summary, change]);
     var hint = h("p", { class: "fr-scopehint", text: "People left out are never sent to this link. Not in the page, not hidden, not at all." });
     change.onclick = function () {
       if (pk) { pk = null; box.textContent = ""; change.textContent = "Change"; return; }
