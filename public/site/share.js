@@ -398,7 +398,9 @@
     // plain links (not the older "from a person" ones) can be limited to some people
     var sc = null;
     if (!start && !S.vault) sc = scopeRow(link ? link.scope : linkScope[kind], link ? function (ids) { return post(S.base + "/api/links", withScope({ setScope: true, scope: ids })); } : null);
-    var scopeOf = function () { if (!sc) return {}; if (sc.bad()) { errBox.textContent = "Tick at least one person, or choose Everyone."; return null; } return { scope: sc.get() }; };
+    var hr = null;
+    if (!start && !S.vault) hr = hideRow(link ? link.hide : linkHide[kind], link ? function (v) { return post(S.base + "/api/links", withScope({ setHide: true, hide: v })); } : null, true);
+    var scopeOf = function () { if (!sc) return {}; if (sc.bad()) { errBox.textContent = "Tick at least one person, or choose Everyone."; return null; } return Object.assign({ scope: sc.get() }, hr ? { hide: hr.get() } : {}); };
     // "Expires": tick the box to make the link stop working after a day, a week or a month
     var exSel = h("select", { class: "fr-exsel", "aria-label": "Link lasts" }, [h("option", { value: "day", text: "1 day" }), h("option", { value: "week", text: "1 week" }), h("option", { value: "month", text: "1 month" })]);
     exSel.value = "week";
@@ -414,11 +416,11 @@
     }
     var off = function () { redo(); post(S.base + "/api/links", withScope(), "DELETE").then(function () { loadLinks(cards); }, function (e) { fail(e); loadLinks(cards); }); };
     // "New link" keeps who is included; "Create link" uses what was just picked
-    var create = function () { var ex = scopeOf(); if (!ex) return; ex = Object.assign({}, ex, { expiresIn: exVal() }); linkScope[kind] = null; redo(); post(S.base + "/api/links", withScope(ex)).then(function () { loadLinks(cards); }, function (e) { fail(e); loadLinks(cards); }); };
-    var renew = function () { redo(); post(S.base + "/api/links", withScope(Object.assign(link && link.scope ? { scope: link.scope } : {}, { expiresIn: exVal() }))).then(function () { loadLinks(cards); }, function (e) { fail(e); loadLinks(cards); }); };
-    if (!link) return h("div", { class: "fr-card" }, [top, sc ? sc.el : null, exRow, h("div", { class: "fr-acts" }, [btn("Create link", create, "pri")])]);
+    var create = function () { var ex = scopeOf(); if (!ex) return; ex = Object.assign({}, ex, { expiresIn: exVal() }); linkScope[kind] = null; linkHide[kind] = null; redo(); post(S.base + "/api/links", withScope(ex)).then(function () { loadLinks(cards); }, function (e) { fail(e); loadLinks(cards); }); };
+    var renew = function () { redo(); post(S.base + "/api/links", withScope(Object.assign(link && link.scope ? { scope: link.scope } : {}, link && link.hide ? { hide: link.hide } : {}, { expiresIn: exVal() }))).then(function () { loadLinks(cards); }, function (e) { fail(e); loadLinks(cards); }); };
+    if (!link) return h("div", { class: "fr-card" }, [top, sc ? sc.el : null, hr ? hr.el : null, exRow, h("div", { class: "fr-acts" }, [btn("Create link", create, "pri")])]);
     var box = linkBox(link.url);
-    return h("div", { class: "fr-card on" }, [top, box, start ? null : opensLine(link.opens), exRow, sc ? sc.el : null, h("div", { class: "fr-acts" }, [copyBtn(box), qrBtn(link.url, kind, start ? personName(start) : null), btn("New link", renew), btn("Turn off", off, "ghost")])]);
+    return h("div", { class: "fr-card on" }, [top, box, start ? null : opensLine(link.opens), exRow, sc ? sc.el : null, hr ? hr.el : null, h("div", { class: "fr-acts" }, [copyBtn(box), qrBtn(link.url, kind, start ? personName(start) : null), btn("New link", renew), btn("Turn off", off, "ghost")])]);
   }
 
   function oldFromLinks(from, cards) {
@@ -558,7 +560,45 @@
     var wrap = h("div", { class: "fr-scopewrap" }, [row, hint, box, note]);
     return { el: wrap, get: function () { return pk ? pk.get() : cur; }, bad: function () { var g = pk ? pk.get() : cur; return !!(pk && !pk.count()) || (g && !g.length); } };
   }
-  var linkScope = { view: null, edit: null };
+  // ---- Hide details: kinds of details a link or invite never sends (worker src/hide.js) ----
+  var HIDE_KINDS = [["dates", "Dates", "birth, death and burial dates"], ["places", "Places", "birthplace, death place, burial place, grave"], ["contact", "Contact details", "email, phone, address, website"], ["notes", "Notes and bio", "notes, short bio, your own fields"], ["photos", "Photos and files", "pictures, documents, stories' files"], ["work", "Work and interests", "job, workplace, interests, cause of death"]];
+  function hideNames(list) { return HIDE_KINDS.filter(function (k) { return (list || []).indexOf(k[0]) >= 0; }).map(function (k) { return k[1].toLowerCase(); }).join(", "); }
+  // hideRow(ids, onSave, canFollow) -> { el, get() }. ids = list of kinds, or null to follow the tree's default (when canFollow).
+  function hideRow(ids, onSave, canFollow) {
+    var cur = ids ? ids.slice() : null, open = false, box = h("div", { class: "fr-hidebox" });
+    var summary = h("span", { class: "fr-scopesum" }), note = h("p", { class: "fr-ppnote", role: "status" });
+    var def = function () { return hideNames(S.hd) || "nothing"; };
+    var label = function () { summary.textContent = cur === null ? "Same as the whole tree (" + def() + ")" : cur.length ? hideNames(cur) : "Nothing"; };
+    var change = h("button", { type: "button", class: "fr-all", text: "Change" });
+    var row = h("div", { class: "fr-scoperow" }, [h("b", { text: "Hidden details" }), summary, change]);
+    var hint = h("p", { class: "fr-scopehint", text: "People stay on the tree. These kinds of details are never sent to this link, not in the page and not hidden." });
+    var follow = null, boxes = {};
+    var read = function () { if (follow && follow.checked) return null; return HIDE_KINDS.filter(function (k) { return boxes[k[0]].checked; }).map(function (k) { return k[0]; }); };
+    var build = function () {
+      box.textContent = "";
+      if (canFollow) { follow = h("input", { type: "checkbox", id: "frHF" + Math.random().toString(36).slice(2, 7) }); follow.checked = cur === null; box.appendChild(h("label", { class: "fr-hidel", for: follow.id }, [follow, h("span", { text: "Same as the whole tree (" + def() + ")" })])); }
+      HIDE_KINDS.forEach(function (k) {
+        var c = h("input", { type: "checkbox", id: "frH" + k[0] + Math.random().toString(36).slice(2, 7) }); boxes[k[0]] = c;
+        c.checked = (cur === null ? S.hd || [] : cur).indexOf(k[0]) >= 0;
+        box.appendChild(h("label", { class: "fr-hidel", for: c.id }, [c, h("span", {}, [h("b", { text: k[1] }), h("small", { text: k[2] })])]));
+      });
+      var sync = function () { HIDE_KINDS.forEach(function (k) { boxes[k[0]].disabled = !!(follow && follow.checked); }); };
+      if (follow) follow.onchange = function () { if (!follow.checked) HIDE_KINDS.forEach(function (k) { boxes[k[0]].checked = (S.hd || []).indexOf(k[0]) >= 0; }); sync(); cur = read(); if (!onSave) label(); };
+      HIDE_KINDS.forEach(function (k) { boxes[k[0]].onchange = function () { cur = read(); if (!onSave) label(); }; });
+      sync();
+      if (onSave) {
+        var save = btn("Save hidden details", function () {
+          save.disabled = true; note.textContent = "";
+          Promise.resolve(onSave(read())).then(function () { cur = read(); label(); open = false; box.textContent = ""; change.textContent = "Change"; note.textContent = "Saved. It takes effect the next time they open or refresh the tree."; }, function (e) { fail(e); }).then(function () { save.disabled = false; });
+        }, "pri");
+        box.appendChild(h("div", { class: "fr-acts" }, [save]));
+      }
+    };
+    change.onclick = function () { open = !open; if (open) { build(); change.textContent = "Close"; } else { if (!onSave) cur = read(); box.textContent = ""; change.textContent = "Change"; label(); } };
+    label();
+    return { el: h("div", { class: "fr-scopewrap fr-hidewrap" }, [row, hint, box, note]), get: function () { return open ? read() : cur; } };
+  }
+  var linkScope = { view: null, edit: null }, linkHide = { view: null, edit: null };
 
   // ---- "People you invited": one invite per relative, each with a role the owner can change or take away ----
   // Stored by the site (GET/POST <base>/api/members, POST/DELETE <base>/api/members/<id>). Relatives open
@@ -677,14 +717,14 @@
       if (!hit.length) hit = all.filter(function (p) { return p.n.toLowerCase().indexOf(t + " ") === 0; });
       if (hit.length === 1) who.value = hit[0].id;
     });
-    var sc = scopeRow(null);
+    var sc = scopeRow(null), hr = role === "owner" ? null : hideRow(null, null, true);
     var go = btn("Create invite", async function () {
       errBox.textContent = "";
       if (sc.bad()) { errBox.textContent = "Tick at least one person, or choose Everyone."; return; }
       if (role === "own" && !who.value) { errBox.textContent = "Pick who they are in the tree, so the site knows which details are theirs."; who.focus(); return; }
       go.disabled = true; go.textContent = "Creating…";
       try {
-        await post(S.base + "/api/members", { label: name.value, role: role, person: role === "own" ? who.value : null, start: start.value || null, scope: sc.get() });
+        await post(S.base + "/api/members", { label: name.value, role: role, person: role === "own" ? who.value : null, start: start.value || null, scope: sc.get(), hide: hr ? hr.get() : null });
         name.value = ""; await loadMembers(list, true);
       } catch (e) { fail(e); }
       go.disabled = false; go.textContent = "Create invite";
@@ -755,6 +795,7 @@
       st0.onchange = function () { change({ start: st0.value || null }); };
       row.appendChild(h("label", { class: "fr-who fr-mstart" }, [h("span", { text: "Opens the tree at" }), st0]));
       row.appendChild(scopeRow(m.scope, function (ids) { return post(S.base + "/api/members/" + m.id, { scope: ids }).then(function () { m.scope = ids; }); }).el);
+      row.appendChild(hideRow(m.hide || null, function (v) { return post(S.base + "/api/members/" + m.id, { hide: v }).then(function () { m.hide = v; }); }, true).el);
     }
     row.appendChild(acts);
     return row;
@@ -815,7 +856,8 @@
       h("b", { text: "Privacy" }),
       h("label", { class: "fr-ppl", for: "frPP" }, [box, h("span", { text: "Always show full details of people who have passed away" })]),
       h("p", { text: "View links and view-only invites then see their dates, places, notes and stories. Living people still show only their names." }),
-      note]);
+      note,
+      (function () { var d = hideRow(S.hd || [], function (v) { return post(S.base + "/api/privacy", { hide: v || [] }).then(function (r) { S.hd = r.hide || []; }); }, false); d.el.querySelector("b").textContent = "Hide from every link and invite"; return d.el; })()]);
   }
 
   // ---- Vault (end-to-end encrypted tree): the tree is scrambled in this browser (public/site/vault.js; worker vaultTree, vaultSave) ----
@@ -2431,6 +2473,20 @@
     upd();
   }
 
+  // details pane: a visitor is told which kinds of details this link leaves out (so blank fields aren't a puzzle); the owner sees what their default hides
+  function hideNote() {
+    var list = S.mode === "owner" ? S.hd : S.hid;
+    if (!list || !list.length) return;
+    var d = document.getElementById("dbody"); if (!d) return;
+    var put = function () {
+      if (d.querySelector(".fr-hidnote") || !d.firstElementChild) return;
+      var p = h("p", { class: "fr-hidnote", text: S.mode === "owner" ? "Links and invites don't show " + hideNames(list) + " (see Share)." : "The owner keeps " + hideNames(list) + " private on this link." });
+      d.insertBefore(p, d.firstChild);
+    };
+    new MutationObserver(put).observe(d, { childList: true });
+    put();
+  }
+
   // "Made with Family Remnants": a small sign-up pill for signed-out visitors on view/edit share links and invites
   function madeWith() {
     if (S.user || (S.mode !== "view" && S.mode !== "edit")) return;
@@ -2441,7 +2497,7 @@
     document.body.appendChild(a);
   }
 
-  if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", function () { madeWith(); build(); slideTools(); markLocked(); ppWatch(); cloudReturn(); }); else { madeWith(); build(); slideTools(); markLocked(); ppWatch(); cloudReturn(); }
+  if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", function () { madeWith(); build(); slideTools(); markLocked(); ppWatch(); hideNote(); cloudReturn(); }); else { madeWith(); build(); slideTools(); markLocked(); ppWatch(); hideNote(); cloudReturn(); }
   window.addEventListener("fr-late", function () { fillExtras(); markLocked(); }); // add-ons that load after the tree (late.js)
   window.addEventListener("load", function () { fillExtras(); markLocked(); }); // add-on pages (the map) put their buttons in later
 })();
