@@ -20,10 +20,10 @@
   var put = function (k, v) { try { if (v === null) localStorage.removeItem(k); else localStorage.setItem(k, v); } catch (e) {} };
   var isOn = function () { return get(KEY) === "1"; };
 
-  /* what Easy mode hides from the side menu (keys of the Side menu list in prefs.js). Share, Import or export, Print and History stay. */
-  var HIDE = ["p:homes", "p:gaps", "p:stats", "p:fan", "p:time", "d:extrasD", "i:scanB", "i:lockB", "i:vaultB", "i:verB", "i:dupB", "i:bulkB", "i:cuB", "i:bkB", "g:reach"];
+  /* what Easy mode hides from the side menu (keys of the Side menu list in prefs.js). Share, Households, Timeline, Files, Import or export, Print and History stay. */
+  var HIDE = ["p:gaps", "p:stats", "p:fan", "d:extrasD", "i:pasteB", "i:scanB", "i:lockB", "i:vaultB", "i:verB", "i:dupB", "i:bulkB", "i:cuB", "i:bkB", "g:reach"];
   /* plainer words for a few side menu items: [element id, easy label] */
-  var WORDS = [["shareB", "Share with family"], ["xB", "Save or bring in a tree"], ["repB", "Print"], ["histB", "Undo and earlier versions"]];
+  var WORDS = [["xB", "Save or bring in a tree"], ["repB", "Print"], ["histB", "Undo and earlier versions"]];
 
   var css = document.createElement("style");
   css.id = "frEasyCSS";
@@ -32,7 +32,7 @@
     "html.easy .btn,html.easy .seg button,html.easy .zb,html.easy .tb-pill,html.easy .ctx button,html.easy .fr-box .btn{min-height:48px}" +
     "html.easy .zb{min-width:48px}" +
     "html.easy input[type=text],html.easy input[type=search],html.easy input[type=email],html.easy input[type=password],html.easy select,html.easy textarea{min-height:46px}" +
-    "html.easy #pmB,html.easy #vtB,html.easy #tsB{display:none!important}" +
+    "html.easy #pmB,html.easy #vtB,html.easy #tsB,html.easy #frShE{display:none!important}" +
     ".fr-easyq{position:fixed;left:12px;right:12px;bottom:84px;z-index:96;max-width:440px;margin:0 auto;background:var(--card);color:var(--ink);border:1px solid var(--frame,var(--line));border-radius:16px;padding:16px;box-shadow:0 10px 34px rgba(0,0,0,.22);font:16px/1.4 Inter,system-ui,sans-serif}" +
     ".fr-easyq b{display:block;font:600 19px/1.3 'Source Serif 4',Georgia,serif;margin-bottom:6px}" +
     ".fr-easyq p{margin:0 0 12px;color:var(--mute)}" +
