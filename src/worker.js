@@ -659,7 +659,7 @@ async function db(env) {
   if (!mcols.results.some((c) => c.name === "used_at")) await env.DB.prepare("ALTER TABLE members ADD COLUMN used_at TEXT").run();
   // "Share from here" invites: the person the invite link opens the tree at
   if (!mcols.results.some((c) => c.name === "start")) await env.DB.prepare("ALTER TABLE members ADD COLUMN start TEXT").run();
-  // "Who is included": a link or invite can be limited to some people (JSON list of ids; empty = everyone), src/scope.js
+  // "Which relatives to show": a link or invite can be limited to some people (JSON list of ids; empty = everyone), src/scope.js
   if (!mcols.results.some((c) => c.name === "scope")) await env.DB.prepare("ALTER TABLE members ADD COLUMN scope TEXT").run();
   if (!lcols.results.some((c) => c.name === "scope")) await env.DB.prepare("ALTER TABLE links ADD COLUMN scope TEXT").run();
   // "Hide details": kinds of details (dates, places, contact, notes, photos, work) a link or invite never sends; null = follow the tree default (src/hide.js)
@@ -1665,7 +1665,7 @@ function siteTag(site) {
   return vs(lateSplit(ICONS + '\n<script>window.__SITE=' + JSON.stringify({ ...site, iq: IQ }).replace(/</g, "\\u003c") + ';</script>\n'
     + '<script src="/site/settsync.js"></script><script src="/site/prefs.js"></script><script src="/site/shortcuts.js"></script><script src="/site/plus.js"></script><script src="/site/phone-more.js" defer></script><script src="/site/addfile.js" defer></script>'
     + '<script src="/site/vault.js"></script><script src="/site/i18n.js"></script><script src="/site/applock.js"></script><script src="/site/lockpad.js"></script><script src="/site/share.js" defer></script><script src="/site/langbar.js" defer></script><script src="/site/install.js" defer></script><link rel="stylesheet" href="/site/share.css"><link rel="stylesheet" href="/site/phone.css"><link rel="stylesheet" href="/site/phone-sys.css"><link rel="stylesheet" href="/site/phone-media.css"><link rel="stylesheet" href="/site/phone2.css">'
-    + '<script src="/site/dates.js" defer></script><script src="/site/places.js" defer></script><script src="/site/map.js" defer></script><script src="/site/photos.js" defer></script><script src="/site/voice.js" defer></script><script src="/site/recipes.js" defer></script><script src="/site/interview.js" defer></script><script src="/site/poster.js" defer></script><script src="/site/reports.js" defer></script><script src="/site/tour.js" defer></script><script src="/site/onboard.js" defer></script><script src="/site/twostep-nudge.js" defer></script><script src="/site/views.js" defer></script><script src="/site/treebar.js" defer></script><script src="/site/visfloat.js" defer></script><script src="/site/phone.js" defer></script><script src="/site/phone-sys.js" defer></script><script src="/site/phone-media.js" defer></script><script src="/site/phone2.js" defer></script><script src="/site/phone-nav.js" defer></script><script src="/site/linkdrag.js" defer></script><link rel="stylesheet" href="/site/linkdrag.css"><script src="/site/sever.js" defer></script><link rel="stylesheet" href="/site/sever.css"><script src="/site/phone-add.js" defer></script><script src="/site/phone-tour.js" defer></script><script src="/site/qr.js" defer></script><script src="/site/requests.js" defer></script><script src="/site/importx.js" defer></script><script src="/site/bulk.js" defer></script><script src="/site/paste.js" defer></script><script src="/site/modes.js" defer></script><script src="/site/years.js" defer></script><script src="/site/charts.js" defer></script><script src="/site/descent.js" defer></script><script src="/site/records.js" defer></script><script src="/site/timeline.js" defer></script><script src="/site/scan.js" defer></script><script src="/site/touchup.js" defer></script><script src="/site/drop.js" defer></script><script src="/site/recent.js" defer></script><script src="/site/customs.js" defer></script><script src="/site/graves.js" defer></script><script src="/site/sources.js" defer></script><script src="/site/palette.js" defer></script><script src="/site/settings-ux.js" defer></script><script src="/site/restore.js" defer></script><script src="/site/setio.js" defer></script><script src="/site/settings-find.js" defer></script><script src="/site/reminders.js" defer></script>'));
+    + '<script src="/site/dates.js" defer></script><script src="/site/places.js" defer></script><script src="/site/map.js" defer></script><script src="/site/photos.js" defer></script><script src="/site/voice.js" defer></script><script src="/site/recipes.js" defer></script><script src="/site/interview.js" defer></script><script src="/site/poster.js" defer></script><script src="/site/reports.js" defer></script><script src="/site/tour.js" defer></script><script src="/site/onboard.js" defer></script><script src="/site/twostep-nudge.js" defer></script><script src="/site/views.js" defer></script><script src="/site/treebar.js" defer></script><script src="/site/visfloat.js" defer></script><script src="/site/phone.js" defer></script><script src="/site/phone-sys.js" defer></script><script src="/site/phone-media.js" defer></script><script src="/site/phone2.js" defer></script><script src="/site/phone-nav.js" defer></script><script src="/site/linkdrag.js" defer></script><link rel="stylesheet" href="/site/linkdrag.css"><script src="/site/sever.js" defer></script><link rel="stylesheet" href="/site/sever.css"><script src="/site/phone-add.js" defer></script><script src="/site/phone-tour.js" defer></script><script src="/site/qr.js" defer></script><script src="/site/requests.js" defer></script><script src="/site/importx.js" defer></script><script src="/site/bulk.js" defer></script><script src="/site/paste.js" defer></script><script src="/site/modes.js" defer></script><script src="/site/years.js" defer></script><script src="/site/charts.js" defer></script><script src="/site/descent.js" defer></script><script src="/site/records.js" defer></script><script src="/site/timeline.js" defer></script><script src="/site/scan.js" defer></script><script src="/site/touchup.js" defer></script><script src="/site/drop.js" defer></script><script src="/site/recent.js" defer></script><script src="/site/customs.js" defer></script><script src="/site/graves.js" defer></script><script src="/site/sources.js" defer></script><script src="/site/palette.js" defer></script><script src="/site/settings-ux.js" defer></script><script src="/site/restore.js" defer></script><script src="/site/setio.js" defer></script><script src="/site/settings-find.js" defer></script><script src="/site/help.js" defer></script><script src="/site/reminders.js" defer></script>'));
 }
 
 function toLogin(url) {
@@ -1784,7 +1784,7 @@ ${owner ? `<form id="f" novalidate autocomplete="off">
 <button class="btn pri full" type="submit" id="go">Open the tree</button>
 </form>
 <details style="margin-top:14px"><summary class="sub" style="cursor:pointer">Forgot the passphrase?</summary>
-<p class="sub" style="font-size:13px">Type your recovery key instead. After it opens the tree, set a new passphrase from Tools. If you have lost both, nobody can open this tree, not even us.</p>
+<p class="sub" style="font-size:13px">Type your recovery key instead. After it opens the tree, set a new passphrase from the left menu. If you have lost both, nobody can open this tree, not even us.</p>
 <form id="g" novalidate autocomplete="off"><label>Recovery key<input type="text" id="rk" autocomplete="off" spellcheck="false" autocapitalize="characters"></label><button class="btn full" type="submit" id="go2">Open with the recovery key</button></form></details>
 <a class="btn full" href="/account" style="margin-top:14px">My trees</a>` : ""}
 <script type="application/json" id="fr-env">${row.data}</script>
@@ -2468,7 +2468,7 @@ async function makeLink(request, env, ctx, url) {
     if (!START_RE.test(from)) return json({ error: "start" }, 400);
     if (!data || !Array.isArray(data.people) || !data.people.some((p) => p && p.id === from)) return json({ error: "not_saved_yet" }, 400);
   }
-  // "Who is included": null/missing = everyone; otherwise a list of people (src/scope.js). Ask links are about one person already.
+  // "Which relatives to show": null/missing = everyone; otherwise a list of people (src/scope.js). Ask links are about one person already.
   let sc = null;
   if (mode !== "ask" && scope != null) {
     sc = cleanScope(scope, data);
@@ -2563,7 +2563,7 @@ async function personIn(env, tree, id) {
 
 async function listMembers(env, ctx, url) {
   const { results } = await env.DB.prepare("SELECT m.id, m.user_id, m.label, m.role, m.person, m.start, m.scope, m.hide, m.invite, m.created_at, m.joined_at, m.used_at, m.expires_at, u.email, u.name FROM members m LEFT JOIN users u ON u.id = m.user_id WHERE m.tree_id = ? AND m.removed_at IS NULL ORDER BY m.created_at").bind(ctx.tree).all();
-  // the main owner, and a handover waiting for an answer (shown in the Owners part of Share and Collaborate)
+  // the main owner, and a handover waiting for an answer (shown in the Owners part of Share with family)
   const t = await env.DB.prepare("SELECT t.owner_id, t.hand_to, t.hand_at, t.hand_keep, u.email, u.name FROM trees t LEFT JOIN users u ON u.id = t.owner_id WHERE t.id = ?").bind(ctx.tree).first();
   const opens = await opensByRef(env, ctx.tree).catch(() => ({}));
   let handover = null;
@@ -3506,7 +3506,7 @@ async function exportOwnTree(env, user, id) {
   if (!user) return json({ error: "signed_out" }, 401);
   const t = await env.DB.prepare("SELECT id, data FROM trees WHERE id = ? AND owner_id = ? AND deleted_at IS NULL").bind(id, user.id).first();
   if (!t) return json({ error: "not_found" }, 404);
-  if (isVaultText(t.data)) return json({ error: "A Vault tree is exported from inside the tree (Tools > Import or export), where it can be opened." }, 409);
+  if (isVaultText(t.data)) return json({ error: "A Vault tree is exported from inside the tree (More > Import or export), where it can be opened." }, 409);
   const name = (shownTitle(t.id, t.data).replace(/[^A-Za-z0-9 _-]+/g, "").trim().replace(/\s+/g, "-").slice(0, 60) || "family-tree") + "-backup.json";
   return new Response(JSON.stringify(JSON.parse(t.data), null, 1), { headers: { ...privateHeaders("application/json; charset=utf-8"), "content-disposition": 'attachment; filename="' + name + '"' } });
 }

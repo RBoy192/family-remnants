@@ -230,7 +230,7 @@
   function bkMark() { var o = bkGet(); o.last = Date.now(); delete o.snooze; bkSet(o); }
   /* every way to take a copy out of the site: [button id in the page, label, how to use it] */
   var BKF = [
-    ["expJ", "Full backup", "Keeps everything exactly, including notes and stories. Keep it somewhere safe. To restore it later, open Tools > Import or export > Choose a file."],
+    ["expJ", "Full backup", "Keeps everything exactly, including notes and stories. Keep it somewhere safe. To restore it later, open More > Import or export > Choose a file."],
     ["expG", "GEDCOM", "The standard family-tree file. Opens in Ancestry, FamilySearch, MyHeritage and Gramps. It downloads as a .zip: open it and use the .ged file inside."],
     ["expG7", "GEDCOM 7", "The newer GEDCOM version. Choose this one only if a site asks for GEDCOM 7, otherwise use GEDCOM."],
     ["expC", "Spreadsheet", "One row per person. Opens in Excel or Google Sheets, good for sorting and sharing a list."],
@@ -287,18 +287,22 @@
   function chk(id, title, small, on) {
     return '<label class="stp" style="cursor:pointer"><div>' + esc(T(title)) + (small ? "<small>" + esc(T(small)) + "</small>" : "") + '</div><input type="checkbox" id="' + id + '" class="stc"' + (on ? " checked" : "") + "></label>";
   }
-  var NORESET = ["df", "nm", "cdel", "sv", "nw", "lv", "snd", "lite", "bk"]; /* sections that hold one segmented choice need no Reset */
+  var NORESET = ["df", "nm", "cdel", "sv", "nw", "lv", "snd", "lite", "bk", "hp"]; /* sections that hold one segmented choice need no Reset */
   function sec(k, title, note, body) {
     return '<section data-pfs="' + k + '"><div class="sth' + (NORESET.indexOf(k) < 0 ? " sthr" : "") + '">' + esc(T(title)) + (NORESET.indexOf(k) < 0 ? '<button type="button" class="rsb" data-pr="' + k + '" aria-label="' + esc(T("Reset to default")) + '">' + esc(T("Reset")) + "</button>" : "") + "</div>" + (note ? '<p class="pfn" style="margin:0 0 8px">' + esc(T(note)) + "</p>" : "") + body + "</section>";
   }
+  /* Help bubbles (public/site/help.js keeps the same key): off flag and which ones were seen */
+  function hpOff() { try { return !!JSON.parse(localStorage.getItem("family-archive-help") || "{}").off; } catch (e) { return false; } }
+  function hpSave(o) { try { localStorage.setItem("family-archive-help", JSON.stringify(o)); } catch (e) {} if (window.__frHelp) { if (o.seen && !Object.keys(o.seen).length && !o.off) window.__frHelp.reset(); else window.__frHelp.setOn(!o.off); } }
+  function hpGet() { try { var o = JSON.parse(localStorage.getItem("family-archive-help") || "{}") || {}; return { off: o.off ? 1 : 0, seen: o.seen || {} }; } catch (e) { return { off: 0, seen: {} }; } }
   function sideNames() { var X = F(), a = "First side", b = "Second side"; try { a = X.sideName("s"); b = X.sideName("z"); } catch (e) {} return [a, b]; }
   function views() { return savedViews().map(function (v) { return v.n; }); }
 
 
   /* ---------- Side menu: show or hide items (key family-archive-sidehide, a list of keys) ---------- */
   var SH = "family-archive-sidehide";
-  var SIDE_GROUPS = [["g:rooted", ".side .grp.rooted", "Quick access"], ["g:days", ".side .grp.days", "This month"], ["g:br", ".side .grp.br", "Family sides"], ["g:reach", ".side .grp.reach", "Visibility"]];
-  var SIDE_BOXES = [["d:extrasD", "#extrasD", "Extras menu"], ["d:moreD", "#moreD", "Tools menu"]];
+  var SIDE_GROUPS = [["g:rooted", ".side .grp.rooted", "Quick access"], ["g:days", ".side .grp.days", "This month"], ["g:br", ".side .grp.br", "Family sides"], ["g:reach", ".side .grp.reach", "How much to show"]];
+  var SIDE_BOXES = [["d:extrasD", "#extrasD", "More to explore menu"], ["d:moreD", "#moreD", "More menu"]];
   function shGet() { try { var a = JSON.parse(localStorage.getItem(SH) || "[]"); return Array.isArray(a) ? a.filter(function (x) { return typeof x === "string"; }) : []; } catch (e) { return []; } }
   function shSet(a) { try { if (a.length) localStorage.setItem(SH, JSON.stringify(a)); else localStorage.removeItem(SH); } catch (e) {} }
   function shSel(k) {
@@ -465,6 +469,11 @@
         '<p class="pfn">' + esc(T("Hiding also hides ages, since an age gives the date away.")) + "</p>" +
         chk("pfLvx", "Hide living people’s details in exports", "Ticks “Hide details of living people” each time you export or print.", !!P.lvx));
     },
+    hp: function () {
+      return sec("hp", "Help bubbles", "A short tip the first time you open each screen.",
+        chk("pfHp", "Show help bubbles", "", !hpOff()) +
+        '<div class="acts" style="margin:8px 0 0"><button class="btn" type="button" data-hpreset="1">' + esc(T("Show all the tips again")) + "</button></div>");
+    },
     sm: function () {
       var hid = shGet(), items = shItems(); if (!items.length) return "";
       return sec("sm", "Side menu", "Tick what you want to see in the side menu on the left. Hidden things stay available from the search bar (Ctrl or Cmd + K).",
@@ -473,8 +482,8 @@
         '<p class="pfn">' + esc(T("Settings stays in the account menu (or press Esc), and the search box stays.")) + "</p>");
     },
     lite: function () {
-      return sec("lite", "Lite mode", "",
-        chk("pfLite", "Lite mode", (liteAuto() ? "For older phones and slow computers. Turns off shadows, fades and photos on cards, and holds back the extra tools until you open a menu, so the tree draws and moves faster. It was turned on for you because this device looks slow." : "For older phones and slow computers. Turns off shadows, fades and photos on cards, and holds back the extra tools until you open a menu, so the tree draws and moves faster."), liteOn()));
+      return sec("lite", "Faster, simpler look", "",
+        chk("pfLite", "Faster, simpler look", (liteAuto() ? "For older phones and slow computers. Turns off shadows, fades and photos on cards, and holds back the extra tools until you open a menu, so the tree draws and moves faster. It was turned on for you because this device looks slow." : "For older phones and slow computers. Turns off shadows, fades and photos on cards, and holds back the extra tools until you open a menu, so the tree draws and moves faster."), liteOn()));
     },
     nf: function () {
       if (!owner()) return "";
@@ -495,7 +504,7 @@
         }).join("") + "</div>");
     }
   };
-  var WHERE = { gen: ["sv", "cdel", "nw", "lv", "snd", "nf", "bk", "sm"], tree: ["df", "nm"], look: ["lite"] };
+  var WHERE = { gen: ["sv", "cdel", "nw", "lv", "snd", "nf", "bk", "hp", "sm"], tree: ["df", "nm"], look: ["lite"] };
 
   function build() {
     Object.keys(WHERE).forEach(function (tab) {
@@ -561,6 +570,7 @@
       if (id === "bookB") { var x = $("setX"); if (x) x.click(); el.click(); return; }
       el.click(); if (id === "expJ") bkMark(); return;
     }
+    if (t.closest("#modal [data-hpreset]")) { hpSave({ off: 0, seen: {} }); rebuild("hp"); var hb = document.querySelector('#modal [data-hpreset]'); if (hb) hb.textContent = T("Done. Tips will show again."); }
     if (t.closest("#modal [data-small]")) { shSet(shItems().map(function (x) { return x[0]; })); shApply(); rebuild("sm"); }
   });
   document.addEventListener("change", function (e) {
@@ -568,6 +578,7 @@
     if (t.id === "pfVib") { P.vib = t.checked ? 1 : 0; save(); try { if (t.checked && navigator.vibrate) navigator.vibrate(30); } catch (x) {} }
     else if (t.id === "pfTap") { P.tap = t.checked ? 1 : 0; save(); if (t.checked) tick(); }
     else if (t.id === "pfLite") { setLite(t.checked); }
+    else if (t.id === "pfHp") { var o = hpGet(); o.off = t.checked ? 0 : 1; hpSave(o); }
     else if (t.id === "pfLvx") {
       P.lvx = t.checked ? 1 : 0; save();
       try { localStorage.setItem("family-archive-private", t.checked ? "1" : "0"); } catch (x) {}
@@ -585,7 +596,7 @@
     build(); shDots();
     /* the sections show the live saved views and side names each time Settings opens */
     var m = $("modal");
-    if (m && window.MutationObserver) new MutationObserver(function () { if (m.classList.contains("open")) { rebuild("sv"); rebuild("nw"); rebuild("bk"); rebuild("sm"); } }).observe(m, { attributes: true, attributeFilter: ["class"] });
+    if (m && window.MutationObserver) new MutationObserver(function () { if (m.classList.contains("open")) { rebuild("sv"); rebuild("nw"); rebuild("bk"); rebuild("hp"); rebuild("sm"); } }).observe(m, { attributes: true, attributeFilter: ["class"] });
     if (P.lvx) try { localStorage.setItem("family-archive-private", "1"); } catch (e) {}
     /* an old tab keeps "lite" in step with another tab */
     window.addEventListener("storage", function (e) { if (e.key === LITE) document.documentElement.classList.toggle("lite", liteOn()); });
