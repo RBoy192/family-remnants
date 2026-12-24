@@ -422,3 +422,7 @@ html.fr-lite.fr-ppsel #drawer .rel.docs{display:block!important}
 .fr-cv-by { font-size: 12px; color: var(--mute, #667); }
 .fr-cv-card .fr-acts { margin-top: 10px; flex-wrap: wrap; }
 @media (max-width: 600px) { .fr-cv-cols { grid-template-columns: 1fr; } }
+
+/* section headings in the signed-in side menu (share.js regroup) */
+.side .fr-sh{font:600 12px Inter,sans-serif;color:var(--mute);margin:16px 0 4px;padding:0 10px}
+.side .fr-sh[hidden]{display:none}

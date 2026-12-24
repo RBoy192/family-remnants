@@ -142,7 +142,7 @@
     for (var i = 0; i < ps.length; i++) if (ps[i].id === id) return ps[i].n || (ps[i].k || "this person");
     return "someone no longer in the tree";
   }
-  // opens the main Share and Collaborate page with "Invite someone" ready: type who it's for, and the link
+  // opens the main Share with family page with "Invite someone" ready: type who it's for, and the link
   // opens the tree at the card it was started from (members.start)
   window.__shareFrom = function (id) {
     invitePick = { role: "view", start: id, from: true };
@@ -159,7 +159,7 @@
   window.__askFill = function (id) { openShare(id, true); };
 
   // signed out: preview of what each faded side-menu item does (shown instead of a plain "log in" prompt)
-  var PV = {"homes": {"n": "Households", "t": "See who lives where, together", "d": "Group your relatives by home, so a glance shows who shares a roof, a street or a country.", "p": ["Every household as a card, with its members", "Move people between homes as life changes", "Print a Christmas-card address list"], "a": "<svg viewBox=\"0 0 300 190\"><g stroke=\"currentColor\" fill=\"none\"><rect x=\"14\" y=\"14\" width=\"130\" height=\"76\" rx=\"8\" fill=\"var(--paper)\" stroke=\"var(--frame)\"/><rect x=\"156\" y=\"14\" width=\"130\" height=\"76\" rx=\"8\" fill=\"var(--paper)\" stroke=\"var(--frame)\"/><rect x=\"14\" y=\"102\" width=\"130\" height=\"76\" rx=\"8\" fill=\"var(--paper)\" stroke=\"var(--frame)\"/></g><g class=\"s\"><text x=\"26\" y=\"38\" font-size=\"13\" font-weight=\"600\">Oak Lane home</text><text x=\"168\" y=\"38\" font-size=\"13\" font-weight=\"600\">Harbour St flat</text><text x=\"26\" y=\"126\" font-size=\"13\" font-weight=\"600\">The cottage</text></g><g class=\"m\" font-size=\"11\"><text x=\"26\" y=\"58\">Pat, Lee, 2 children</text><text x=\"168\" y=\"58\">Quinn, Blake</text><text x=\"26\" y=\"146\">Rowan</text></g><circle cx=\"30\" cy=\"74\" r=\"5\" fill=\"var(--sblue)\"/><circle cx=\"46\" cy=\"74\" r=\"5\" fill=\"var(--zochre)\"/><circle cx=\"62\" cy=\"74\" r=\"5\" fill=\"var(--leaf)\"/><circle cx=\"172\" cy=\"74\" r=\"5\" fill=\"var(--sblue)\"/><circle cx=\"188\" cy=\"74\" r=\"5\" fill=\"var(--zochre)\"/><circle cx=\"30\" cy=\"162\" r=\"5\" fill=\"var(--zochre)\"/></svg>"}, "gaps": {"n": "Gaps and mistakes", "t": "Find what is missing or looks wrong", "d": "A checklist of holes and slips in your tree, with a one-tap fix beside each.", "p": ["Missing birth dates, parents and photos", "Children born before their parents", "Place names spelled two different ways"], "a": "<div class=\"list\"><div><i style=\"background:#c0392b\"></i>Born before parent: Sample Person</div><div><i style=\"background:var(--zochre)\"></i>No birth year: 4 people</div><div><i style=\"background:var(--zochre)\"></i>\"Springfeld\" and \"Springfield\"</div><div><i></i>No photo: 7 people</div></div>"}, "stats": {"n": "Statistics", "t": "Your family in numbers", "d": "Counts and patterns drawn from your tree, updated as you add people.", "p": ["People per generation, oldest to youngest", "Most common names and birthplaces", "Average lifespan and family size"], "a": "<svg viewBox=\"0 0 300 190\"><g stroke=\"var(--line)\"><path d=\"M20 160H290M20 120H290M20 80H290M20 40H290\"/></g><g fill=\"var(--fern)\"><rect x=\"34\" y=\"120\" width=\"30\" height=\"40\" rx=\"3\"/><rect x=\"82\" y=\"84\" width=\"30\" height=\"76\" rx=\"3\"/><rect x=\"130\" y=\"44\" width=\"30\" height=\"116\" rx=\"3\"/><rect x=\"178\" y=\"70\" width=\"30\" height=\"90\" rx=\"3\"/><rect x=\"226\" y=\"104\" width=\"30\" height=\"56\" rx=\"3\"/></g><g class=\"m\" font-size=\"10\"><text x=\"38\" y=\"177\">Gen 1</text><text x=\"86\" y=\"177\">Gen 2</text><text x=\"134\" y=\"177\">Gen 3</text><text x=\"182\" y=\"177\">Gen 4</text><text x=\"230\" y=\"177\">Gen 5</text></g><text x=\"20\" y=\"22\" class=\"s\" font-size=\"14\" font-weight=\"600\">People per generation</text></svg>"}, "fan": {"n": "Fan chart", "t": "Your ancestors as a fan", "d": "See every generation of your ancestry in one round picture, with your side and your partner’s side in their own colours.", "p": ["Tap any slice to jump to that person", "Switch between half and full circle", "Save it as a picture or poster"], "a": "<svg viewBox=\"0 0 300 170\"><g stroke=\"var(--card)\" stroke-width=\"2\"><path d=\"M150 160L30 160A120 120 0 0 1 65 75Z\" fill=\"var(--sblue)\" opacity=\".35\"/><path d=\"M150 160L65 75A120 120 0 0 1 150 40Z\" fill=\"var(--sblue)\" opacity=\".6\"/><path d=\"M150 160L150 40A120 120 0 0 1 235 75Z\" fill=\"var(--zochre)\" opacity=\".6\"/><path d=\"M150 160L235 75A120 120 0 0 1 270 160Z\" fill=\"var(--zochre)\" opacity=\".35\"/><path d=\"M150 160L60 160A90 90 0 0 1 150 70Z\" fill=\"var(--sblue)\" opacity=\".8\"/><path d=\"M150 160L150 70A90 90 0 0 1 240 160Z\" fill=\"var(--zochre)\" opacity=\".8\"/></g><circle cx=\"150\" cy=\"160\" r=\"32\" fill=\"var(--card)\" stroke=\"var(--frame)\"/><text x=\"150\" y=\"164\" text-anchor=\"middle\" font-size=\"11\" class=\"s\">You</text></svg>"}, "time": {"n": "Timeline", "t": "Family history in date order", "d": "Births, marriages and moves laid out along one line, so you can see what happened when.", "p": ["Filter by branch or by person", "World events beside your own story", "Spot long gaps between generations"], "a": "<svg viewBox=\"0 0 300 190\"><path d=\"M40 16V176\" stroke=\"var(--frame)\" stroke-width=\"2\"/><g fill=\"var(--fern)\"><circle cx=\"40\" cy=\"34\" r=\"6\"/><circle cx=\"40\" cy=\"90\" r=\"6\"/><circle cx=\"40\" cy=\"146\" r=\"6\"/></g><g font-size=\"12\"><text x=\"60\" y=\"30\" font-weight=\"600\">1921</text><text x=\"60\" y=\"86\" font-weight=\"600\">1948</text><text x=\"60\" y=\"142\" font-weight=\"600\">1976</text></g><g class=\"m\" font-size=\"12\"><text x=\"100\" y=\"30\">Born, Sample Person</text><text x=\"100\" y=\"86\">Married, Sample Couple</text><text x=\"100\" y=\"142\">Moved overseas</text><text x=\"60\" y=\"48\" font-size=\"10\">Springfield</text><text x=\"60\" y=\"104\" font-size=\"10\">Harbour Town</text></g></svg>"}, "files": {"n": "Files", "t": "Keep documents with the people they belong to", "d": "Attach photos, certificates and letters to a person, then find them all in one place.", "p": ["Photos, PDFs and scans, up to 20 MB free", "Every file stays linked to its person", "See how much space is left"], "a": "<div class=\"list\"><div>📄 Birth certificate.pdf <span class=\"m\" style=\"margin-left:auto\">Sample Person</span></div><div>🖼 Wedding 1948.jpg <span class=\"m\" style=\"margin-left:auto\">Sample Couple</span></div><div>✉ Letter from the ship.pdf <span class=\"m\" style=\"margin-left:auto\">Sample Person</span></div><div style=\"display:block\"><div style=\"height:6px;border:0;padding:0;background:var(--line);border-radius:3px\"><div style=\"width:35%;height:6px;background:var(--fern);border-radius:3px\"></div></div><div class=\"m\" style=\"margin-top:4px;font-size:11px\">7 MB of 20 MB used</div></div></div>"}, "extras": {"n": "Extras", "t": "More ways to explore", "d": "A shelf of extra views, all drawn from the tree you already have.", "p": ["Map: where your family has lived", "Interviews: questions to ask your elders", "All families: every tree in one place", "How are we related? Find the path between two people"], "a": "<div class=\"list\"><div>Map</div><div>Interviews</div><div>All families</div><div>How are we related?</div></div>"}, "tools": {"n": "Tools", "t": "Look after your tree", "d": "Everything for sharing, importing, tidying and protecting your tree.", "p": ["Share with relatives, view or edit", "Import or export a GEDCOM file", "History and undo, backups, find duplicates", "Print a report or a family book"], "a": "<div class=\"list\"><div><i></i>Share and Collaborate</div><div><i></i>Import or export</div><div><i></i>History and undo</div><div><i></i>Find duplicates</div><div><i></i>Print a report</div><div><i></i>Passphrase lock</div></div>"}};
+  var PV = {"homes": {"n": "Households", "t": "See who lives where, together", "d": "Group your relatives by home, so a glance shows who shares a roof, a street or a country.", "p": ["Every household as a card, with its members", "Move people between homes as life changes", "Print a Christmas-card address list"], "a": "<svg viewBox=\"0 0 300 190\"><g stroke=\"currentColor\" fill=\"none\"><rect x=\"14\" y=\"14\" width=\"130\" height=\"76\" rx=\"8\" fill=\"var(--paper)\" stroke=\"var(--frame)\"/><rect x=\"156\" y=\"14\" width=\"130\" height=\"76\" rx=\"8\" fill=\"var(--paper)\" stroke=\"var(--frame)\"/><rect x=\"14\" y=\"102\" width=\"130\" height=\"76\" rx=\"8\" fill=\"var(--paper)\" stroke=\"var(--frame)\"/></g><g class=\"s\"><text x=\"26\" y=\"38\" font-size=\"13\" font-weight=\"600\">Oak Lane home</text><text x=\"168\" y=\"38\" font-size=\"13\" font-weight=\"600\">Harbour St flat</text><text x=\"26\" y=\"126\" font-size=\"13\" font-weight=\"600\">The cottage</text></g><g class=\"m\" font-size=\"11\"><text x=\"26\" y=\"58\">Pat, Lee, 2 children</text><text x=\"168\" y=\"58\">Quinn, Blake</text><text x=\"26\" y=\"146\">Rowan</text></g><circle cx=\"30\" cy=\"74\" r=\"5\" fill=\"var(--sblue)\"/><circle cx=\"46\" cy=\"74\" r=\"5\" fill=\"var(--zochre)\"/><circle cx=\"62\" cy=\"74\" r=\"5\" fill=\"var(--leaf)\"/><circle cx=\"172\" cy=\"74\" r=\"5\" fill=\"var(--sblue)\"/><circle cx=\"188\" cy=\"74\" r=\"5\" fill=\"var(--zochre)\"/><circle cx=\"30\" cy=\"162\" r=\"5\" fill=\"var(--zochre)\"/></svg>"}, "gaps": {"n": "Missing info and mistakes", "t": "Find what is missing or looks wrong", "d": "A checklist of holes and slips in your tree, with a one-tap fix beside each.", "p": ["Missing birth dates, parents and photos", "Children born before their parents", "Place names spelled two different ways"], "a": "<div class=\"list\"><div><i style=\"background:#c0392b\"></i>Born before parent: Sample Person</div><div><i style=\"background:var(--zochre)\"></i>No birth year: 4 people</div><div><i style=\"background:var(--zochre)\"></i>\"Springfeld\" and \"Springfield\"</div><div><i></i>No photo: 7 people</div></div>"}, "stats": {"n": "Statistics", "t": "Your family in numbers", "d": "Counts and patterns drawn from your tree, updated as you add people.", "p": ["People per generation, oldest to youngest", "Most common names and birthplaces", "Average lifespan and family size"], "a": "<svg viewBox=\"0 0 300 190\"><g stroke=\"var(--line)\"><path d=\"M20 160H290M20 120H290M20 80H290M20 40H290\"/></g><g fill=\"var(--fern)\"><rect x=\"34\" y=\"120\" width=\"30\" height=\"40\" rx=\"3\"/><rect x=\"82\" y=\"84\" width=\"30\" height=\"76\" rx=\"3\"/><rect x=\"130\" y=\"44\" width=\"30\" height=\"116\" rx=\"3\"/><rect x=\"178\" y=\"70\" width=\"30\" height=\"90\" rx=\"3\"/><rect x=\"226\" y=\"104\" width=\"30\" height=\"56\" rx=\"3\"/></g><g class=\"m\" font-size=\"10\"><text x=\"38\" y=\"177\">Gen 1</text><text x=\"86\" y=\"177\">Gen 2</text><text x=\"134\" y=\"177\">Gen 3</text><text x=\"182\" y=\"177\">Gen 4</text><text x=\"230\" y=\"177\">Gen 5</text></g><text x=\"20\" y=\"22\" class=\"s\" font-size=\"14\" font-weight=\"600\">People per generation</text></svg>"}, "fan": {"n": "Fan chart", "t": "Your ancestors as a fan", "d": "See every generation of your ancestry in one round picture, with your side and your partner’s side in their own colours.", "p": ["Tap any slice to jump to that person", "Switch between half and full circle", "Save it as a picture or poster"], "a": "<svg viewBox=\"0 0 300 170\"><g stroke=\"var(--card)\" stroke-width=\"2\"><path d=\"M150 160L30 160A120 120 0 0 1 65 75Z\" fill=\"var(--sblue)\" opacity=\".35\"/><path d=\"M150 160L65 75A120 120 0 0 1 150 40Z\" fill=\"var(--sblue)\" opacity=\".6\"/><path d=\"M150 160L150 40A120 120 0 0 1 235 75Z\" fill=\"var(--zochre)\" opacity=\".6\"/><path d=\"M150 160L235 75A120 120 0 0 1 270 160Z\" fill=\"var(--zochre)\" opacity=\".35\"/><path d=\"M150 160L60 160A90 90 0 0 1 150 70Z\" fill=\"var(--sblue)\" opacity=\".8\"/><path d=\"M150 160L150 70A90 90 0 0 1 240 160Z\" fill=\"var(--zochre)\" opacity=\".8\"/></g><circle cx=\"150\" cy=\"160\" r=\"32\" fill=\"var(--card)\" stroke=\"var(--frame)\"/><text x=\"150\" y=\"164\" text-anchor=\"middle\" font-size=\"11\" class=\"s\">You</text></svg>"}, "time": {"n": "Timeline", "t": "Family history in date order", "d": "Births, marriages and moves laid out along one line, so you can see what happened when.", "p": ["Filter by branch or by person", "World events beside your own story", "Spot long gaps between generations"], "a": "<svg viewBox=\"0 0 300 190\"><path d=\"M40 16V176\" stroke=\"var(--frame)\" stroke-width=\"2\"/><g fill=\"var(--fern)\"><circle cx=\"40\" cy=\"34\" r=\"6\"/><circle cx=\"40\" cy=\"90\" r=\"6\"/><circle cx=\"40\" cy=\"146\" r=\"6\"/></g><g font-size=\"12\"><text x=\"60\" y=\"30\" font-weight=\"600\">1921</text><text x=\"60\" y=\"86\" font-weight=\"600\">1948</text><text x=\"60\" y=\"142\" font-weight=\"600\">1976</text></g><g class=\"m\" font-size=\"12\"><text x=\"100\" y=\"30\">Born, Sample Person</text><text x=\"100\" y=\"86\">Married, Sample Couple</text><text x=\"100\" y=\"142\">Moved overseas</text><text x=\"60\" y=\"48\" font-size=\"10\">Springfield</text><text x=\"60\" y=\"104\" font-size=\"10\">Harbour Town</text></g></svg>"}, "files": {"n": "Files", "t": "Keep documents with the people they belong to", "d": "Attach photos, certificates and letters to a person, then find them all in one place.", "p": ["Photos, PDFs and scans, up to 20 MB free", "Every file stays linked to its person", "See how much space is left"], "a": "<div class=\"list\"><div>📄 Birth certificate.pdf <span class=\"m\" style=\"margin-left:auto\">Sample Person</span></div><div>🖼 Wedding 1948.jpg <span class=\"m\" style=\"margin-left:auto\">Sample Couple</span></div><div>✉ Letter from the ship.pdf <span class=\"m\" style=\"margin-left:auto\">Sample Person</span></div><div style=\"display:block\"><div style=\"height:6px;border:0;padding:0;background:var(--line);border-radius:3px\"><div style=\"width:35%;height:6px;background:var(--fern);border-radius:3px\"></div></div><div class=\"m\" style=\"margin-top:4px;font-size:11px\">7 MB of 20 MB used</div></div></div>"}, "extras": {"n": "Extras", "t": "More ways to explore", "d": "A shelf of extra views, all drawn from the tree you already have.", "p": ["Map: where your family has lived", "Interviews: questions to ask your elders", "All families: every tree in one place", "How are we related? Find the path between two people"], "a": "<div class=\"list\"><div>Map</div><div>Interviews</div><div>All families</div><div>How are we related?</div></div>"}, "tools": {"n": "More", "t": "Look after your tree", "d": "Everything for sharing, importing, tidying and protecting your tree.", "p": ["Share with relatives, view or edit", "Import or export a GEDCOM file", "History and undo, backups, find duplicates", "Print a report or a family book"], "a": "<div class=\"list\"><div><i></i>Share with family</div><div><i></i>Import or export</div><div><i></i>History and undo</div><div><i></i>Find duplicates</div><div><i></i>Print a report</div><div><i></i>Passphrase lock</div></div>"}};
   var lockKey = null;
   var panel = null; // "backups": the same pop-up shows the Backups page
   var lockOpen = false;
@@ -329,7 +329,7 @@
       return;
     }
     if (S.mode === "owner") {
-      heading("Share and Collaborate", S.vault ? "This is a Vault tree. A link below carries the tree's key after the #, so whoever has the whole link can read the whole tree. Send it only to people you trust, and through a private message." : "Pick who you want to share with, then send them the link. Nobody else can find your tree.");
+      heading("Share with family", S.vault ? "This is a Vault tree. A link below carries the tree's key after the #, so whoever has the whole link can read the whole tree. Send it only to people you trust, and through a private message." : "Pick who you want to share with, then send them the link. Nobody else can find your tree.");
       var cards = h("div", { class: "fr-cards" }, [h("p", { class: "fr-note", text: "Loading your links…" })]);
       body.appendChild(cards);
       body.appendChild(h("ol", { class: "fr-steps" }, [
@@ -341,7 +341,7 @@
         body.appendChild(invites());
         body.appendChild(privacyCard());
         if (S.user && /^\/t\//.test(S.base)) body.appendChild(owners());
-      } else body.appendChild(h("div", { class: "fr-card" }, [h("b", { text: "What a Vault tree can't share" }), h("p", { text: "Invites, co-owners, limits on who sees whom, names-only views, suggested changes and comments all need the site to read the tree, so they are off. Photos and files in it are scrambled too. To cut off someone who has a link, replace the tree's key in Tools > Vault." })]));
+      } else body.appendChild(h("div", { class: "fr-card" }, [h("b", { text: "What a Vault tree can't share" }), h("p", { text: "Invites, co-owners, limits on who sees whom, names-only views, suggested changes and comments all need the site to read the tree, so they are off. Photos and files in it are scrambled too. To cut off someone who has a link, replace the tree's key in left menu > Extra-private tree." })]));
       body.appendChild(activityCard());
       if (S.legacyOwner) {
         var own = linkBox(location.origin + S.base);
@@ -498,7 +498,7 @@
     } catch (e) { cards.textContent = ""; fail(e); }
   }
 
-  // ---- "Who is included": limit a link or invite to some people (worker: src/scope.js) ----
+  // ---- "Which relatives to show": limit a link or invite to some people (worker: src/scope.js) ----
   // scopePicker(ids) -> { el, get() }. ids = list of people, or null for everyone. get() returns null (everyone) or a list.
   // The site does the limiting: people left out are never sent to that link, and when someone with edit access saves,
   // their changes are merged into the full tree so nobody outside the list is lost or changed.
@@ -556,7 +556,7 @@
     return { el: el, count: function () { var n = 0; all.forEach(function (p) { if (on[p.id]) n++; }); return n; }, total: all.length,
       get: function () { var ids = all.filter(function (p) { return on[p.id]; }).map(function (p) { return p.id; }); return ids.length >= all.length ? null : ids; } };
   }
-  // a collapsed "Who is included" row: summary + Change. ids = current list (null = everyone). onSave(ids) is optional: with it the
+  // a collapsed "Which relatives to show" row: summary + Change. ids = current list (null = everyone). onSave(ids) is optional: with it the
   // picker shows a Save button (changing something that exists already); without it the choice is read later with get().
   function scopeRow(ids, onSave) {
     var total = ((window.__tree && window.__tree.state && window.__tree.state.people) || []).filter(function (p) { return p && !p.c; }).length;
@@ -565,7 +565,7 @@
     var note = h("p", { class: "fr-ppnote", role: "status" });
     var label = function () { summary.textContent = cur ? cur.length + " of " + total + " people" : "Everyone"; };
     var change = h("button", { type: "button", class: "fr-all", text: "Change" });
-    var row = h("div", { class: "fr-scoperow" }, [h("b", { text: "Who is included" }), summary, change]);
+    var row = h("div", { class: "fr-scoperow" }, [h("b", { text: "Which relatives to show" }), summary, change]);
     var hint = h("p", { class: "fr-scopehint", text: "People left out are never sent to this link. Not in the page, not hidden, not at all." });
     change.onclick = function () {
       if (pk) { pk = null; box.textContent = ""; change.textContent = "Change"; return; }
@@ -921,7 +921,7 @@
   }
   // Earlier versions and backups were made readable before the vault was on: scramble each one here with the tree key and send it back
   // (worker vaultOld). Every saved version and backup is kept. Nothing is deleted until every one has been scrambled, so a closed tab
-  // loses nothing: the next time the owner opens the tree, or presses the button in Tools > Vault, it carries on where it stopped.
+  // loses nothing: the next time the owner opens the tree, or presses the button in left menu > Extra-private tree, it carries on where it stopped.
   async function sweepOld(say) {
     var V = window.__frVault, k = await V.treeKey(), failed = 0;
     var get = async function (u) { var r = await fetch(S.base + u, { credentials: "same-origin" }); if (!r.ok) throw err("http_" + r.status); return r; };
@@ -939,7 +939,7 @@
       try { var d = (await (await get("/api/versions/" + vl[j].v)).json()).data; if (d && !d.vault) await put({ kind: "version", v: vl[j].v, enc: await V.sealWith(k, JSON.stringify(d)) }); }
       catch (e) { if (e.code !== "http_404") failed++; }
     }
-    if (failed) throw err("Some earlier copies could not be scrambled yet (" + failed + "). Nothing was deleted. Open Tools > Vault and press Scramble them now to carry on.");
+    if (failed) throw err("Some earlier copies could not be scrambled yet (" + failed + "). Nothing was deleted. Open left menu > Extra-private tree and press Scramble them now to carry on.");
     await put({ done: true });
   }
   // a small progress note while it runs on its own, when an earlier turn-on was interrupted
@@ -948,12 +948,12 @@
     document.body.appendChild(pill);
     sweepOld(function (t, n, total) { pill.firstChild.textContent = t; if (total) pill.lastChild.value = n / total; })
       .then(function () { pill.firstChild.textContent = "Earlier copies are scrambled."; pill.lastChild.remove(); S.vaultOld = 0; setTimeout(function () { pill.remove(); }, 4000); },
-        function (e) { pill.firstChild.textContent = e.message && /\s/.test(e.message) ? e.message : "Some earlier copies are still readable. Open Tools > Vault."; pill.lastChild.remove(); setTimeout(function () { pill.remove(); }, 12000); });
+        function (e) { pill.firstChild.textContent = e.message && /\s/.test(e.message) ? e.message : "Some earlier copies are still readable. Open left menu > Extra-private tree."; pill.lastChild.remove(); setTimeout(function () { pill.remove(); }, 12000); });
   }
   if (S.vault && S.vaultOld && S.mode === "owner" && S.base && !S.coOwner && S.base.indexOf("/t/") === 0) setTimeout(autoSweep, 3000);
   function fillVault() {
     var V = window.__frVault, st = function () { return window.__tree && window.__tree.state; };
-    heading(S.vault ? "Vault is on" : "Vault (end-to-end encrypted)", S.vault
+    heading(S.vault ? "Extra-private tree is on" : "Extra-private tree (Vault, end-to-end encrypted)", S.vault
       ? "This tree is scrambled in your browser, so the site holds only unreadable text. Nobody, including the site's owner, can read it without the passphrase, the recovery key or a share link's key."
       : "Scramble this tree with a key only you hold. The site then can't read it, so a leak, a break-in or a court order at the site can't expose it. Everyone you share it with must be sent the key.");
     if (!V || !V.can) { body.appendChild(h("p", { class: "fr-note", text: "This browser can't do the scrambling here. Open the site on https in a current browser." })); return; }
@@ -1499,6 +1499,39 @@
     EXTRAS.forEach(function (pg) { var b = pg.charAt(0) === "#" ? document.getElementById(pg.slice(1)) : document.querySelector('.side .nav[data-page="' + pg + '"]'); if (b) box.appendChild(b); });
     ex.hidden = !ex.querySelector(".nav[data-page]");
     if (!S.user) markLocked();
+    regroup();
+  }
+
+  // Signed in: the left menu is five plain sections instead of two slide-outs full of tools.
+  //   (top)  Family tree, Households, Timeline, Files (+ Comments, Requests when they exist)
+  //   Explore  Statistics, Fan chart, and the "More to explore" slide-out (Map, Lines of descent, Interviews, All families, How are we related?)
+  //   Check and fix  Missing info and mistakes, Find duplicates, History, Earlier versions
+  //   Share and keep safe  Share with family, Backups, Private tree, Lock
+  //   More (slide-out)  Import and export and anything the rarely used add-ons put there
+  // The buttons keep their ids and data-page values, so shortcuts, the command palette, the tour and Settings > Side menu still find them.
+  // Signed-out visitors keep the old layout (their faded items are previews of what an account unlocks).
+  function regroup() {
+    if (!S.user) return;
+    var pages = document.querySelector(".side .grp.pages"); if (!pages) return;
+    var $i = function (id) { return document.getElementById(id); };
+    var nav = function (pg) { return pages.querySelector('.nav[data-page="' + pg + '"]') || document.querySelector('.side .nav[data-page="' + pg + '"]'); };
+    var head = function (id, text) { var e = $i(id); if (!e) { e = h("h2", { class: "fr-sh", id: id, text: text }); } return e; };
+    var top = ["tree", "homes", "time", "files"].map(nav);
+    var fixed = ["tree", "homes", "time", "files", "stats", "fan", "gaps"].map(nav).concat(["extrasD", "dupB", "bulkB", "histB", "verB", "shareB", "bkB", "vaultB", "lockB", "frShE", "frShC", "frShS"].map($i));
+    // anything else a late add-on put in this list (Comments, Requests, Bulk edit ...) stays under the top group
+    var others = Array.prototype.filter.call(pages.children, function (c) { return fixed.indexOf(c) < 0; });
+    var order = [].concat(top, others,
+      [head("frShE", "Explore"), nav("stats"), nav("fan"), $i("extrasD"),
+       head("frShC", "Check and fix"), nav("gaps"), $i("dupB"), $i("bulkB"), $i("histB"), $i("verB"),
+       head("frShS", "Share and keep safe"), $i("shareB"), $i("bkB"), $i("vaultB"), $i("lockB")]).filter(Boolean);
+    var changed = false;
+    order.forEach(function (n, i) { if (pages.children[i] !== n) { pages.insertBefore(n, pages.children[i] || null); changed = true; } });
+    // a heading with nothing under it (e.g. no backups for a view link) is hidden
+    [["frShE", "stats", "fan", "extrasD"], ["frShC", "gaps", "dupB", "histB", "verB"], ["frShS", "shareB", "bkB", "vaultB", "lockB"]].forEach(function (g) {
+      var hd = $i(g[0]); if (!hd) return;
+      hd.hidden = !g.slice(1).some(function (k) { var e = $i(k) || nav(k); return e && !e.hidden && !e.classList.contains("fr-hide"); });
+    });
+    return changed;
   }
 
   function build() {
@@ -1507,16 +1540,16 @@
     var sp = document.getElementById("saveP");
     if (sp && S.mode !== "local" && /this browser/.test(enText(sp))) sp.textContent = S.mode === "view" ? "This shared tree is view only. Changes you make stay on this device." : "Changes you save here are kept online for everyone who opens this tree.";
 
-    // "Tools and settings" becomes "Tools"
+    // "More" becomes "Tools"
     var sum = tools.querySelector("summary");
-    sum.childNodes.forEach(function (n) { if (n.nodeType === 3 && /Tools and settings/.test(enText(n))) n.textContent = "Tools"; });
+    sum.childNodes.forEach(function (n) { if (n.nodeType === 3 && /More/.test(enText(n))) n.textContent = "More"; });
 
     // Tools holds: Share, light/dark, import/export, history, versions, find duplicates
-    var share = navBtn("shareB", ICON.share, "Share and Collaborate", openShare);
+    var share = navBtn("shareB", ICON.share, "Share with family", openShare);
     if (S.offline) share.classList.add("fr-hide"); // the offline apps have no accounts or links to share
     var order = [share].concat(["xB", "histB", "verB", "dupB"].map(function (id) { return document.getElementById(id); }));
     if (S.mode === "owner" && !S.offline) order.splice(2, 0, navBtn("bkB", ICON.backup, "Backups", openBackups));
-    if (S.mode === "owner" && !S.offline && S.base && !S.coOwner && S.base.indexOf("/t/") === 0) order.splice(S.vault ? 2 : 3, 0, navBtn("vaultB", ICON.lock, S.vault ? "Vault (on)" : "Vault", openVaultPanel));
+    if (S.mode === "owner" && !S.offline && S.base && !S.coOwner && S.base.indexOf("/t/") === 0) order.splice(S.vault ? 2 : 3, 0, navBtn("vaultB", ICON.lock, S.vault ? "Extra-private tree (on)" : "Extra-private tree", openVaultPanel));
     if (S.mode === "owner" && !S.offline && S.base && !S.coOwner && !S.vault && S.base.indexOf("/t/") === 0) order.splice(3, 0, navBtn("lockB", ICON.lock, S.plock ? "Lock this tree (on)" : "Lock this tree", openLockPanel));
     order.forEach(function (el) { if (el) tools.appendChild(el); });
     // light/dark lives in Settings (Appearance); birthdays live on the Statistics page
@@ -1531,11 +1564,12 @@
     tools.classList.add("fr-tools");
     // Extras (slide-out, star) sits just above Tools: Kids view, Map, Interviews and All families
     if (pages) {
-      var ex = h("details", { class: "more fr-tools fr-extras", id: "extrasD" }, [h("summary", { class: "nav", html: ICON.star + "Extras" + '<span class="chev" aria-hidden="true">›</span>' })]);
+      var ex = h("details", { class: "more fr-tools fr-extras", id: "extrasD" }, [h("summary", { class: "nav", html: ICON.star + "More to explore" + '<span class="chev" aria-hidden="true">›</span>' })]);
       try { ex.open = localStorage.getItem("family-archive-extras") !== "shut"; } catch (e) { ex.open = true; }
       ex.addEventListener("toggle", function () { try { localStorage.setItem("family-archive-extras", ex.open ? "open" : "shut"); } catch (e) {} });
       pages.parentNode.insertBefore(ex, tools);
       fillExtras();
+      window.addEventListener("fr-late", regroup);
       // add-on scripts (map, interviews, kids view) put their buttons in the pages list later; move them in as they arrive
       new MutationObserver(fillExtras).observe(pages, { childList: true });
     }

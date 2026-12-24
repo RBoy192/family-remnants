@@ -37,7 +37,7 @@ window.__fr = { pages: {}, docs: [],
   get blood() { return bloodOnly(); }, get every() { return everyOn; }, get everyone() { return everyOn; }, setEvery: on => { on = !!on; if (on === everyOn) return; if (on) everyCam = { x: cam.x, y: cam.y, z: cam.z }; everyOn = on; redrawTree(); if (on) fitAll(); else if (everyCam) { cam.x = everyCam.x; cam.y = everyCam.y; cam.z = everyCam.z; everyCam = null; applyCam(true); } window.dispatchEvent(new CustomEvent('fr-everyone', { detail: { on: everyOn } })); }, setBlood: on => { look().blood = on ? 1 : 0; saveLook(); if ($('bloodC')) $('bloodC').checked = !!on; redrawTree(); }, sceneSVG: () => withPriv(sceneSVG),
   /* record tools (public/site/records.js): data checks, place cleanup, per-person history, document scanner */
   dParts: s => dParts(s), normDate: s => normDate(s), dQual: s => dQual(s), gedDate: s => gedDate(s), skel: s => skel(s), get XF() { return XF; }, famOf: (a, b) => famOf(a, b), roFor: id => roFor(id), siblings: id => siblings(id), clearMarked: () => clearLine(),
-  /* Gaps and mistakes page: Missing info on the left (records.js adds the checks on the right) */
+  /* Missing info and mistakes page: Missing info on the left (records.js adds the checks on the right) */
   gapsHTML: () => gapsView2(true), dupPairs: () => dupPairs(),
   /* lines of descent (public/site/descent.js): light up every route from an ancestor down to one person */
   showPaths: paths => { paths = paths.filter(p => p.length && p.every(x => P.has(x))); if (!paths.length) return; const all = [...new Set(paths.flat())];
@@ -3636,7 +3636,7 @@ function gapCats() {
     ['sex', 'Sex not set', named.filter(p => !p.s), ed('Set sex')]
   ];
 }
-/* bare: just the Missing info half, for the Gaps and mistakes page (records.js puts the checks beside it) */
+/* bare: just the Missing info half, for the Missing info and mistakes page (records.js puts the checks beside it) */
 function gapsView2(bare) {
   const cats = gapCats(), cur = cats.find(c => c[0] === gapK) || cats[0], list = cur[2], ctxU = new Map(gapList().map(g => [g.id, g.ctx]));
   let h = (bare ? `<h2 class="tu-h">Missing info</h2><p class="tu-sub">What the archive still needs. Pick a list, then fill in what you know; family can help with the rest.</p>` : `<div class="crumb">Missing info</div><div class="head"><div><h1>Missing info</h1><p>What the archive still needs. Pick a list, then fill in what you know; family can help with the rest.</p></div></div>`) + `<div class="chips gchips">${cats.map(c => `<button class="chip${c === cur ? ' on' : ''}" type="button" data-gapk="${c[0]}">${c[1]}<b>${c[2].length}</b></button>`).join('')}</div>`;

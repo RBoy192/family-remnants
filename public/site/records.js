@@ -3,7 +3,7 @@
  *    __fr.onLog as the change is logged). The details pane lists one person's changes, with old and new values, and
  *    "Undo this change" puts back just that one change (later changes stay). Older log lines that only have a message
  *    are matched by name and listed without details.
- *  - Gaps and mistakes page (nav "Gaps and mistakes", page "gaps"; old page name "checks" still opens it): Missing info from the tree page
+ *  - Missing info and mistakes page (nav "Missing info and mistakes", page "gaps"; old page name "checks" still opens it): Missing info from the tree page
  *    on the left (__fr.gapsHTML), and on the right "Mistakes and spellings":
  *      Possible mistakes: impossible or unlikely facts (died before born, born before a parent, aged over 120...),
  *      each with Show on tree, Open and "Not a mistake" (kept with the tree in state.ck, so family see it too).
@@ -82,7 +82,7 @@
     ".th-l .rc-more{padding:2px 0}",
     ".th-note{color:var(--mute);font-size:12.5px;margin:0;padding:0 2px 10px}",
     /* checks page */
-    /* Gaps and mistakes: two halves side by side, stacked when the page is narrow (phones, or the details pane is open) */
+    /* Missing info and mistakes: two halves side by side, stacked when the page is narrow (phones, or the details pane is open) */
     ".tu-wrap{container:tu/inline-size}",
     ".tu-cols{display:grid;grid-template-columns:minmax(0,1fr);gap:22px;align-items:start}",
     "@container tu (min-width:640px){.tu-cols{grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:24px}}",
@@ -725,9 +725,9 @@
     hMore[b.dataset.thmore] = 1; hOpen[b.dataset.thmore] = 1; rerender();
   });
 
-  /* Gaps and mistakes = Missing info (left) + Mistakes and spellings (right); stacks when the page is narrow */
+  /* Missing info and mistakes = Missing info (left) + Mistakes and spellings (right); stacks when the page is narrow */
   function tidyView() {
-    return "<div class='crumb'>Gaps and mistakes</div><div class='head'><div><h1>Gaps and mistakes</h1><p>Fill in what's missing on the left. On the right, check dates that can't be right and places spelled more than one way.</p></div></div>"
+    return "<div class='crumb'>Missing info and mistakes</div><div class='head'><div><h1>Missing info and mistakes</h1><p>Fill in what's missing on the left. On the right, check dates that can't be right and places spelled more than one way.</p></div></div>"
       + "<div class='tu-wrap'>" + healthHTML() + "<div class='tu-cols'><section class='tu-col tu-gaps'>" + (F.gapsHTML ? F.gapsHTML() : "") + "</section><section class='tu-col tu-checks'>" + view() + "</section></div></div>";
   }
   if (!VIEW && F.gapsHTML) {
