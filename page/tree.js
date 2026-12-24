@@ -408,8 +408,8 @@ function homesView() {
   if (!kids.length) return h + `<div class="empty-state">No children recorded for this household yet.</div>`;
   h += `<table class="hh"><thead><tr><th>Child</th><th>Partner</th><th class="hide">Their children</th><th class="num">Descendants</th></tr></thead><tbody>`;
   kids.forEach((k, i) => {
-    const pr = partners(k.id).map(([q]) => esc(label(P.get(q))) + (stNote(k.id, q) ? ', ' + stNote(k.id, q) : '')).join('; ');
-    const kk = children(k.id).map(c => esc(first(P.get(c)))).join(', ');
+    const pr = partners(k.id).map(([q]) => `<span data-qa-id="${q}">${esc(label(P.get(q)))}</span>` + (stNote(k.id, q) ? ', ' + stNote(k.id, q) : '')).join('; ');
+    const kk = children(k.id).map(c => `<span data-qa-id="${c}">${esc(first(P.get(c)))}</span>`).join(', ');
     h += `<tr data-id="${k.id}" class="${ui.sel === k.id ? 'on' : ''}" style="animation-delay:${i * 25}ms"><td class="n">${esc(label(k))}</td><td>${pr || '<span style="color:var(--mute)">None recorded</span>'}</td><td class="hide" style="color:var(--mute)">${kk || 'None recorded'}</td><td class="num">${desc(k.id)}</td></tr>`;
   });
   return h + `</tbody></table>`;
@@ -484,8 +484,8 @@ function qjRemove(id) { const before = snapshot(), ids = jumpIds(); if (!ids.inc
 /* Drag any person's name onto the Quick access group in the left panel to add them (mouse/pen; the panel is hidden on phones). Works from tree cards, every chart layout (ring, ladder, starburst, circular/rectangular), households, fan chart, timeline, lists, search results, gaps, files, kids view and recent changes. Add-ons can mark their own names with data-qa-id="<person id>". It only listens: the hold-and-drag link line (linkdrag.js) and pan gestures run as usual, and dropping on the panel is not on a card, so no link question opens. */
 (function () {
   let qd = null, over = false, ghost = null;
-  const SRC = '#world .box[data-id]:not(.ghost):not(.add), #chV [data-pid], #chV .ch-n[data-id], [data-fan], [data-go], [data-ftree], [data-otdgo], [data-kdgo], [data-kdme], [data-dupdet], [data-patb][data-id], .rcr[data-id], tr[data-id], .chip[data-branch], [data-qa-id]';
-  const idOf = el => el.dataset.qaId || el.dataset.pid || el.dataset.fan || el.dataset.go || el.dataset.ftree || el.dataset.otdgo || el.dataset.kdgo || el.dataset.kdme || el.dataset.dupdet || el.dataset.id || el.dataset.branch || '';
+  const SRC = '#world .box[data-id]:not(.ghost):not(.add), #chV [data-pid], #chV .ch-n[data-id], [data-fan], [data-go], [data-ftree], [data-otdgo], [data-kdgo], [data-kdme], [data-dupdet], [data-patb][data-id], .rcr[data-id], tr[data-id] > td.n, .chip[data-branch], [data-qa-id]';
+  const idOf = el => el.dataset.qaId || el.dataset.pid || el.dataset.fan || el.dataset.go || el.dataset.ftree || el.dataset.otdgo || el.dataset.kdgo || el.dataset.kdme || el.dataset.dupdet || el.dataset.id || el.dataset.branch || (el.matches('td.n') && el.parentElement.dataset.id) || '';
   const grp = () => $('roots') && $('roots').parentElement, cls = (c, on) => document.documentElement.classList.toggle(c, on);
   const end = () => { qd = null; over = false; cls('qa-drag', false); const g = grp(); if (g) g.classList.remove('qa-over'); if (ghost) { ghost.remove(); ghost = null; } };
   const hit = (x, y) => { const g = grp(); if (!g) return false; const r = g.getBoundingClientRect(); return r.width > 0 && x >= r.left && x <= r.right && y >= r.top && y <= r.bottom; };
@@ -3254,7 +3254,7 @@ function dupsHTML() {
 function statsView() {
   const ppl = state.people.filter(p => !p.c), named = ppl.filter(p => !p.u && !p.pt), now = new Date(), NY = now.getFullYear();
   const SN = { s: NM.a, z: NM.b }, onSide = (p, k) => p.sd === k || p.sd === 'b';
-  const card = (n, t) => `<div class="stat"><b>${n}</b><span>${t}</span></div>`, who = p => `<button type="button" data-showtree="${p.id}">${esc(label(p))}</button>`;
+  const card = (n, t) => `<div class="stat"><b>${n}</b><span>${t}</span></div>`, who = p => `<button type="button" data-qa-id="${p.id}" data-showtree="${p.id}">${esc(label(p))}</button>`;
   const none = t => `<p class="snone">${t}</p>`, pct = (a, b) => Math.round(100 * a / Math.max(1, b));
   /* generations: walk out from the starting person (partners share a row, parents one up, children one down) */
   const lv = new Map(), st = P.has(state.start) ? state.start : (named[0] || {}).id, qq = st ? [st] : [];
@@ -3777,8 +3777,8 @@ function homesView2() {
   gens.forEach((g, i) => {
     h += `<h2 class="hgen">${gname(i)}<small>${g.length}</small></h2><table class="hh"><thead><tr><th>Name</th>${i ? '<th class="hide">Child of</th>' : ''}<th>Husband or wife</th><th class="num">Descendants</th></tr></thead><tbody>`;
     for (const k of g) {
-      const K = P.get(k), pr = partners(k).map(([q]) => esc(label(P.get(q))) + (stNote(k, q) ? ', ' + stNote(k, q) : '')).join('; ');
-      h += `<tr data-id="${k}" class="${ui.sel === k ? 'on' : ''}"><td class="n">${esc(label(K))}${yr(K.b) ? ` <small style="color:var(--mute);font:12px Inter,sans-serif">${yr(K.b)}</small>` : ''}</td>${i ? `<td class="hide" style="color:var(--mute)">${esc(parents(k).map(q => first(P.get(q))).join(' & ') || 'Not recorded')}</td>` : ''}<td>${pr || '<span style="color:var(--mute)">None recorded</span>'}</td><td class="num">${desc(k)}</td></tr>`;
+      const K = P.get(k), pr = partners(k).map(([q]) => `<span data-qa-id="${q}">${esc(label(P.get(q)))}</span>` + (stNote(k, q) ? ', ' + stNote(k, q) : '')).join('; ');
+      h += `<tr data-id="${k}" class="${ui.sel === k ? 'on' : ''}"><td class="n">${esc(label(K))}${yr(K.b) ? ` <small style="color:var(--mute);font:12px Inter,sans-serif">${yr(K.b)}</small>` : ''}</td>${i ? `<td class="hide" style="color:var(--mute)">${(parents(k).map(q => `<span data-qa-id="${q}">${esc(first(P.get(q)))}</span>`).join(' & ') || 'Not recorded')}</td>` : ''}<td>${pr || '<span style="color:var(--mute)">None recorded</span>'}</td><td class="num">${desc(k)}</td></tr>`;
     }
     h += `</tbody></table>`;
   });
