@@ -1,5 +1,5 @@
 /* Quick tour: 9 short chapters that point at the real buttons, plus a "What's new" run.
-   Opened from Settings > General ("Show the tour again") and on a first visit.
+   Opened from Settings > Account ("Show the tour again") and on a first visit.
    The page's own tour(i) hands over to window.__frTour when this file has loaded. */
 (function () {
   "use strict";
@@ -40,6 +40,7 @@
   function nv() { return Array.prototype.filter.call(document.querySelectorAll(".side .nav, .side summary"), function (e) { return window.__frLocked && window.__frLocked(e); }); }
   function lang() { var g = document.getElementById("langG"), m = document.getElementById("langM"); return shown(g) ? g : shown(m) ? m : null; }
   function canInstall() { try { return !!(window.__frInstall && window.__frInstall.can && window.__frInstall.can()); } catch (e) { return false; } }
+  function reveal(sel) { try { if (window.__frSS) window.__frSS.reveal(sel); } catch (e) {} }
   function openSet(tab) { var a = $(".app"); if (a) a.classList.remove("mopen"); if (F.openSettings) F.openSettings(tab); }
   function notView() { return !view(); }
   var tourChart = false;
@@ -96,7 +97,7 @@
         b: function () { return "<p>Phones have no Shift key, so a tap tidies away branches you opened before.</p><p>To keep more on screen, raise these numbers. To come back to a view you like, use Saved views.</p>"; } },
       { t: "Choose how far the tree reaches", nw: 3, need: ".side .rch", pre: function () { closeAll(); menu(); }, at: visRows,
         b: function () { return "<p>These three numbers set how many generations show above and below the person you picked, and how many steps out to the side.</p><ul><li><span class=\"n\">0</span><span>Set any of them to <b>0</b> to hide that direction: 0 up hides parents, 0 down hides children, 0 sideways hides siblings.</span></li><li><span class=\"n\">↔</span><span>The Min and Max buttons jump straight to the fewest or the most, so you do not have to press the arrows again and again.</span></li></ul><p>A tree starts at 2 up, 1 down and 1 sideways. Raise the numbers any time to see more.</p>"; },
-        tryit: function () { return "Try it: press Min on Generations down."; } },
+        tryit: function () { return "Try it: press Min on Younger generations."; } },
       { t: "Large families: pick a layout", nw: 1, pre: function () { openSet("tree"); }, at: function () { var l = lorg(); return l && rangeOf(l); },
         b: function () { return "<ul><li><span class=\"n\">1</span><span><b>Zig-zag</b> sets every second sibling half a step lower, so big families stay narrow.</span></li><li><span class=\"n\">2</span><span><b>One row</b> keeps each family side by side.</span></li><li><span class=\"n\">3</span><span><b>Compact chart</b> uses small boxes, with each ancestor straight above their own child.</span></li></ul><p>Your choice is kept on this device. Try each one and compare.</p>"; } },
       { t: "Open all the way down", nw: 3, pre: function () { closeAll(); treePage(); }, at: mainBox,
@@ -113,9 +114,9 @@
       { t: "Everyone, in one press", nw: 4, need: "#tbEv", pre: function () { closeAll(); treePage(); }, at: tbEv,
         b: function () { return "<p>The Everyone button opens every card on the tree at once. Press it again to go back to the view you had. It also ends Focus on this branch.</p>"; } },
       { t: "Saved views", nw: 2, need: "#vtB", pre: function () { closeAll(); treePage(); }, at: function () { return document.getElementById("vtB"); },
-        b: function () { return "<p>Save the tree as it looks now, then come back to it with one tap.</p>" + w("<p>Keys 1 to 9 jump to your first nine views, and ? lists every shortcut. You can change them under Settings, Shortcuts.</p>", ""); },
+        b: function () { return "<p>Save the tree as it looks now, then come back to it with one tap.</p>" + w("<p>Keys 1 to 9 jump to your first nine views, and ? lists every shortcut. You can change them under Settings, Account, Shortcut keys.</p>", ""); },
         show: ["Open Saved views", click("#vtB")] },
-      { t: "Blood relatives only, and turning the tree over", pre: function () { openSet("tree"); }, at: function () { return rangeOf([$("#setp-tree [data-ldir]") && $("#setp-tree [data-ldir]").closest(".seg"), $("#bloodC") && $("#bloodC").closest("label")]); },
+      { t: "Blood relatives only, and turning the tree over", pre: function () { openSet("tree"); reveal("#setp-tree [data-ldir]"); }, at: function () { return rangeOf([$("#setp-tree [data-ldir]") && $("#setp-tree [data-ldir]").closest(".seg"), $("#bloodC") && $("#bloodC").closest("label")]); },
         b: function () { return "<p><b>Blood relatives only</b> hides in-laws' families; husbands and wives still stand beside their partner.</p><p><b>Ancestors below</b> turns the tree over, so it grows upward from you like roots.</p>"; } }
     ] },
     { t: "Adding and fixing people", s: w("Add relatives, Delete with Undo, merge duplicates", "Add, remove and merge relatives"), steps: [
@@ -172,15 +173,15 @@
         b: function () { return "<p>Pick an ancestor and a descendant and see every route that joins them. When cousins married there is more than one, and each route can be lit up on the tree.</p>"; },
         show: ["Open Lines of descent", click("#ldB")] },
       { t: "Present on a big screen", nw: 4, need: "#pmB", pre: function () { closeAll(); treePage(); }, at: function () { return document.getElementById("pmB"); },
-        b: function () { return "<p>Present is made for showing the family on a TV. Nothing can be changed while it runs, but you can still move around, open cards, set Visibility and switch between the Ladder, Ring and Starburst layouts.</p>"; } },
+        b: function () { return "<p>Present is made for showing the family on a TV. Nothing can be changed while it runs, but you can still move around, open cards, set How much to show and switch between the Ladder, Ring and Starburst layouts.</p>"; } },
       { t: "The fan chart", need: '.side [data-page="fan"]', pre: menu, at: sideNav("fan"),
         b: function () { return "<p>The fan chart spreads up to five generations of ancestors around one person. " + w("Double-click", "Double-tap") + " anyone to put them in the middle.</p>"; },
         show: ["Open the fan chart", click(sideNav("fan"))] },
       { t: "Timeline, Statistics, Households and All families", need: '.side [data-page="time"]', pre: menu, at: function () { return rangeOf([sideNav("homes")(), sideNav("stats")(), sideNav("time")(), sideNav("all")()]); },
         b: function () { return "<ul><li><span class=\"n\">·</span><span><b>Timeline</b>: births, marriages and passings in order.</span></li><li><span class=\"n\">·</span><span><b>Statistics</b>: names, birthdays, places, lifespans.</span></li><li><span class=\"n\">·</span><span><b>Households</b> and <b>All families</b>: each family on its own.</span></li></ul>"; } },
-      { t: "Gaps and mistakes", need: '.side [data-page="gaps"]', only: function () { return !view(); }, pre: menu, at: sideNav("gaps"),
-        b: function () { return "<p><b>Gaps and mistakes</b> has two halves. On the left, who is still missing a birth date, a place or a parent. On the right, dates that can't be right and places written in more than one way.</p>"; },
-        show: ["Open Gaps and mistakes", click(sideNav("gaps"))] }
+      { t: "Missing info and mistakes", need: '.side [data-page="gaps"]', only: function () { return !view(); }, pre: menu, at: sideNav("gaps"),
+        b: function () { return "<p><b>Missing info and mistakes</b> has two halves. On the left, who is still missing a birth date, a place or a parent. On the right, dates that can't be right and places written in more than one way.</p>"; },
+        show: ["Open Missing info and mistakes", click(sideNav("gaps"))] }
     ] },
     { t: "Sharing with family", s: "Invites with roles, links, ask a relative, comments", only: function () { return full() && (owner() || local()); }, steps: [
       { t: "Invite relatives with a role", nw: 1, pre: function () { closeAll(); inTools("shareB")(); }, at: function () { return document.getElementById("shareB"); },
@@ -196,8 +197,8 @@
         b: function () { return "<p>Every link and invite has a QR code beside it. Print it on a card, and relatives open the tree by pointing their phone camera at it.</p><p>A person's details have one too.</p>"; } },
       { t: "Suggestions from relatives", nw: 2, need: "#rqB", pre: menu, at: function () { return document.getElementById("rqB"); },
         b: function () { return "<p>Relatives who can only view can still suggest a change. Each one waits in Requests: tick what to keep and approve it, or say no with a reason.</p>"; } },
-      { t: "Who is included", nw: 4, only: owner, pre: inTools("shareB"), at: function () { return document.getElementById("shareB"); },
-        b: function () { return "<p>Every view link, edit link and invite has a Who is included choice. Leave it on everyone, or pick just the people that link or relative may see. The limit is kept by the server, so hidden people never reach their device.</p>"; } },
+      { t: "Which relatives to show", nw: 4, only: owner, pre: inTools("shareB"), at: function () { return document.getElementById("shareB"); },
+        b: function () { return "<p>Every view link, edit link and invite has a Which relatives to show choice. Leave it on everyone, or pick just the people that link or relative may see. The limit is kept by the server, so hidden people never reach their device.</p>"; } },
       { t: "Show passed-away relatives in full", nw: 2, only: owner, pre: inTools("shareB"), at: function () { return document.getElementById("shareB"); },
         b: function () { return "<p>In Share, you can let view links show relatives who have passed away in full: dates, places and stories. Living people always stay private.</p>"; } },
       { t: "Comments and live updates", pre: menu, at: function () { return document.getElementById("cmB"); },
@@ -230,15 +231,15 @@
         b: function () { return "<p>Lost your connection? The tree still opens and any changes are kept on this device. They are sent as soon as you are back online.</p>"; } }
     ] },
     { t: "Make it yours", s: "Settings tabs, themes, accessibility, your name", steps: [
-      { t: "Settings, in tabs", pre: function () { closeAll(); openSet("look"); }, at: function () { return $(".setabs"); },
-        b: function () { return "<p><b>Appearance</b>, <b>Tree</b>, <b>Accessibility</b>, <b>General</b>" + w(" and <b>Shortcuts</b>", "") + "." + w(" Drag the Settings heading to move it out of the way while you watch the tree change.", "") + "</p>"; } },
+      { t: "Settings, in tabs", pre: function () { closeAll(); openSet("look"); }, at: function () { return $(".stabs") || $(".setabs"); },
+        b: function () { return "<p><b>Basics</b> holds the few settings most people change, <b>Look</b> the colours, size and accessibility, <b>Tree</b> how the tree is drawn, and <b>Account</b> everything else. Search finds any setting." + w(" Drag the Settings heading to move it out of the way while you watch the tree change.", "") + "</p>"; } },
       { t: "Your own shortcut keys", need: "#sett-keys", only: function () { return !TOUCH; }, pre: function () { openSet("keys"); }, at: function () { return $("#setp-keys"); },
-        b: function () { return "<p>The Shortcuts tab lists every single-key shortcut, such as U for UI size and L for light or dark. Press a key button, then the key you would rather use. A warning shows if two share one, and Reset all puts the originals back.</p>"; } },
-      { t: "Themes for light and dark", pre: function () { openSet("look"); }, at: function () { return $("#setp-look section"); },
+        b: function () { return "<p>The Shortcut keys section, under Account, lists every single-key shortcut, such as U for UI size and L for light or dark. Press a key button, then the key you would rather use. A warning shows if two share one, and Reset all puts the originals back.</p>"; } },
+      { t: "Themes for light and dark", pre: function () { openSet("look"); reveal("#setp-look [data-sk=theme]"); }, at: function () { return $("#setp-look [data-sk=theme]") || $("#setp-look section"); },
         b: function () { return "<p>Choose light, dark or follow your device, then pick a colour theme for each. <b>UI size</b> makes menus and buttons bigger or smaller.</p>"; } },
-      { t: "Large print", nw: 3, need: "#a11yL", pre: function () { openSet("a11y"); }, at: function () { return $("#a11yL") && $("#a11yL").closest("label"); },
+      { t: "Large print", nw: 3, need: "#a11yL", pre: function () { openSet("look"); reveal("#a11yL"); }, at: function () { return $("#a11yL") && $("#a11yL").closest("label"); },
         b: function () { return "<p>Turn on Large print for bigger text and larger buttons in every menu, pane and dialog. For the tree itself, raise Text size under Tree.</p>"; } },
-      { t: "Accessibility", pre: function () { openSet("a11y"); }, at: function () { return $("#setp-a11y"); },
+      { t: "Accessibility", pre: function () { openSet("look"); reveal("#setp-a11y [data-sk=a11y]"); }, at: function () { return $("#setp-a11y [data-sk=a11y]") || $("#setp-a11y"); },
         b: function () { return "<p>Colour modes for colour blindness, high contrast and the other comfort options all live together here, and work with every theme.</p>"; } },
       { t: "Phone comforts", nw: 4, only: function () { return TOUCH; }, pre: function () { openSet("gen"); }, at: function () { return $("#setp-gen"); },
         b: function () { return "<p>On a phone, Settings also holds an app lock with a passcode, a Data saver that keeps photos behind a tap, and a True black dark theme for OLED screens. View › Phone gestures replays the gesture tips.</p>"; } },
@@ -251,7 +252,7 @@
         b: function () { return "<p>Add your name so History shows who made each change. Come back to this tour here any time.</p><p>That's everything. Enjoy the archive.</p>"; } }
     ] }
   ];
-  var SHORT = { "Shift-click keeps every open branch": "Shift-click keeps branches open", "Choose how far the tree reaches": "Visibility goes down to 0", "Large families: pick a layout": "Compact chart and other layouts", "Delete key, with an 8-second Undo": "Delete key with Undo", "Find duplicates and the merge helper": "Merge helper", "Invite relatives with a role": "Invite relatives with a role", "Print a report": "Print a report", "Colour each generation": "Generation colours", "Focus on this branch": "Focus on this branch", "Saved views": "Saved views", "Suggest a change": "Suggest a change", "Interview questions": "Interview questions", "QR codes": "QR codes", "Suggestions from relatives": "Requests", "Show passed-away relatives in full": "Passed-away relatives in full", "Weekly backups": "Weekly backups", "Your language": "28 languages", "Install app": "Install app", "Quick find": "Quick find", "Watch the family grow: Years": "Years slider", "How long ago each generation was": "Years ago on each generation", "Lines of descent": "Lines of descent", "Grave details and headstones": "Grave details", "Extras": "Extras menu", "Large print": "Large print", "The bar along the bottom": "Phone tab bar", "The View button": "Phone View button", "Press and hold, then the round +": "Round + on phones", "Cards with a photo": "Bookplate cards", "Boxes, Ladder, Ring or Starburst": "Four chart layouts", "Choose who to show": "Chart Side, Generations, Everyone", "The Key for each layout": "Key for every layout", "Everyone, in one press": "Everyone button", "Hold and drag to link": "Hold and drag to link", "Start my tree from here": "Start my tree from here", "Drop or paste a file": "Drop or paste files", "Working with the Files list": "Files list thumbnails", "Who is included": "Who is included on links", "A refresh keeps your place": "Refresh keeps your place", "Present on a big screen": "Present mode", "Phone comforts": "Phone comforts" };
+  var SHORT = { "Shift-click keeps every open branch": "Shift-click keeps branches open", "Choose how far the tree reaches": "How much to show goes down to 0", "Large families: pick a layout": "Compact chart and other layouts", "Delete key, with an 8-second Undo": "Delete key with Undo", "Find duplicates and the merge helper": "Merge helper", "Invite relatives with a role": "Invite relatives with a role", "Print a report": "Print a report", "Colour each generation": "Generation colours", "Focus on this branch": "Focus on this branch", "Saved views": "Saved views", "Suggest a change": "Suggest a change", "Interview questions": "Interview questions", "QR codes": "QR codes", "Suggestions from relatives": "Requests", "Show passed-away relatives in full": "Passed-away relatives in full", "Weekly backups": "Weekly backups", "Your language": "28 languages", "Install app": "Install app", "Quick find": "Quick find", "Watch the family grow: Years": "Years slider", "How long ago each generation was": "Years ago on each generation", "Lines of descent": "Lines of descent", "Grave details and headstones": "Grave details", "Extras": "Extras menu", "Large print": "Large print", "The bar along the bottom": "Phone tab bar", "The View button": "Phone View button", "Press and hold, then the round +": "Round + on phones", "Cards with a photo": "Bookplate cards", "Boxes, Ladder, Ring or Starburst": "Four chart layouts", "Choose who to show": "Chart Side, Generations, Everyone", "The Key for each layout": "Key for every layout", "Everyone, in one press": "Everyone button", "Hold and drag to link": "Hold and drag to link", "Start my tree from here": "Start my tree from here", "Drop or paste a file": "Drop or paste files", "Working with the Files list": "Files list thumbnails", "Which relatives to show": "Which relatives a link shows", "A refresh keeps your place": "Refresh keeps your place", "Present on a big screen": "Present mode", "Phone comforts": "Phone comforts" };
   function news() { return newsRun().map(function (n) { return "<span>" + (SHORT[n.s.t] || n.s.t) + "</span>"; }).join(" · "); }
 
   /* ---- saved progress ---- */
@@ -366,7 +367,7 @@
     var cs = chapters(), c = cs.filter(function (x) { return x.i === run.c; })[0], p = cs[cs.indexOf(c) - 1];
     if (!p) return picker(); run.c = p.i; run.i = p.steps.length - 1; draw();
   }
-  function finish() { put({ at: null, seen: NEWV }); closeAll(); end(); try { F.toast("Tour finished. Find it again in Settings › General."); } catch (e) {} }
+  function finish() { put({ at: null, seen: NEWV }); closeAll(); end(); try { F.toast("Tour finished. Find it again in Settings › Account."); } catch (e) {} }
 
   function bar(x) {
     if (run.news) { var h = ""; for (var j = 0; j < x.of; j++) h += "<i class=\"" + (j < run.i ? "d" : j === run.i ? "c" : "") + "\" style=\"--p:100%\"></i>"; return "<div class=\"frt-bar\" style=\"--n:" + x.of + "\">" + h + "</div>"; }
