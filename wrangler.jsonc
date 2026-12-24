@@ -24,7 +24,8 @@
   // FAMILY_TITLE, SIDE_A, SIDE_B (and FAMILY_CLAIM_HASH, if a claim link is ever needed) are set in the
   // Cloudflare dashboard, never here: this repository is public. keep_vars above keeps them on every deploy.
   // Once a day: back up each tree whose newest backup is a week old (src/worker.js runBackups, kept in R2).
-  "triggers": { "crons": ["17 3 * * *"] },
+  // Plus 11:07 UTC every morning: birthday, anniversary and memorial reminder emails for accounts that switched them on (src/reminders.js).
+  "triggers": { "crons": ["17 3 * * *", "7 11 * * *"] },
   // Accounts, trees, share links and saved versions.
   "d1_databases": [{ "binding": "DB", "database_name": "family-archive", "database_id": "542ccca6-4e82-40c7-8d27-671495d7736e" }],
   // Files attached to people (stories and documents). 20 MB per account, checked in src/worker.js.

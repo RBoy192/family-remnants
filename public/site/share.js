@@ -142,7 +142,7 @@
     for (var i = 0; i < ps.length; i++) if (ps[i].id === id) return ps[i].n || (ps[i].k || "this person");
     return "someone no longer in the tree";
   }
-  // opens the main Share and Collaborate page with "Invite someone" ready: type who it's for, and the link
+  // opens the main Share with family page with "Invite someone" ready: type who it's for, and the link
   // opens the tree at the card it was started from (members.start)
   window.__shareFrom = function (id) {
     invitePick = { role: "view", start: id, from: true };
@@ -159,7 +159,7 @@
   window.__askFill = function (id) { openShare(id, true); };
 
   // signed out: preview of what each faded side-menu item does (shown instead of a plain "log in" prompt)
-  var PV = {"homes": {"n": "Households", "t": "See who lives where, together", "d": "Group your relatives by home, so a glance shows who shares a roof, a street or a country.", "p": ["Every household as a card, with its members", "Move people between homes as life changes", "Print a Christmas-card address list"], "a": "<svg viewBox=\"0 0 300 190\"><g stroke=\"currentColor\" fill=\"none\"><rect x=\"14\" y=\"14\" width=\"130\" height=\"76\" rx=\"8\" fill=\"var(--paper)\" stroke=\"var(--frame)\"/><rect x=\"156\" y=\"14\" width=\"130\" height=\"76\" rx=\"8\" fill=\"var(--paper)\" stroke=\"var(--frame)\"/><rect x=\"14\" y=\"102\" width=\"130\" height=\"76\" rx=\"8\" fill=\"var(--paper)\" stroke=\"var(--frame)\"/></g><g class=\"s\"><text x=\"26\" y=\"38\" font-size=\"13\" font-weight=\"600\">Oak Lane home</text><text x=\"168\" y=\"38\" font-size=\"13\" font-weight=\"600\">Harbour St flat</text><text x=\"26\" y=\"126\" font-size=\"13\" font-weight=\"600\">The cottage</text></g><g class=\"m\" font-size=\"11\"><text x=\"26\" y=\"58\">Pat, Lee, 2 children</text><text x=\"168\" y=\"58\">Quinn, Blake</text><text x=\"26\" y=\"146\">Rowan</text></g><circle cx=\"30\" cy=\"74\" r=\"5\" fill=\"var(--sblue)\"/><circle cx=\"46\" cy=\"74\" r=\"5\" fill=\"var(--zochre)\"/><circle cx=\"62\" cy=\"74\" r=\"5\" fill=\"var(--leaf)\"/><circle cx=\"172\" cy=\"74\" r=\"5\" fill=\"var(--sblue)\"/><circle cx=\"188\" cy=\"74\" r=\"5\" fill=\"var(--zochre)\"/><circle cx=\"30\" cy=\"162\" r=\"5\" fill=\"var(--zochre)\"/></svg>"}, "gaps": {"n": "Gaps and mistakes", "t": "Find what is missing or looks wrong", "d": "A checklist of holes and slips in your tree, with a one-tap fix beside each.", "p": ["Missing birth dates, parents and photos", "Children born before their parents", "Place names spelled two different ways"], "a": "<div class=\"list\"><div><i style=\"background:#c0392b\"></i>Born before parent: Sample Person</div><div><i style=\"background:var(--zochre)\"></i>No birth year: 4 people</div><div><i style=\"background:var(--zochre)\"></i>\"Springfeld\" and \"Springfield\"</div><div><i></i>No photo: 7 people</div></div>"}, "stats": {"n": "Statistics", "t": "Your family in numbers", "d": "Counts and patterns drawn from your tree, updated as you add people.", "p": ["People per generation, oldest to youngest", "Most common names and birthplaces", "Average lifespan and family size"], "a": "<svg viewBox=\"0 0 300 190\"><g stroke=\"var(--line)\"><path d=\"M20 160H290M20 120H290M20 80H290M20 40H290\"/></g><g fill=\"var(--fern)\"><rect x=\"34\" y=\"120\" width=\"30\" height=\"40\" rx=\"3\"/><rect x=\"82\" y=\"84\" width=\"30\" height=\"76\" rx=\"3\"/><rect x=\"130\" y=\"44\" width=\"30\" height=\"116\" rx=\"3\"/><rect x=\"178\" y=\"70\" width=\"30\" height=\"90\" rx=\"3\"/><rect x=\"226\" y=\"104\" width=\"30\" height=\"56\" rx=\"3\"/></g><g class=\"m\" font-size=\"10\"><text x=\"38\" y=\"177\">Gen 1</text><text x=\"86\" y=\"177\">Gen 2</text><text x=\"134\" y=\"177\">Gen 3</text><text x=\"182\" y=\"177\">Gen 4</text><text x=\"230\" y=\"177\">Gen 5</text></g><text x=\"20\" y=\"22\" class=\"s\" font-size=\"14\" font-weight=\"600\">People per generation</text></svg>"}, "fan": {"n": "Fan chart", "t": "Your ancestors as a fan", "d": "See every generation of your ancestry in one round picture, with your side and your partner’s side in their own colours.", "p": ["Tap any slice to jump to that person", "Switch between half and full circle", "Save it as a picture or poster"], "a": "<svg viewBox=\"0 0 300 170\"><g stroke=\"var(--card)\" stroke-width=\"2\"><path d=\"M150 160L30 160A120 120 0 0 1 65 75Z\" fill=\"var(--sblue)\" opacity=\".35\"/><path d=\"M150 160L65 75A120 120 0 0 1 150 40Z\" fill=\"var(--sblue)\" opacity=\".6\"/><path d=\"M150 160L150 40A120 120 0 0 1 235 75Z\" fill=\"var(--zochre)\" opacity=\".6\"/><path d=\"M150 160L235 75A120 120 0 0 1 270 160Z\" fill=\"var(--zochre)\" opacity=\".35\"/><path d=\"M150 160L60 160A90 90 0 0 1 150 70Z\" fill=\"var(--sblue)\" opacity=\".8\"/><path d=\"M150 160L150 70A90 90 0 0 1 240 160Z\" fill=\"var(--zochre)\" opacity=\".8\"/></g><circle cx=\"150\" cy=\"160\" r=\"32\" fill=\"var(--card)\" stroke=\"var(--frame)\"/><text x=\"150\" y=\"164\" text-anchor=\"middle\" font-size=\"11\" class=\"s\">You</text></svg>"}, "time": {"n": "Timeline", "t": "Family history in date order", "d": "Births, marriages and moves laid out along one line, so you can see what happened when.", "p": ["Filter by branch or by person", "World events beside your own story", "Spot long gaps between generations"], "a": "<svg viewBox=\"0 0 300 190\"><path d=\"M40 16V176\" stroke=\"var(--frame)\" stroke-width=\"2\"/><g fill=\"var(--fern)\"><circle cx=\"40\" cy=\"34\" r=\"6\"/><circle cx=\"40\" cy=\"90\" r=\"6\"/><circle cx=\"40\" cy=\"146\" r=\"6\"/></g><g font-size=\"12\"><text x=\"60\" y=\"30\" font-weight=\"600\">1921</text><text x=\"60\" y=\"86\" font-weight=\"600\">1948</text><text x=\"60\" y=\"142\" font-weight=\"600\">1976</text></g><g class=\"m\" font-size=\"12\"><text x=\"100\" y=\"30\">Born, Sample Person</text><text x=\"100\" y=\"86\">Married, Sample Couple</text><text x=\"100\" y=\"142\">Moved overseas</text><text x=\"60\" y=\"48\" font-size=\"10\">Springfield</text><text x=\"60\" y=\"104\" font-size=\"10\">Harbour Town</text></g></svg>"}, "files": {"n": "Files", "t": "Keep documents with the people they belong to", "d": "Attach photos, certificates and letters to a person, then find them all in one place.", "p": ["Photos, PDFs and scans, up to 20 MB free", "Every file stays linked to its person", "See how much space is left"], "a": "<div class=\"list\"><div>📄 Birth certificate.pdf <span class=\"m\" style=\"margin-left:auto\">Sample Person</span></div><div>🖼 Wedding 1948.jpg <span class=\"m\" style=\"margin-left:auto\">Sample Couple</span></div><div>✉ Letter from the ship.pdf <span class=\"m\" style=\"margin-left:auto\">Sample Person</span></div><div style=\"display:block\"><div style=\"height:6px;border:0;padding:0;background:var(--line);border-radius:3px\"><div style=\"width:35%;height:6px;background:var(--fern);border-radius:3px\"></div></div><div class=\"m\" style=\"margin-top:4px;font-size:11px\">7 MB of 20 MB used</div></div></div>"}, "extras": {"n": "Extras", "t": "More ways to explore", "d": "A shelf of extra views, all drawn from the tree you already have.", "p": ["Map: where your family has lived", "Interviews: questions to ask your elders", "All families: every tree in one place", "How are we related? Find the path between two people"], "a": "<div class=\"list\"><div>Map</div><div>Interviews</div><div>All families</div><div>How are we related?</div></div>"}, "tools": {"n": "Tools", "t": "Look after your tree", "d": "Everything for sharing, importing, tidying and protecting your tree.", "p": ["Share with relatives, view or edit", "Import or export a GEDCOM file", "History and undo, backups, find duplicates", "Print a report or a family book"], "a": "<div class=\"list\"><div><i></i>Share and Collaborate</div><div><i></i>Import or export</div><div><i></i>History and undo</div><div><i></i>Find duplicates</div><div><i></i>Print a report</div><div><i></i>Passphrase lock</div></div>"}};
+  var PV = {"homes": {"n": "Households", "t": "See who lives where, together", "d": "Group your relatives by home, so a glance shows who shares a roof, a street or a country.", "p": ["Every household as a card, with its members", "Move people between homes as life changes", "Print a Christmas-card address list"], "a": "<svg viewBox=\"0 0 300 190\"><g stroke=\"currentColor\" fill=\"none\"><rect x=\"14\" y=\"14\" width=\"130\" height=\"76\" rx=\"8\" fill=\"var(--paper)\" stroke=\"var(--frame)\"/><rect x=\"156\" y=\"14\" width=\"130\" height=\"76\" rx=\"8\" fill=\"var(--paper)\" stroke=\"var(--frame)\"/><rect x=\"14\" y=\"102\" width=\"130\" height=\"76\" rx=\"8\" fill=\"var(--paper)\" stroke=\"var(--frame)\"/></g><g class=\"s\"><text x=\"26\" y=\"38\" font-size=\"13\" font-weight=\"600\">Oak Lane home</text><text x=\"168\" y=\"38\" font-size=\"13\" font-weight=\"600\">Harbour St flat</text><text x=\"26\" y=\"126\" font-size=\"13\" font-weight=\"600\">The cottage</text></g><g class=\"m\" font-size=\"11\"><text x=\"26\" y=\"58\">Pat, Lee, 2 children</text><text x=\"168\" y=\"58\">Quinn, Blake</text><text x=\"26\" y=\"146\">Rowan</text></g><circle cx=\"30\" cy=\"74\" r=\"5\" fill=\"var(--sblue)\"/><circle cx=\"46\" cy=\"74\" r=\"5\" fill=\"var(--zochre)\"/><circle cx=\"62\" cy=\"74\" r=\"5\" fill=\"var(--leaf)\"/><circle cx=\"172\" cy=\"74\" r=\"5\" fill=\"var(--sblue)\"/><circle cx=\"188\" cy=\"74\" r=\"5\" fill=\"var(--zochre)\"/><circle cx=\"30\" cy=\"162\" r=\"5\" fill=\"var(--zochre)\"/></svg>"}, "gaps": {"n": "Missing info and mistakes", "t": "Find what is missing or looks wrong", "d": "A checklist of holes and slips in your tree, with a one-tap fix beside each.", "p": ["Missing birth dates, parents and photos", "Children born before their parents", "Place names spelled two different ways"], "a": "<div class=\"list\"><div><i style=\"background:#c0392b\"></i>Born before parent: Sample Person</div><div><i style=\"background:var(--zochre)\"></i>No birth year: 4 people</div><div><i style=\"background:var(--zochre)\"></i>\"Springfeld\" and \"Springfield\"</div><div><i></i>No photo: 7 people</div></div>"}, "stats": {"n": "Statistics", "t": "Your family in numbers", "d": "Counts and patterns drawn from your tree, updated as you add people.", "p": ["People per generation, oldest to youngest", "Most common names and birthplaces", "Average lifespan and family size"], "a": "<svg viewBox=\"0 0 300 190\"><g stroke=\"var(--line)\"><path d=\"M20 160H290M20 120H290M20 80H290M20 40H290\"/></g><g fill=\"var(--fern)\"><rect x=\"34\" y=\"120\" width=\"30\" height=\"40\" rx=\"3\"/><rect x=\"82\" y=\"84\" width=\"30\" height=\"76\" rx=\"3\"/><rect x=\"130\" y=\"44\" width=\"30\" height=\"116\" rx=\"3\"/><rect x=\"178\" y=\"70\" width=\"30\" height=\"90\" rx=\"3\"/><rect x=\"226\" y=\"104\" width=\"30\" height=\"56\" rx=\"3\"/></g><g class=\"m\" font-size=\"10\"><text x=\"38\" y=\"177\">Gen 1</text><text x=\"86\" y=\"177\">Gen 2</text><text x=\"134\" y=\"177\">Gen 3</text><text x=\"182\" y=\"177\">Gen 4</text><text x=\"230\" y=\"177\">Gen 5</text></g><text x=\"20\" y=\"22\" class=\"s\" font-size=\"14\" font-weight=\"600\">People per generation</text></svg>"}, "fan": {"n": "Fan chart", "t": "Your ancestors as a fan", "d": "See every generation of your ancestry in one round picture, with your side and your partner’s side in their own colours.", "p": ["Tap any slice to jump to that person", "Switch between half and full circle", "Save it as a picture or poster"], "a": "<svg viewBox=\"0 0 300 170\"><g stroke=\"var(--card)\" stroke-width=\"2\"><path d=\"M150 160L30 160A120 120 0 0 1 65 75Z\" fill=\"var(--sblue)\" opacity=\".35\"/><path d=\"M150 160L65 75A120 120 0 0 1 150 40Z\" fill=\"var(--sblue)\" opacity=\".6\"/><path d=\"M150 160L150 40A120 120 0 0 1 235 75Z\" fill=\"var(--zochre)\" opacity=\".6\"/><path d=\"M150 160L235 75A120 120 0 0 1 270 160Z\" fill=\"var(--zochre)\" opacity=\".35\"/><path d=\"M150 160L60 160A90 90 0 0 1 150 70Z\" fill=\"var(--sblue)\" opacity=\".8\"/><path d=\"M150 160L150 70A90 90 0 0 1 240 160Z\" fill=\"var(--zochre)\" opacity=\".8\"/></g><circle cx=\"150\" cy=\"160\" r=\"32\" fill=\"var(--card)\" stroke=\"var(--frame)\"/><text x=\"150\" y=\"164\" text-anchor=\"middle\" font-size=\"11\" class=\"s\">You</text></svg>"}, "time": {"n": "Timeline", "t": "Family history in date order", "d": "Births, marriages and moves laid out along one line, so you can see what happened when.", "p": ["Filter by branch or by person", "World events beside your own story", "Spot long gaps between generations"], "a": "<svg viewBox=\"0 0 300 190\"><path d=\"M40 16V176\" stroke=\"var(--frame)\" stroke-width=\"2\"/><g fill=\"var(--fern)\"><circle cx=\"40\" cy=\"34\" r=\"6\"/><circle cx=\"40\" cy=\"90\" r=\"6\"/><circle cx=\"40\" cy=\"146\" r=\"6\"/></g><g font-size=\"12\"><text x=\"60\" y=\"30\" font-weight=\"600\">1921</text><text x=\"60\" y=\"86\" font-weight=\"600\">1948</text><text x=\"60\" y=\"142\" font-weight=\"600\">1976</text></g><g class=\"m\" font-size=\"12\"><text x=\"100\" y=\"30\">Born, Sample Person</text><text x=\"100\" y=\"86\">Married, Sample Couple</text><text x=\"100\" y=\"142\">Moved overseas</text><text x=\"60\" y=\"48\" font-size=\"10\">Springfield</text><text x=\"60\" y=\"104\" font-size=\"10\">Harbour Town</text></g></svg>"}, "files": {"n": "Files", "t": "Keep documents with the people they belong to", "d": "Attach photos, certificates and letters to a person, then find them all in one place.", "p": ["Photos, PDFs and scans, up to 20 MB free", "Every file stays linked to its person", "See how much space is left"], "a": "<div class=\"list\"><div>📄 Birth certificate.pdf <span class=\"m\" style=\"margin-left:auto\">Sample Person</span></div><div>🖼 Wedding 1948.jpg <span class=\"m\" style=\"margin-left:auto\">Sample Couple</span></div><div>✉ Letter from the ship.pdf <span class=\"m\" style=\"margin-left:auto\">Sample Person</span></div><div style=\"display:block\"><div style=\"height:6px;border:0;padding:0;background:var(--line);border-radius:3px\"><div style=\"width:35%;height:6px;background:var(--fern);border-radius:3px\"></div></div><div class=\"m\" style=\"margin-top:4px;font-size:11px\">7 MB of 20 MB used</div></div></div>"}, "extras": {"n": "Extras", "t": "More ways to explore", "d": "A shelf of extra views, all drawn from the tree you already have.", "p": ["Map: where your family has lived", "Interviews: questions to ask your elders", "All families: every tree in one place", "How are we related? Find the path between two people"], "a": "<div class=\"list\"><div>Map</div><div>Interviews</div><div>All families</div><div>How are we related?</div></div>"}, "tools": {"n": "More", "t": "Look after your tree", "d": "Everything for sharing, importing, tidying and protecting your tree.", "p": ["Share with relatives, view or edit", "Import or export a GEDCOM file", "History and undo, backups, find duplicates", "Print a report or a family book"], "a": "<div class=\"list\"><div><i></i>Share with family</div><div><i></i>Import or export</div><div><i></i>History and undo</div><div><i></i>Find duplicates</div><div><i></i>Print a report</div><div><i></i>Passphrase lock</div></div>"}};
   var lockKey = null;
   var panel = null; // "backups": the same pop-up shows the Backups page
   var lockOpen = false;
@@ -329,7 +329,7 @@
       return;
     }
     if (S.mode === "owner") {
-      heading("Share and Collaborate", S.vault ? "This is a Vault tree. A link below carries the tree's key after the #, so whoever has the whole link can read the whole tree. Send it only to people you trust, and through a private message." : "Pick who you want to share with, then send them the link. Nobody else can find your tree.");
+      heading("Share with family", S.vault ? "This is a Vault tree. A link below carries the tree's key after the #, so whoever has the whole link can read the whole tree. Send it only to people you trust, and through a private message." : "Pick who you want to share with, then send them the link. Nobody else can find your tree.");
       var cards = h("div", { class: "fr-cards" }, [h("p", { class: "fr-note", text: "Loading your links…" })]);
       body.appendChild(cards);
       body.appendChild(h("ol", { class: "fr-steps" }, [
@@ -341,7 +341,7 @@
         body.appendChild(invites());
         body.appendChild(privacyCard());
         if (S.user && /^\/t\//.test(S.base)) body.appendChild(owners());
-      } else body.appendChild(h("div", { class: "fr-card" }, [h("b", { text: "What a Vault tree can't share" }), h("p", { text: "Invites, co-owners, limits on who sees whom, names-only views, suggested changes and comments all need the site to read the tree, so they are off. Photos and files in it are scrambled too. To cut off someone who has a link, replace the tree's key in Tools > Vault." })]));
+      } else body.appendChild(h("div", { class: "fr-card" }, [h("b", { text: "What a Vault tree can't share" }), h("p", { text: "Invites, co-owners, limits on who sees whom, names-only views, suggested changes and comments all need the site to read the tree, so they are off. Photos and files in it are scrambled too. To cut off someone who has a link, replace the tree's key in left menu > Extra-private tree." })]));
       body.appendChild(activityCard());
       if (S.legacyOwner) {
         var own = linkBox(location.origin + S.base);
@@ -388,6 +388,41 @@
     }
   }
 
+  // "Link lasts": Never, 1 day, 7 days, 30 days or a date the owner picks. For a link or invite that already exists
+  // `save(value)` stores the change at once (this is also how a link is extended) and resolves to {expires}.
+  var exSeq = 0;
+  function expiryPicker(iso, save) {
+    var id = "fr-exs" + (++exSeq);
+    var sel = h("select", { class: "fr-exsel", id: id, "aria-label": "Link lasts" }, [["", "Never"], ["day", "1 day"], ["week", "7 days"], ["month", "30 days"], ["date", "Pick a date…"]].map(function (o) { return h("option", { value: o[0], text: o[1] }); }));
+    var tomorrow = new Date(Date.now() + 864e5), pad = function (n) { return (n < 10 ? "0" : "") + n; };
+    var ymd = function (d) { return d.getFullYear() + "-" + pad(d.getMonth() + 1) + "-" + pad(d.getDate()); };
+    var dt = h("input", { type: "date", class: "fr-exdate", "aria-label": "Pick a date…", min: ymd(tomorrow) });
+    var note = h("span", { class: "fr-exnote", role: "status" });
+    var el = h("div", { class: "fr-exrow" }, [h("label", { for: id, text: "Link lasts" }), sel, dt, note]);
+    var fmt = function (t) { try { return new Date(t).toLocaleString([], { dateStyle: "medium", timeStyle: "short" }); } catch (e) { return ""; } };
+    var show = function (when) {
+      var gone = !!when && Date.parse(when) <= Date.now();
+      el.classList.toggle("gone", gone);
+      if (when) { sel.value = "date"; var d = new Date(when); dt.value = ymd(d); dt.min = ymd(gone ? tomorrow : new Date(Math.min(d, tomorrow))); note.textContent = (gone ? "Stopped working " : "Stops working ") + fmt(when) + (gone ? ". Choose a new time to turn it back on." : ""); }
+      else { sel.value = ""; dt.value = ""; note.textContent = ""; }
+      dt.hidden = sel.value !== "date";
+    };
+    var val = function () {
+      if (sel.value === "date") return dt.value ? { expiresAt: new Date(dt.value + "T23:59:59").toISOString() } : null;
+      return sel.value ? { expiresIn: sel.value } : {};
+    };
+    var go = function () {
+      dt.hidden = sel.value !== "date";
+      var v = val(); if (!v || !save) return;
+      note.textContent = "Saving…";
+      save(v).then(function (r) { show(r && r.expires || null); }, function (e) { note.textContent = ""; show(iso); fail(e); });
+    };
+    sel.onchange = function () { dt.hidden = sel.value !== "date"; if (sel.value === "date" && !dt.value) { dt.value = ymd(new Date(Date.now() + 7 * 864e5)); } go(); };
+    dt.onchange = go;
+    show(iso || null);
+    return { el: el, val: val, bad: function () { return !val(); } };
+  }
+
   function card(kind, link, cards, start) {
     var view = kind === "view";
     var title = view ? "Can view" : "Can edit";
@@ -401,23 +436,13 @@
     var hr = null;
     if (!start && !S.vault) hr = hideRow(link ? link.hide : linkHide[kind], link ? function (v) { return post(S.base + "/api/links", withScope({ setHide: true, hide: v })); } : null, true);
     var scopeOf = function () { if (!sc) return {}; if (sc.bad()) { errBox.textContent = "Tick at least one person, or choose Everyone."; return null; } return Object.assign({ scope: sc.get() }, hr ? { hide: hr.get() } : {}); };
-    // "Expires": tick the box to make the link stop working after a day, a week or a month
-    var exSel = h("select", { class: "fr-exsel", "aria-label": "Link lasts" }, [h("option", { value: "day", text: "1 day" }), h("option", { value: "week", text: "1 week" }), h("option", { value: "month", text: "1 month" })]);
-    exSel.value = "week";
-    var exCk = h("input", { type: "checkbox", id: "fr-ex-" + kind + (start || "") });
-    var exNote = h("span", { class: "fr-exnote", role: "status" });
-    var exRow = start ? null : h("div", { class: "fr-exrow" }, [h("label", { for: exCk.id }, [exCk, document.createTextNode(" Link expires after ")]), exSel, exNote]);
-    var exDate = function (iso) { try { return "Stops working " + new Date(iso).toLocaleString([], { dateStyle: "medium", timeStyle: "short" }); } catch (e) { return ""; } };
-    var exVal = function () { return exCk.checked ? exSel.value : null; };
-    if (link && link.expires) { exCk.checked = true; exNote.textContent = exDate(link.expires); }
-    if (exRow && link) {
-      var exSave = function () { exNote.textContent = "Saving…"; post(S.base + "/api/links", withScope({ setExpiry: true, expiresIn: exVal() })).then(function (r) { exNote.textContent = r && r.expires ? exDate(r.expires) : "Never expires"; }, function (e) { exNote.textContent = ""; fail(e); }); };
-      exCk.onchange = exSave; exSel.onchange = function () { if (exCk.checked) exSave(); };
-    }
+    // "Link lasts": Never, 1 day, 7 days, 30 days or a date. An existing link saves a change at once (that is how to extend it).
+    var ex = start ? null : expiryPicker(link && link.expires, link ? function (v) { return post(S.base + "/api/links", withScope(Object.assign({ setExpiry: true }, v))); } : null);
+    var exRow = ex && ex.el, exVal = function () { return ex ? ex.val() : {}; };
     var off = function () { redo(); post(S.base + "/api/links", withScope(), "DELETE").then(function () { loadLinks(cards); }, function (e) { fail(e); loadLinks(cards); }); };
     // "New link" keeps who is included; "Create link" uses what was just picked
-    var create = function () { var ex = scopeOf(); if (!ex) return; ex = Object.assign({}, ex, { expiresIn: exVal() }); linkScope[kind] = null; linkHide[kind] = null; redo(); post(S.base + "/api/links", withScope(ex)).then(function () { loadLinks(cards); }, function (e) { fail(e); loadLinks(cards); }); };
-    var renew = function () { redo(); post(S.base + "/api/links", withScope(Object.assign(link && link.scope ? { scope: link.scope } : {}, link && link.hide ? { hide: link.hide } : {}, { expiresIn: exVal() }))).then(function () { loadLinks(cards); }, function (e) { fail(e); loadLinks(cards); }); };
+    var create = function () { var ex1 = scopeOf(); if (!ex1) return; var ev = exVal(); if (!ev) { errBox.textContent = "Pick a date…"; return; } ex1 = Object.assign({}, ex1, ev); linkScope[kind] = null; linkHide[kind] = null; redo(); post(S.base + "/api/links", withScope(ex1)).then(function () { loadLinks(cards); }, function (e) { fail(e); loadLinks(cards); }); };
+    var renew = function () { var ev = exVal(); if (!ev) { errBox.textContent = "Pick a date…"; return; } redo(); post(S.base + "/api/links", withScope(Object.assign(link && link.scope ? { scope: link.scope } : {}, link && link.hide ? { hide: link.hide } : {}, ev))).then(function () { loadLinks(cards); }, function (e) { fail(e); loadLinks(cards); }); };
     if (!link) return h("div", { class: "fr-card" }, [top, sc ? sc.el : null, hr ? hr.el : null, exRow, h("div", { class: "fr-acts" }, [btn("Create link", create, "pri")])]);
     var box = linkBox(link.url);
     return h("div", { class: "fr-card on" }, [top, box, start ? null : opensLine(link.opens), exRow, sc ? sc.el : null, hr ? hr.el : null, h("div", { class: "fr-acts" }, [copyBtn(box), qrBtn(link.url, kind, start ? personName(start) : null), btn("New link", renew), btn("Turn off", off, "ghost")])]);
@@ -473,7 +498,7 @@
     } catch (e) { cards.textContent = ""; fail(e); }
   }
 
-  // ---- "Who is included": limit a link or invite to some people (worker: src/scope.js) ----
+  // ---- "Which relatives to show": limit a link or invite to some people (worker: src/scope.js) ----
   // scopePicker(ids) -> { el, get() }. ids = list of people, or null for everyone. get() returns null (everyone) or a list.
   // The site does the limiting: people left out are never sent to that link, and when someone with edit access saves,
   // their changes are merged into the full tree so nobody outside the list is lost or changed.
@@ -531,7 +556,7 @@
     return { el: el, count: function () { var n = 0; all.forEach(function (p) { if (on[p.id]) n++; }); return n; }, total: all.length,
       get: function () { var ids = all.filter(function (p) { return on[p.id]; }).map(function (p) { return p.id; }); return ids.length >= all.length ? null : ids; } };
   }
-  // a collapsed "Who is included" row: summary + Change. ids = current list (null = everyone). onSave(ids) is optional: with it the
+  // a collapsed "Which relatives to show" row: summary + Change. ids = current list (null = everyone). onSave(ids) is optional: with it the
   // picker shows a Save button (changing something that exists already); without it the choice is read later with get().
   function scopeRow(ids, onSave) {
     var total = ((window.__tree && window.__tree.state && window.__tree.state.people) || []).filter(function (p) { return p && !p.c; }).length;
@@ -540,7 +565,7 @@
     var note = h("p", { class: "fr-ppnote", role: "status" });
     var label = function () { summary.textContent = cur ? cur.length + " of " + total + " people" : "Everyone"; };
     var change = h("button", { type: "button", class: "fr-all", text: "Change" });
-    var row = h("div", { class: "fr-scoperow" }, [h("b", { text: "Who is included" }), summary, change]);
+    var row = h("div", { class: "fr-scoperow" }, [h("b", { text: "Which relatives to show" }), summary, change]);
     var hint = h("p", { class: "fr-scopehint", text: "People left out are never sent to this link. Not in the page, not hidden, not at all." });
     change.onclick = function () {
       if (pk) { pk = null; box.textContent = ""; change.textContent = "Change"; return; }
@@ -717,19 +742,21 @@
       if (!hit.length) hit = all.filter(function (p) { return p.n.toLowerCase().indexOf(t + " ") === 0; });
       if (hit.length === 1) who.value = hit[0].id;
     });
-    var sc = scopeRow(null), hr = role === "owner" ? null : hideRow(null, null, true);
+    var sc = scopeRow(null), hr = role === "owner" ? null : hideRow(null, null, true), exp = expiryPicker(null, null);
     var go = btn("Create invite", async function () {
       errBox.textContent = "";
+      if (exp.bad()) { errBox.textContent = "Pick a date…"; return; }
       if (sc.bad()) { errBox.textContent = "Tick at least one person, or choose Everyone."; return; }
       if (role === "own" && !who.value) { errBox.textContent = "Pick who they are in the tree, so the site knows which details are theirs."; who.focus(); return; }
+      if (exp.bad()) { errBox.textContent = "Pick a date…"; return; }
       go.disabled = true; go.textContent = "Creating…";
       try {
-        await post(S.base + "/api/members", { label: name.value, role: role, person: role === "own" ? who.value : null, start: start.value || null, scope: sc.get(), hide: hr ? hr.get() : null });
+        await post(S.base + "/api/members", Object.assign({ label: name.value, role: role, person: role === "own" ? who.value : null, start: start.value || null, scope: sc.get(), hide: hr ? hr.get() : null }, exp.val()));
         name.value = ""; await loadMembers(list, true);
       } catch (e) { fail(e); }
       go.disabled = false; go.textContent = "Create invite";
     }, "pri");
-    var f = h("div", { class: "fr-card fr-invite" }, [h("b", { text: pick.start ? "Share from " + personName(pick.start) : "Invite someone" }), h("p", { text: "The link opens the tree straight away, no account needed. Anyone you pass it to gets the same access, so send it only to them. Remove stops it at once." }), name, startRow, roleRadios("frRole", role, function (r) { role = r; sync(); if (r === "own" && !who.value) who.focus(); }), whoRow, sc.el, h("div", { class: "fr-acts" }, [go])]);
+    var f = h("div", { class: "fr-card fr-invite" }, [h("b", { text: pick.start ? "Share from " + personName(pick.start) : "Invite someone" }), h("p", { text: "The link opens the tree straight away, no account needed. Anyone you pass it to gets the same access, so send it only to them. Remove stops it at once." }), name, startRow, roleRadios("frRole", role, function (r) { role = r; sync(); if (r === "own" && !who.value) who.focus(); }), whoRow, sc.el, exp.el, h("div", { class: "fr-acts" }, [go])]);
     sync();
     return f;
   }
@@ -789,6 +816,7 @@
     var head = h("div", { class: "fr-mtop" }, [whoBox, roleSel]);
     var row = h("div", { class: "fr-card fr-mem" + (m.joined ? "" : " wait") + (open ? " on" : "") }, [head]);
     if (box) { row.appendChild(box); var ol = opensLine(m.opens); if (ol) row.appendChild(ol); }
+    if (m.role !== "owner" && m.url) row.appendChild(expiryPicker(m.expires, function (v) { return post(S.base + "/api/members/" + m.id, Object.assign({ setExpiry: true }, v)).then(function (r) { m.expires = r && r.expires || null; return r; }); }).el);
     if (m.role !== "owner") {
       // change where the invite link opens the tree
       var st0 = startSelect(m.start || ""); st0.setAttribute("aria-label", "Where " + title + "'s link opens the tree");
@@ -893,7 +921,7 @@
   }
   // Earlier versions and backups were made readable before the vault was on: scramble each one here with the tree key and send it back
   // (worker vaultOld). Every saved version and backup is kept. Nothing is deleted until every one has been scrambled, so a closed tab
-  // loses nothing: the next time the owner opens the tree, or presses the button in Tools > Vault, it carries on where it stopped.
+  // loses nothing: the next time the owner opens the tree, or presses the button in left menu > Extra-private tree, it carries on where it stopped.
   async function sweepOld(say) {
     var V = window.__frVault, k = await V.treeKey(), failed = 0;
     var get = async function (u) { var r = await fetch(S.base + u, { credentials: "same-origin" }); if (!r.ok) throw err("http_" + r.status); return r; };
@@ -911,7 +939,7 @@
       try { var d = (await (await get("/api/versions/" + vl[j].v)).json()).data; if (d && !d.vault) await put({ kind: "version", v: vl[j].v, enc: await V.sealWith(k, JSON.stringify(d)) }); }
       catch (e) { if (e.code !== "http_404") failed++; }
     }
-    if (failed) throw err("Some earlier copies could not be scrambled yet (" + failed + "). Nothing was deleted. Open Tools > Vault and press Scramble them now to carry on.");
+    if (failed) throw err("Some earlier copies could not be scrambled yet (" + failed + "). Nothing was deleted. Open left menu > Extra-private tree and press Scramble them now to carry on.");
     await put({ done: true });
   }
   // a small progress note while it runs on its own, when an earlier turn-on was interrupted
@@ -920,12 +948,12 @@
     document.body.appendChild(pill);
     sweepOld(function (t, n, total) { pill.firstChild.textContent = t; if (total) pill.lastChild.value = n / total; })
       .then(function () { pill.firstChild.textContent = "Earlier copies are scrambled."; pill.lastChild.remove(); S.vaultOld = 0; setTimeout(function () { pill.remove(); }, 4000); },
-        function (e) { pill.firstChild.textContent = e.message && /\s/.test(e.message) ? e.message : "Some earlier copies are still readable. Open Tools > Vault."; pill.lastChild.remove(); setTimeout(function () { pill.remove(); }, 12000); });
+        function (e) { pill.firstChild.textContent = e.message && /\s/.test(e.message) ? e.message : "Some earlier copies are still readable. Open left menu > Extra-private tree."; pill.lastChild.remove(); setTimeout(function () { pill.remove(); }, 12000); });
   }
   if (S.vault && S.vaultOld && S.mode === "owner" && S.base && !S.coOwner && S.base.indexOf("/t/") === 0) setTimeout(autoSweep, 3000);
   function fillVault() {
     var V = window.__frVault, st = function () { return window.__tree && window.__tree.state; };
-    heading(S.vault ? "Vault is on" : "Vault (end-to-end encrypted)", S.vault
+    heading(S.vault ? "Extra-private tree is on" : "Extra-private tree (Vault, end-to-end encrypted)", S.vault
       ? "This tree is scrambled in your browser, so the site holds only unreadable text. Nobody, including the site's owner, can read it without the passphrase, the recovery key or a share link's key."
       : "Scramble this tree with a key only you hold. The site then can't read it, so a leak, a break-in or a court order at the site can't expose it. Everyone you share it with must be sent the key.");
     if (!V || !V.can) { body.appendChild(h("p", { class: "fr-note", text: "This browser can't do the scrambling here. Open the site on https in a current browser." })); return; }
@@ -1471,6 +1499,39 @@
     EXTRAS.forEach(function (pg) { var b = pg.charAt(0) === "#" ? document.getElementById(pg.slice(1)) : document.querySelector('.side .nav[data-page="' + pg + '"]'); if (b) box.appendChild(b); });
     ex.hidden = !ex.querySelector(".nav[data-page]");
     if (!S.user) markLocked();
+    regroup();
+  }
+
+  // Signed in: the left menu is five plain sections instead of two slide-outs full of tools.
+  //   (top)  Family tree, Households, Timeline, Files (+ Comments, Requests when they exist)
+  //   Explore  Statistics, Fan chart, and the "More to explore" slide-out (Map, Lines of descent, Interviews, All families, How are we related?)
+  //   Check and fix  Missing info and mistakes, Find duplicates, History, Earlier versions
+  //   Share and keep safe  Share with family, Backups, Private tree, Lock
+  //   More (slide-out)  Import and export and anything the rarely used add-ons put there
+  // The buttons keep their ids and data-page values, so shortcuts, the command palette, the tour and Settings > Side menu still find them.
+  // Signed-out visitors keep the old layout (their faded items are previews of what an account unlocks).
+  function regroup() {
+    if (!S.user) return;
+    var pages = document.querySelector(".side .grp.pages"); if (!pages) return;
+    var $i = function (id) { return document.getElementById(id); };
+    var nav = function (pg) { return pages.querySelector('.nav[data-page="' + pg + '"]') || document.querySelector('.side .nav[data-page="' + pg + '"]'); };
+    var head = function (id, text) { var e = $i(id); if (!e) { e = h("h2", { class: "fr-sh", id: id, text: text }); } return e; };
+    var top = ["tree", "homes", "time", "files"].map(nav);
+    var fixed = ["tree", "homes", "time", "files", "stats", "fan", "gaps"].map(nav).concat(["extrasD", "dupB", "bulkB", "histB", "verB", "shareB", "bkB", "vaultB", "lockB", "frShE", "frShC", "frShS"].map($i));
+    // anything else a late add-on put in this list (Comments, Requests, Bulk edit ...) stays under the top group
+    var others = Array.prototype.filter.call(pages.children, function (c) { return fixed.indexOf(c) < 0; });
+    var order = [].concat(top, others,
+      [head("frShE", "Explore"), nav("stats"), nav("fan"), $i("extrasD"),
+       head("frShC", "Check and fix"), nav("gaps"), $i("dupB"), $i("bulkB"), $i("histB"), $i("verB"),
+       head("frShS", "Share and keep safe"), $i("shareB"), $i("bkB"), $i("vaultB"), $i("lockB")]).filter(Boolean);
+    var changed = false;
+    order.forEach(function (n, i) { if (pages.children[i] !== n) { pages.insertBefore(n, pages.children[i] || null); changed = true; } });
+    // a heading with nothing under it (e.g. no backups for a view link) is hidden
+    [["frShE", "stats", "fan", "extrasD"], ["frShC", "gaps", "dupB", "histB", "verB"], ["frShS", "shareB", "bkB", "vaultB", "lockB"]].forEach(function (g) {
+      var hd = $i(g[0]); if (!hd) return;
+      hd.hidden = !g.slice(1).some(function (k) { var e = $i(k) || nav(k); return e && !e.hidden && !e.classList.contains("fr-hide"); });
+    });
+    return changed;
   }
 
   function build() {
@@ -1479,16 +1540,16 @@
     var sp = document.getElementById("saveP");
     if (sp && S.mode !== "local" && /this browser/.test(enText(sp))) sp.textContent = S.mode === "view" ? "This shared tree is view only. Changes you make stay on this device." : "Changes you save here are kept online for everyone who opens this tree.";
 
-    // "Tools and settings" becomes "Tools"
+    // "More" becomes "Tools"
     var sum = tools.querySelector("summary");
-    sum.childNodes.forEach(function (n) { if (n.nodeType === 3 && /Tools and settings/.test(enText(n))) n.textContent = "Tools"; });
+    sum.childNodes.forEach(function (n) { if (n.nodeType === 3 && /More/.test(enText(n))) n.textContent = "More"; });
 
     // Tools holds: Share, light/dark, import/export, history, versions, find duplicates
-    var share = navBtn("shareB", ICON.share, "Share and Collaborate", openShare);
+    var share = navBtn("shareB", ICON.share, "Share with family", openShare);
     if (S.offline) share.classList.add("fr-hide"); // the offline apps have no accounts or links to share
     var order = [share].concat(["xB", "histB", "verB", "dupB"].map(function (id) { return document.getElementById(id); }));
     if (S.mode === "owner" && !S.offline) order.splice(2, 0, navBtn("bkB", ICON.backup, "Backups", openBackups));
-    if (S.mode === "owner" && !S.offline && S.base && !S.coOwner && S.base.indexOf("/t/") === 0) order.splice(S.vault ? 2 : 3, 0, navBtn("vaultB", ICON.lock, S.vault ? "Vault (on)" : "Vault", openVaultPanel));
+    if (S.mode === "owner" && !S.offline && S.base && !S.coOwner && S.base.indexOf("/t/") === 0) order.splice(S.vault ? 2 : 3, 0, navBtn("vaultB", ICON.lock, S.vault ? "Extra-private tree (on)" : "Extra-private tree", openVaultPanel));
     if (S.mode === "owner" && !S.offline && S.base && !S.coOwner && !S.vault && S.base.indexOf("/t/") === 0) order.splice(3, 0, navBtn("lockB", ICON.lock, S.plock ? "Lock this tree (on)" : "Lock this tree", openLockPanel));
     order.forEach(function (el) { if (el) tools.appendChild(el); });
     // light/dark lives in Settings (Appearance); birthdays live on the Statistics page
@@ -1503,11 +1564,12 @@
     tools.classList.add("fr-tools");
     // Extras (slide-out, star) sits just above Tools: Kids view, Map, Interviews and All families
     if (pages) {
-      var ex = h("details", { class: "more fr-tools fr-extras", id: "extrasD" }, [h("summary", { class: "nav", html: ICON.star + "Extras" + '<span class="chev" aria-hidden="true">›</span>' })]);
+      var ex = h("details", { class: "more fr-tools fr-extras", id: "extrasD" }, [h("summary", { class: "nav", html: ICON.star + "More to explore" + '<span class="chev" aria-hidden="true">›</span>' })]);
       try { ex.open = localStorage.getItem("family-archive-extras") !== "shut"; } catch (e) { ex.open = true; }
       ex.addEventListener("toggle", function () { try { localStorage.setItem("family-archive-extras", ex.open ? "open" : "shut"); } catch (e) {} });
       pages.parentNode.insertBefore(ex, tools);
       fillExtras();
+      window.addEventListener("fr-late", regroup);
       // add-on scripts (map, interviews, kids view) put their buttons in the pages list later; move them in as they arrive
       new MutationObserver(fillExtras).observe(pages, { childList: true });
     }
@@ -1999,13 +2061,20 @@
     return out;
   }
   function has(o, k) { return Object.prototype.hasOwnProperty.call(o, k); }
-  function merge3(b, m, t) {
+  // <merge-core>
+  // Three-way merge of the tree: b = the copy both sides started from, m = this page, t = the site's newer copy.
+  // Each fact (a person's field, a family, a log line) merges on its own, so edits to different facts never collide.
+  // When both sides changed the SAME fact to different values, this page's value stays (so saving never stalls) and the
+  // clash is written to cs, if given, so the person can pick (the "Two versions of this fact" screen). Nothing is dropped
+  // without being reported: a change on one side that the other side removed is kept.
+  function merge3(b, m, t, path, cs) {
     if (same(m, b)) return t;
     if (same(t, b) || same(m, t)) return m;
+    path = path || [];
     if (isObj(m) && isObj(t)) {
       var bb = isObj(b) ? b : {}, out = {}, k;
-      for (k in t) if (has(t, k)) { var r = merge3(bb[k], m[k], t[k]); if (r !== undefined) out[k] = r; }
-      for (k in m) if (has(m, k) && !has(t, k)) { var r2 = merge3(bb[k], m[k], undefined); if (r2 !== undefined) out[k] = r2; }
+      for (k in t) if (has(t, k)) { var r = merge3(bb[k], m[k], t[k], path.concat([["o", k]]), cs); if (r !== undefined) out[k] = r; }
+      for (k in m) if (has(m, k) && !has(t, k)) { var r2 = merge3(bb[k], m[k], undefined, path.concat([["o", k]]), cs); if (r2 !== undefined) out[k] = r2; }
       return out;
     }
     if (Array.isArray(m) && Array.isArray(t)) {
@@ -2014,7 +2083,7 @@
         var list = [], seen = {};
         t.forEach(function (x) {
           var k = keyOf(x); seen[k] = 1;
-          if (has(M, k)) list.push(merge3(B[k], M[k], x));
+          if (has(M, k)) list.push(merge3(B[k], M[k], x, path.concat([["a", k]]), cs));
           else if (!(has(B, k) && same(B[k], x))) list.push(x); // new there, or changed there after being removed here: keep it
         });
         m.forEach(function (x) {
@@ -2025,9 +2094,124 @@
         return list;
       }
     }
-    return m; // both changed the very same thing: the change made on this page wins
+    if (cs) cs.push({ path: path, base: b, mine: m, theirs: t });
+    return m; // both changed the very same thing: the change made on this page stays until someone picks
   }
+  // walk a conflict path (["o", key] into an object, ["a", key] into a list of people/families/log lines)
+  function pathGet(root, path) {
+    var cur = root;
+    for (var i = 0; i < path.length; i++) {
+      var st = path[i];
+      if (st[0] === "o") { if (!isObj(cur) || !has(cur, st[1])) return { ok: false }; cur = cur[st[1]]; }
+      else { if (!Array.isArray(cur)) return { ok: false }; var hit; for (var j = 0; j < cur.length; j++) if (keyOf(cur[j]) === st[1]) { hit = cur[j]; break; } if (hit === undefined) return { ok: false }; cur = hit; }
+    }
+    return { ok: true, value: cur };
+  }
+  // put val (undefined = remove) at path in root; false when the thing it sits in is gone
+  function pathSet(root, path, val) {
+    if (!path.length) return false;
+    var par = pathGet(root, path.slice(0, -1)); if (!par.ok) return false;
+    var c = par.value, last = path[path.length - 1];
+    if (last[0] === "o") { if (!isObj(c)) return false; if (val === undefined) delete c[last[1]]; else c[last[1]] = val; return true; }
+    if (!Array.isArray(c)) return false;
+    for (var j = 0; j < c.length; j++) if (keyOf(c[j]) === last[1]) { if (val === undefined) c.splice(j, 1); else c[j] = val; return true; }
+    if (val !== undefined) c.push(val);
+    return true;
+  }
+  // "Keep both" for text: the two values one after the other (a short value joins with " / ", long notes on separate lines)
+  function bothValue(a, b) {
+    if (typeof a !== "string" || typeof b !== "string") return undefined;
+    if (!a) return b; if (!b) return a;
+    if (a.indexOf(b) >= 0) return a; if (b.indexOf(a) >= 0) return b;
+    return a + (a.length > 40 || b.length > 40 || /\n/.test(a + b) ? "\n\n" : " / ") + b;
+  }
+  // </merge-core>
   var copy = function (x) { return JSON.parse(JSON.stringify(x)); };
+
+  // ---- "Two versions of this fact": when two people changed the same fact, ask which to keep ----
+  // The page's own value stays on screen (so saving never stalls); the other value waits here, kept on this device,
+  // until someone picks: keep mine, keep theirs, or keep both (text only). Nothing is lost before they choose.
+  var lastEditAt = 0;
+  var cflt = (function () {
+    var KEY = "family-remnants-conflicts-" + (S.base || ""), list = [], box = null, veil = null, changed = null, listeners = [];
+    try { list = (JSON.parse(localStorage.getItem(KEY) || "[]") || []).filter(function (c) { return c && Array.isArray(c.path); }); } catch (e) { list = []; }
+    function save() { try { if (list.length) localStorage.setItem(KEY, JSON.stringify(list)); else localStorage.removeItem(KEY); } catch (e) {} }
+    function notify() { save(); listeners.forEach(function (f) { try { f(); } catch (e) {} }); }
+    var LBL = { n: "Name", k: "Known as", ns: "Other spellings", s: "Sex", b: "Birth date", pl: "Birth place", dd: "Death date", dp: "Death place", nt: "Notes", st: "Status" };
+    function who(c) {
+      var st = window.__tree && window.__tree.state, p0 = c.path[0], p1 = c.path[1], f = c.path[2];
+      if (p0 && p0[1] === "people" && p1 && p1[0] === "a") {
+        var id = p1[1].slice(1), p = null; ((st && st.people) || []).forEach(function (x) { if (x && x.id === id) p = x; });
+        return { name: p && p.n && !p.u ? p.n : "Someone in the tree", field: f ? (LBL[f[1]] || f[1]) : "Details" };
+      }
+      return { name: p0 && p0[1] === "fams" ? "A family" : "The tree", field: (c.path[c.path.length - 1] || [])[1] ? (LBL[c.path[c.path.length - 1][1]] || String(c.path[c.path.length - 1][1])) : "Details" };
+    }
+    function val(c, k) { return has(c, k) ? c[k] : undefined; }
+    function fmt(v) { if (v === undefined || v === null || v === "") return null; if (typeof v === "string") return v; var t = JSON.stringify(v); return t.length > 180 ? t.slice(0, 177) + "…" : t; }
+    function when(at) { var d = new Date(at); return at && !isNaN(d) ? d.toLocaleString(undefined, { day: "numeric", month: "short", hour: "numeric", minute: "2-digit" }) : ""; }
+    function drop(c) { var i = list.indexOf(c); if (i >= 0) list.splice(i, 1); }
+    function pick(c, how) {
+      var tr = window.__tree, st = tr && tr.state;
+      if (st) {
+        var next = copy(st), v = how === "theirs" ? val(c, "theirs") : how === "both" ? bothValue(val(c, "mine"), val(c, "theirs")) : val(c, "mine");
+        if (pathSet(next, c.path, v === undefined ? undefined : copy(v))) { tr.replace(next); if (changed) changed(); }
+      }
+      drop(c); notify(); render();
+    }
+    function side(title, text, by, at) {
+      var shown = fmt(text);
+      return h("div", { class: "fr-cv-side" }, [
+        h("div", { class: "fr-cv-h", text: title }),
+        h("div", { class: "fr-cv-val" + (shown === null ? " none" : ""), text: shown === null ? "(removed)" : shown }),
+        h("div", { class: "fr-cv-by", text: (by + (when(at) ? " · " + when(at) : "")) })
+      ]);
+    }
+    function card(c) {
+      var w = who(c), mine = val(c, "mine"), theirs = val(c, "theirs");
+      var acts = [btn("Keep mine", function () { pick(c, "mine"); }), btn("Keep theirs", function () { pick(c, "theirs"); })];
+      if (bothValue(mine, theirs) !== undefined) acts.push(btn("Keep both", function () { pick(c, "both"); }));
+      return h("div", { class: "fr-cv-card" }, [
+        h("div", { class: "fr-cv-what" }, [h("b", { text: w.name }), h("span", { text: " · " + w.field })]),
+        h("div", { class: "fr-cv-cols" }, [side("Your version", mine, "You", c.myAt), side("Their version", theirs, c.by || "Someone else", c.at)]),
+        h("div", { class: "fr-acts" }, acts)
+      ]);
+    }
+    function close() { if (veil) { veil.remove(); veil = null; document.removeEventListener("keydown", key); } }
+    function key(e) { if (e.key === "Escape") close(); }
+    function render() {
+      if (!list.length) { close(); return; }
+      if (!veil) {
+        box = h("div", { class: "fr-box fr-cvbox", role: "dialog", "aria-modal": "true", "aria-label": "Two versions of this fact" });
+        veil = h("div", { class: "fr-modal fr-cv", onclick: function (e) { if (e.target === veil) close(); } }, [box]);
+        document.body.appendChild(veil); document.addEventListener("keydown", key);
+        requestAnimationFrame(function () { requestAnimationFrame(function () { if (veil) veil.classList.add("open"); }); });
+      }
+      box.textContent = "";
+      box.appendChild(h("button", { type: "button", class: "fr-x", "aria-label": "Close", text: "✕", onclick: close }));
+      box.appendChild(h("h2", { text: "Two versions of this fact" }));
+      box.appendChild(h("p", { class: "fr-intro", text: "You and someone else changed this at the same time. Pick which to keep. Nothing is lost until you choose." }));
+      list.forEach(function (c) { box.appendChild(card(c)); });
+      box.appendChild(h("div", { class: "fr-acts" }, [btn("Decide later", close)]));
+    }
+    return {
+      count: function () { return list.length; },
+      open: render,
+      onChange: function (f) { listeners.push(f); },
+      onEdit: function (f) { changed = f; },
+      // cs from merge3, who/when the other version came from
+      add: function (cs, info) {
+        cs.forEach(function (c) {
+          var rec = { path: c.path, by: info.by || "", at: info.at || "", myAt: info.myAt || 0 };
+          if (c.mine !== undefined) rec.mine = c.mine; if (c.theirs !== undefined) rec.theirs = c.theirs;
+          var same1 = null; list.forEach(function (o) { if (JSON.stringify(o.path) === JSON.stringify(c.path)) same1 = o; });
+          if (same1) { var keep = has(same1, "mine") ? same1.mine : undefined; drop(same1); if (keep !== undefined) rec.mine = keep; else delete rec.mine; } // the first "mine" stays the one that was really typed here
+          list.push(rec);
+        });
+        notify(); render();
+      },
+      describe: function (info) { list.forEach(function (c) { if (!c.by) c.by = info.by || ""; if (!c.at) c.at = info.at || ""; }); notify(); if (veil) render(); },
+    };
+  })();
 
   var live = null;
   if (S.base && (S.mode === "owner" || S.mode === "edit" || S.mode === "view" || S.mode === "own")) live = (function () {
@@ -2041,6 +2225,14 @@
       // "own details" members: the site kept only the changes their role allows; take its copy, keep any newer edits
       take: function (j, sent) { server = copy(sent); incoming = { version: j.version, data: j.data, by: "", force: true }; apply(); },
       now: function () { clearTimeout(timer); ask(); },
+      srv: function () { return server; },
+      tell: function (t) { tell(t); },
+      // a draft left on this device from before the tree moved on (edits made offline, reopened after others saved): merge it into the newest copy
+      rebase: function (d) {
+        var cs = [], merged = copy(merge3(d.srv, d.data, window.__tree.state, [], cs));
+        window.__tree.replace(merged);
+        return cs;
+      },
     };
     window.addEventListener("input", function () { typedAt = Date.now(); }, true);
     window.addEventListener("pointerdown", function () { down = true; }, true);
@@ -2075,7 +2267,7 @@
       if (j.version <= S.version && !j.force) return;
       var theirs; try { theirs = JSON.parse(j.data); } catch (e) { return; }
       var base = server;
-      var merged = copy(merge3(base, window.__tree.state, theirs));
+      var cs = [], merged = copy(merge3(base, window.__tree.state, theirs, [], cs));
       var fix = function (snap) { try { return JSON.stringify(merge3(base, JSON.parse(snap), theirs)); } catch (e) { return snap; } };
       server = theirs; S.version = j.version;
       keepOffline(j.version, String(j.data));
@@ -2083,6 +2275,7 @@
       finally { me.applied(j); } // keep syncing even if the page trips while redrawing
       var msg = j.force ? "You can change only your own details, your husband or wife, and your children. That change was put back." : whatChanged(base, theirs, j.by);
       setTimeout(function () { tell(msg); }, 60); // after the redraw has put the Synced pill back
+      if (cs.length && !j.force) cflt.add(cs, { by: j.by, at: j.at, myAt: lastEditAt });
     }
     document.addEventListener("visibilitychange", function () { if (!document.hidden) me.now(); });
     window.addEventListener("focus", function () { me.now(); });
@@ -2156,13 +2349,17 @@
 
     var setItem = ls.setItem.bind(ls), removeItem = ls.removeItem.bind(ls), setItemAny = Storage.prototype.setItem, removeItemAny = Storage.prototype.removeItem; // the bound pair writes to localStorage only: sessionStorage must go through the originals
     var getState = function () { return window.__tree ? window.__tree.state : null; }; // the page's tree
-    var draft = function () { try { setItem(LS, JSON.stringify({ base: curBase, data: getState(), dirty: 1 })); } catch (e) {} };
+    var draft = function () {
+      var o = { base: curBase, data: getState(), dirty: 1, at: lastEditAt };
+      // the copy of the site's tree this one grew from: lets edits made offline be merged into a newer tree after a reload, not dropped
+      try { setItem(LS, JSON.stringify(Object.assign({ srv: live ? live.srv() : undefined }, o))); } catch (e) { try { setItem(LS, JSON.stringify(o)); } catch (e2) {} }
+    };
     Storage.prototype.setItem = function (k, v) {
-      if (this === ls && DRAFT_KEYS.indexOf(k) >= 0) { LS = k; pending = true; draft(); schedule(); return; }
+      if (this === ls && DRAFT_KEYS.indexOf(k) >= 0) { LS = k; pending = true; lastEditAt = Date.now(); draft(); schedule(); return; }
       return setItemAny.call(this, k, v);
     };
     Storage.prototype.removeItem = function (k) {
-      if (this === ls && DRAFT_KEYS.indexOf(k) >= 0) { LS = k; pending = true; draft(); schedule(); return; } // undo back to the start is still a change
+      if (this === ls && DRAFT_KEYS.indexOf(k) >= 0) { LS = k; pending = true; lastEditAt = Date.now(); draft(); schedule(); return; } // undo back to the start is still a change
       return removeItemAny.call(this, k);
     };
     function schedule() { if (stuck) return; show(navigator.onLine === false ? "Offline. Changes kept on this device" : "Saving…", navigator.onLine === false ? "off" : "busy"); clearTimeout(timer); timer = setTimeout(sync, 700); }
@@ -2203,15 +2400,27 @@
       if (again && !stuck) { clearTimeout(timer); timer = setTimeout(sync, 300); }
     }
 
+    // The pill says one of four things: Synced, Saving, Offline, or Needs attention (a failed save, or two versions of a fact waiting for a choice)
     function show(text, kind, reload) {
       label = text; tone = kind; canReload = !!reload;
       if (!pill) return;
+      var n = cflt.count(), warn = n && (kind === "ok" || kind === "off" || kind === "busy");
+      if (warn) kind = "warn";
       pill.className = "fr-sync " + kind;
       pill.innerHTML = "";
       pill.appendChild(h("span", { class: "fr-dot", "aria-hidden": "true" }));
+      if (warn) {
+        pill.appendChild(h("b", { text: "Needs attention" }));
+        pill.appendChild(h("button", { type: "button", text: "Review", onclick: function () { cflt.open(); } }));
+        return;
+      }
+      if (kind === "bad") { pill.appendChild(h("b", { text: "Needs attention" })); pill.appendChild(document.createTextNode(" · ")); }
       pill.appendChild(document.createTextNode(text));
       if (reload) pill.appendChild(h("button", { type: "button", text: "Reload", onclick: function () { location.reload(); } }));
     }
+    cflt.onChange(function () { show(label, tone, canReload); });
+    // a pick on the "Two versions" screen is a change like any other: save it
+    cflt.onEdit(function () { pending = true; lastEditAt = Date.now(); draft(); schedule(); });
     function place() {
       var st = document.getElementById("stage");
       if (!st || st.querySelector(".fr-sync")) return;
@@ -2230,6 +2439,21 @@
         var d = null; try { d = JSON.parse(ls.getItem(k) || "null"); } catch (e) {}
         if (d && d.base === curBase && d.data && !pending) { LS = k; pending = true; schedule(); }
       });
+      // edits kept from an older copy of the tree (made offline, then others saved before this page opened again):
+      // merge them into the newest copy instead of dropping them, and ask about any fact both sides changed
+      var old = window.__frStale; window.__frStale = null;
+      if (old && live && old.srv && old.data && !pending && window.__tree) {
+        LS = old.key || LS;
+        var cs = []; try { cs = live.rebase(old); } catch (e) { cs = null; }
+        if (cs) {
+          pending = true; lastEditAt = old.at || lastEditAt; draft(); schedule();
+          live.tell("Your changes from before were added to the latest tree");
+          if (cs.length) {
+            cflt.add(cs, { by: "", at: "", myAt: old.at || 0 });
+            fetch(S.base + "/api/latest?v=0", { credentials: "same-origin", cache: "no-store" }).then(function (r) { return r.ok ? r.json() : null; }).then(function (j) { if (j && j.version === S.version) cflt.describe({ by: j.by, at: j.at }); }, function () {});
+          }
+        }
+      }
     }
     window.addEventListener("beforeunload", function (e) {
       if (!pending && !busy && !again) return;

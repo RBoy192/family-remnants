@@ -365,7 +365,7 @@
     var src = document.querySelector(".grp.reach");
     if (!src) return null;
     var pv = document.createElement("div");
-    pv.className = "pm-vis"; pv.id = "pmVis"; pv.hidden = true; pv.setAttribute("role", "group"); pv.setAttribute("aria-label", "Visibility");
+    pv.className = "pm-vis"; pv.id = "pmVis"; pv.hidden = true; pv.setAttribute("role", "group"); pv.setAttribute("aria-label", "How much to show");
     var cl = src.cloneNode(true);
     [cl].concat([].slice.call(cl.querySelectorAll("[id]"))).forEach(function (e) { e.removeAttribute("id"); });
     var r = cl.querySelector("#visR, .rhd button"); if (r) r.setAttribute("data-pmvr", "1");
@@ -393,7 +393,7 @@
       '<button type="button" data-pm="next" aria-label="Next" title="Next">' + ICON.next + '</button><span class="pm-n" id="pmN"></span><span class="pm-sep"></span>' +
       '<button type="button" data-pm="all" title="Whole tree">' + ICON.all + '<span class="pm-t">Whole tree</span></button>' +
       '<button type="button" data-pm="speed" title="How long each person stays on screen"><span class="pm-t">Speed:</span> <span>' + sp[1] + '</span></button><span class="pm-sep"></span></span>' +
-      '<button type="button" class="pm-visb" data-pm="vis" aria-expanded="false" aria-controls="pmVis" title="Choose how many people show"><span class="pm-t">Visibility</span><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12z"/></svg></button><span class="pm-sep pm-visb"></span>' +
+      '<button type="button" class="pm-visb" data-pm="vis" aria-expanded="false" aria-controls="pmVis" title="Choose how many people show"><span class="pm-t">How much</span><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12z"/></svg></button><span class="pm-sep pm-visb"></span>' +
       '<button type="button" data-pm="exit" title="Exit">' + ICON.x + '<span class="pm-t">Exit</span></button>';
   }
   function pmStart() {
