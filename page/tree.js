@@ -132,7 +132,7 @@ const jumpIds = () => (Array.isArray(state.jump) ? state.jump : [state.start, st
 /* Branch quick links: the relatives shown under "Branches" come from the BRANCH_LINKS dashboard variable (JSON: {"s":[[name,label,nickname?],...],"z":[...],"d":default name}), so no real names live in the public code. Empty when the variable is not set. */
 const BRL = (() => { try { const v = JSON.parse(NM.br || "null"); return v && typeof v === "object" ? v : {}; } catch (e) { return {}; } })();
 const brList = (a) => (Array.isArray(a) ? a : []).filter(e => Array.isArray(e) && typeof e[0] === "string" && typeof e[1] === "string");
-/* Tolerant name match for Branches: exact name first, then names that start with (or contain) the listed name, ignoring case, so "Ali Asghar" finds "Ali Asghar Mahallati". */
+/* Tolerant name match for Branches: exact name first, then names that start with (or contain) the listed name, ignoring case. */
 const brFind = (n, nick) => {
   const q = String(n).trim().toLowerCase(); if (!q) return undefined;
   const ok = p => (children(p.id).length || parents(p.id).length), nm = p => String(p.n || '').toLowerCase();
