@@ -389,3 +389,8 @@ html.fr-lite.fr-ppsel #drawer .rel.docs{display:block!important}
 #setp-acct .fr-arow a.btn.ghost{color:var(--fern);font-weight:600}
 @media(max-width:420px){#modal .setabs button{padding:9px 3px 10px;font-size:11px}}
 .fr-box.fr-pvbox .fr-pvbadge{margin-inline-end:44px}
+
+/* link open log: per-link line and the Link activity card */
+.fr-opens{margin:6px 0 0;font-size:12.5px;color:var(--mute,#6b6b6b)}
+.fr-card.fr-act .fr-actlist{list-style:none;margin:10px 0 0;padding:0;display:flex;flex-direction:column;gap:4px;font-size:13px;max-height:220px;overflow:auto}
+.fr-card.fr-act .fr-actlist li{display:flex;flex-wrap:wrap;gap:0 6px}
