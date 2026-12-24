@@ -32,6 +32,9 @@
     "html.easy .btn,html.easy .seg button,html.easy .zb,html.easy .tb-pill,html.easy .ctx button,html.easy .fr-box .btn{min-height:48px}" +
     "html.easy .zb{min-width:48px}" +
     "html.easy input[type=text],html.easy input[type=search],html.easy input[type=email],html.easy input[type=password],html.easy select,html.easy textarea{min-height:46px}" +
+    "html.easy .tb-pill{height:48px;border-radius:24px}html.easy #tbIn{top:16px}html.easy #tbEv{top:74px}html.easy #apBtn{height:48px;border-radius:24px;top:132px;font-size:15px;padding:0 18px 0 14px}" +
+    "@media(max-width:900px){html.easy #tbIn{top:10px}html.easy #tbEv{top:68px}}" +
+    "html.easy #stage:has(#tbPr) .hint{left:320px}" +
     "html.easy #pmB,html.easy #vtB,html.easy #tsB,html.easy #frShE{display:none!important}" +
     ".fr-easyq{position:fixed;left:12px;right:12px;bottom:84px;z-index:96;max-width:440px;margin:0 auto;background:var(--card);color:var(--ink);border:1px solid var(--frame,var(--line));border-radius:16px;padding:16px;box-shadow:0 10px 34px rgba(0,0,0,.22);font:16px/1.4 Inter,system-ui,sans-serif}" +
     ".fr-easyq b{display:block;font:600 19px/1.3 'Source Serif 4',Georgia,serif;margin-bottom:6px}" +
