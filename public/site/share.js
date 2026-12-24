@@ -1492,7 +1492,7 @@
     document.querySelectorAll(LOCKED).forEach(function (b) { b.setAttribute("aria-disabled", "true"); b.setAttribute("title", "See what this does"); });
   }
 
-  var EXTRAS = ["map", "interview", "all", "#relB"];
+  var EXTRAS = ["map", "interview", "research", "all", "#relB"];
   function fillExtras() {
     var ex = document.getElementById("extrasD"); if (!ex) return;
     var box = ex.querySelector(":scope > .fr-slide") || ex;

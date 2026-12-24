@@ -22,6 +22,9 @@ function canon(v) {
   return JSON.stringify(v === undefined ? null : v);
 }
 const same = (a, b) => canon(a) === canon(b);
+// private research notes (p.rn) are never sent to "own details" relatives, so what they send back never has them:
+// compare people without them and keep the stored notes as they were
+const noRn = (p) => { if (!p || typeof p !== "object" || p.rn === undefined) return p; const { rn, ...rest } = p; return rest; };
 const famKey = (f) => (f && Array.isArray(f.p) ? f.p.map(String).sort().join("|") : "");
 
 export function ownScope(cur, me) {
@@ -87,9 +90,9 @@ export function ownMerge(cur, inc, me) {
   for (const p of cur.people) {
     if (!p || typeof p.id !== "string") { people.push(p); continue; }
     const n = I.get(p.id);
-    if (!A.has(p.id)) { if (!n || !same(n, p)) trimmed = true; people.push(p); continue; }
+    if (!A.has(p.id)) { if (!n || !same(n, noRn(p))) trimmed = true; people.push(p); continue; }
     if (!n) { if (canDrop(p.id)) dropped.add(p.id); else { trimmed = true; people.push(p); } continue; }
-    people.push(fixParents({ ...n, id: p.id }, p));
+    { const q = fixParents({ ...n, id: p.id }, p); delete q.rn; if (p.rn !== undefined) q.rn = p.rn; people.push(q); }
   }
   for (const id of fresh) people.push(fixParents({ ...I.get(id) }, null));
 
