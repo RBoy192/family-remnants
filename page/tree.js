@@ -3764,7 +3764,8 @@ function homesView2() {
   const S = P.get(state.start), Z = P.get(state.wife);
   const groups = [['s', S], ['z', Z]].map(([k, who]) => [who ? first(who) + "'s side" : '', BR[k].map(([n, t, nk]) => { const p = brFind(n, nk); return p ? [p.id, t] : null; }).filter(Boolean)]).filter(g => g[1].length);
   if (!P.has(ui.branch) && groups.length) ui.branch = groups[0][1][0][0];
-  const picker = `<div class="hpick">${groups.map(([t, list]) => `<div class="hpg"><span>${esc(t)}</span><div class="chips">${list.map(([id, l]) => `<button class="chip${ui.branch === id ? ' on' : ''}" type="button" data-branch="${id}">${esc(l)}</button>`).join('')}</div></div>`).join('')}</div>`;
+  const brWhy = NM.bd && !groups.length ? `<p class="muted" style="margin:8px 0">Branches are empty: ${!BRL.s && !BRL.z ? 'the BRANCH_LINKS variable was not received or is not valid JSON' : (BR.s.length + BR.z.length ? 'none of the ' + (BR.s.length + BR.z.length) + ' listed names matched a person in this tree' : 'BRANCH_LINKS has no names listed')}.</p>` : '';
+  const picker = `<div class="hpick">${groups.map(([t, list]) => `<div class="hpg"><span>${esc(t)}</span><div class="chips">${list.map(([id, l]) => `<button class="chip${ui.branch === id ? ' on' : ''}" type="button" data-branch="${id}">${esc(l)}</button>`).join('')}</div></div>`).join('')}</div>${brWhy}`;
   const id = ui.branch, p = P.get(id); if (!p) return `<div class="crumb">Households</div><div class="head"><div><h1>Households</h1></div></div>${picker}`;
   const ps = partners(id).map(([q]) => P.get(q)).filter(Boolean), title = [p, ...ps.slice(0, 1)].map(label).join(' & ');
   const gens = [], seen = new Set([id]); let fr = [id];
