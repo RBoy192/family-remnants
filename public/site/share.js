@@ -342,6 +342,7 @@
         body.appendChild(privacyCard());
         if (S.user && /^\/t\//.test(S.base)) body.appendChild(owners());
       } else body.appendChild(h("div", { class: "fr-card" }, [h("b", { text: "What a Vault tree can't share" }), h("p", { text: "Invites, co-owners, limits on who sees whom, names-only views, suggested changes and comments all need the site to read the tree, so they are off. Photos and files in it are scrambled too. To cut off someone who has a link, replace the tree's key in Tools > Vault." })]));
+      body.appendChild(activityCard());
       if (S.legacyOwner) {
         var own = linkBox(location.origin + S.base);
         body.appendChild(h("div", { class: "fr-card" }, [h("b", { text: "Your owner link" }),
@@ -417,7 +418,7 @@
     var renew = function () { redo(); post(S.base + "/api/links", withScope(Object.assign(link && link.scope ? { scope: link.scope } : {}, { expiresIn: exVal() }))).then(function () { loadLinks(cards); }, function (e) { fail(e); loadLinks(cards); }); };
     if (!link) return h("div", { class: "fr-card" }, [top, sc ? sc.el : null, exRow, h("div", { class: "fr-acts" }, [btn("Create link", create, "pri")])]);
     var box = linkBox(link.url);
-    return h("div", { class: "fr-card on" }, [top, box, exRow, sc ? sc.el : null, h("div", { class: "fr-acts" }, [copyBtn(box), qrBtn(link.url, kind, start ? personName(start) : null), btn("New link", renew), btn("Turn off", off, "ghost")])]);
+    return h("div", { class: "fr-card on" }, [top, box, start ? null : opensLine(link.opens), exRow, sc ? sc.el : null, h("div", { class: "fr-acts" }, [copyBtn(box), qrBtn(link.url, kind, start ? personName(start) : null), btn("New link", renew), btn("Turn off", off, "ghost")])]);
   }
 
   function oldFromLinks(from, cards) {
@@ -457,7 +458,7 @@
   async function loadLinks(cards) {
     try {
       var r = await fetch(S.base + "/api/links", { credentials: "same-origin" }); if (!r.ok) throw err("http_" + r.status);
-      var j = await r.json(); cards.textContent = "";
+      var j = await r.json(); cards.textContent = ""; S.openLogOff = !!j.logOff;
       if (S.vault) { // a Vault link carries the tree's key after the "#" (never sent to the site)
         var kk = await window.__frVault.linkKey();
         ["view", "edit"].forEach(function (m) { if (j[m]) j[m].url += "#k=" + kk; });
@@ -696,7 +697,7 @@
     try {
       var r = await fetch(S.base + "/api/members", { credentials: "same-origin", cache: "no-store" }); if (!r.ok) throw err("http_" + r.status);
       var j = await r.json(), ms = j.members || [];
-      memCache = ms; ownInfo = j; renderOwners();
+      memCache = ms; ownInfo = j; S.openLogOff = !!j.logOff; renderOwners();
       if (newest && ms.length) memNew = ms.reduce(function (a, b) { return String(b.created) > String(a.created) ? b : a; }).id;
       renderMembers();
     } catch (e) { list.textContent = ""; fail(e); }
@@ -747,7 +748,7 @@
     if (m.start) whoBox.appendChild(h("p", { class: "fr-start" }, [h("span", { class: "fr-pin", html: ICON.pin }), h("span", { text: "Starts at " + personName(m.start) })]));
     var head = h("div", { class: "fr-mtop" }, [whoBox, roleSel]);
     var row = h("div", { class: "fr-card fr-mem" + (m.joined ? "" : " wait") + (open ? " on" : "") }, [head]);
-    if (box) row.appendChild(box);
+    if (box) { row.appendChild(box); var ol = opensLine(m.opens); if (ol) row.appendChild(ol); }
     if (m.role !== "owner") {
       // change where the invite link opens the tree
       var st0 = startSelect(m.start || ""); st0.setAttribute("aria-label", "Where " + title + "'s link opens the tree");
@@ -757,6 +758,48 @@
     }
     row.appendChild(acts);
     return row;
+  }
+
+  // ---- link open log: "Opened 3 times, last 2 days ago" lines and the Link activity card (GET/POST <base>/api/opens, src/open-log.js) ----
+  function agoText(iso) {
+    var m = Math.max(0, Math.round((Date.now() - Date.parse(iso)) / 6e4));
+    if (m < 1) return "just now";
+    if (m < 60) return m === 1 ? "1 minute ago" : m + " minutes ago";
+    var hr = Math.round(m / 60); if (hr < 24) return hr === 1 ? "1 hour ago" : hr + " hours ago";
+    var d = Math.round(hr / 24); return d === 1 ? "1 day ago" : d + " days ago";
+  }
+  function opensLine(o) {
+    if (S.openLogOff) return null;
+    return h("p", { class: "fr-opens", text: o && o.n ? (o.n === 1 ? "Opened once, " : "Opened " + o.n + " times, last ") + agoText(o.last) : "Not opened yet" });
+  }
+  var DEV = { phone: "Phone", tablet: "Tablet", computer: "Computer" };
+  function countryName(c) { try { return c ? new Intl.DisplayNames([navigator.language || "en"], { type: "region" }).of(c) : ""; } catch (e) { return c; } }
+  function activityCard() {
+    var list = h("ul", { class: "fr-actlist" }), note = h("p", { class: "fr-ppnote", role: "status" });
+    var box = h("input", { type: "checkbox", id: "frOL" }), days = 90;
+    var empty = h("p", { class: "fr-note", text: "No opens yet." });
+    var fill = function (j) {
+      days = j.days || 90; box.checked = !j.off; S.openLogOff = !!j.off; list.textContent = "";
+      if (j.off) { list.appendChild(h("li", { class: "fr-note", text: "Logging is off." })); return; }
+      if (!j.recent.length) { list.appendChild(empty); return; }
+      j.recent.forEach(function (r) {
+        var what = r.what.indexOf("invite:") === 0 ? "Invite" + (r.what.length > 7 ? ": " + r.what.slice(7) : "") : r.what === "edit" ? "Edit link" : "View link";
+        var where = [DEV[r.device] || "", countryName(r.country)].filter(Boolean).join(", ");
+        list.appendChild(h("li", {}, [h("b", { text: what }), h("span", { text: " " + agoText(r.at) + (where ? " · " + where : "") })]));
+      });
+    };
+    var load = function () { fetch(S.base + "/api/opens", { credentials: "same-origin", cache: "no-store" }).then(function (r) { if (!r.ok) throw err("http_" + r.status); return r.json(); }).then(fill, function () { note.textContent = "Couldn't load link activity."; }); };
+    box.addEventListener("change", function () {
+      var on = box.checked; box.disabled = true; note.textContent = "";
+      post(S.base + "/api/opens", { off: !on }).then(function () { note.textContent = on ? "Logging is on." : "Logging is off and the log was cleared."; load(); },
+        function (e) { box.checked = !on; fail(e); }).then(function () { box.disabled = false; });
+    });
+    load();
+    return h("div", { class: "fr-card fr-pp fr-act" }, [
+      h("b", { text: "Link activity" }),
+      h("p", { text: "When a view link, edit link or invite is opened, the time, the kind of device and the country are noted here. No address or name is stored, and entries are deleted after 90 days." }),
+      h("label", { class: "fr-ppl", for: "frOL" }, [box, h("span", { text: "Keep a log of link opens" })]),
+      list, note]);
   }
 
   // ---- privacy: what view links and view-only invites see (POST <base>/api/privacy, worker viewData) ----

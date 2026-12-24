@@ -22,6 +22,7 @@
 // saved versions live in the D1 database bound as DB. Files attached to people (stories and
 // documents) live in the R2 bucket bound as FILES, with a row each in the files table.
 
+import { logOpen, purgeOpens, opensRoute, opensByRef, openLogOff } from "./open-log.js";
 import starterHtml from "../public/index.html";
 import { checkSignupEmail } from "./email-check.js";
 import { landingHtml, ROBOTS } from "./landing.js";
@@ -75,7 +76,7 @@ export default {
     const app = APP_ORIGINS.has(origin);
     if (app && request.method === "OPTIONS") return new Response(null, { status: 204, headers: appCors(origin) });
     try {
-      const res = keepOutOfSearch(request, await route(request, env));
+      const res = keepOutOfSearch(request, await route(request, env, ctx));
       if (!app) return res;
       const out = new Response(res.body, res);
       for (const [k, v] of Object.entries(appCors(origin))) out.headers.set(k, v);
@@ -89,10 +90,11 @@ export default {
   // Cloudflare cron (wrangler.jsonc "triggers"): once a day, back up every tree whose last backup is a week old
   async scheduled(event, env, ctx) {
     ctx.waitUntil(runBackups(env).catch((e) => console.error("backups", e)));
+    ctx.waitUntil(db(env).then(() => purgeOpens(env)).catch((e) => console.error("open log purge", e)));
   },
 };
 
-async function route(request, env) {
+async function route(request, env, exec) {
   const url = new URL(request.url);
   if (url.hostname === "www." + APEX) {
     url.hostname = APEX;
@@ -293,8 +295,11 @@ async function route(request, env) {
     // accounts without a saved recovery code are asked to save one before carrying on
     if (user && needsCode(user)) return toRecovery(url);
     if (user && user.last_tree !== ctx.base) await env.DB.prepare("UPDATE users SET last_tree = ?, last_view = NULL WHERE id = ?").bind(ctx.base, user.id).run();
+    // share link open log: written after the response is sent, never slows the page (src/open-log.js)
+    if (exec && method === "GET" && (ctx.base.startsWith("/s/") || ctx.base.startsWith("/i/"))) exec.waitUntil(logOpen(env, ctx, request, user));
     return treePage(env, ctx, user, url);
   }
+  if (rest === "/api/opens" && (method === "GET" || method === "POST")) return opensRoute(request, env, ctx, url, { json, readJson });
   if (rest === "/api/vault" && method === "POST") return vaultTree(request, env, ctx, url, user);
   if (rest === "/api/vault/old" && method === "POST") return vaultOld(request, env, ctx, url, user);
   if (rest === "/api/save" && method === "POST") return saveTree(request, env, ctx, url, guestName(request, ctx));
@@ -584,6 +589,10 @@ async function db(env) {
     env.DB.prepare("CREATE TABLE IF NOT EXISTS backups (tree_id TEXT NOT NULL, id TEXT NOT NULL, version INTEGER NOT NULL, size INTEGER NOT NULL, people INTEGER, kind TEXT NOT NULL, created_at TEXT NOT NULL, PRIMARY KEY (tree_id, id))"),
     // 2 Factor Authentication: a password that was right, waiting for the code from the authenticator app (only a hash of the ticket is kept)
     env.DB.prepare("CREATE TABLE IF NOT EXISTS logins (id TEXT PRIMARY KEY, user_id TEXT NOT NULL, created_at TEXT NOT NULL, expires_at TEXT NOT NULL, tries INTEGER NOT NULL DEFAULT 0)"),
+    // share link open log (src/open-log.js): when a link or invite opened, coarse device and country only (no IP, no names), kept 90 days
+    env.DB.prepare("CREATE TABLE IF NOT EXISTS link_opens (id INTEGER PRIMARY KEY AUTOINCREMENT, tree_id TEXT NOT NULL, kind TEXT NOT NULL, ref TEXT NOT NULL, at TEXT NOT NULL, device TEXT NOT NULL, country TEXT NOT NULL DEFAULT '')"),
+    env.DB.prepare("CREATE INDEX IF NOT EXISTS link_opens_ref ON link_opens (ref, at)"),
+    env.DB.prepare("CREATE INDEX IF NOT EXISTS link_opens_tree ON link_opens (tree_id, at)"),
   ]);
   const ucols = await env.DB.prepare("PRAGMA table_info(users)").all();
   if (!ucols.results.some((c) => c.name === "name")) await env.DB.prepare("ALTER TABLE users ADD COLUMN name TEXT").run();
@@ -623,6 +632,8 @@ async function db(env) {
   if (!cols.results.some((c) => c.name === "deleted_at")) await env.DB.prepare("ALTER TABLE trees ADD COLUMN deleted_at TEXT").run();
   // owner's privacy setting: 1 = view links and view-only invites see full details of people who have passed away
   if (!cols.results.some((c) => c.name === "show_dead")) await env.DB.prepare("ALTER TABLE trees ADD COLUMN show_dead INTEGER").run();
+  // owner switch: 1 = don't log share link opens (and the log is cleared)
+  if (!cols.results.some((c) => c.name === "open_log_off")) await env.DB.prepare("ALTER TABLE trees ADD COLUMN open_log_off INTEGER").run();
   if (!cols.results.some((c) => c.name === "pass_lock")) await env.DB.prepare("ALTER TABLE trees ADD COLUMN pass_lock TEXT").run();
   if (!cols.results.some((c) => c.name === "pass_kind")) await env.DB.prepare("ALTER TABLE trees ADD COLUMN pass_kind TEXT").run();
   // Vault trees (src/vault.js): the tree key wrapped by the passphrase and by the recovery key (JSON); the tree itself is scrambled in trees.data
@@ -2355,13 +2366,15 @@ function linkExpired(l) { return !!(l && l.expires_at && l.expires_at <= now());
 async function listLinks(env, ctx, url) {
   const { results } = await env.DB.prepare("SELECT key, mode, start, scope, created_at, expires_at FROM links WHERE tree_id = ? AND revoked_at IS NULL AND (expires_at IS NULL OR expires_at > ?) AND mode IN ('view', 'edit', 'ask') ORDER BY created_at DESC").bind(ctx.tree, now()).all();
   const out = { view: null, edit: null, from: [], ask: [] };
+  const opens = await opensByRef(env, ctx.tree).catch(() => ({}));
   for (const r of results) {
-    const l = { url: url.origin + "/s/" + r.key, created: r.created_at, scope: parseScope(r.scope), expires: r.expires_at || null };
+    const l = { url: url.origin + "/s/" + r.key, created: r.created_at, scope: parseScope(r.scope), expires: r.expires_at || null, opens: opens[r.key] || null };
     // ask links are only listed for the person they were made for (share.js "Ask to fill in"), never in the Share panel
     if (r.mode === "ask") { if (r.start && askLive(r.created_at)) out.ask.push({ ...l, start: r.start, expires: askEnds(r.created_at) }); continue; }
     if (r.start) out.from.push({ ...l, mode: r.mode, start: r.start });
     else if (!out[r.mode]) out[r.mode] = l;
   }
+  out.logOff = await openLogOff(env, ctx.tree).catch(() => false);
   return json(out);
 }
 
@@ -2462,16 +2475,17 @@ async function listMembers(env, ctx, url) {
   const { results } = await env.DB.prepare("SELECT m.id, m.user_id, m.label, m.role, m.person, m.start, m.scope, m.invite, m.created_at, m.joined_at, m.used_at, u.email, u.name FROM members m LEFT JOIN users u ON u.id = m.user_id WHERE m.tree_id = ? AND m.removed_at IS NULL ORDER BY m.created_at").bind(ctx.tree).all();
   // the main owner, and a handover waiting for an answer (shown in the Owners part of Share and Collaborate)
   const t = await env.DB.prepare("SELECT t.owner_id, t.hand_to, t.hand_at, t.hand_keep, u.email, u.name FROM trees t LEFT JOIN users u ON u.id = t.owner_id WHERE t.id = ?").bind(ctx.tree).first();
+  const opens = await opensByRef(env, ctx.tree).catch(() => ({}));
   let handover = null;
   if (t && t.hand_to && t.hand_at > handCutoff()) {
     const to = await env.DB.prepare("SELECT email, name FROM users WHERE id = ?").bind(t.hand_to).first();
     if (to) handover = { email: to.email, name: to.name || "", at: t.hand_at, keep: !!t.hand_keep, until: new Date(Date.parse(t.hand_at) + HAND_DAYS * 864e5).toISOString() };
   }
-  return json({ primary: !!ctx.primary, owner: t ? { email: t.email || "", name: t.name || "" } : null, handover,
+  return json({ logOff: await openLogOff(env, ctx.tree).catch(() => false), primary: !!ctx.primary, owner: t ? { email: t.email || "", name: t.name || "" } : null, handover,
     members: results.map((r) => ({
     id: r.id, label: r.label || "", role: r.role, person: r.person || null, start: r.start || null, scope: parseScope(r.scope), created: r.created_at,
     joined: r.joined_at || null, email: r.joined_at ? r.email || "" : "", name: r.joined_at ? r.name || "" : "",
-    url: r.invite ? url.origin + "/i/" + r.invite : null, used: r.used_at || null,
+    url: r.invite ? url.origin + "/i/" + r.invite : null, used: r.used_at || null, opens: opens[r.id] || null,
   })) });
 }
 
@@ -3320,7 +3334,7 @@ async function purgeTree(env, id) {
   await dropPrefix(env, "t/" + id + "/");
   await dropPrefix(env, "backups/" + id + "/");
   const last = env.DB.prepare("DELETE FROM trees WHERE id = ?").bind(id);
-  await env.DB.batch(["versions", "links", "members", "files", "backups", "comments", "cloud_trees"].map((tb) => env.DB.prepare("DELETE FROM " + tb + " WHERE tree_id = ?").bind(id)).concat([last]));
+  await env.DB.batch(["versions", "links", "members", "files", "backups", "comments", "cloud_trees", "link_opens"].map((tb) => env.DB.prepare("DELETE FROM " + tb + " WHERE tree_id = ?").bind(id)).concat([last]));
   try { await env.DB.prepare("DELETE FROM requests WHERE tree_id = ?").bind(id).run(); } catch {} // made the first time someone suggests a change
 }
 
