@@ -3,9 +3,8 @@
 //   page/tree.js    the tree's script
 // and writes
 //   public/site/tree.js   the script, minified, served from /site/ with a one-year cache under ?v=<its fingerprint>
-//   public/index.html     the starter tree (/start, every tree that is not the family's, the apps)
-//   family/index.html     the family tree (names stay as __FAMILY_TITLE__ etc. for src/worker.js to fill in from the dashboard)
-// None of these three is committed. Runs on every deploy (wrangler.jsonc "build"), in app/tools/build-www.mjs and by hand:
+//   public/index.html     the page every tree uses (/start, every account's trees, the apps)
+// None of these is committed. Runs on every deploy (wrangler.jsonc "build"), in app/tools/build-www.mjs and by hand:
 //   node tools/build-page.mjs            minified (what ships)
 //   NO_MIN=1 node tools/build-page.mjs   readable script, for debugging
 // Tests can call buildPage({ js }) with a changed script (tools/gap-check hooks the layout code that way).
@@ -16,7 +15,7 @@ import { minify } from "terser";
 import { root, treeId } from "./ids.mjs";
 
 const json = (o) => JSON.stringify(o).replace(/</g, "\\u003c");
-// What differs between the two pages. The family page keeps runtime tokens (worker.js familyPage): __FAMILY_TITLE__, __SIDE_A_LABEL__, __SIDE_B_LABEL__ in the markup, __JS_* inside the names script.
+// What differs between the two pages.
 const VARIANTS = {
   starter: {
     out: "public/index.html",
@@ -25,12 +24,6 @@ const VARIANTS = {
     html: { __FAMILY_TITLE__: "your family", __SIDE_A_LABEL__: "Your side", __SIDE_B_LABEL__: "Partner's side",
       __V_SAVE_NOTE__: "Your tree is kept in this browser. Use Import or export to save a copy.", __V_DATA_TITLE__: "Your family tree",
       __V_STARTER_STYLE__: "<style data-keep>#saveB{display:none!important}</style>" },
-  },
-  family: {
-    out: "family/index.html",
-    names: { count: "__JS_FAMILY_TITLE__", shown: "__JS_FAMILY_TITLE__", a: "__JS_SIDE_A__'s side", b: "__JS_SIDE_B__'s side", ls: "family-archive-draft-v1", ss: "family-archive-ui-v1", br: "__JS_BRANCH_LINKS__",
-      save: "Edits you make here are saved for everyone who opens this page.", saveDirty: "Only you can see these until you save them for everyone." },
-    html: { __V_SAVE_NOTE__: "Edits you make here are saved for everyone who opens this page.", __V_DATA_TITLE__: "Family tree", __V_STARTER_STYLE__: "" },
   },
 };
 

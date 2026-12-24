@@ -9,8 +9,7 @@
 //  /s/<key>          any tree opened with a share link: "view" or "edit"
 //                    ("owner" keys from before accounts existed still work), or "ask": a form
 //                    where one person fills in their own details (askRoute)
-//  /family           the family tree, for its owner: sends them to /t/family
-//  /claim/<code>     one-time link that moves the family tree into an account
+//  /family           old address of the first tree: sends a signed-in person to their last tree
 //  /forgot           forgotten password: email + recovery code sets a new password
 //  /recovery         save (or remake) your recovery code, signed in
 //  /admin            site owner: make a one-time reset link for an account
@@ -18,12 +17,11 @@
 //  /i/<key>          an invite to someone's tree with a role (view, own details, edit). Opens the tree straight away,
 //                    no account needed. An account can "Add to My trees" (then /t/<id> works for it too).
 //
-// Tree pages are never static files: the family page lives in ./family and every request
+// Tree pages are never static files: every tree uses the page in ./public (built from page/) and every request
 // runs through this Worker first (see wrangler.jsonc). Accounts, trees, share links and
 // saved versions live in the D1 database bound as DB. Files attached to people (stories and
 // documents) live in the R2 bucket bound as FILES, with a row each in the files table.
 
-import familyHtml from "../family/index.html";
 import starterHtml from "../public/index.html";
 import { checkSignupEmail } from "./email-check.js";
 import { landingHtml, ROBOTS } from "./landing.js";
@@ -46,7 +44,6 @@ import { isVaultText, cleanEnvelope, cleanKeys, VAULT_HEAD } from "./vault.js";
 import { CLOUDS, cloudReady, authUrl, exchange, refresh as cloudRefresh, revoke as cloudRevoke, upload as cloudUpload, seal, unseal, backupName } from "./cloud.js";
 
 const APEX = "familyremnants.com";
-const FAMILY = "family";
 const KEEP_VERSIONS = 300;
 const MAX_TREE = 5_000_000;
 const SESSION_DAYS = 60;
@@ -74,7 +71,6 @@ const hasBearer = (request) => /^Bearer \S{20,200}$/i.test(request.headers.get("
 export default {
   async fetch(request, env, ctx) {
     if (ctx && request.method === "GET" && env.DB) ctx.waitUntil(trackVisit(env, request).catch(() => {}));
-    FAMILY_TITLE = env.FAMILY_TITLE || "";
     const origin = request.headers.get("origin") || "";
     const app = APP_ORIGINS.has(origin);
     if (app && request.method === "OPTIONS") return new Response(null, { status: 204, headers: appCors(origin) });
@@ -217,16 +213,10 @@ async function route(request, env) {
   // ---- invites with a role ----
   if (lower === "/api/members/leave" && method === "POST") return leaveTree(request, env, url, user);
 
-  // ---- the family tree ----
+  // ---- the old /family address (it was a special tree once; every tree is an ordinary /t/<id> now) ----
   if (lower === "/family" || lower.startsWith("/family/")) {
     if (!user) return toLogin(url);
-    const fam = await loadTree(env, FAMILY);
-    if (fam && fam.owner_id === user.id) return redirect("/t/" + FAMILY);
-    return messagePage(403, "Family members only", "This family tree belongs to another account. Ask its owner for a share link.", user);
-  }
-  if (lower.startsWith("/claim/")) {
-    if (!user) return toLogin(url);
-    return claimFamily(env, user, path.slice(7), url);
+    return redirect(user.last_tree && user.last_tree.startsWith("/t/") ? user.last_tree : "/account");
   }
 
   // ---- tree pages ----
@@ -236,9 +226,8 @@ async function route(request, env) {
     if (!user) return toLogin(url);
     const t = await env.DB.prepare("SELECT owner_id, deleted_at FROM trees WHERE id = ?").bind(id).first();
     if (t && t.deleted_at) return messagePage(404, "Tree deleted", "This tree was deleted. If it was yours, you can bring it back from My trees for 30 days.", user);
-    if (!t && id !== FAMILY) return messagePage(404, "Tree not found", "There's no tree at this address in your account.", user);
-    const owner = t ? t.owner_id : (await loadTree(env, FAMILY)).owner_id;
-    if (owner === user.id) ctx = { tree: id, mode: "owner", by: user.email, base: "/t/" + id, primary: true };
+    if (!t) return messagePage(404, "Tree not found", "There's no tree at this address in your account.", user);
+    if (t.owner_id === user.id) ctx = { tree: id, mode: "owner", by: user.email, base: "/t/" + id, primary: true };
     else {
       // a relative the owner invited: what they may do comes from their role
       const m = await memberOf(env, id, user.id);
@@ -666,16 +655,8 @@ function treeFrom(html) {
   return m ? m[0].slice(m[1].length, m[0].length - m[2].length) : null;
 }
 
-// The family tree starts from the copy inside family/index.html (built from page/ by tools/build-page.mjs).
 async function loadTree(env, id) {
-  const q = () => env.DB.prepare("SELECT version, data, owner_id, deleted_at, show_dead, pass_lock, vault, hand_to FROM trees WHERE id = ?").bind(id).first();
-  let row = await q();
-  if (!row && id === FAMILY) {
-    const t = now();
-    await env.DB.prepare("INSERT OR IGNORE INTO trees (id, version, data, created_at, updated_at, updated_by) VALUES (?, 1, ?, ?, ?, 'starting copy')")
-      .bind(FAMILY, treeFrom(familyHtml), t, t).run();
-    row = await q();
-  }
+  const row = await env.DB.prepare("SELECT version, data, owner_id, deleted_at, show_dead, pass_lock, vault, hand_to FROM trees WHERE id = ?").bind(id).first();
   return row && row.deleted_at ? null : row;
 }
 
@@ -687,16 +668,16 @@ function checkTree(data) {
   return text.length > MAX_TREE ? null : text;
 }
 
-// the name shown for a tree (the family tree had a fixed name before trees could be renamed)
-let FAMILY_TITLE = ""; // set per request from the FAMILY_TITLE variable in the Cloudflare dashboard
-// The family page has placeholders (__FAMILY_TITLE__, __SIDE_A_LABEL__, __SIDE_B_LABEL__, and __JS_* inside window.__NAMES) for names that live in dashboard variables (FAMILY_TITLE, SIDE_A, SIDE_B), so no names are kept in the code.
-function familyPage(env, withBranches) {
-  const title = env.FAMILY_TITLE || "Family tree", a = env.SIDE_A || "First", b = env.SIDE_B || "Second";
-  const js = (v) => JSON.stringify(String(v)).slice(1, -1).replace(/</g, "\\u003c"); // inside the page's names script (window.__NAMES)
-  return familyHtml.replaceAll("__JS_FAMILY_TITLE__", js(title)).replaceAll("__JS_SIDE_A__", js(a)).replaceAll("__JS_SIDE_B__", js(b)).replaceAll("__JS_BRANCH_LINKS__", js(withBranches && env.BRANCH_LINKS ? env.BRANCH_LINKS : '{"s":[],"z":[]}'))
-    .replaceAll("__FAMILY_TITLE__", title).replaceAll("__SIDE_A_LABEL__", a + "'s side").replaceAll("__SIDE_B_LABEL__", b + "'s side");
+// Optional dashboard variables FAMILY_TITLE, SIDE_A and SIDE_B are only a fallback for the site owner's own trees that haven't got a title or side
+// names saved in their data yet (names never live in the code). Once a tree has them (state.title with state.tt, state.sa, state.sb) they're ignored.
+// The page's names script (window.__NAMES) is patched per tree; nothing else about a tree depends on its id.
+function patchNames(template, patch) {
+  return template.replace(/window\.__NAMES=(\{.*?\});/, (m, j) => {
+    let o; try { o = JSON.parse(j); } catch { return m; }
+    return "window.__NAMES=" + JSON.stringify({ ...o, ...patch }).replace(/</g, "\\u003c") + ";";
+  });
 }
-function shownTitle(id, text) { const t = treeTitle(text); return id === FAMILY && t === "Family tree" && FAMILY_TITLE ? FAMILY_TITLE : t; }
+function shownTitle(id, text) { return treeTitle(text); }
 
 function treeTitle(text) {
   if (isVaultText(text)) return "Vault tree";
@@ -1059,14 +1040,10 @@ const codeHash = (userId, code) => sha256("recovery:" + userId + ":" + normCode(
 const needsCode = (user) => !user.recovery || !user.recovery_ok;
 const toRecovery = (url) => redirect("/recovery?next=" + encodeURIComponent(url.pathname + url.search));
 
-// The site owner: whoever ADMIN_EMAILS names (comma-separated, set in Cloudflare), or if that isn't set,
-// the account that owns the family tree (moved there once with the one-time /claim link).
+// The site owner: whoever ADMIN_EMAILS names (comma-separated, set in Cloudflare). No tree id decides this any more.
+const adminEmails = (env) => String(env.ADMIN_EMAILS || "").split(",").map(cleanEmail).filter(Boolean);
 async function isAdmin(env, user) {
-  if (!user) return false;
-  const list = String(env.ADMIN_EMAILS || "").split(",").map(cleanEmail).filter(Boolean);
-  if (list.length) return list.includes(user.email);
-  const fam = await env.DB.prepare("SELECT owner_id FROM trees WHERE id = ?").bind(FAMILY).first();
-  return !!fam && !!fam.owner_id && fam.owner_id === user.id;
+  return !!user && adminEmails(env).includes(user.email);
 }
 
 // a new password for an account, from a recovery code or a reset link: every old session ends, a new code is made
@@ -1147,7 +1124,7 @@ async function adminDeleteUser(request, env, url, user) {
   if (target.id === user.id) return json({ error: "Use Delete account on your own account page for yourself." }, 400);
   if (String(body.confirm || "").trim().toLowerCase() !== target.email.toLowerCase()) return json({ error: "Type the account's email to confirm." }, 400);
   const plan = await accountPlan(env, target);
-  if (plan.family) return json({ error: "This account owns the main family tree. Hand the tree over first." }, 400);
+  if (plan.family) return json({ error: "This account is a site owner (ADMIN_EMAILS). Take it off that list first." }, 400);
   await wipeAccount(env, target, false);
   return json({ ok: true });
 }
@@ -1306,17 +1283,6 @@ async function logout(request, env, url) {
   return json({ ok: true }, 200, { "set-cookie": clear });
 }
 
-async function claimFamily(env, user, code) {
-  const fam = await loadTree(env, FAMILY);
-  if (!fam) return messagePage(404, "This link doesn't work", "This tree no longer exists.", user);
-  if (fam.owner_id === user.id) return redirect("/t/" + FAMILY);
-  const ok = !fam.owner_id && env.FAMILY_CLAIM_HASH && code && safeEqual(await sha256(code), env.FAMILY_CLAIM_HASH);
-  if (!ok) return messagePage(404, "This link doesn't work", "This claim link has already been used or was copied wrong.", user);
-  const res = await env.DB.prepare("UPDATE trees SET owner_id = ? WHERE id = ? AND owner_id IS NULL").bind(user.id, FAMILY).run();
-  if (res.meta.changes !== 1) return messagePage(409, "Already claimed", "This family tree already belongs to an account.", user);
-  return redirect("/t/" + FAMILY);
-}
-
 // ---- pages --------------------------------------------------------------
 
 // What the page needs to know about Plus: whether it's on (the tree's owner or the person looking has it),
@@ -1338,10 +1304,27 @@ async function treePage(env, ctx, user, url) {
   const vault = isVaultText(row.data);
   if (vault && !(url && url.searchParams.get("frpage") === "1")) return vaultGate(ctx, row, user);
   if (env.FILES && row.data.includes('"fd":"data:')) row = (await moveEmbeddedFiles(env, ctx.tree, row)) || row;
-  let template = ctx.tree === FAMILY ? familyPage(env, !!(user && ctx.primary && ctx.mode === "owner")) : starterHtml;
-  // Branch quick links (BRANCH_LINKS variable) also show on the family's own signed-in tree, which is a separate tree from the built-in "family" one.
+  let template = starterHtml;
+  // A tree of the site owner's that has no title or side names of its own yet shows the dashboard ones (FAMILY_TITLE, SIDE_A, SIDE_B) until they are saved into it.
+  // They are copied into the tree itself (one normal, undoable save) only when COPY_NAMES_INTO_TREE is "1", and only for its owner.
+  const ownerRow = row.owner_id && (env.FAMILY_TITLE || env.SIDE_A || env.SIDE_B) ? await env.DB.prepare("SELECT email FROM users WHERE id = ?").bind(row.owner_id).first() : null;
+  if (ownerRow && adminEmails(env).includes(cleanEmail(ownerRow.email))) {
+    const d = safeJson(row.data) || {}, patch = {};
+    if (env.FAMILY_TITLE && !d.tt) patch.shown = patch.count = env.FAMILY_TITLE;
+    if (env.SIDE_A && !d.sa) patch.a = env.SIDE_A + "'s side";
+    if (env.SIDE_B && !d.sb) patch.b = env.SIDE_B + "'s side";
+    if (env.COPY_NAMES_INTO_TREE === "1" && user && ctx.primary && ctx.mode === "owner") {
+      const seed = {};
+      if (env.FAMILY_TITLE && !d.tt) seed.t = env.FAMILY_TITLE;
+      if (env.SIDE_A && !d.sa) seed.a = env.SIDE_A;
+      if (env.SIDE_B && !d.sb) seed.b = env.SIDE_B;
+      if (Object.keys(seed).length) patch.seed = seed;
+    }
+    if (Object.keys(patch).length) template = patchNames(template, patch);
+  }
+  // Branch quick links (BRANCH_LINKS variable) show on the site owner's own tree.
   // Only for the signed-in owner of the tree (never view links, other members or signed-out visitors), and only when that tree actually contains the first listed relative, so other people's trees never receive these names.
-  if (ctx.tree !== FAMILY && env.BRANCH_LINKS && user && ctx.primary && ctx.mode === "owner") {
+  if (env.BRANCH_LINKS && user && ctx.primary && ctx.mode === "owner") {
     const bl = safeJson(env.BRANCH_LINKS), low = row.data.toLowerCase();
     const first = bl && [].concat(bl.s || [], bl.z || [], typeof bl.d === "string" ? [[bl.d]] : []).find((e) => Array.isArray(e) && typeof e[0] === "string" && e[0].trim() && low.includes(e[0].trim().toLowerCase()));
     if (first) template = template.replace('"br":""', () => '"br":"' + JSON.stringify(String(env.BRANCH_LINKS)).slice(1, -1).replace(/</g, "\\u003c") + '"');
@@ -2485,7 +2468,7 @@ async function listMembers(env, ctx, url) {
     if (to) handover = { email: to.email, name: to.name || "", at: t.hand_at, keep: !!t.hand_keep, until: new Date(Date.parse(t.hand_at) + HAND_DAYS * 864e5).toISOString() };
   }
   return json({ primary: !!ctx.primary, owner: t ? { email: t.email || "", name: t.name || "" } : null, handover,
-    siteTools: ctx.tree === FAMILY && !String(env.ADMIN_EMAILS || "").trim(), members: results.map((r) => ({
+    members: results.map((r) => ({
     id: r.id, label: r.label || "", role: r.role, person: r.person || null, start: r.start || null, scope: parseScope(r.scope), created: r.created_at,
     joined: r.joined_at || null, email: r.joined_at ? r.email || "" : "", name: r.joined_at ? r.name || "" : "",
     url: r.invite ? url.origin + "/i/" + r.invite : null, used: r.used_at || null,
@@ -3194,9 +3177,9 @@ if(s&&f.email){const u=document.createElement("button");u.type="button";u.classN
 }
 
 async function accountPage(env, user, admin = false) {
-  // trees deleted more than 30 days ago go for good (the family tree's row is kept, so it is never re-made from the starting copy)
+  // trees deleted more than 30 days ago go for good 
   const cut = new Date(Date.now() - KEEP_DELETED_DAYS * 864e5).toISOString();
-  const gone = await env.DB.prepare("SELECT id FROM trees WHERE owner_id = ? AND deleted_at IS NOT NULL AND deleted_at < ? AND id != ?").bind(user.id, cut, FAMILY).all();
+  const gone = await env.DB.prepare("SELECT id FROM trees WHERE owner_id = ? AND deleted_at IS NOT NULL AND deleted_at < ?").bind(user.id, cut).all();
   for (const g of gone.results) await purgeTree(env, g.id); // files and backups in R2 too
   const { results } = await env.DB.prepare("SELECT id, data, created_at, updated_at, deleted_at, pass_lock, pass_kind FROM trees WHERE owner_id = ? ORDER BY updated_at DESC").bind(user.id).all();
   const live = results.filter((t) => !t.deleted_at), binned = results.filter((t) => t.deleted_at && t.deleted_at >= cut);
@@ -3319,7 +3302,7 @@ async function accountPlan(env, user) {
   }
   const shared = (await env.DB.prepare("SELECT COUNT(*) AS n FROM members WHERE user_id = ? AND removed_at IS NULL AND joined_at IS NOT NULL").bind(user.id).first()).n;
   const drive = !!(await env.DB.prepare("SELECT 1 AS ok FROM cloud_links WHERE user_id = ?").bind(user.id).first());
-  return { trees, shared, drive, family: trees.some((t) => t.id === FAMILY) };
+  return { trees, shared, drive, family: adminEmails(env).includes(user.email) };
 }
 
 // every R2 object under a prefix (attached files t/<tree>/..., backups backups/<tree>/...)
@@ -3336,10 +3319,7 @@ async function dropPrefix(env, prefix) {
 async function purgeTree(env, id) {
   await dropPrefix(env, "t/" + id + "/");
   await dropPrefix(env, "backups/" + id + "/");
-  // the main family tree keeps an empty, deleted row: without it loadTree would re-make it from the starting copy
-  const last = id === FAMILY
-    ? env.DB.prepare("UPDATE trees SET owner_id = NULL, data = '{}', version = version + 1, deleted_at = ?, updated_by = ?, hand_to = NULL, hand_at = NULL, hand_keep = NULL, show_dead = NULL WHERE id = ?").bind(now(), GONE_NAME, id)
-    : env.DB.prepare("DELETE FROM trees WHERE id = ?").bind(id);
+  const last = env.DB.prepare("DELETE FROM trees WHERE id = ?").bind(id);
   await env.DB.batch(["versions", "links", "members", "files", "backups", "comments", "cloud_trees"].map((tb) => env.DB.prepare("DELETE FROM " + tb + " WHERE tree_id = ?").bind(id)).concat([last]));
   try { await env.DB.prepare("DELETE FROM requests WHERE tree_id = ?").bind(id).run(); } catch {} // made the first time someone suggests a change
 }
@@ -3409,12 +3389,10 @@ async function deleteAccountPage(env, user, admin) {
   const treeItems = live.map((t) => `<li><div><b>${escHtml(t.title)}</b><small>${t.heir ? `Goes to ${escHtml(t.heir.name)}, its co-owner. They become its owner.` : "Deleted for good"}</small></div></li>`).join("");
   const binned = plan.trees.length - live.length;
   const top = `<div class="top"><a href="/account">← My trees</a><span>${escHtml(user.email)}</span></div>`;
-  const fam = plan.trees.find((t) => t.id === FAMILY);
   const body = `${top}
 <h1>Delete your account</h1>
 <p class="sub">This can't be undone. Once it's done, nothing can bring your account or its trees back.</p>
-${fam ? `<div class="warn" role="note"><b>You own the main family tree</b>${fam.heir ? "It goes to its co-owner, shown below. Your access to the site owner page ends." : "It is deleted for good with everything in it, and your access to the site owner page ends. Nothing can bring it back."}</div>`
-  : admin ? `<div class="warn" role="note"><b>You're a site owner</b>Deleting this account also ends your access to the site owner page.</div>` : ""}
+${admin ? `<div class="warn" role="note"><b>You're a site owner</b>Deleting this account also ends your access to the site owner page.</div>` : ""}
 <h2 class="binh">What happens</h2>
 <ul class="gone">
 ${live.length ? `<li>Your trees are deleted for good, with their saved versions, attached files, backups, share links and invites. A tree with a co-owner goes to them instead.</li>` : `<li>You don't own any trees, so no trees are deleted.</li>`}
@@ -3464,7 +3442,6 @@ async function deleteTreePage(env, user, id) {
 <h1>${now ? "Delete this tree for good" : "Delete this tree"}</h1>
 <p class="sub" data-i18n-skip><b>${escHtml(shownTitle(t.id, t.data))}</b></p>
 ${now ? `<div class="warn" role="note"><b>We can't bring it back</b>Once it's gone, the site keeps no copy of it, backups included, so nobody can restore it. Copies you saved yourself, such as in your Google Drive, stay yours.</div>` : ""}
-${t.id === FAMILY && !now ? `<div class="warn" role="note"><b>This is the main family tree</b>Nobody can open it while it's deleted, including relatives with links. Bring it back from Recently deleted within 30 days if you change your mind.</div>` : ""}
 <h2 class="binh">What happens</h2>
 <ul class="gone">
 ${now ? `<li>The tree is deleted for good straight away, with its saved versions, attached files, backups, share links and invites. It can't be brought back.</li>` : `<li>The tree moves to Recently deleted on My trees. You can bring it back for 30 days. After that it's gone for good.</li>
@@ -3537,7 +3514,7 @@ async function lostCodeAsk(request, env, url) {
   await failed(env, "lc:em:" + email, 60);
   await failed(env, ip, 60);
   const u = await env.DB.prepare("SELECT id FROM users WHERE email = ?").bind(email).first();
-  if (u && !(await env.DB.prepare("SELECT 1 AS ok FROM trees WHERE id = ? AND owner_id = ?").bind(FAMILY, u.id).first())) {
+  if (u && !adminEmails(env).includes(email)) {
     const token = newKey() + newKey(), t = now();
     await env.DB.batch([
       env.DB.prepare("UPDATE restarts SET used_at = ? WHERE email = ? AND used_at IS NULL").bind(t, email),
@@ -3593,7 +3570,7 @@ async function lostCodeFinish(request, env, url) {
   const bad = passwordProblem(password);
   if (bad) return json({ error: bad }, 400);
   const old = await env.DB.prepare("SELECT id, email, name FROM users WHERE email = ?").bind(r.email).first();
-  if (old && (await env.DB.prepare("SELECT 1 AS ok FROM trees WHERE id = ? AND owner_id = ?").bind(FAMILY, old.id).first())) return json({ error: "This account owns the main family tree, so it can't be replaced this way. Ask the site owner for a reset link." }, 403);
+  if (old && adminEmails(env).includes(cleanEmail(old.email))) return json({ error: "This account is a site owner, so it can't be replaced this way. Ask the site owner for a reset link." }, 403);
   // used up first, so the same link can't be run twice
   const used = await env.DB.prepare("UPDATE restarts SET used_at = ? WHERE id = ? AND used_at IS NULL").bind(now(), r.id).run();
   if (!used.meta || used.meta.changes !== 1) return json({ error: "This link has already been used. Ask for a new one." }, 410);
