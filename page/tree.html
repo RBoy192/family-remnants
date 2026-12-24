@@ -340,6 +340,8 @@ table.hh .num{text-align:right;font-variant-numeric:tabular-nums}
 /* drag a card onto Quick access (tree.js): the group shows while a card is dragged, even when empty */
 html.qa-drag .app .side .grp.rooted{display:flex!important;outline:2px dashed var(--fern,#3f6b4f);outline-offset:3px;border-radius:10px}
 html.qa-drag #roots:empty::after{content:"Drop a card here";display:block;padding:10px;font-size:13px;color:var(--mute,#667)}
+html.qa-drag,html.qa-drag *{user-select:none!important;cursor:grabbing!important}
+.qa-ghost{position:fixed;z-index:99999;pointer-events:none;max-width:260px;padding:6px 12px;border-radius:999px;background:var(--card,#fff);color:var(--ink,#222);border:1px solid var(--fern,#3f6b4f);box-shadow:0 6px 18px rgb(16 24 40/.22);font:600 13px Inter,sans-serif;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .grp.rooted.qa-over{outline-style:solid!important;background:color-mix(in srgb,var(--fern,#3f6b4f) 14%,transparent)}
 #roots .nav{position:relative}
 #roots .qjn{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}

@@ -481,30 +481,39 @@ $('dback').addEventListener('click', () => { if (dview) openDrawer(dview.id, 'vi
 document.addEventListener('pointerdown', e => { const c = e.target.closest && e.target.closest('form[data-autoadd] [data-cancel]'); if (c) { c.closest('form').dataset.cancelling = '1'; clearTimeout(addT); } }, true);
 /* the × beside a Quick access name takes it off the list */
 function qjRemove(id) { const before = snapshot(), ids = jumpIds(); if (!ids.includes(id)) return; state.jump = ids.filter(x => x !== id); commit(`${label(P.get(id))} removed from Quick access`, before); }
-/* Drag a card from the tree onto the Quick access group in the left panel to add that person (mouse/pen; the panel is hidden on phones). It only listens: the hold-and-drag link line (linkdrag.js) draws as usual, and dropping on the panel is not on a card, so no link question opens. */
+/* Drag any person's name onto the Quick access group in the left panel to add them (mouse/pen; the panel is hidden on phones). Works from tree cards, every chart layout (ring, ladder, starburst, circular/rectangular), households, fan chart, timeline, lists, search results, gaps, files, kids view and recent changes. Add-ons can mark their own names with data-qa-id="<person id>". It only listens: the hold-and-drag link line (linkdrag.js) and pan gestures run as usual, and dropping on the panel is not on a card, so no link question opens. */
 (function () {
-  let qd = null, over = false;
+  let qd = null, over = false, ghost = null;
+  const SRC = '#world .box[data-id]:not(.ghost):not(.add), #chV [data-pid], #chV .ch-n[data-id], [data-fan], [data-go], [data-ftree], [data-otdgo], [data-kdgo], [data-kdme], [data-dupdet], [data-patb][data-id], .rcr[data-id], tr[data-id], .chip[data-branch], [data-qa-id]';
+  const idOf = el => el.dataset.qaId || el.dataset.pid || el.dataset.fan || el.dataset.go || el.dataset.ftree || el.dataset.otdgo || el.dataset.kdgo || el.dataset.kdme || el.dataset.dupdet || el.dataset.id || el.dataset.branch || '';
   const grp = () => $('roots') && $('roots').parentElement, cls = (c, on) => document.documentElement.classList.toggle(c, on);
-  const end = () => { qd = null; over = false; cls('qa-drag', false); const g = grp(); if (g) g.classList.remove('qa-over'); };
+  const end = () => { qd = null; over = false; cls('qa-drag', false); const g = grp(); if (g) g.classList.remove('qa-over'); if (ghost) { ghost.remove(); ghost = null; } };
   const hit = (x, y) => { const g = grp(); if (!g) return false; const r = g.getBoundingClientRect(); return r.width > 0 && x >= r.left && x <= r.right && y >= r.top && y <= r.bottom; };
   document.addEventListener('pointerdown', e => {
     end(); if (!e.isPrimary || e.pointerType === 'touch' || (e.pointerType === 'mouse' && e.button !== 0) || RO || OWN !== null) return;
-    const b = e.target.closest && e.target.closest('#world .box[data-id]:not(.ghost):not(.add)'); if (!b) return;
-    const id = b.dataset.id; if (!P.has(id) || isPh(id) || P.get(id).c) return;
-    qd = { id, x: e.clientX, y: e.clientY, on: false };
+    const t = e.target; if (!t.closest || t.closest('#roots, .nmenu, .ctx, input, textarea, select, [contenteditable="true"]')) return;
+    const b = t.closest(SRC); if (!b) return;
+    const id = idOf(b); if (!id || !P.has(id) || isPh(id) || P.get(id).c) return;
+    qd = { id, x: e.clientX, y: e.clientY, on: false, box: b.matches('#world .box') };
   }, true);
   document.addEventListener('pointermove', e => {
     if (!qd || !e.isPrimary) return;
-    if (!qd.on) { if (Math.hypot(e.clientX - qd.x, e.clientY - qd.y) <= 5) return; qd.on = true; cls('qa-drag', true); }
+    if (!qd.on) {
+      if (Math.hypot(e.clientX - qd.x, e.clientY - qd.y) <= 5) return; qd.on = true; cls('qa-drag', true);
+      try { if (typeof fanDrag !== 'undefined') { fanDrag = null; fanPts.clear(); } } catch (x) {}
+      ghost = document.createElement('div'); ghost.className = 'qa-ghost'; ghost.textContent = label(P.get(qd.id)); document.body.appendChild(ghost);
+    }
+    if (ghost) { ghost.style.left = e.clientX + 14 + 'px'; ghost.style.top = e.clientY + 14 + 'px'; }
     over = hit(e.clientX, e.clientY); const g = grp(); if (g) g.classList.toggle('qa-over', over);
   }, true);
   document.addEventListener('pointerup', e => {
     if (!qd) return; const q = qd, drop = q.on && hit(e.clientX, e.clientY); end();
+    if (q.on && (drop || !q.box)) { const eat = ev => { ev.stopPropagation(); ev.preventDefault(); }; document.addEventListener('click', eat, true); setTimeout(() => document.removeEventListener('click', eat, true), 400); }
     if (!drop || !P.has(q.id)) return;
-    const eat = ev => { ev.stopPropagation(); ev.preventDefault(); }; document.addEventListener('click', eat, true); setTimeout(() => document.removeEventListener('click', eat, true), 400);
     const ids = jumpIds(); if (ids.includes(q.id)) { toast(`${label(P.get(q.id))} is already in Quick access`); return; }
     const before = snapshot(); state.jump = [...ids, q.id]; commit(`${label(P.get(q.id))} added to Quick access`, before);
   }, true);
+  document.addEventListener('dragstart', e => { if (qd) e.preventDefault(); }, true);
   document.addEventListener('pointercancel', end, true);
   document.addEventListener('keydown', e => { if (e.key === 'Escape') end(); }, true);
 })();
