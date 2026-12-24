@@ -1104,6 +1104,9 @@ html,body{height:100%;overflow:hidden}
 .app .side{position:fixed;left:0;top:0;bottom:0;width:min(320px,86vw);max-height:none;z-index:85;flex-direction:column;flex-wrap:nowrap;align-items:stretch;padding:18px 14px calc(16px + env(safe-area-inset-bottom));border-right:1px solid var(--line);border-bottom:0;transform:translateX(-105%);transition:transform .28s cubic-bezier(.2,.7,.2,1),box-shadow .28s;box-shadow:none;overflow:auto;margin:0!important}
 .app.mopen .side{transform:none;box-shadow:18px 0 40px rgb(16 24 40/.18)}
 .app .side .grp.rooted,.app .side .grp.br,.app .side .grp.days,.app .side .save p{display:flex}
+/* phone menu: Quick access sits right under the search box instead of below Tools */
+.app .side .brand,.app .side .search{order:-3}
+.app .side .grp.rooted{order:-2}
 .app .side .save p{display:block}
 .app .side .grp.pages{flex-direction:column;overflow:visible;flex-wrap:nowrap}
 .app .side .grp.pages .nav{width:100%;flex:none}

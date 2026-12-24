@@ -332,3 +332,24 @@ html:not(.has-ptab) .pv-b, html:not(.has-ptab) .ptab { display: none !important;
 @media (max-width: 900px), (hover: none) and (pointer: coarse) {
   .nokeys-h, .kp-k, .kp-foot, kbd.kp-kb, #vtM kbd { display: none !important; }
 }
+
+/* Quick access on phones: chips at the top of the People sheet, a star on every row and in the details sheet header */
+@media (max-width: 900px) {
+  html.has-ptab .pt-quick { flex: none; margin: 0 -2px 6px; padding: 0 2px 8px; border-bottom: 1px solid var(--line); }
+  html.has-ptab .pt-quick[hidden] { display: none; }
+  html.has-ptab .pt-qh { font: 600 11px Inter, system-ui, sans-serif; letter-spacing: .08em; text-transform: uppercase; color: var(--mute); margin: 2px 2px 6px; }
+  html.has-ptab .pt-qrow { display: flex; gap: 8px; overflow-x: auto; padding-bottom: 2px; -webkit-overflow-scrolling: touch; scrollbar-width: none; }
+  html.has-ptab .pt-qrow::-webkit-scrollbar { display: none; }
+  html.has-ptab .pt-chip { flex: none; display: inline-flex; align-items: center; border: 1px solid var(--line); border-radius: 999px; background: var(--panel); max-width: 70vw; }
+  html.has-ptab .pt-chip button { border: 0; background: none; color: var(--ink); cursor: pointer; min-height: 44px; font: 600 14px "Source Serif 4", Georgia, serif; }
+  html.has-ptab .pt-chip .pt-cn { padding: 0 6px 0 14px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  html.has-ptab .pt-chip .pt-cx { width: 40px; display: grid; place-items: center; color: var(--mute); padding: 0; }
+  html.has-ptab .pt-chip:not(:has(.pt-cx)) .pt-cn { padding-right: 14px; }
+  html.has-ptab .pt-row { position: relative; }
+  html.has-ptab .pt-list .pt-row .pt-go { padding-right: 56px; }
+  html.has-ptab .pt-list .pt-row .pt-pin { position: absolute; right: 2px; top: 50%; transform: translateY(-50%); z-index: 2; width: 48px; min-height: 48px; height: 48px; padding: 0; justify-content: center; border-radius: 50%; color: var(--mute); background: none; }
+  html.has-ptab .pt-pin.on, html.has-ptab .pt-star.on { color: #c08a2e; }
+  html.has-ptab .pt-pin.on svg, html.has-ptab .pt-star.on svg { fill: currentColor; }
+  html.has-ptab .pt-star { min-width: 44px; min-height: 44px; display: inline-grid; place-items: center; }
+  html.has-ptab .pt-star[hidden] { display: none; }
+}
