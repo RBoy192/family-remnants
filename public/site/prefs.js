@@ -153,6 +153,8 @@
     date: date, hideAge: hideAge, cardName: cardName,
     confirmDel: function () { return P.cdel === "confirm"; },
     side: function () { return P.side; },
+    /* the Side menu tick list (Settings > General), for Easy mode: sideHide() reads the hidden keys, sideHide(list) replaces them */
+    sideHide: function (a) { if (Array.isArray(a)) { shSet(a); shApply(); rebuild("sm"); } return shGet(); },
     get: function () { return JSON.parse(JSON.stringify(P)); }
   };
 
