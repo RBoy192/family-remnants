@@ -311,7 +311,7 @@
   function findFam(ids) { var key = ids.slice().sort().join("|"); return F.state.fams.find(function (f) { return famKey(f) === key; }); }
   function undoEntry(i, id, force) {
     var e = (F.state.log || [])[i]; if (!e || !e.d) return;
-    var its = e.d.filter(function (it) { return touches(it, id) && undoable(it); }), clash = [], todo = [];
+    var its = e.d.filter(function (it) { return (!id || touches(it, id)) && undoable(it); }), clash = [], todo = [];
     its.forEach(function (it) {
       var o = it.i ? P(it.i) : findFam(it.f);
       if (!o) { clash.push([it, null]); return; }
@@ -333,9 +333,24 @@
     var before = F.snapshot();
     todo.forEach(function (t) { var o = t[0], it = t[1]; if ("o" in it) o[it.k] = JSON.parse(JSON.stringify(it.o)); else delete o[it.k]; });
     F.closeG();
-    var p = P(id);
-    F.commit("Undid one change to " + (p ? F.label(p) : "someone") + ": " + String(e.m || "").slice(0, 80), before);
-    if (P(id)) F.openDrawer(id);
+    var p = id && P(id);
+    F.commit(id ? "Undid one change to " + (p ? F.label(p) : "someone") + ": " + String(e.m || "").slice(0, 80) : "Undid a change: " + String(e.m || "").slice(0, 80), before);
+    if (id && P(id)) F.openDrawer(id);
+    else if (!id) F.render(false);
+  }
+  /* what undoing one whole log entry would do, for the History timeline's preview: lines with now / goes back to, and what can't be put back */
+  function previewUndo(i) {
+    var e = (F.state.log || [])[i]; if (!e || !e.d) return null;
+    var rows = [], stuck = 0, can = true;
+    e.d.forEach(function (it) {
+      if (!undoable(it)) { stuck++; return; }
+      var o = it.i ? P(it.i) : findFam(it.f), who = it.i ? nameOf(it.i) : (it.f || []).map(nameOf).filter(Boolean).join(" and ");
+      if (!o || ((it.k === "f" || it.k === "m") && it.o && !P(it.o))) { stuck++; return; }
+      if (it.i && !canEdit(it.i)) can = false;
+      var now = valTxt(it.k, o[it.k]), back = valTxt(it.k, it.o);
+      rows.push("<li><span class='k'>" + esc(fieldName(it.k)) + (who ? " (" + esc(who) + ")" : "") + ":</span> " + (now ? "<del>" + esc(now) + "</del>" : "<span class='k'>empty</span>") + "<span class='ar' aria-hidden='true'>\u2192</span>" + (back ? "<ins>" + esc(back) + "</ins>" : "<span class='k'>empty</span>") + "</li>");
+    });
+    return { rows: rows, stuck: stuck, can: can && rows.length > 0 };
   }
 
   /* ======================================================================
@@ -783,5 +798,5 @@
       F.closeG(); renamePlaces([from], to, "Renamed the place " + from + " → " + to);
     }
   });
-  window.__frRecords = { health: health, checks: checks, placeGroups: placeGroups, diffState: diffState, counts: counts };
+  window.__frRecords = { itemHTML: itemHTML, undoable: undoable, nameOf: nameOf, fieldName: fieldName, previewUndo: previewUndo, undoEntry: undoEntry, health: health, checks: checks, placeGroups: placeGroups, diffState: diffState, counts: counts };
 })();
