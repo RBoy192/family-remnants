@@ -1499,7 +1499,7 @@
     location.href = "/" + kind + "?next=" + encodeURIComponent(location.pathname);
   }
   // signed out: every side-menu page except Family tree, and Tools, are shown but locked
-  var LOCKED = '.side .grp.pages .nav:not([data-page="tree"]), #moreD > summary, #extrasD > summary, #chTop button:not([data-chm="boxes"]), #pmB, #tsB';
+  var LOCKED = '.side .grp.pages .nav:not([data-page="tree"]):not([data-page="home"]), #moreD > summary, #extrasD > summary, #chTop button:not([data-chm="boxes"]), #pmB, #tsB';
   function locked(el) { return !S.user && !!(el && el.closest && el.closest(LOCKED + ", #moreD, #extrasD")); }
   window.__frLocked = locked;
   window.__frAccount = account; // plus.js: the starter tree is full, so ask for an account (their tree comes along)
@@ -2655,6 +2655,7 @@
       var shown = list.filter(function (c) { return person(c.person) && (allDone || !c.done); });
       var nDone = list.filter(function (c) { return c.done && person(c.person); }).length;
       mbody.appendChild(h("p", { class: "fr-sub", text: shown.length ? "Notes and corrections relatives left on people in this tree. Newest first." : loaded ? (nDone ? "Nothing open. Every comment has been marked done." : "No comments yet. Relatives with a share link can leave notes and corrections on anyone's details.") : "Loading…" }));
+      if (loaded && !list.length) mbody.appendChild(h("div", { class: "fr-acts", style: "margin-top:12px" }, [btn("Share a view link", function () { closeAll(); openShare(null); }, "pri")]));
       var by = {}, order = [];
       shown.slice().reverse().forEach(function (c) { if (!by[c.person]) { by[c.person] = []; order.push(c.person); } by[c.person].push(c); });
       order.forEach(function (id) {
