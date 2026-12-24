@@ -174,7 +174,7 @@
 
   /* ---------- wiring ---------- */
   var tm = 0;
-  function refresh() { clearTimeout(tm); tm = setTimeout(function () { css(); pv(); recs(); whatsNew(); dot(); }, 60); }
+  function refresh() { clearTimeout(tm); tm = setTimeout(function () { css(); pv(); }, 60); /* only the live preview is switched on: the suggestions (recs) and the what's-new note (whatsNew, dot) stay off so Settings stays calm */ }
   function start() {
     css(); noteZoom();
     var m = modal();

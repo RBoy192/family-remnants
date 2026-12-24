@@ -32,6 +32,7 @@
     "#modal .ib[aria-expanded=true]{background:color-mix(in srgb,var(--fern) 12%,transparent)}",
     "#modal .ib:focus-visible{outline:2px solid var(--fern);outline-offset:2px}",
     "#modal .ix:not(.ixo){display:none!important}",
+    "#modal .stp small:not(.ix){display:block;margin-top:1px}",
     "#modal .ix.ixo{display:block;margin-top:3px}",
     "#modal .stp .ib{font-style:italic}",
     /* accessibility groups */
@@ -97,12 +98,15 @@
     M.querySelectorAll(".setp:not(#setp-keys) .stp").forEach(function (row) {
       if (row.__ixd) return; var d = row.firstElementChild; if (!d || d.tagName !== "DIV") { row.__ixd = 1; return; }
       var sm = [].filter.call(d.children, function (c) { return c.tagName === "SMALL" && !c.id && (c.textContent || "").trim(); });
+      /* a short note stays visible under the setting (one plain line); only long ones go behind the "i" */
+      if (sm.length && sm.every(function (c) { return (c.textContent || "").trim().length <= 90; })) { row.__ixd = 1; return; }
       if (sm.length) addInfo(row, sm, sm[0]); else row.__ixd = 1;
     });
     M.querySelectorAll(".setp:not(#setp-keys) .sth, .setp:not(#setp-keys) .thh").forEach(function (h) {
       if (h.__ixd) return;
       var sm = [].filter.call(h.children, function (c) { return c.tagName === "SMALL" && !c.id && (c.textContent || "").trim(); });
-      var p = h.nextElementSibling; if (p && p.matches("p.thn,p.pfn")) sm.push(p);
+      var p = h.nextElementSibling; if (p && p.classList.contains("sfhint")) p = p.nextElementSibling;
+      if (p && p.matches("p.thn,p.pfn")) sm.push(p);
       if (!sm.length) { h.__ixd = 1; return; }
       var first = sm[0].parentNode === h ? sm[0] : null;
       addInfo(h, sm, first);

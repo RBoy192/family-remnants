@@ -136,7 +136,7 @@
   function checkDialogs() {
     var sh = document.querySelector(".fr-modal.open .fr-mbody");
     if (sh && !sh.querySelector(".fr-hb")) bubbleFor("share", sh, true);
-    var sm = document.querySelector("#modal.open"), tabs = sm && sm.querySelector(".setabs");
+    var sm = document.querySelector("#modal.open"), tabs = sm && (sm.querySelector(".stabs") || sm.querySelector(".setabs"));
     if (tabs && !sm.querySelector(".fr-hb")) bubbleFor("settings", tabs.parentNode, true, tabs.nextSibling);
   }
   var raf = 0;
