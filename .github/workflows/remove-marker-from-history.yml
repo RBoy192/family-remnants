@@ -1,0 +1,81 @@
+# One-off history fix. Run it once from the Actions tab, then it deletes itself.
+#
+# It removes the leftover text "[personal-removed]" from every commit message and every old copy of a file.
+# It matches that exact text only: no names, no words. Details and checks: tools/remove-marker-from-history.sh
+#
+# Needs ONE repository secret (not stored in the repo):
+#   CLEANUP_TOKEN   fine-grained token for this repo AND the private archive repo, Contents + Workflows: read and write
+#
+# Leave "confirm" empty for a rehearsal (backup + rewrite + checks in a scratch copy, nothing public changes).
+# Type REWRITE HISTORY for the real run.
+name: One-off removal of a leftover marker from history
+
+on:
+  workflow_dispatch:
+    inputs:
+      confirm:
+        description: "Empty = rehearsal (nothing public changes). Type REWRITE HISTORY for the real run."
+        required: false
+        default: ""
+
+permissions:
+  contents: read
+
+concurrency: remove-marker-from-history
+
+jobs:
+  run:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    env:
+      BACKUP_REPO: RBoy192/family-archive
+      REPO_SLUG: ${{ github.repository }}
+      GH_TOKEN: ${{ secrets.CLEANUP_TOKEN }}
+    steps:
+      - name: Check inputs and token
+        env:
+          TOKEN: ${{ secrets.CLEANUP_TOKEN }}
+          CONFIRM: ${{ inputs.confirm }}
+        run: |
+          set -euo pipefail
+          [ -n "$TOKEN" ] || { echo "::error::Add the CLEANUP_TOKEN repository secret first."; exit 1; }
+          if [ -z "$CONFIRM" ]; then echo "Rehearsal: nothing in the public repo will change."
+          elif [ "$CONFIRM" = "REWRITE HISTORY" ]; then echo "REAL RUN confirmed."
+          else echo "::error::Confirmation text did not match. Leave it empty for a rehearsal, or type REWRITE HISTORY."; exit 1; fi
+          [ "$(gh api "repos/$BACKUP_REPO" -q .private)" = "true" ] || { echo "::error::Backup repo is not private. Stopping."; exit 1; }
+          [ "$(gh api "repos/$BACKUP_REPO" -q .permissions.push)" = "true" ] || { echo "::error::Token cannot write to the backup repo."; exit 1; }
+          [ "$(gh api "repos/$REPO_SLUG" -q .permissions.push)" = "true" ] || { echo "::error::Token cannot write to this repo."; exit 1; }
+          echo "Token and backup repo look right."
+
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+
+      - name: Install git-filter-repo
+        run: pip install --quiet git-filter-repo
+
+      - name: Run it
+        env:
+          CONFIRM: ${{ inputs.confirm }}
+        run: |
+          set -euo pipefail
+          git config --global url."https://x-access-token:${GH_TOKEN}@github.com/".insteadOf "https://github.com/"
+          export REPO_URL="https://github.com/$REPO_SLUG.git"
+          export BACKUP_URL="https://github.com/$BACKUP_REPO.git"
+          if [ "$CONFIRM" = "REWRITE HISTORY" ]; then export DRY_RUN=0; else export DRY_RUN=1; fi
+          bash tools/remove-marker-from-history.sh
+
+      - name: Remove this workflow and script from main
+        if: ${{ inputs.confirm == 'REWRITE HISTORY' }}
+        run: |
+          set -euo pipefail
+          git clone -q "https://github.com/$REPO_SLUG.git" "$RUNNER_TEMP/final"
+          cd "$RUNNER_TEMP/final"
+          git config user.name  "$(git log -1 --format=%an)"
+          git config user.email "$(git log -1 --format=%ae)"
+          git rm -q -f .github/workflows/remove-marker-from-history.yml tools/remove-marker-from-history.sh
+          git commit -q -m "Remove the one-off history fix workflow and script
+
+          The fix has run. This deletes the workflow and tools/remove-marker-from-history.sh from main; no app code changes."
+          git push -q origin HEAD
+          echo "Workflow removed from main."
