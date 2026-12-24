@@ -1346,8 +1346,6 @@ async function treePage(env, ctx, user, url) {
     const first = bl && [].concat(bl.s || [], bl.z || [], typeof bl.d === "string" ? [[bl.d]] : []).find((e) => Array.isArray(e) && typeof e[0] === "string" && e[0].trim() && low.includes(e[0].trim().toLowerCase()));
     if (first) template = template.replace('"br":""', () => '"br":"' + JSON.stringify(String(env.BRANCH_LINKS)).slice(1, -1).replace(/</g, "\\u003c") + '"');
   }
-  // The owner's page also gets a small flag so the Branches group can say why it is empty (variable missing, unreadable, or no name matched), without showing any names.
-  if (user && ctx.primary && ctx.mode === "owner") template = template.replace('"br":"', '"bd":1,"br":"');
   // view links get only what their page shows (names and who is related to whom), so hidden details never reach the browser
   const safe = (vault ? VAULT_STUB : outData(ctx, row.data, !!row.show_dead)).replace(/</g, "\\u003c");
   let swapped = false;
