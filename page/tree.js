@@ -483,6 +483,33 @@ $('dback').addEventListener('click', () => { if (dview) openDrawer(dview.id, 'vi
 document.addEventListener('pointerdown', e => { const c = e.target.closest && e.target.closest('form[data-autoadd] [data-cancel]'); if (c) { c.closest('form').dataset.cancelling = '1'; clearTimeout(addT); } }, true);
 /* the × beside a Quick access name takes it off the list */
 function qjRemove(id) { const before = snapshot(), ids = jumpIds(); if (!ids.includes(id)) return; state.jump = ids.filter(x => x !== id); commit(`${label(P.get(id))} removed from Quick access`, before); }
+/* Drag a card from the tree onto the Quick access group in the left panel to add that person (mouse/pen; the panel is hidden on phones). It only listens: the hold-and-drag link line (linkdrag.js) draws as usual, and dropping on the panel is not on a card, so no link question opens. */
+(function () {
+  let qd = null, over = false;
+  const grp = () => $('roots') && $('roots').parentElement, cls = (c, on) => document.documentElement.classList.toggle(c, on);
+  const end = () => { qd = null; over = false; cls('qa-drag', false); const g = grp(); if (g) g.classList.remove('qa-over'); };
+  const hit = (x, y) => { const g = grp(); if (!g) return false; const r = g.getBoundingClientRect(); return r.width > 0 && x >= r.left && x <= r.right && y >= r.top && y <= r.bottom; };
+  document.addEventListener('pointerdown', e => {
+    end(); if (!e.isPrimary || e.pointerType === 'touch' || (e.pointerType === 'mouse' && e.button !== 0) || RO || OWN !== null) return;
+    const b = e.target.closest && e.target.closest('#world .box[data-id]:not(.ghost):not(.add)'); if (!b) return;
+    const id = b.dataset.id; if (!P.has(id) || isPh(id) || P.get(id).c) return;
+    qd = { id, x: e.clientX, y: e.clientY, on: false };
+  }, true);
+  document.addEventListener('pointermove', e => {
+    if (!qd || !e.isPrimary) return;
+    if (!qd.on) { if (Math.hypot(e.clientX - qd.x, e.clientY - qd.y) <= 5) return; qd.on = true; cls('qa-drag', true); }
+    over = hit(e.clientX, e.clientY); const g = grp(); if (g) g.classList.toggle('qa-over', over);
+  }, true);
+  document.addEventListener('pointerup', e => {
+    if (!qd) return; const q = qd, drop = q.on && hit(e.clientX, e.clientY); end();
+    if (!drop || !P.has(q.id)) return;
+    const eat = ev => { ev.stopPropagation(); ev.preventDefault(); }; document.addEventListener('click', eat, true); setTimeout(() => document.removeEventListener('click', eat, true), 400);
+    const ids = jumpIds(); if (ids.includes(q.id)) { toast(`${label(P.get(q.id))} is already in Quick access`); return; }
+    const before = snapshot(); state.jump = [...ids, q.id]; commit(`${label(P.get(q.id))} added to Quick access`, before);
+  }, true);
+  document.addEventListener('pointercancel', end, true);
+  document.addEventListener('keydown', e => { if (e.key === 'Escape') end(); }, true);
+})();
 document.addEventListener('click', e => { const x = e.target.closest && e.target.closest('[data-qjx]'); if (!x) return; e.preventDefault(); e.stopImmediatePropagation(); qjRemove(x.dataset.qjx); }, true);
 document.addEventListener('keydown', e => { const x = e.target.closest && e.target.closest('[data-qjx]'); if (x && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); e.stopImmediatePropagation(); qjRemove(x.dataset.qjx); } }, true);
 /* right-click only does something on a person's card; text boxes keep the usual menu for copy and paste */
