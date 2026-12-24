@@ -34,6 +34,7 @@
   var VIEW2OLD = { basic: "look", look: "look", tree: "tree", acct: "acct" };
   /* one plain line for each section, by section key (skey below) */
   var HINTS = {
+    easy: "One switch for bigger text and fewer things on screen.",
     theme: "Light, dark or like your device, and the page colours.",
     uiz: "Make menus, buttons and panels bigger or smaller. Large print goes bigger and bolder.",
     lang: "The language of menus and buttons.",
@@ -72,12 +73,12 @@
   /* rarely used: hidden until "Show all options" (never while changed from the default) */
   var ADV = { lines: 1, lmove: 1, dead: 1, sur: 1, ord: 1, panes: 1, cdel: 1, nw: 1, sm: 1, lite: 1, cal: 1 };
   /* order inside a panel (lower first; unknown sections keep the default 50) */
-  var ORDER = { theme: 10, uiz: 20, lang: 30, lite: 40, lmove: 50, lines: 60, phone: 90,
+  var ORDER = { easy: 5, theme: 10, uiz: 20, lang: 30, lite: 40, lmove: 50, lines: 60, phone: 90,
     layout: 10, cards: 20, boxes: 30, nm: 40, df: 50, dead: 60, sur: 70, ord: 80, fields: 90,
     who: 10, "t-account": 20, upd: 90,
     sv: 10, snd: 20, nf: 30, bk: 40, lv: 50, cdel: 60, nw: 70, panes: 80, hp: 85, cal: 90, sm: 100, sio: 110, tour: 120 };
   /* what the Basics tab shows whole */
-  var BASIC_ALL = { uiz: 1, lang: 1, nm: 1, sv: 1, snd: 1, nf: 1 };
+  var BASIC_ALL = { easy: 1, uiz: 1, lang: 1, nm: 1, sv: 1, snd: 1, nf: 1 };
   var POPULAR = [
     ["Make text bigger", "uiz"], ["Change the theme or use dark mode", "theme"], ["Change the language", "lang"],
     ["Show fewer details on cards", "cards"], ["Hide in-laws", "layout"], ["Stop animations", "a11y"],
@@ -394,7 +395,7 @@
     applying = true;
     var sel = "[data-rs],[data-pr],[data-lsreset],[data-kball]:not([disabled])";
     [].slice.call(M.querySelectorAll(".setp")).forEach(function (r) { [].slice.call(r.querySelectorAll(sel)).forEach(function (b) { try { b.click(); } catch (e) {} }); });
-    clickSel('[data-uiz="1"]');
+    clickSel('[data-uiz="1"]'); setCheck($("pfEasy"), false);
     applying = false; U.all = 0; U.pre = ""; save(); M.classList.remove("ss-all"); paintPre(""); setTimeout(decorate, 80);
   }
   function resetAsk(on) {
