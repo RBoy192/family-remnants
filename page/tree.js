@@ -26,7 +26,7 @@ window.__fr = { pages: {}, docs: [],
   openG: (h, w) => openG(h, w), closeG: () => closeG(), toast: m => toast(m), label: p => label(p), esc: s => esc(s), tone: p => tone(p),
   openStory: id => openStory(id), fileUrl: d => fileUrl(d), fileImg: d => fileImg(d), fileSpace: () => fileSpace(), mbTxt: n => mbTxt(n), spaceBar: () => spaceBar(), findPeople: t => findPeople(t),
   privOn: () => privOn(), privData: () => privData(), lineSty: c => lineSty(c), lineInk: c => lineInk(c),
-  openSettings: (t, sel) => { openSettings(t); if (sel && window.__frGo) window.__frGo(sel); }, closeSettings: () => closeSettings(), hideCtx: () => hideCtx(), showCtx: (id, x, y) => showCtx(id, x, y), ctxSub: (w, o, f) => ctxSub(w, o, f), closeDrawer: () => closeDrawer(),
+  openSettings: (t, sel) => { openSettings(t); if (sel && window.__frGo) window.__frGo(sel); }, closeSettings: () => closeSettings(), hideCtx: () => hideCtx(), showCtx: (id, x, y) => showCtx(id, x, y), quick: { ids: () => jumpIds(), has: id => jumpIds().includes(id), can: id => P.has(id) && ownCtx(id, 'jump'), toggle: id => quickToggle(id) }, ctxSub: (w, o, f) => ctxSub(w, o, f), closeDrawer: () => closeDrawer(),
   /* tree view tools (public/site/views.js): saved views, focus mode, generation colours */
   get expanded() { return expanded; }, setExpanded: a => { expanded = a; }, get VIEW() { return VIEW; },
   setVIEW: v => { for (const k of ['u', 'v', 'h']) if (v && Number.isFinite(+v[k])) VIEW[k] = Math.min(100, Math.max(0, Math.round(+v[k]))); try { localStorage.setItem(VK, JSON.stringify(VIEW)); } catch (x) {} showView(); syncLook(); },
@@ -482,6 +482,8 @@ document.addEventListener('keydown', e => { const f = e.target.closest && e.targ
 $('dback').addEventListener('pointerdown', () => { const f = document.querySelector('#dbody form[data-autoadd]'); if (f) { f.dataset.cancelling = '1'; clearTimeout(addT); } });
 $('dback').addEventListener('click', () => { if (dview) openDrawer(dview.id, 'view'); });
 document.addEventListener('pointerdown', e => { const c = e.target.closest && e.target.closest('form[data-autoadd] [data-cancel]'); if (c) { c.closest('form').dataset.cancelling = '1'; clearTimeout(addT); } }, true);
+/* pin or unpin a person (context menu, phone People sheet, details sheet); returns true when they are pinned afterwards */
+function quickToggle(id) { if (!P.has(id) || !ownCtx(id, 'jump')) return jumpIds().includes(id); const before = snapshot(), ids = jumpIds(), on = ids.includes(id); state.jump = on ? ids.filter(x => x !== id) : [...ids, id]; commit(`${label(P.get(id))} ${on ? 'removed from' : 'added to'} Quick access`, before); return !on; }
 /* the × beside a Quick access name takes it off the list */
 function qjRemove(id) { const before = snapshot(), ids = jumpIds(); if (!ids.includes(id)) return; state.jump = ids.filter(x => x !== id); commit(`${label(P.get(id))} removed from Quick access`, before); }
 /* Drag any person's name onto the Quick access group in the left panel to add them (mouse/pen; the panel is hidden on phones). Works from tree cards, every chart layout (ring, ladder, starburst, circular/rectangular), households, fan chart, timeline, lists, search results, gaps, files, kids view and recent changes. Add-ons can mark their own names with data-qa-id="<person id>". It only listens: the hold-and-drag link line (linkdrag.js) and pan gestures run as usual, and dropping on the panel is not on a card, so no link question opens. */
@@ -2912,7 +2914,7 @@ function showCtx(id, x, y) {
 }
 /* Dec 13 (person: "consolidate some of these into submenus"): View / Share / More submenus. Items other scripts add later (focus on a branch, lines of descent, start my own tree, ask them) are folded in by the observer on the menu. Edit details and Add a story stay on top. */
 const CTX_GROUPS = [
-  ['view', 'View', b => ['down', 'up', 'root', 'jump'].includes(b.dataset.ctx) || 'vtfocus' in b.dataset || 'ldopen' in b.dataset, b => b.dataset.ctx === 'down' ? 0 : b.dataset.ctx === 'up' ? 1 : b.dataset.ctx === 'root' ? 2 : 'vtfocus' in b.dataset ? 3 : 'ldopen' in b.dataset ? 4 : 5],
+  ['view', 'View', b => ['down', 'up', 'root', ...(matchMedia('(max-width:900px)').matches ? [] : ['jump'])].includes(b.dataset.ctx) || 'vtfocus' in b.dataset || 'ldopen' in b.dataset, b => b.dataset.ctx === 'down' ? 0 : b.dataset.ctx === 'up' ? 1 : b.dataset.ctx === 'root' ? 2 : 'vtfocus' in b.dataset ? 3 : 'ldopen' in b.dataset ? 4 : 5],
   ['share', 'Share', b => b.dataset.ctx === 'share' || b.classList.contains('fr-fork') || b.classList.contains('fr-ask'), b => b.dataset.ctx === 'share' ? 0 : 1],
   ['more', 'More', b => ['story', 'dead', 'merge', 'remove'].includes(b.dataset.ctx), b => ['story', 'dead', 'merge', 'remove'].indexOf(b.dataset.ctx)]
 ];
@@ -2987,7 +2989,7 @@ function ctxAct(k, id) {
   if (k === 'down') { openDown(id); return; }
   if (k === 'up') { openUp(id); return; }
   if (k === 'relate') { startRelate(id); return; }
-  if (k === 'jump') { const before = snapshot(), ids = jumpIds(), on = ids.includes(id); state.jump = on ? ids.filter(x => x !== id) : [...ids, id]; commit(`${label(P.get(id))} ${on ? 'removed from' : 'added to'} Quick access`, before); return; }
+  if (k === 'jump') { quickToggle(id); return; }
   if (k === 'story') { openStory(id); return; }
   if (k === 'merge') { mergeDialog(id, null); if (!wide()) mClose(); return; }
   if (k === 'dead') { const p = P.get(id), before = snapshot(), was = p.d || p.dd; if (was) { delete p.d; delete p.dd; delete p.dp; } else p.d = 1; commit(`${label(p)} marked as ${was ? 'living' : 'passed away'}`, before); if (dview && dview.id === id) openDrawer(id); return; }
@@ -3234,23 +3236,64 @@ document.addEventListener('submit', async e => {
 function delDoc(v) { const [id, did] = v.split('|'), p = P.get(id); if (!p || !p.docs) return; const before = snapshot(), gone = p.docs.find(d => d.id === did), F = fileSpace();
   if (F && gone && gone.fk && !state.people.some(q => (q.docs || []).some(d => d !== gone && d.fk === gone.fk))) F.used = Math.max(0, F.used - (+gone.fs || 0)); p.docs = p.docs.filter(d => d.id !== did); if (!p.docs.length) delete p.docs; commit(`Removed a story from ${label(p)}`, before); openDrawer(id); }
 
-/* duplicate finder */
-function getIgn() { try { return JSON.parse(localStorage.getItem('family-archive-notdup') || '[]'); } catch (e) { return []; } }
-function dupPairs() {
-  const ign = getIgn(), by = new Map(), out = [];
-  for (const p of state.people) { if (p.u || p.c || !p.n) continue; const k = p.n.toLowerCase().replace(/[^a-z]/g, ''); if (!by.has(k)) by.set(k, []); by.get(k).push(p); }
-  for (const g of by.values()) for (let i = 0; i < g.length; i++) for (let j = i + 1; j < g.length; j++) {
-    const a = g[i], b = g[j], ya = +yr(a.b), yb = +yr(b.b);
-    if (ya && yb && Math.abs(ya - yb) > 2) continue;
-    if (isPartner(a.id, b.id) || parents(a.id).includes(b.id) || parents(b.id).includes(a.id) || ign.includes(a.id + '|' + b.id)) continue;
-    out.push([a, b]);
+/* duplicate finder (Dec 24): candidates come from name keys (exact, word order, transliteration skeleton), not all pairs, then each pair is scored on name closeness, birth/death year, shared parents, shared spouse and birthplace. Never merges by itself. */
+const NDK = 'family-archive-notdup';
+function getIgn() { let a = []; try { a = JSON.parse(localStorage.getItem(NDK) || '[]'); } catch (e) {} return a.concat(Array.isArray(state.nd) ? state.nd : []); }
+function notDup(a, b) {
+  const k = a < b ? a + '|' + b : b + '|' + a, before = snapshot();
+  try { const ig = JSON.parse(localStorage.getItem(NDK) || '[]'); ig.push(k); localStorage.setItem(NDK, JSON.stringify(ig)); } catch (x) {}
+  state.nd = [...new Set([...(Array.isArray(state.nd) ? state.nd : []), k])]; commit('Marked two people as different', before, true);
+}
+const DUP_PART = new Set(['al', 'el', 'bin', 'ibn', 'bint', 'de', 'van', 'von', 'der']);
+function dupToks(s) { return String(s || '').normalize('NFKD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^\p{L}\p{N}]+/gu, ' ').trim().split(' ').filter(t => t && !DUP_PART.has(t)); }
+function dupSkel(t) {
+  if (/[^a-z]/.test(t) || t.length < 2) return t;
+  t = t.replace(/ph/g, 'f').replace(/[kgstd]h/g, m => m[0]).replace(/ck/g, 'k').replace(/[qc]/g, 'k').replace(/x/g, 'ks').replace(/([aeiouy])h$/, '$1');
+  return (t[0] + t.slice(1).replace(/[aeiouy]/g, '')).replace(/(.)\1+/g, '$1');
+}
+function dupLev(a, b) { if (a === b) return 0; const m = a.length, n = b.length; if (Math.abs(m - n) > 1) return 2; let p = Array.from({ length: n + 1 }, (_, j) => j); for (let i = 1; i <= m; i++) { const c = [i]; for (let j = 1; j <= n; j++) c[j] = Math.min(p[j] + 1, c[j - 1] + 1, p[j - 1] + (a[i - 1] === b[j - 1] ? 0 : 1)); p = c; } return p[n]; }
+function dupVariants(p) { return [p.n, ...String(p.ns || '').split(',')].map(dupToks).filter(t => t.length).map(t => ({ t, k: t.join(' '), s: [...t].sort().join(' '), sk: t.map(dupSkel) })); }
+/* how close two names are: [points, reason] or null */
+function dupName(A, B) {
+  let best = null; const up = (n, r) => { if (!best || n > best[0]) best = [n, r]; };
+  for (const a of A) for (const b of B) {
+    if (a.k === b.k) up(50, 'Same name');
+    else if (a.s === b.s) up(46, 'Same name, different order');
+    else if (a.sk.join(' ') === b.sk.join(' ')) up(40, 'Spelling variant');
+    else if (a.t.length === b.t.length && a.t.every((x, i) => x === b.t[i] || a.sk[i] === b.sk[i] || (x.length > 3 && dupLev(x, b.t[i]) <= 1))) up(34, 'Spelling variant');
+    else if (a.t.length > 1 && b.t.length > 1 && a.sk[0] === b.sk[0] && a.sk[a.sk.length - 1] === b.sk[b.sk.length - 1]) up(30, 'Middle name differs');
   }
-  return out;
+  return best;
+}
+function dupPairs() {
+  const ign = new Set(getIgn()), vs = new Map(), blocks = new Map(), seen = new Set(), out = [];
+  for (const p of state.people) {
+    if (p.u || p.c || !p.n) continue; const v = dupVariants(p); if (!v.length) continue; vs.set(p.id, v);
+    for (const x of v) for (const k of [x.sk.length > 1 ? 'f' + x.sk[0] + '|' + x.sk[x.sk.length - 1] : 'o' + x.sk[0], 't' + [...x.sk].sort().join(' ')]) { let g = blocks.get(k); if (!g) blocks.set(k, g = new Set()); g.add(p.id); }
+  }
+  for (const [k, g] of blocks) {
+    if (g.size < 2 || g.size > (k[0] === 'o' ? 30 : 80)) continue; const ids = [...g];
+    for (let i = 0; i < ids.length; i++) for (let j = i + 1; j < ids.length; j++) {
+      const a = P.get(ids[i]), b = P.get(ids[j]), pk = a.id < b.id ? a.id + '|' + b.id : b.id + '|' + a.id; if (seen.has(pk)) continue; seen.add(pk);
+      if (ign.has(a.id + '|' + b.id) || ign.has(b.id + '|' + a.id) || (a.s && b.s && a.s !== b.s)) continue;
+      const nm = dupName(vs.get(a.id), vs.get(b.id)); if (!nm) continue;
+      const ya = +yr(a.b), yb = +yr(b.b), da = +yr(a.dd), db = +yr(b.dd), why = [nm[1]]; let sc = nm[0];
+      if (ya && yb) { const d = Math.abs(ya - yb); if (d > 3) continue; if (d === 0) { sc += 25; why.push('Same birth year'); } else if (d <= 2) { sc += 12; why.push('Birth years close'); } }
+      if (da && db) { const d = Math.abs(da - db); if (d > 3) continue; if (d === 0) { sc += 10; why.push('Same death year'); } }
+      const sp = (a.f && a.f === b.f ? 1 : 0) + (a.m && a.m === b.m ? 1 : 0);
+      if (sp) { if (ya && yb && ya !== yb) sc -= 30; else { sc += 12 * sp; why.push(sp > 1 ? 'Same parents' : 'Same parent'); } }
+      const pa = new Set(partners(a.id).map(x => x[0])); if (partners(b.id).some(x => pa.has(x[0]))) { sc += 20; why.push('Same spouse'); }
+      if (a.pl && b.pl && dupToks(a.pl).join(' ') === dupToks(b.pl).join(' ')) { sc += 6; why.push('Same birthplace'); }
+      if (sc < 45 || mgClash(a.id, b.id)) continue;
+      out.push({ a, b, sc: Math.min(100, sc), why });
+    }
+  }
+  return out.sort((x, y) => y.sc - x.sc).slice(0, 100);
 }
 function whoLine(p) { const ps = parents(p.id).map(x => first(P.get(x))), sp = partners(p.id).map(([q]) => first(P.get(q))), k = children(p.id).length; return [ps.length ? 'child of ' + ps.join(' & ') : '', sp.length ? 'married to ' + sp.join(', ') : '', k ? k + (k > 1 ? ' children' : ' child') : '', yr(p.b) ? 'born ' + yr(p.b) : ''].filter(Boolean).join(', ') || 'no relatives linked'; }
 function dupsHTML() {
   const ps = dupPairs();
-  return `<h2>Possible duplicates</h2><p>People with the same name and no clash in birth year. Merge only if they are the same person: you check both side by side first, and you can undo it.</p><div class="dupany"><button class="btn" type="button" data-mgopen="|" data-mgfrom="dups">Merge any two entries…</button></div>${ps.length ? `<div class="hlist">${ps.map(([a, b]) => { const links = q => children(q.id).length + parents(q.id).length + partners(q.id).length, [keep, drop] = links(a) >= links(b) ? [a, b] : [b, a]; return `<div class="hrow dup"><div><b>${esc(label(a))}</b><small>${esc(whoLine(a))}</small><small>${esc(whoLine(b))}</small></div><div class="acts" style="margin:0"><button class="btn" type="button" data-dupshow="${a.id}|${b.id}">Show on tree</button><button class="btn pri" type="button" data-mgopen="${keep.id}|${drop.id}" data-mgfrom="dups">Same person: merge</button><button class="btn" type="button" data-dupskip="${a.id}|${b.id}">Not the same</button></div></div>`; }).join('')}</div>` : '<div class="empty-state">No likely duplicates found.</div>'}`;
+  return `<h2>Possible duplicates</h2><p>People whose names match or are spelled differently, scored by birth year, parents and spouse. Merge only if they are the same person: you check both side by side first, and you can undo it. Two people with the same name who are family (like a grandson named after a grandfather) are skipped.</p><div class="dupany"><button class="btn" type="button" data-mgopen="|" data-mgfrom="dups">Merge any two entries…</button></div>${ps.length ? `<div class="hlist">${ps.map(({ a, b, sc, why }) => { const links = q => children(q.id).length + parents(q.id).length + partners(q.id).length, [keep, drop] = links(a) >= links(b) ? [a, b] : [b, a], band = sc >= 85 ? 'High' : sc >= 65 ? 'Likely' : 'Possible'; return `<div class="hrow dup"><div><span class="dupc ${band.toLowerCase()}">${band}</span><b>${esc(label(a))}</b>${a.n !== b.n ? ` <b class="dupb">${esc(label(b))}</b>` : ''}<small>${esc(whoLine(a))}</small><small>${esc(whoLine(b))}</small><span class="dupw">${why.map(w => `<span>${w}</span>`).join('')}</span></div><div class="acts" style="margin:0"><button class="btn" type="button" data-dupshow="${a.id}|${b.id}">Show on tree</button><button class="btn pri" type="button" data-mgopen="${keep.id}|${drop.id}" data-mgfrom="dups">Same person: merge</button><button class="btn" type="button" data-dupskip="${a.id}|${b.id}">Not the same</button></div></div>`; }).join('')}</div>` : '<div class="empty-state">No likely duplicates found.</div>'}`;
 }
 
 /* statistics */
@@ -3421,7 +3464,7 @@ document.addEventListener('click', e => {
   if ((b = q('[data-srvgo]'))) { srvGo(+b.dataset.srvgo, b); return; }
   if (q('#dupB')) { openG(dupsHTML(), true); return; }
   if ((b = q('[data-merge]'))) { const [a, c] = b.dataset.merge.split('|'); doMerge(a, c); openG(dupsHTML(), true); return; }
-  if ((b = q('[data-dupskip]'))) { const ig = getIgn(); ig.push(b.dataset.dupskip); try { localStorage.setItem('family-archive-notdup', JSON.stringify(ig)); } catch (x) {} openG(dupsHTML(), true); return; }
+  if ((b = q('[data-dupskip]'))) { { const [x, y] = b.dataset.dupskip.split('|'); notDup(x, y); } openG(dupsHTML(), true); return; }
   if ((b = q('.fan [data-addfor]'))) { openDrawer(b.dataset.addfor, 'add', b.dataset.role); return; }
   if ((b = q('[data-fandown]'))) { fanDown(b.dataset.fandown, b); return; }
   if ((b = q('[data-fango]'))) { hideCtx(); fanGo(b.dataset.fango); return; }
@@ -3579,7 +3622,7 @@ document.addEventListener('click', e => {
   if ((b = q('[data-dupshow]'))) { const [x, y] = b.dataset.dupshow.split('|'); if (P.has(x) && P.has(y)) showDup(x, y); return; }
   if ((b = q('[data-dupdet]'))) { openDrawer(b.dataset.dupdet); return; }
   if ((b = q('[data-dupmerge]'))) { const [x, y] = b.dataset.dupmerge.split('|'); clearLine(); mergeDialog(x, y, 'dups'); return; }
-  if ((b = q('[data-dupnot]'))) { const ig = getIgn(); ig.push(b.dataset.dupnot); try { localStorage.setItem('family-archive-notdup', JSON.stringify(ig)); } catch (x) {} clearLine(); openG(dupsHTML(), true); return; }
+  if ((b = q('[data-dupnot]'))) { { const [x, y] = b.dataset.dupnot.split('|'); notDup(x, y); } clearLine(); openG(dupsHTML(), true); return; }
 });
 /* missing info: show one person on the tree, with their close family, outlined like compared duplicates */
 function showGap(id) {
@@ -4920,7 +4963,7 @@ document.addEventListener('click', e => {
   if ((b = q('[data-mgpick]'))) { const [k, s] = b.dataset.mgpick.split('|'); mgSel[k] = s === 'both' && mgSel[k] === 'both' ? 'a' : s; const w = $('gmodal'), st = w.scrollTop; mgPaint(); w.scrollTop = st; return; }
   if ((b = q('[data-mgall]'))) { const s = b.dataset.mgall, A = P.get(mgA), B = P.get(mgB); for (const [, fs] of mgFields()) for (const [k] of fs) { const x = mgVal(A, k), y = mgVal(B, k); if (x && y && x !== y) mgSel[k] = s; } const w = $('gmodal'), st = w.scrollTop; mgPaint(); w.scrollTop = st; return; }
   if (q('[data-mgdo]')) { if (!mgA || !mgB || mgClash(mgA, mgB)) return; const a = mgA, from = mgFrom; doMerge(mgA, mgB, Object.assign({}, mgSel)); mgA = mgB = null; if (from === 'dups') openG(dupsHTML(), true); else { closeG(); if (P.has(a)) { ui.sel = a; openDrawer(a); } } return; }
-  if (q('[data-mgnot]')) { if (mgA && mgB) { const ig = getIgn(); ig.push(mgA + '|' + mgB, mgB + '|' + mgA); try { localStorage.setItem('family-archive-notdup', JSON.stringify(ig)); } catch (x) {} } toast('Marked as different people. They won’t be suggested as duplicates again.', false); mgBack(); return; }
+  if (q('[data-mgnot]')) { if (mgA && mgB) notDup(mgA, mgB); toast('Marked as different people. They won’t be suggested as duplicates again.', false); mgBack(); return; }
   if (q('[data-mgback]')) { mgBack(); return; }
   if ((b = q('[data-mgopen]'))) { const [x, y] = b.dataset.mgopen.split('|'); mergeDialog(x || null, y || null, b.dataset.mgfrom || null); return; }
 });
