@@ -66,5 +66,7 @@ jobs:
         run: node tools/integrity-check.mjs
       - name: ESLint no-undef over public/site/*.js
         run: npx eslint -c tools/eslint.config.mjs "public/site/*.js"
+      - name: Two-client merge test
+        run: node tools/merge-test.mjs
       - name: Starter page loads without errors
         run: node tools/smoke-test.mjs

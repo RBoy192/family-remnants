@@ -41,6 +41,7 @@ import { BUILD, TREE } from "./build-id.js";
 import LATE from "../public/site/late-list.json";
 import { requestRoute } from "./requests.js";
 import { notifyOwners, notifyPrefs, saveNotify } from "./notify.js";
+import { reminderRoute, unsubRoute, runReminders } from "./reminders.js";
 import { loadSettings, saveSettings } from "./settings-sync.js";
 import { newSecret, checkCode, otpauthUri } from "./totp.js";
 import { passkeyRoute, consumeStepUp, PASSKEY_TABLES, PASSKEY_JS } from "./passkeys.js";
@@ -95,6 +96,8 @@ export default {
   },
   // Cloudflare cron (wrangler.jsonc "triggers"): once a day, back up every tree whose last backup is a week old
   async scheduled(event, env, ctx) {
+    // 11:07 UTC: the reminder digests (src/reminders.js); the other cron backs up trees
+    if (event.cron === "7 11 * * *") { ctx.waitUntil(runReminders(env, { sendMail, loadTree, safeJson, treeTitle, db }).catch((e) => console.error("reminders", e))); return; }
     ctx.waitUntil(runBackups(env).catch((e) => console.error("backups", e)));
     ctx.waitUntil(db(env).then(() => purgeOpens(env)).catch((e) => console.error("open log purge", e)));
   },
@@ -182,6 +185,7 @@ async function route(request, env, exec) {
   if (lower === "/forgot") return user ? redirect("/account") : forgotPage();
   if (lower === "/api/recover" && method === "POST") return recover(request, env, url);
   // lost the recovery code too: start over with the same email, after a link sent to that email
+  if (lower.startsWith("/reminders/off/") && (method === "GET" || method === "POST")) return unsubRoute(request, env, path.slice(15), { json, now, shell });
   if (lower === "/lost-code") return user ? redirect("/account") : lostCodePage(env);
   if (lower.startsWith("/lost-code/") && method === "GET") return restartPage(env, path.slice(11), user);
   if (lower === "/api/lost-code" && method === "POST") return lostCodeAsk(request, env, url);
@@ -211,6 +215,7 @@ async function route(request, env, exec) {
   if (/^\/oauth\/(google)\/callback$/.test(lower) && method === "GET") return cloudCallback(request, env, url, user, lower.split("/")[2]);
   if (lower === "/api/me/view" && method === "POST") return saveView(request, env, url, user);
   if (lower === "/api/me/notify" && method === "POST") return updateNotify(request, env, url, user);
+  if (lower === "/api/me/reminders" && (method === "GET" || method === "POST")) return reminderRoute(request, env, url, user, { json, readJson, now, tooMany, failed });
   if (lower === "/api/me/settings" && method === "GET") return !user ? json({ error: "signed_out" }, 401) : json({ ok: true, settings: await loadSettings(env, user) }, 200, { "cache-control": "no-store" });
   if (lower === "/api/me/settings" && method === "POST") return pushSettings(request, env, url, user);
   if (lower === "/api/trees" && method === "POST") return createTree(request, env, url, user);
@@ -263,6 +268,7 @@ async function route(request, env, exec) {
     if (inv.role === "owner") return sub === "" && method === "GET" ? coOwnerInvitePage(env, url, user, inv, key) : json({ error: "gone" }, 404);
     // the owner, or the account this invite belongs to, gets the tree at its own address
     if ((sub === "" || sub === "/index.html") && method === "GET" && user && (user.id === inv.owner_id || user.id === inv.user_id)) return redirect("/t/" + inv.tree_id);
+    if (inv.role !== "owner" && linkExpired(inv)) return sub === "" ? messagePage(404, EXPIRED_TITLE, EXPIRED_TEXT, user) : json({ error: "gone" }, 404);
     if ((sub === "" || sub === "/index.html") && method === "GET" && !(inv.used_at && Date.now() - Date.parse(inv.used_at) < 36e5))
       await env.DB.prepare("UPDATE members SET used_at = ? WHERE id = ?").bind(now(), inv.id).run();
     const named = inviteName(inv);
@@ -271,7 +277,7 @@ async function route(request, env, exec) {
   } else if (lower.startsWith("/s/")) {
     const key = path.slice(3).split("/")[0];
     const link = key && key.length >= 16 ? await env.DB.prepare("SELECT tree_id, mode, start, scope, hide, created_at, expires_at FROM links WHERE key = ? AND revoked_at IS NULL").bind(key).first() : null;
-    if (link && linkExpired(link)) return messagePage(404, "This link has expired", "The person who shared it set it to stop working after a while. Ask them for a new link.", user);
+    if (link && linkExpired(link)) return messagePage(404, EXPIRED_TITLE, EXPIRED_TEXT, user);
     if (link && !(await loadTree(env, link.tree_id))) return messagePage(404, "This link doesn't work", "The tree behind this link has been deleted.", user);
     if (!link) return messagePage(404, "This link doesn't work", "This share link has been switched off or was copied wrong. Ask whoever sent it for a new one.", user);
     // "Ask a relative": a link that opens a short form for one person's own details, never the tree
@@ -661,6 +667,8 @@ async function db(env) {
   if (!lcols.results.some((c) => c.name === "hide")) await env.DB.prepare("ALTER TABLE links ADD COLUMN hide TEXT").run();
   // links can stop working after a day, a week or a month (ISO time; null = never)
   if (!lcols.results.some((c) => c.name === "expires_at")) await env.DB.prepare("ALTER TABLE links ADD COLUMN expires_at TEXT").run();
+  // invites can stop working too (ISO time; null = never). An account that already joined keeps its access.
+  if (!mcols.results.some((c) => c.name === "expires_at")) await env.DB.prepare("ALTER TABLE members ADD COLUMN expires_at TEXT").run();
   const cols = await env.DB.prepare("PRAGMA table_info(trees)").all();
   if (!cols.results.some((c) => c.name === "hide_default")) await env.DB.prepare("ALTER TABLE trees ADD COLUMN hide_default TEXT").run();
   if (!cols.results.some((c) => c.name === "deleted_at")) await env.DB.prepare("ALTER TABLE trees ADD COLUMN deleted_at TEXT").run();
@@ -1223,7 +1231,7 @@ async function lastTree(env, u) {
     if (t && t.owner_id === u.id) return last;
     return t && (await memberOf(env, id, u.id)) ? last : "";
   }
-  if (last.startsWith("/i/")) return (await findInvite(env, last.slice(3))) ? last : "";
+  if (last.startsWith("/i/")) { const inv = await findInvite(env, last.slice(3)); return inv && !(inv.role !== "owner" && linkExpired(inv) && inv.user_id !== u.id) ? last : ""; }
   if (last.startsWith("/s/")) {
     const l = await env.DB.prepare("SELECT 1 AS ok FROM links l JOIN trees t ON t.id = l.tree_id WHERE l.key = ? AND l.revoked_at IS NULL AND t.deleted_at IS NULL AND (l.expires_at IS NULL OR l.expires_at > ?)").bind(last.slice(3), now()).first();
     return l ? last : "";
@@ -1657,7 +1665,7 @@ function siteTag(site) {
   return vs(lateSplit(ICONS + '\n<script>window.__SITE=' + JSON.stringify({ ...site, iq: IQ }).replace(/</g, "\\u003c") + ';</script>\n'
     + '<script src="/site/settsync.js"></script><script src="/site/prefs.js"></script><script src="/site/shortcuts.js"></script><script src="/site/plus.js"></script><script src="/site/phone-more.js" defer></script><script src="/site/addfile.js" defer></script>'
     + '<script src="/site/vault.js"></script><script src="/site/i18n.js"></script><script src="/site/applock.js"></script><script src="/site/lockpad.js"></script><script src="/site/share.js" defer></script><script src="/site/langbar.js" defer></script><script src="/site/install.js" defer></script><link rel="stylesheet" href="/site/share.css"><link rel="stylesheet" href="/site/phone.css"><link rel="stylesheet" href="/site/phone-sys.css"><link rel="stylesheet" href="/site/phone-media.css"><link rel="stylesheet" href="/site/phone2.css">'
-    + '<script src="/site/dates.js" defer></script><script src="/site/places.js" defer></script><script src="/site/map.js" defer></script><script src="/site/photos.js" defer></script><script src="/site/voice.js" defer></script><script src="/site/recipes.js" defer></script><script src="/site/interview.js" defer></script><script src="/site/poster.js" defer></script><script src="/site/reports.js" defer></script><script src="/site/tour.js" defer></script><script src="/site/onboard.js" defer></script><script src="/site/start.js" defer></script><script src="/site/twostep-nudge.js" defer></script><script src="/site/views.js" defer></script><script src="/site/treebar.js" defer></script><script src="/site/visfloat.js" defer></script><script src="/site/phone.js" defer></script><script src="/site/phone-sys.js" defer></script><script src="/site/phone-media.js" defer></script><script src="/site/phone2.js" defer></script><script src="/site/phone-nav.js" defer></script><script src="/site/linkdrag.js" defer></script><link rel="stylesheet" href="/site/linkdrag.css"><script src="/site/sever.js" defer></script><link rel="stylesheet" href="/site/sever.css"><script src="/site/phone-add.js" defer></script><script src="/site/phone-tour.js" defer></script><script src="/site/qr.js" defer></script><script src="/site/requests.js" defer></script><script src="/site/importx.js" defer></script><script src="/site/bulk.js" defer></script><script src="/site/paste.js" defer></script><script src="/site/modes.js" defer></script><script src="/site/years.js" defer></script><script src="/site/charts.js" defer></script><script src="/site/descent.js" defer></script><script src="/site/records.js" defer></script><script src="/site/scan.js" defer></script><script src="/site/touchup.js" defer></script><script src="/site/drop.js" defer></script><script src="/site/recent.js" defer></script><script src="/site/customs.js" defer></script><script src="/site/graves.js" defer></script><script src="/site/sources.js" defer></script><script src="/site/palette.js" defer></script><script src="/site/settings-ux.js" defer></script><script src="/site/restore.js" defer></script><script src="/site/setio.js" defer></script><script src="/site/settings-find.js" defer></script>'));
+    + '<script src="/site/dates.js" defer></script><script src="/site/places.js" defer></script><script src="/site/map.js" defer></script><script src="/site/photos.js" defer></script><script src="/site/voice.js" defer></script><script src="/site/recipes.js" defer></script><script src="/site/interview.js" defer></script><script src="/site/poster.js" defer></script><script src="/site/reports.js" defer></script><script src="/site/tour.js" defer></script><script src="/site/onboard.js" defer></script><script src="/site/start.js" defer></script><script src="/site/twostep-nudge.js" defer></script><script src="/site/views.js" defer></script><script src="/site/treebar.js" defer></script><script src="/site/visfloat.js" defer></script><script src="/site/phone.js" defer></script><script src="/site/phone-sys.js" defer></script><script src="/site/phone-media.js" defer></script><script src="/site/phone2.js" defer></script><script src="/site/phone-nav.js" defer></script><script src="/site/linkdrag.js" defer></script><link rel="stylesheet" href="/site/linkdrag.css"><script src="/site/sever.js" defer></script><link rel="stylesheet" href="/site/sever.css"><script src="/site/phone-add.js" defer></script><script src="/site/phone-tour.js" defer></script><script src="/site/qr.js" defer></script><script src="/site/requests.js" defer></script><script src="/site/importx.js" defer></script><script src="/site/bulk.js" defer></script><script src="/site/paste.js" defer></script><script src="/site/modes.js" defer></script><script src="/site/years.js" defer></script><script src="/site/charts.js" defer></script><script src="/site/descent.js" defer></script><script src="/site/records.js" defer></script><script src="/site/scan.js" defer></script><script src="/site/touchup.js" defer></script><script src="/site/drop.js" defer></script><script src="/site/recent.js" defer></script><script src="/site/customs.js" defer></script><script src="/site/graves.js" defer></script><script src="/site/sources.js" defer></script><script src="/site/palette.js" defer></script><script src="/site/settings-ux.js" defer></script><script src="/site/restore.js" defer></script><script src="/site/setio.js" defer></script><script src="/site/settings-find.js" defer></script><script src="/site/reminders.js" defer></script>'));
 }
 
 function toLogin(url) {
@@ -2416,13 +2424,26 @@ async function changeComment(request, env, ctx, url, user, id) {
 
 const EXPIRY_MS = { day: 864e5, week: 6048e5, month: 2592e6 };
 function linkExpired(l) { return !!(l && l.expires_at && l.expires_at <= now()); }
+// Reads the expiry the owner picked: expiresIn "day" | "week" | "month" (1, 7, 30 days), expiresAt a custom date, or neither = never.
+function readExpiry(b) {
+  if (b.expiresAt != null && b.expiresAt !== "") {
+    const t = Date.parse(b.expiresAt);
+    if (!isFinite(t) || t <= Date.now() || t > Date.now() + 5 * 365 * 864e5) return { bad: true };
+    return { exp: new Date(t).toISOString() };
+  }
+  if (b.expiresIn == null || b.expiresIn === "") return { exp: null };
+  const ms = EXPIRY_MS[b.expiresIn];
+  return ms ? { exp: new Date(Date.now() + ms).toISOString() } : { bad: true };
+}
+const EXPIRED_TITLE = "This link has expired";
+const EXPIRED_TEXT = "The person who shared it set it to stop working after a while. Ask them for a new link.";
 
 async function listLinks(env, ctx, url) {
-  const { results } = await env.DB.prepare("SELECT key, mode, start, scope, hide, created_at, expires_at FROM links WHERE tree_id = ? AND revoked_at IS NULL AND (expires_at IS NULL OR expires_at > ?) AND mode IN ('view', 'edit', 'ask') ORDER BY created_at DESC").bind(ctx.tree, now()).all();
+  const { results } = await env.DB.prepare("SELECT key, mode, start, scope, hide, created_at, expires_at FROM links WHERE tree_id = ? AND revoked_at IS NULL AND mode IN ('view', 'edit', 'ask') ORDER BY created_at DESC").bind(ctx.tree).all();
   const out = { view: null, edit: null, from: [], ask: [] };
   const opens = await opensByRef(env, ctx.tree).catch(() => ({}));
   for (const r of results) {
-    const l = { url: url.origin + "/s/" + r.key, created: r.created_at, scope: parseScope(r.scope), hide: parseHide(r.hide), expires: r.expires_at || null, opens: opens[r.key] || null };
+    const l = { url: url.origin + "/s/" + r.key, created: r.created_at, scope: parseScope(r.scope), hide: parseHide(r.hide), expires: r.expires_at || null, ...(linkExpired(r) ? { expired: true } : {}), opens: opens[r.key] || null };
     // ask links are only listed for the person they were made for (share.js "Ask to fill in"), never in the Share panel
     if (r.mode === "ask") { if (r.start && askLive(r.created_at)) out.ask.push({ ...l, start: r.start, expires: askEnds(r.created_at) }); continue; }
     if (r.start) out.from.push({ ...l, mode: r.mode, start: r.start });
@@ -2433,7 +2454,8 @@ async function listLinks(env, ctx, url) {
 }
 
 async function makeLink(request, env, ctx, url) {
-  const { mode, start, scope, setScope, expiresIn, setExpiry, hide, setHide } = await readJson(request, url);
+  const body = await readJson(request, url);
+  const { mode, start, scope, setScope, setExpiry, hide, setHide } = body;
   if (mode !== "view" && mode !== "edit" && mode !== "ask") return json({ error: "mode" }, 400);
   if (mode === "ask" && (start == null || start === "")) return json({ error: "start" }, 400);
   let from = null;
@@ -2461,10 +2483,10 @@ async function makeLink(request, env, ctx, url) {
   if (row && isVaultText(row.data) && (hide != null || setHide)) return json({ error: "A Vault tree's links open the whole tree, so single kinds of details can't be hidden." }, 400);
   // expiry: "day" | "week" | "month" | null (never). Ask links have their own timer.
   let exp = null;
-  if (mode !== "ask" && expiresIn != null && expiresIn !== "") {
-    const ms = EXPIRY_MS[expiresIn];
-    if (!ms) return json({ error: "expiry" }, 400);
-    exp = new Date(Date.now() + ms).toISOString();
+  if (mode !== "ask") {
+    const e = readExpiry(body);
+    if (e.bad) return json({ error: "expiry" }, 400);
+    exp = e.exp;
   }
   if (setExpiry && mode !== "ask") {
     const q = from
@@ -2540,7 +2562,7 @@ async function personIn(env, tree, id) {
 }
 
 async function listMembers(env, ctx, url) {
-  const { results } = await env.DB.prepare("SELECT m.id, m.user_id, m.label, m.role, m.person, m.start, m.scope, m.hide, m.invite, m.created_at, m.joined_at, m.used_at, u.email, u.name FROM members m LEFT JOIN users u ON u.id = m.user_id WHERE m.tree_id = ? AND m.removed_at IS NULL ORDER BY m.created_at").bind(ctx.tree).all();
+  const { results } = await env.DB.prepare("SELECT m.id, m.user_id, m.label, m.role, m.person, m.start, m.scope, m.hide, m.invite, m.created_at, m.joined_at, m.used_at, m.expires_at, u.email, u.name FROM members m LEFT JOIN users u ON u.id = m.user_id WHERE m.tree_id = ? AND m.removed_at IS NULL ORDER BY m.created_at").bind(ctx.tree).all();
   // the main owner, and a handover waiting for an answer (shown in the Owners part of Share and Collaborate)
   const t = await env.DB.prepare("SELECT t.owner_id, t.hand_to, t.hand_at, t.hand_keep, u.email, u.name FROM trees t LEFT JOIN users u ON u.id = t.owner_id WHERE t.id = ?").bind(ctx.tree).first();
   const opens = await opensByRef(env, ctx.tree).catch(() => ({}));
@@ -2553,7 +2575,7 @@ async function listMembers(env, ctx, url) {
     siteTools: ctx.tree === FAMILY && !String(env.ADMIN_EMAILS || "").trim(), members: results.map((r) => ({
     id: r.id, label: r.label || "", role: r.role, person: r.person || null, start: r.start || null, scope: parseScope(r.scope), hide: parseHide(r.hide), created: r.created_at,
     joined: r.joined_at || null, email: r.joined_at ? r.email || "" : "", name: r.joined_at ? r.name || "" : "",
-    url: r.invite ? url.origin + "/i/" + r.invite : null, used: r.used_at || null, opens: opens[r.id] || null,
+    url: r.invite ? url.origin + "/i/" + r.invite : null, used: r.used_at || null, opens: opens[r.id] || null, expires: r.expires_at || null, ...(r.invite && linkExpired(r) ? { expired: true } : {}),
   })) });
 }
 
@@ -2612,9 +2634,11 @@ async function addMember(request, env, ctx, url) {
   }
   const n = await env.DB.prepare("SELECT COUNT(*) AS n FROM members WHERE tree_id = ? AND removed_at IS NULL").bind(ctx.tree).first();
   if (n && n.n >= MEMBERS_PER_TREE) return json({ error: "too_many" }, 400);
+  const ex = f.role === "owner" ? { exp: null } : readExpiry(body);
+  if (ex.bad) return json({ error: "expiry" }, 400);
   const id = newKey().slice(0, 20), key = newKey();
-  await env.DB.prepare("INSERT INTO members (id, tree_id, invite, label, role, person, start, scope, hide, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)")
-    .bind(id, ctx.tree, key, f.label || null, f.role, f.person, f.start, f.scope, f.hide, now()).run();
+  await env.DB.prepare("INSERT INTO members (id, tree_id, invite, label, role, person, start, scope, hide, created_at, expires_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)")
+    .bind(id, ctx.tree, key, f.label || null, f.role, f.person, f.start, f.scope, f.hide, now(), ex.exp).run();
   return json({ ok: true, id, url: url.origin + "/i/" + key });
 }
 
@@ -2635,10 +2659,17 @@ async function changeMember(request, env, ctx, url, id) {
   if (old.role === "owner" && body.newLink) return json({ error: "Co-owners don't use invite links." }, 400);
   // newLink: a fresh invite link (the old one stops working at once). stopLink: no link at all
   // (an account they added it to keeps its access until the owner presses Remove)
+  // setExpiry: change when the invite link stops working (null = never); a new link takes the expiry sent with it
+  let exSql = "", exArg = [];
+  if (body.setExpiry || body.newLink) {
+    const e = readExpiry(body);
+    if (e.bad) return json({ error: "expiry" }, 400);
+    if (body.setExpiry || body.expiresIn !== undefined || body.expiresAt !== undefined) { exSql = ", expires_at = ?"; exArg = [e.exp]; }
+  }
   const link = body.newLink ? ", invite = ?, used_at = NULL" : body.stopLink ? ", invite = NULL" : "";
-  await env.DB.prepare("UPDATE members SET role = ?, person = ?, label = ?, start = ?, scope = ?, hide = ?" + link + " WHERE id = ? AND tree_id = ?")
-    .bind(...[f.role, f.person, f.label || null, f.start, f.scope, f.hide].concat(body.newLink ? [newKey()] : [], [id, ctx.tree])).run();
-  return json({ ok: true });
+  await env.DB.prepare("UPDATE members SET role = ?, person = ?, label = ?, start = ?, scope = ?, hide = ?" + link + exSql + " WHERE id = ? AND tree_id = ?")
+    .bind(...[f.role, f.person, f.label || null, f.start, f.scope, f.hide].concat(body.newLink ? [newKey()] : [], exArg, [id, ctx.tree])).run();
+  return json({ ok: true, ...(exSql ? { expires: exArg[0] } : {}) });
 }
 
 async function removeMember(request, env, ctx, url, id) {
@@ -2658,7 +2689,7 @@ async function leaveTree(request, env, url, user) {
 
 async function findInvite(env, key) {
   if (!key || key.length < 16 || !/^[A-Za-z0-9_-]+$/.test(key)) return null;
-  const r = await env.DB.prepare("SELECT m.id, m.tree_id, m.role, m.person, m.start, m.scope, m.hide, m.label, m.user_id, m.used_at, t.data, t.owner_id, t.deleted_at FROM members m JOIN trees t ON t.id = m.tree_id WHERE m.invite = ? AND m.removed_at IS NULL").bind(key).first();
+  const r = await env.DB.prepare("SELECT m.id, m.tree_id, m.role, m.person, m.start, m.scope, m.hide, m.label, m.user_id, m.used_at, m.expires_at, t.data, t.owner_id, t.deleted_at FROM members m JOIN trees t ON t.id = m.tree_id WHERE m.invite = ? AND m.removed_at IS NULL").bind(key).first();
   return r && !r.deleted_at ? r : null;
 }
 
@@ -2767,6 +2798,7 @@ async function acceptInvite(request, env, url, user, key) {
   const inv = await findInvite(env, key);
   if (!inv) return json({ error: "used" }, 404);
   if (user.id === inv.owner_id) return json({ ok: true, url: "/t/" + inv.tree_id });
+  if (inv.role !== "owner" && linkExpired(inv) && inv.user_id !== user.id) return json({ error: "gone" }, 404);
   const t = now();
   // the link keeps working after this (it still opens the tree for whoever has it); the account gets it in My trees.
   // A co-owner invite is the exception: it is used up here, so nobody else can ever use it
@@ -3574,11 +3606,11 @@ catch(x){err.textContent=x.message;ready()}});`;
 // The main family tree's owner is left out: that account is reset from /admin.
 const RESTART_MINUTES = 60;
 
-async function sendMail(env, to, subject, text) {
+async function sendMail(env, to, subject, text, headers) {
   if (!env.RESEND_API_KEY) return false;
   const from = env.MAIL_FROM || "Family Remnants <no-reply@familyremnants.com>";
   try {
-    const r = await fetch("https://api.resend.com/emails", { method: "POST", headers: { authorization: "Bearer " + env.RESEND_API_KEY, "content-type": "application/json" }, body: JSON.stringify({ from, to: [to], subject, text }) });
+    const r = await fetch("https://api.resend.com/emails", { method: "POST", headers: { authorization: "Bearer " + env.RESEND_API_KEY, "content-type": "application/json" }, body: JSON.stringify({ from, to: [to], subject, text, ...(headers ? { headers } : {}) }) });
     return r.ok;
   } catch { return false; }
 }

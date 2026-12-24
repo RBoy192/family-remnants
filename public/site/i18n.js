@@ -15,7 +15,7 @@
  */
 (function () {
   "use strict";
-  var V = "96";
+  var V = "97";
   var KEY = "family-archive-lang", DKEY = "family-archive-i18n";
   // [code, name in its own language, name in English, right to left]
   var LANGS = [
