@@ -49,6 +49,38 @@
     ".rc-more{border:0;background:none;color:var(--fern);cursor:pointer;padding:4px 0;font-size:13px;text-align:left}",
     ".rc-acts{display:flex;gap:14px;flex-wrap:wrap;margin:0 0 10px}",
     ".rc-acts .lnk{border:0;background:none;padding:0;color:var(--fern);cursor:pointer;font-size:13.5px;text-decoration:underline;display:inline-flex;align-items:center;gap:6px}",
+    /* tree health card */
+    ".th{border:1px solid var(--line);background:var(--card);border-radius:14px;padding:16px 18px;margin:0 0 22px}",
+    ".th-top{display:flex;align-items:center;gap:18px;flex-wrap:wrap}",
+    ".th-ring{width:92px;height:92px;flex:none;position:relative}",
+    ".th-ring svg{width:100%;height:100%;display:block}",
+    ".th-ring b{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font:600 28px 'Source Serif 4',Georgia,serif;color:var(--ink)}",
+    ".th-sum{flex:1 1 220px;min-width:0}",
+    ".th-sum h2{margin:0 0 2px;font:600 21px/1.25 'Source Serif 4',Georgia,serif;color:var(--ink)}",
+    ".th-sum p{margin:0;color:var(--mute);font-size:13px;max-width:560px}",
+    ".th-tr{flex:none;display:flex;flex-direction:column;align-items:flex-start;gap:2px;color:var(--mute);font-size:12px}",
+    ".th-tr svg{width:150px;height:38px;display:block;overflow:visible}",
+    ".th-cats{margin:14px 0 0;display:flex;flex-direction:column}",
+    ".th-c{border-top:1px solid var(--line)}",
+    ".th-c>summary{cursor:pointer;list-style:none;display:grid;grid-template-columns:minmax(0,1.3fr) minmax(60px,1fr) 46px;gap:6px 12px;align-items:center;padding:9px 2px;font-size:14px}",
+    ".th-c>summary::-webkit-details-marker{display:none}",
+    ".th-c>summary .nm{display:flex;align-items:center;gap:8px;min-width:0}",
+    ".th-c>summary .nm::before{content:'';width:7px;height:7px;flex:none;border-right:1.6px solid var(--mute);border-bottom:1.6px solid var(--mute);transform:rotate(-45deg);transition:transform .15s}",
+    ".th-c[open]>summary .nm::before{transform:rotate(45deg)}",
+    ".th-c .ct{color:var(--mute);font-size:12.5px;margin-left:4px;white-space:nowrap}",
+    ".th-bar{height:7px;border-radius:4px;background:var(--line);overflow:hidden}",
+    ".th-bar i{display:block;height:100%;border-radius:4px;background:var(--fern)}",
+    ".th-bar i.mid{background:light-dark(#b7791f,#e0b04f)}",
+    ".th-bar i.low{background:light-dark(#b42318,#f97066)}",
+    ".th-c .sc{text-align:right;font-weight:600;font-variant-numeric:tabular-nums}",
+    ".th-c.off .sc{color:var(--mute);font-weight:400}",
+    ".th-l{padding:0 2px 10px;display:flex;flex-direction:column;gap:2px}",
+    ".th-l .it{display:flex;align-items:baseline;gap:8px;flex-wrap:wrap;font-size:13.5px;padding:3px 0}",
+    ".th-l .it small{color:var(--mute);font-size:12.5px}",
+    ".th-l .gname{font-size:13.5px;border:0;background:none;padding:0;color:var(--fern);text-decoration:underline;cursor:pointer;font-family:inherit;text-align:left}",
+    ".th-c.off .th-bar i{width:0!important}",
+    ".th-l .rc-more{padding:2px 0}",
+    ".th-note{color:var(--mute);font-size:12.5px;margin:0;padding:0 2px 10px}",
     /* checks page */
     /* Gaps and mistakes: two halves side by side, stacked when the page is narrow (phones, or the details pane is open) */
     ".tu-wrap{container:tu/inline-size}",
@@ -555,10 +587,133 @@
     F.commit(on ? (key.indexOf("pl:") === 0 ? "Marked places as different: " + key.slice(3).split("|").join(", ") : "Marked as not a mistake: " + RULES[key.split("|")[0]][1] + " (" + nameOf(key.split("|")[1]) + ")") : "Checking again: " + RULES[key.split("|")[0]][1], before, true);
   }
 
+
+  /* ======================================================================
+     5. Tree health: one score and a breakdown, built from the checks above (no second set of rules)
+     ====================================================================== */
+  var hOpen = {}, hMore = {};
+  var HKEY = "family-archive-health-" + (S.base || "");
+  function hHist() { try { var a = JSON.parse(localStorage.getItem(HKEY) || "[]"); return Array.isArray(a) ? a.filter(function (x) { return x && isFinite(x[0]) && isFinite(x[1]); }) : []; } catch (e) { return []; } }
+  function photoSet() {
+    var own = {};
+    F.state.people.forEach(function (q) {
+      (q.docs || []).forEach(function (d) {
+        if (!d || d.gs || d.sr || d.vm || !F.fileImg(d)) return;
+        own[q.id] = 1;
+        (Array.isArray(d.tg) ? d.tg : []).forEach(function (t) { if (t && t.p) own[t.p] = 1; });
+      });
+    });
+    return own;
+  }
+  function orphanBranches(all) {
+    var up = {}, find = function (x) { while (up[x] !== x) { up[x] = up[up[x]]; x = up[x]; } return x; };
+    var join = function (a, b) { if (up[a] === undefined || up[b] === undefined) return; up[find(a)] = find(b); };
+    F.state.people.forEach(function (p) { up[p.id] = p.id; });
+    F.state.people.forEach(function (p) { if (p.f) join(p.id, p.f); if (p.m) join(p.id, p.m); });
+    F.state.fams.forEach(function (f) { var a = f.p || []; for (var i = 1; i < a.length; i++) join(a[0], a[i]); });
+    var main = find(F.state.start && up[F.state.start] !== undefined ? F.state.start : (all[0] || {}).id), grp = {};
+    all.forEach(function (p) { var r = find(p.id); if (r !== main) (grp[r] = grp[r] || []).push(p); });
+    return Object.keys(grp).map(function (k) { return grp[k]; }).sort(function (a, b) { return b.length - a.length; });
+  }
+  function health() {
+    var all = F.state.people.filter(real), n = all.length; if (!n) return null;
+    var hide = ck(), cats = [];
+    var named = function (p) { return { id: p.id }; };
+    /* 1 missing birth and death dates */
+    var md = [], dead = 0;
+    all.forEach(function (p) { if (!p.b) md.push({ id: p.id, t: "No birth date" }); if (p.d) { dead++; if (!p.dd) md.push({ id: p.id, t: "No death date" }); } });
+    cats.push({ k: "dates", name: "Missing birth and death dates", w: 20, items: md, score: 100 * (1 - md.length / (n + dead)) });
+    /* 2 missing parents */
+    var mp = all.filter(function (p) { return !p.f && !p.m; }).map(function (p) { return { id: p.id, t: "No parents recorded" }; });
+    cats.push({ k: "par", name: "Missing parents", w: 15, items: mp, score: 100 * (1 - mp.length / n) });
+    /* 3 duplicates (the tree page's own finder) */
+    var dp = (F.dupPairs ? F.dupPairs() : []).map(function (x) { return { id: x[0].id, id2: x[1].id }; });
+    cats.push({ k: "dup", name: "Possible duplicates", w: 10, items: dp, score: 100 * (1 - Math.min(1, dp.length * 4 / n)) });
+    /* 4 impossible or unlikely dates (the Possible mistakes list, minus the ones marked Not a mistake) */
+    var im = checks().filter(function (c) { return hide.indexOf(c.key) < 0; }).map(function (c) { return { id: c.ids[0], t: RULES[c.r][1], i: 1 }; });
+    cats.push({ k: "mist", name: "Impossible or unlikely facts", w: 20, items: im, score: 100 * (1 - Math.min(1, im.length * 4 / n)) });
+    /* 5 orphaned branches: people not joined to the main tree by any parent or partner link */
+    var ob = orphanBranches(all), obp = 0;
+    ob.forEach(function (g) { obp += g.length; });
+    cats.push({ k: "orph", name: "Branches cut off from the tree", w: 10, branches: ob, items: ob.map(function (g) { return { id: g[0].id, n: g.length }; }), score: 100 * (1 - Math.min(1, obp * 2 / n)) });
+    /* 6 unsourced facts: counts once anyone has a source (Sources is a Plus feature) */
+    var anySrc = all.some(function (p) { return Array.isArray(p.src) && p.src.length; });
+    var us = all.filter(function (p) { return !(Array.isArray(p.src) && p.src.length); }).map(function (p) { return { id: p.id, t: "No sources" }; });
+    cats.push({ k: "src", name: "Unsourced facts", w: 10, off: !anySrc, items: anySrc ? us : [], score: anySrc ? 100 * (1 - us.length / n) : 100 });
+    /* 7 missing photos */
+    var ph = photoSet(), mph = all.filter(function (p) { return !ph[p.id]; }).map(function (p) { return { id: p.id, t: "No photo" }; });
+    cats.push({ k: "pho", name: "Missing photos", w: 10, items: mph, score: 100 * (1 - mph.length / n) });
+    var tw = 0, ts = 0;
+    cats.forEach(function (c) { c.score = Math.max(0, Math.min(100, Math.round(c.score))); if (!c.off) { tw += c.w; ts += c.w * c.score; } });
+    return { score: Math.round(ts / tw), cats: cats, n: n };
+  }
+  function hRecord(score) {
+    if (VIEW || F.RO) return;
+    var a = hHist(), last = a[a.length - 1], now = Date.now();
+    if (last && last[1] === score && now - last[0] < 43200000) return;
+    a.push([now, score]);
+    try { localStorage.setItem(HKEY, JSON.stringify(a.slice(-90))); } catch (e) {}
+  }
+  var hTimer = 0;
+  if (!VIEW) {
+    var onLog0 = F.onLog;
+    F.onLog = function () {
+      var r = onLog0 && onLog0.apply(this, arguments);
+      clearTimeout(hTimer);
+      hTimer = setTimeout(function () { try { var h = health(); if (h) hRecord(h.score); } catch (e) {} }, 6000);
+      return r;
+    };
+  }
+  function hTone(s) { return s >= 80 ? "" : s >= 55 ? "mid" : "low"; }
+  function hRing(s) {
+    var r = 40, c = 2 * Math.PI * r, col = s >= 80 ? "var(--fern)" : s >= 55 ? "light-dark(#b7791f,#e0b04f)" : "light-dark(#b42318,#f97066)";
+    return "<svg viewBox='0 0 100 100' aria-hidden='true'><circle cx='50' cy='50' r='" + r + "' fill='none' stroke='var(--line)' stroke-width='9'/>"
+      + "<circle cx='50' cy='50' r='" + r + "' fill='none' stroke='" + col + "' stroke-width='9' stroke-linecap='round' stroke-dasharray='" + (c * s / 100).toFixed(1) + " " + c.toFixed(1) + "' transform='rotate(-90 50 50)'/></svg>";
+  }
+  function hSpark(a) {
+    if (a.length < 2) return "";
+    var W = 150, H = 38, t0 = a[0][0], t1 = a[a.length - 1][0], sp = Math.max(1, t1 - t0);
+    var pts = a.map(function (x, i) { return ((a.length > 1 && t1 > t0 ? (x[0] - t0) / sp : i / (a.length - 1)) * W).toFixed(1) + "," + (H - 3 - (x[1] / 100) * (H - 6)).toFixed(1); });
+    var d = a[a.length - 1][1] - a[0][1], fmt = function (t) { try { return new Date(t).toLocaleDateString(undefined, { day: "numeric", month: "short" }); } catch (e) { return ""; } };
+    return "<div class='th-tr' title='" + esc(fmt(t0) + " – " + fmt(t1)) + "'><span>Trend</span><svg viewBox='0 0 " + W + " " + H + "' role='img' aria-label='Score over time'><polyline points='" + pts.join(" ") + "' fill='none' stroke='var(--fern)' stroke-width='2' stroke-linejoin='round' stroke-linecap='round'/>"
+      + "<circle cx='" + pts[pts.length - 1].split(",")[0] + "' cy='" + pts[pts.length - 1].split(",")[1] + "' r='3' fill='var(--fern)'/></svg><span data-i18n-skip>" + (d > 0 ? "+" : "") + d + " · " + esc(fmt(t0)) + " – " + esc(fmt(t1)) + "</span></div>";
+  }
+  var who = function (id) { return "<button type='button' class='gname' data-go='" + esc(id) + "' data-i18n-skip>" + esc(nameOf(id)) + "</button>"; };
+  function healthHTML() {
+    var h = health(); if (!h) return "";
+    hRecord(h.score);
+    var s = h.score, word = s >= 90 ? "Excellent" : s >= 75 ? "Good" : s >= 50 ? "Fair" : "Needs work";
+    var out = "<section class='th' id='thCard'><div class='th-top'><div class='th-ring'>" + hRing(s) + "<b data-i18n-skip>" + s + "</b></div>"
+      + "<div class='th-sum'><h2>Tree health: " + word + "</h2><p>One score out of 100, built from the seven checks below. Open a row to see the people to fix; each name opens their details.</p></div>" + hSpark(hHist()) + "</div><div class='th-cats'>";
+    h.cats.forEach(function (c) {
+      var N = c.items.length, open = hOpen[c.k] ? " open" : "", cut = hMore[c.k] ? 200 : 8;
+      out += "<details class='th-c" + (c.off ? " off" : "") + "' data-thk='" + c.k + "'" + open + "><summary><span class='nm'><span>" + esc(c.name) + "</span>" + (c.off ? "" : "<span class='ct' data-i18n-skip>" + N + "</span>") + "</span>"
+        + "<span class='th-bar'><i class='" + hTone(c.score) + "' style='width:" + c.score + "%'></i></span><span class='sc' data-i18n-skip>" + (c.off ? "–" : c.score) + "</span></summary>";
+      if (c.off) out += "<p class='th-note'>Not counted yet. Once you add a source to anyone, this check joins the score.</p>";
+      else if (!N) out += "<p class='th-note'>Nothing to fix here. Nice work.</p>";
+      else {
+        out += "<div class='th-l'>" + c.items.slice(0, cut).map(function (it) {
+          if (c.k === "orph") return "<div class='it'>" + who(it.id) + "<small data-i18n-skip>" + it.n + "</small></div>";
+          if (c.k === "dup") return "<div class='it'>" + who(it.id) + "<small>and</small>" + who(it.id2) + "</div>";
+          return "<div class='it'>" + who(it.id) + "<small>" + esc(it.t) + "</small></div>";
+        }).join("");
+        if (N > cut) out += "<button type='button' class='rc-more' data-thmore='" + c.k + "'>Show more</button>";
+        out += "</div>";
+      }
+      out += "</details>";
+    });
+    return out + "</div></section>";
+  }
+  document.addEventListener("toggle", function (e) { var d = e.target; if (d && d.dataset && d.dataset.thk) hOpen[d.dataset.thk] = d.open; }, true);
+  document.addEventListener("click", function (e) {
+    var b = e.target && e.target.closest && e.target.closest("[data-thmore]"); if (!b) return;
+    hMore[b.dataset.thmore] = 1; hOpen[b.dataset.thmore] = 1; rerender();
+  });
+
   /* Gaps and mistakes = Missing info (left) + Mistakes and spellings (right); stacks when the page is narrow */
   function tidyView() {
     return "<div class='crumb'>Gaps and mistakes</div><div class='head'><div><h1>Gaps and mistakes</h1><p>Fill in what's missing on the left. On the right, check dates that can't be right and places spelled more than one way.</p></div></div>"
-      + "<div class='tu-wrap'><div class='tu-cols'><section class='tu-col tu-gaps'>" + (F.gapsHTML ? F.gapsHTML() : "") + "</section><section class='tu-col tu-checks'>" + view() + "</section></div></div>";
+      + "<div class='tu-wrap'>" + healthHTML() + "<div class='tu-cols'><section class='tu-col tu-gaps'>" + (F.gapsHTML ? F.gapsHTML() : "") + "</section><section class='tu-col tu-checks'>" + view() + "</section></div></div>";
   }
   if (!VIEW && F.gapsHTML) {
     F.pages.gaps = { view: tidyView };
@@ -628,5 +783,5 @@
       F.closeG(); renamePlaces([from], to, "Renamed the place " + from + " → " + to);
     }
   });
-  window.__frRecords = { checks: checks, placeGroups: placeGroups, diffState: diffState, counts: counts };
+  window.__frRecords = { health: health, checks: checks, placeGroups: placeGroups, diffState: diffState, counts: counts };
 })();
