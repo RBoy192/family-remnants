@@ -861,6 +861,7 @@
   "From",
   "From a view-only link, only names and how people are related are copied.",
   "Full backup",
+  "Full form",
   "Full name",
   "Full ordination",
   "Full screen",
@@ -2048,11 +2049,6 @@
   "Russian (with English)",
   "Saan, agyamanak",
   "Saffron rice",
-  "[personal-removed], [personal-removed], 2 children",
-  "[personal-removed]e as the relative",
-  "[personal-removed]e key as",
-  "[personal-removed]ple Couple",
-  "[personal-removed]ple Person",
   "Save",
   "Save a copy of the whole tree to come back to later, for example before a big round of changes. Versions are kept with the tree, so everyone can see and restore them once you save for everyone. The newest",
   "Save and share your tree",
@@ -3216,6 +3212,11 @@
   "Zoom out",
   "Zoom, move, Fit and Reset view",
   "Zoroastrianism",
-  "Zyyy"
+  "Zyyy",
+  "[personal-removed], [personal-removed], 2 children",
+  "[personal-removed]e as the relative",
+  "[personal-removed]e key as",
+  "[personal-removed]ple Couple",
+  "[personal-removed]ple Person"
  ]
 }
