@@ -571,7 +571,7 @@
     }).join("") + "</div>";
     var all = Object.keys(PG.cnt).sort(function (a, b) { return a.localeCompare(b); });
     h += "<h3 class='gh' style='margin-top:26px'>All places</h3><p class='rc-note'>Every place in the tree. Rename one to change it everywhere it's used.</p><p class='rc-note'>If a place has a different name today, keep the old name and add today's name.</p>";
-    if (!all.length) return h + "<div class='empty-state'>No places added yet.</div>";
+    if (!all.length) return h + window.__fr.emptyHTML('Place spellings are checked here once your tree has places. Add a birthplace to someone to start.', 'Add a place', 'edit');
     h += "<input class='rc-find' id='rcFind' type='search' placeholder='Find a place' aria-label='Find a place' value='" + esc(pfind) + "' autocomplete='off'>";
     var nw = function (v) { return window.__frPlaces ? window.__frPlaces.now(v) : ""; };
     h += "<table class='rc-pl' id='rcPl'><tbody>" + all.map(function (v) {
