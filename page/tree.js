@@ -147,6 +147,12 @@ const BR = { s: brList(BRL.s), z: brList(BRL.z) }, BRD = typeof BRL.d === "strin
 if (!ui.branch && BRD) ui.branch = brFind(BRD)?.id;
 
 function sidebar() {
+  try { sidebar0(); } catch (e) { /* owner only: show what broke instead of a half-drawn menu */
+    if (NM.bd) { const g = document.querySelector('.grp.br'); if (g) { g.hidden = false; $('brs').innerHTML = '<div class="muted" style="font-size:12px;padding:4px 10px;line-height:1.4">Side menu error: ' + esc(String(e && e.message || e)).slice(0, 160) + '</div>'; } }
+    throw e;
+  }
+}
+function sidebar0() {
   const named = state.people.filter(p => !p.u && !p.c).length;
   $('count').textContent = `${named} ${named === 1 ? 'person' : 'people'}, ${state.title || NM.count}`;
   const gaps = gapList().length;
