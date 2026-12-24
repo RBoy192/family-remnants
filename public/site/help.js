@@ -51,6 +51,8 @@
     [".side .nav", "Missing info and mistakes", "Lists what is still empty (like a missing birth year) and things that look wrong (like a child born before a parent)."],
     [".side .nav", "Extra-private tree", "Scrambles your tree on this device so only people with the key can read it. Nobody else can, including this website. If you lose the key, the tree cannot be opened."],
     [".side .nav", "Lock this tree", "Asks for a passphrase, PIN or pattern before this tree opens on this device."],
+    [".side .nav", "Comments", "Notes on a person's card, like “this photo is from 1962”. Anyone with access can read them, and they never change the tree."],
+    [".side .nav", "Requests", "Fixes that relatives with view-only access suggest, like a corrected date. Each one waits for you to approve or reject it. Approving it changes the tree."],
     [".side .nav", "Backups", "Automatic weekly copies of your tree, kept for you to restore if something goes wrong."],
     [".side .nav", "Find duplicates", "Finds people who may be listed twice and helps you join them into one."],
     [".side summary", "More", "Things you use less often, like importing and exporting your tree."],
