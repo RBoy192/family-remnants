@@ -43,6 +43,7 @@ import { requestRoute } from "./requests.js";
 import { notifyOwners, notifyPrefs, saveNotify } from "./notify.js";
 import { loadSettings, saveSettings } from "./settings-sync.js";
 import { newSecret, checkCode, otpauthUri } from "./totp.js";
+import { passkeyRoute, consumeStepUp, PASSKEY_TABLES, PASSKEY_JS } from "./passkeys.js";
 import { billingRoute, limitsFor, planFor, endForDeletion, accountBlock, FREE_CAP, FREE_MAX, PLUS_FEATURES, EARLY, FREE_PEOPLE, FREE_INVITES, START_PEOPLE } from "./billing.js";
 import { isVaultText, cleanEnvelope, cleanKeys, VAULT_HEAD } from "./vault.js";
 import { CLOUDS, cloudReady, authUrl, exchange, refresh as cloudRefresh, revoke as cloudRevoke, upload as cloudUpload, seal, unseal, backupName } from "./cloud.js";
@@ -172,6 +173,8 @@ async function route(request, env, exec) {
   if (lower === "/api/2fa/start" && method === "POST") return totpStart(request, env, url, user);
   if (lower === "/api/2fa/enable" && method === "POST") return totpEnable(request, env, url, user);
   if (lower === "/api/2fa/disable" && method === "POST") return totpDisable(request, env, url, user);
+  // ---- passkeys: sign in with a fingerprint, face or screen lock (src/passkeys.js) ----
+  if (lower.startsWith("/api/passkey/")) { const r = await passkeyRoute(lower, method, request, env, url, user, passkeyHelpers); if (r) return r; }
   // ---- handing a tree to another account ----
   if (lower === "/api/handover/accept" && method === "POST") return acceptHandover(request, env, url, user);
   if (lower === "/api/handover/decline" && method === "POST") return declineHandover(request, env, url, user);
@@ -618,6 +621,8 @@ async function db(env) {
     env.DB.prepare("CREATE TABLE IF NOT EXISTS link_opens (id INTEGER PRIMARY KEY AUTOINCREMENT, tree_id TEXT NOT NULL, kind TEXT NOT NULL, ref TEXT NOT NULL, at TEXT NOT NULL, device TEXT NOT NULL, country TEXT NOT NULL DEFAULT '')"),
     env.DB.prepare("CREATE INDEX IF NOT EXISTS link_opens_ref ON link_opens (ref, at)"),
     env.DB.prepare("CREATE INDEX IF NOT EXISTS link_opens_tree ON link_opens (tree_id, at)"),
+    // passkeys (src/passkeys.js): public keys only, plus one-use challenges
+    ...PASSKEY_TABLES.map((q) => env.DB.prepare(q)),
   ]);
   const ucols = await env.DB.prepare("PRAGMA table_info(users)").all();
   if (!ucols.results.some((c) => c.name === "name")) await env.DB.prepare("ALTER TABLE users ADD COLUMN name TEXT").run();
@@ -983,6 +988,8 @@ const totpUser = (env, id) => env.DB.prepare("SELECT id, email, totp, totp_on, t
 // An app code is used up: the same one (or an older one) never works again for this account.
 async function secondFactor(env, u, typed) {
   const raw = String(typed || "");
+  // a passkey check made just now on the same page ("pk:<one-use token>") stands in for the code
+  if (raw.startsWith("pk:")) return (await consumeStepUp(env, passkeyHelpers, u.id, raw)) ? "passkey" : "";
   if (/^\s*\d{3}\s?\d{3}\s*$/.test(raw) && u.totp) {
     const step = await checkCode(u.totp, raw, u.totp_step == null ? -1 : Number(u.totp_step));
     if (step < 0) return "";
@@ -1104,6 +1111,8 @@ async function setNewPassword(env, userId, password) {
   await env.DB.batch([
     env.DB.prepare("UPDATE users SET pass = ?, recovery = ?, recovery_ok = NULL WHERE id = ?").bind(await hashPassword(password), await codeHash(userId, code), userId),
     env.DB.prepare("DELETE FROM sessions WHERE user_id = ?").bind(userId),
+    // whoever got in through a reset may not be the person who added the passkeys: they have to be added again
+    env.DB.prepare("DELETE FROM passkeys WHERE user_id = ?").bind(userId),
   ]);
   return { code, cookie: await startSession(env, userId) };
 }
@@ -2155,6 +2164,8 @@ function canFiles(env, ctx) { return !!env.FILES && (ctx.mode === "owner" || ctx
 async function fileId(bytes) { return hex(await crypto.subtle.digest("SHA-256", bytes)).slice(0, 32); }
 
 // ---- Plus (src/billing.js) ----
+// what src/passkeys.js needs from this file (defined as functions, so it can be used before the helpers are declared)
+const passkeyHelpers = { json: (...a) => json(...a), readJson: (...a) => readJson(...a), tooMany: (...a) => tooMany(...a), failed: (...a) => failed(...a), now: () => now(), sha256: (x) => sha256(x), checkPassword: (...a) => checkPassword(...a), secondFactor: (...a) => secondFactor(...a), totpUser: (...a) => totpUser(...a), signInCookies: (...a) => signInCookies(...a), markLogin: (...a) => markLogin(...a), lastTree: (...a) => lastTree(...a), cleanName: (v) => cleanName(v) };
 const billingHelpers = { json, readJson, shell: (...a) => shell(...a), escHtml: (x) => escHtml(x), redirect: (t) => redirect(t), cleanEmail: (e) => cleanEmail(e), okEmail: (e) => okEmail(e), ownerUsed: (e, o) => ownerUsed(e, o) };
 Object.defineProperty(billingHelpers, "POST_JSON", { get: () => POST_JSON });
 // does the account that owns this tree have Plus? (a tree with no owner account is never limited)
@@ -3017,7 +3028,7 @@ input:focus-visible,button:focus-visible,a:focus-visible{outline:3px solid var(-
 .err .linkish,.alt .linkish{background:none;border:0;padding:0;font:inherit;color:var(--fern);text-decoration:underline;cursor:pointer}
 .alt{margin:18px 0 0;text-align:center;color:var(--muted);font-size:.92rem}
 .alt a,.top a{color:var(--fern)}
-.alt a.dangerlink{color:var(--err)}ul.gone{margin:6px 0 18px;padding-left:20px;line-height:1.55;font-size:.95rem}ul.gone li{margin:0 0 6px}
+.alt a.dangerlink{color:var(--err)}.pkor{display:flex;align-items:center;gap:10px;margin:14px 0;color:var(--muted);font-size:.85rem}.pkor::before,.pkor::after{content:"";flex:1;border-top:1px solid var(--line)}.pkor[hidden],#pkLogin[hidden]{display:none}ul.gone{margin:6px 0 18px;padding-left:20px;line-height:1.55;font-size:.95rem}ul.gone li{margin:0 0 6px}
 .top{display:flex;justify-content:space-between;align-items:center;gap:12px;font-size:.9rem;color:var(--muted);margin:0 0 18px}
 .top button{background:none;border:0;color:var(--fern);font:inherit;text-decoration:underline;cursor:pointer;padding:0}
 ul.trees{list-style:none;margin:0 0 22px;padding:0;border-top:1px solid var(--line)}
@@ -3220,6 +3231,11 @@ function safeNext(n) {
   return n && /^\/(?!\/)[\w\-\/?=&%.]*$/.test(n) ? n : "";
 }
 
+// the "Log in with a passkey" button on the login page (the passkey says who it is, so no email or password is typed)
+const PK_LOGIN_JS = (next, add) => `(function(){if(!PK.ok)return;var b=document.getElementById("pkLogin"),o=document.getElementById("pkor");b.hidden=false;o.hidden=false;
+b.onclick=async function(){var er=document.getElementById("err");er.textContent="";b.disabled=true;
+try{var j=await PK.login(${add ? "{add:true}" : "{}"});location.href=${JSON.stringify(next).replace(/</g, "\\u003c")}||j.next||"/account"}catch(x){er.textContent=x.message;b.disabled=false}}})();`;
+
 function authPage(kind, user, url, last) {
   const next = safeNext(url.searchParams.get("next"));
   const add = !!user && kind === "login" && url.searchParams.get("add") === "1"; // "Add another account": stay signed in to this one
@@ -3238,9 +3254,10 @@ ${isUp ? "" : '<a class="forgot" href="/forgot">Forgot password?</a>'}
 <p class="err" id="err" role="alert"></p>
 <button class="btn pri full" type="submit">${isUp ? "Create account" : "Log in"}</button>
 </form>
+${isUp ? "" : `<div class="pkor" id="pkor" hidden><span>or</span></div><button class="btn full" type="button" id="pkLogin" hidden>Log in with a passkey</button>`}
 ${add ? `<p class="alt"><a href="/account">Cancel</a></p>` : `<p class="alt">${isUp ? "Already have an account?" : "New here?"} <a href="/${other}${escHtml(q)}">${isUp ? "Log in" : "Create an account"}</a></p>`}`;
   const script = `${POST_JSON}
-${CODE_JS}
+${CODE_JS}${isUp ? "" : PASSKEY_JS + PK_LOGIN_JS(next, add)}
 const f=document.getElementById("f"),err=document.getElementById("err");
 f.addEventListener("submit",async e=>{e.preventDefault();err.textContent="";const b=f.querySelector("button");b.disabled=true;
 try{const j=await post("/api/${kind}",{name:f.name?f.name.value:"",email:f.email.value,password:f.password.value${add ? ",add:true" : ""}${isUp && !next ? ",fresh:true" : ""}});const to=${JSON.stringify(next).replace(/</g, "\\u003c")}||j.next||"/account";
@@ -3283,7 +3300,7 @@ ${items ? `<ul class="trees">${items}</ul>` : `<p class="empty">You don't have a
 ${sharedItems ? `<h2 class="binh">Shared with you</h2><p class="sub" style="text-align:left;margin-bottom:10px">Trees other people invited you to.</p><ul class="trees">${sharedItems}</ul>` : ""}
 ${await accountBlock(env, user, billingHelpers)}
 <p class="alt" data-install><a href="#">Install app</a></p>
-<p class="alt"><a href="/recovery">Recovery code</a> · <a href="/security">2 Factor Authentication${user.totp_on ? " (on)" : ""}</a>${admin ? ' · <a href="/admin">Admin page</a>' : ""}</p>
+<p class="alt"><a href="/recovery">Recovery code</a> · <a href="/security">2 Factor Authentication${user.totp_on ? " (on)" : ""}</a> · <a href="/security#passkeys">Passkeys</a>${admin ? ' · <a href="/admin">Admin page</a>' : ""}</p>
 <p class="alt"><a class="dangerlink" href="/account/delete">Delete account</a></p>
 ${bin ? `<h2 class="binh">Recently deleted</h2><p class="sub" style="text-align:left;margin-bottom:10px">Deleted trees and their share links stop working. You can bring one back for 30 days.</p><ul class="trees bin">${bin}</ul>` : ""}`;
   const script = `${POST_JSON}
@@ -3443,6 +3460,8 @@ async function wipeAccount(env, user, keepTrees) {
     env.DB.prepare("UPDATE files SET created_by = NULL WHERE created_by = ?").bind(user.email),
     env.DB.prepare("DELETE FROM resets WHERE user_id = ?").bind(user.id),
     env.DB.prepare("DELETE FROM logins WHERE user_id = ?").bind(user.id),
+    env.DB.prepare("DELETE FROM passkeys WHERE user_id = ?").bind(user.id),
+    env.DB.prepare("DELETE FROM pk_challenges WHERE user_id = ?").bind(user.id),
     env.DB.prepare("DELETE FROM sessions WHERE user_id = ?").bind(user.id),
     env.DB.prepare("DELETE FROM attempts WHERE key IN (?, ?, ?)").bind("em:" + user.email, key, "2fs:u:" + user.id),
     env.DB.prepare("DELETE FROM users WHERE id = ?").bind(user.id),
@@ -3494,13 +3513,13 @@ ${live.length ? `<p><button class="btn" type="button" id="expNow">Export now</bu
 <form id="f" novalidate>
 <label>Type DELETE to confirm<input type="text" name="confirm" autocomplete="off" spellcheck="false" autocapitalize="characters" required></label>
 <label>Password<input type="password" name="password" autocomplete="current-password" required></label>
-${u.totp_on ? `<label>6-digit code from your app, or your recovery code<input type="text" name="code" autocomplete="one-time-code" spellcheck="false" required></label>` : ""}
+${u.totp_on ? `<label>6-digit code from your app, or your recovery code<input type="text" name="code" autocomplete="one-time-code" spellcheck="false" required></label>${await pkStepLink(env, user.id)}` : ""}
 <p class="err" id="err" role="alert"></p>
 <button class="btn danger solid full" type="submit" disabled>Delete my account for good</button>
 <a class="btn full" href="/account" style="margin-top:10px">Cancel</a>
 </form>
 <div id="done" hidden><div class="warn" role="status" style="border-color:var(--line);background:var(--paper)"><b style="color:var(--ink)">Your account has been deleted.</b>Thank you for keeping your family's story with us.</div><a class="btn pri full" href="/">Go to the front page</a></div>`;
-  const script = `${POST_JSON}
+  const script = `${POST_JSON}${PASSKEY_JS}${PKSTEP_JS}
 const f=document.getElementById("f"),err=document.getElementById("err"),go=f.querySelector("[type=submit]");
 const dlg=document.getElementById("expDlg");if(dlg){document.getElementById("expNow").onclick=()=>dlg.showModal();document.getElementById("expX").onclick=()=>dlg.close();dlg.querySelectorAll("[data-more]").forEach(b=>b.onclick=()=>{const li=b.closest("li"),old=li.querySelector("iframe");if(old){old.remove();b.setAttribute("aria-expanded","false");return}dlg.querySelectorAll("li iframe").forEach(x=>{x.remove()});dlg.querySelectorAll("[data-more]").forEach(x=>x.setAttribute("aria-expanded","false"));const fr=document.createElement("iframe");fr.src="/t/"+encodeURIComponent(b.dataset.more)+"?export=1";fr.setAttribute("style","flex-basis:100%;width:100%;height:430px;border:1px solid var(--line);border-radius:8px;margin-top:10px;background:var(--card)");li.appendChild(fr);b.setAttribute("aria-expanded","true")})}
 const ready=()=>{go.disabled=f.confirm.value.trim().toUpperCase()!=="DELETE"||!f.password.value};
@@ -3533,12 +3552,12 @@ ${now ? `<li>The tree is deleted for good straight away, with its saved versions
 <form id="f" novalidate>
 <label>Type DELETE to confirm<input type="text" name="confirm" autocomplete="off" spellcheck="false" autocapitalize="characters" required></label>
 <label>Password<input type="password" name="password" autocomplete="current-password" required></label>
-${u.totp_on ? `<label>6-digit code from your app, or your recovery code<input type="text" name="code" autocomplete="one-time-code" spellcheck="false" required></label>` : ""}
+${u.totp_on ? `<label>6-digit code from your app, or your recovery code<input type="text" name="code" autocomplete="one-time-code" spellcheck="false" required></label>${await pkStepLink(env, user.id)}` : ""}
 <p class="err" id="err" role="alert"></p>
 <button class="btn danger solid full" type="submit" disabled>${now ? "Delete this tree for good" : "Delete this tree"}</button>
 <a class="btn full" href="/account" style="margin-top:10px">Cancel</a>
 </form>`;
-  const script = `${POST_JSON}
+  const script = `${POST_JSON}${PASSKEY_JS}${PKSTEP_JS}
 const f=document.getElementById("f"),err=document.getElementById("err"),go=f.querySelector("[type=submit]");
 const ready=()=>{go.disabled=f.confirm.value.trim().toUpperCase()!=="DELETE"||!f.password.value};
 f.addEventListener("input",ready);
@@ -3713,6 +3732,44 @@ document.getElementById("mk").onclick=async e=>{e.target.disabled=true;try{const
   return shell("Recovery code", body, script);
 }
 
+// "Use a passkey instead" under a 2 Factor code box, when the account has a passkey (the passkey check stands in for the code, once)
+async function pkStepLink(env, userId) {
+  const n = await env.DB.prepare("SELECT COUNT(*) AS n FROM passkeys WHERE user_id = ?").bind(userId).first();
+  return n && n.n ? `<p class="alt" style="margin:-6px 0 14px;text-align:left"><button type="button" class="linkish" data-pkstep>Use a passkey instead</button></p>` : "";
+}
+const PK_SECTION = (two) => `
+<h2 class="binh" id="passkeys" style="margin-top:28px">Passkeys and fingerprint</h2>
+<p class="sub" style="text-align:left">Log in with your fingerprint, face or screen lock instead of typing a password. Your password and recovery code still work too.</p>
+<p class="err" id="pkNo" role="alert" hidden>This browser or device can't use passkeys.</p>
+<ul class="trees" id="pkList"></ul>
+<form id="pkf" novalidate hidden>
+<label id="pkNameL">Name this passkey (optional)<input type="text" name="name" maxlength="40" placeholder="My phone" autocomplete="off"></label>
+<label>Password<input type="password" name="password" autocomplete="current-password" required></label>
+${two ? `<label>6-digit code from your app, or your recovery code<input type="text" name="code" autocomplete="one-time-code" spellcheck="false" required></label>` : ""}
+<p class="err" id="pkErr" role="alert"></p>
+<button class="btn pri full" type="submit" id="pkGo">Add a passkey</button>
+<button class="btn full" type="button" id="pkCancel" style="margin-top:10px">Cancel</button>
+</form>
+<button class="btn full" type="button" id="pkAdd">Add a passkey</button>`;
+const PK_MANAGE_JS = String.raw`(function(){var list=document.getElementById("pkList");if(!list)return;
+var f=document.getElementById("pkf"),er=document.getElementById("pkErr"),addB=document.getElementById("pkAdd"),mode="add",target="";
+if(!PK.ok){document.getElementById("pkNo").hidden=false;addB.hidden=true}
+function fmt(t){try{return new Date(t).toLocaleDateString(undefined,{day:"numeric",month:"short",year:"numeric"})}catch(e){return ""}}
+async function load(){var r=await fetch("/api/passkey/list",{credentials:"same-origin"}),j=await r.json();list.textContent="";
+(j.passkeys||[]).forEach(function(p){var li=document.createElement("li"),d=document.createElement("div"),b=document.createElement("b"),s=document.createElement("small"),a=document.createElement("span"),x=document.createElement("button");
+b.textContent=p.name;s.textContent="Added "+fmt(p.created)+(p.last?" · Last used "+fmt(p.last):"");d.append(b,s);a.className="acts";x.type="button";x.className="btn ghost danger";x.textContent="Remove";
+x.onclick=function(){open("remove",p.id)};a.append(x);li.append(d,a);list.append(li)})}
+function open(m,id){mode=m;target=id||"";f.hidden=false;addB.hidden=true;er.textContent="";f.reset();document.getElementById("pkNameL").hidden=m==="remove";document.getElementById("pkGo").textContent=m==="remove"?"Remove this passkey":"Add a passkey";f.password.focus()}
+function close(){f.hidden=true;addB.hidden=!PK.ok}
+addB.onclick=function(){open("add")};document.getElementById("pkCancel").onclick=close;
+f.addEventListener("submit",async function(e){e.preventDefault();er.textContent="";var b=document.getElementById("pkGo");if(b.disabled)return;b.disabled=true;
+try{if(mode==="remove")await post("/api/passkey/delete",{id:target,password:f.password.value,code:f.code?f.code.value:""});
+else await PK.add(f.password.value,f.code?f.code.value:"",f.name.value);close();await load()}
+catch(x){er.textContent=x.message}b.disabled=false});
+load()})();`;
+const PKSTEP_JS = String.raw`document.querySelectorAll("[data-pkstep]").forEach(function(b){b.onclick=async function(){var f=b.closest("form"),er=f.querySelector(".err");er.textContent="";
+try{var t=await PK.stepup();f.code.type="password";f.code.value=t;b.textContent="Passkey checked. Now press the button below."}catch(x){er.textContent=x.message}}});`;
+
 // Account > 2 Factor Authentication: set it up with an authenticator app, or turn it off
 async function securityPage(env, user) {
   const u = await totpUser(env, user.id);
@@ -3728,10 +3785,12 @@ async function securityPage(env, user) {
 <form id="f" novalidate>
 <label>Password<input type="password" name="password" autocomplete="current-password" required></label>
 <label>6-digit code from your app, or your recovery code<input type="text" name="code" autocomplete="one-time-code" spellcheck="false" required></label>
+${await pkStepLink(env, user.id)}
 <p class="err" id="err" role="alert"></p>
 <button class="btn danger full" type="submit">Turn off 2 Factor Authentication</button>
-</form>`;
-    const script = `${POST_JSON}
+</form>
+${PK_SECTION(true)}`;
+    const script = `${POST_JSON}${PASSKEY_JS}${PKSTEP_JS}${PK_MANAGE_JS}
 ${CODE_JS}
 const f=document.getElementById("f"),err=document.getElementById("err");
 f.addEventListener("submit",async e=>{e.preventDefault();err.textContent="";const b=f.querySelector("button");b.disabled=true;
@@ -3763,8 +3822,9 @@ catch(x){err.textContent=x.message;b.disabled=false}});`;
 <div id="s2" hidden>
 <div class="warn" role="note" style="border-color:color-mix(in srgb,var(--fern) 40%,var(--line));background:color-mix(in srgb,var(--fern) 8%,transparent)"><b style="color:var(--fern)">2 Factor Authentication is on.</b>Every other device has been signed out. Next time you log in, have your phone ready. Keep your recovery code safe too: it's how you get in if you lose your phone.</div>
 <a class="btn pri full" href="/account">Back to My trees</a>
-</div>`;
-  const script = `${POST_JSON}
+</div>
+${PK_SECTION(false)}`;
+  const script = `${POST_JSON}${PASSKEY_JS}${PK_MANAGE_JS}
 const go=document.getElementById("go"),f=document.getElementById("f"),err=document.getElementById("err");
 go.onclick=async()=>{go.disabled=true;document.getElementById("err0").textContent="";
 try{const j=await post("/api/2fa/start",{});const q=qrcode(0,"M");q.addData(j.uri);q.make();
