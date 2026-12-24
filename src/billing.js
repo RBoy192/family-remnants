@@ -76,9 +76,12 @@ export async function planFor(env, userId) {
   if (own && LIVE.includes(own.status)) return { plus: true, via: "own", status: own.status, interval: own.interval, amount: own.amount, periodEnd: own.period_end, cancelAtEnd: !!own.cancel_at_end, customer: own.customer };
   const mem = await env.DB.prepare(`SELECT o.email AS owner, o.name AS oname FROM plan_members pm JOIN users u ON u.email = pm.email AND u.id = ? JOIN billing b ON b.user_id = pm.owner_id AND b.status IN (${inList}) JOIN users o ON o.id = pm.owner_id LIMIT 1`).bind(userId).first();
   if (mem) return { plus: true, via: "member", owner: mem.oname || mem.owner };
-  // the family tree this site was built for belongs to its founder: never limited
-  const fam = await env.DB.prepare("SELECT 1 AS ok FROM trees WHERE id = 'family' AND owner_id = ? AND deleted_at IS NULL").bind(userId).first();
-  if (fam) return { plus: true, via: "founder" };
+  // the site's owner (ADMIN_EMAILS) is never limited
+  const admins = String(env.ADMIN_EMAILS || "").split(",").map((e) => e.trim().toLowerCase()).filter(Boolean);
+  if (admins.length) {
+    const me = await env.DB.prepare("SELECT email FROM users WHERE id = ?").bind(userId).first();
+    if (me && admins.includes(String(me.email || "").trim().toLowerCase())) return { plus: true, via: "founder" };
+  }
   return { plus: false, via: null, status: own ? own.status : "none", customer: own ? own.customer : null };
 }
 

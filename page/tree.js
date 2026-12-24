@@ -4,6 +4,8 @@ const DATA = JSON.parse(document.getElementById('family-data').textContent);
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const $ = id => document.getElementById(id);
 const NM = window.__NAMES || {}, LS = NM.ls, SS = NM.ss;
+/* side labels: the tree's own (state.sa / state.sb, set by its owner) win over the page defaults */
+const sideName = k => { const v = k === 's' ? state.sa : state.sb; return v ? v + "'s side" : (k === 's' ? NM.a : NM.b); };
 const MNAMES = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
 const hash = s => { let h = 0; for (let i = 0; i < s.length; i++) h = (h * 31 + s.charCodeAt(i)) | 0; return String(h); };
 const baseHash = hash(document.getElementById('family-data').textContent);
@@ -151,6 +153,7 @@ if (!ui.branch && BRD) ui.branch = brFind(BRD)?.id;
 function sidebar() {
   const named = state.people.filter(p => !p.u && !p.c).length;
   $('count').textContent = `${named} ${named === 1 ? 'person' : 'people'}, ${state.title || NM.count}`;
+  document.querySelectorAll('.grp.br h2').forEach((h, i) => { h.textContent = sideName(i ? 'z' : 's'); });
   const gaps = gapList().length;
   $('gapct').textContent = gaps; $('gapct').style.display = gaps ? '' : 'none'; renderDays();
   const rootIds = jumpIds(); $('roots').parentElement.style.display = rootIds.length ? '' : 'none';
@@ -3324,7 +3327,7 @@ function dupsHTML() {
 /* statistics */
 function statsView() {
   const ppl = state.people.filter(p => !p.c), named = ppl.filter(p => !p.u && !p.pt), now = new Date(), NY = now.getFullYear();
-  const SN = { s: NM.a, z: NM.b }, onSide = (p, k) => p.sd === k || p.sd === 'b';
+  const SN = { s: sideName('s'), z: sideName('z') }, onSide = (p, k) => p.sd === k || p.sd === 'b';
   const card = (n, t) => `<div class="stat"><b>${n}</b><span>${t}</span></div>`, who = p => `<button type="button" data-qa-id="${p.id}" data-showtree="${p.id}">${esc(label(p))}</button>`;
   const none = t => `<p class="snone">${t}</p>`, pct = (a, b) => Math.round(100 * a / Math.max(1, b));
   /* generations: walk out from the starting person (partners share a row, parents one up, children one down) */
@@ -5163,6 +5166,12 @@ addEventListener('popstate', e => {
 /* owners rename the tree: click its name under the logo in the side panel. The name is state.title and syncs like any other edit */
 if (window.__SITE && window.__SITE.mode === 'owner') {
   const shownName = () => (state.title && state.title !== 'Family tree' ? state.title : NM.shown);
+  /* once, for the site owner's own tree: copy the title and side names the dashboard supplied into the tree itself (an ordinary, undoable save) */
+  try { const sd = NM.seed; if (sd && window.__SITE && window.__SITE.mode === 'owner') {
+    const before = snapshot();
+    if (sd.t && !state.tt) { state.title = sd.t; state.tt = 1; } if (sd.a && !state.sa) state.sa = sd.a; if (sd.b && !state.sb) state.sb = sd.b;
+    if (snapshot() !== before) commit('Saved the tree name and side names into the tree', before, true);
+  } } catch (e) {}
   const cnt = $('count'); cnt.classList.add('renm'); cnt.title = 'Rename this tree'; cnt.tabIndex = 0; cnt.setAttribute('role', 'button');
   const renAsk = () => {
     openG(`<h2>Rename this tree</h2><p>The new name shows on My trees and on this page.</p><form class="ed" id="renF" data-own="1" novalidate><label>Tree name<input type="text" name="t" maxlength="80" autocomplete="off" value="${esc(shownName())}"></label><div class="err" id="renErr"></div><div class="acts" style="margin-top:2px"><button class="btn pri" type="submit">Rename</button><button class="btn" type="button" data-renx="1">Cancel</button></div></form>`);
