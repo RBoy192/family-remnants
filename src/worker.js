@@ -690,10 +690,10 @@ function checkTree(data) {
 // the name shown for a tree (the family tree had a fixed name before trees could be renamed)
 let FAMILY_TITLE = ""; // set per request from the FAMILY_TITLE variable in the Cloudflare dashboard
 // The family page has placeholders (__FAMILY_TITLE__, __SIDE_A_LABEL__, __SIDE_B_LABEL__, and __JS_* inside window.__NAMES) for names that live in dashboard variables (FAMILY_TITLE, SIDE_A, SIDE_B), so no names are kept in the code.
-function familyPage(env) {
+function familyPage(env, withBranches) {
   const title = env.FAMILY_TITLE || "Family tree", a = env.SIDE_A || "First", b = env.SIDE_B || "Second";
   const js = (v) => JSON.stringify(String(v)).slice(1, -1).replace(/</g, "\\u003c"); // inside the page's names script (window.__NAMES)
-  return familyHtml.replaceAll("__JS_FAMILY_TITLE__", js(title)).replaceAll("__JS_SIDE_A__", js(a)).replaceAll("__JS_SIDE_B__", js(b)).replaceAll("__JS_BRANCH_LINKS__", js(env.BRANCH_LINKS || '{"s":[],"z":[]}'))
+  return familyHtml.replaceAll("__JS_FAMILY_TITLE__", js(title)).replaceAll("__JS_SIDE_A__", js(a)).replaceAll("__JS_SIDE_B__", js(b)).replaceAll("__JS_BRANCH_LINKS__", js(withBranches && env.BRANCH_LINKS ? env.BRANCH_LINKS : '{"s":[],"z":[]}'))
     .replaceAll("__FAMILY_TITLE__", title).replaceAll("__SIDE_A_LABEL__", a + "'s side").replaceAll("__SIDE_B_LABEL__", b + "'s side");
 }
 function shownTitle(id, text) { const t = treeTitle(text); return id === FAMILY && t === "Family tree" && FAMILY_TITLE ? FAMILY_TITLE : t; }
@@ -1338,10 +1338,10 @@ async function treePage(env, ctx, user, url) {
   const vault = isVaultText(row.data);
   if (vault && !(url && url.searchParams.get("frpage") === "1")) return vaultGate(ctx, row, user);
   if (env.FILES && row.data.includes('"fd":"data:')) row = (await moveEmbeddedFiles(env, ctx.tree, row)) || row;
-  let template = ctx.tree === FAMILY ? familyPage(env) : starterHtml;
+  let template = ctx.tree === FAMILY ? familyPage(env, !!(user && ctx.primary && ctx.mode === "owner")) : starterHtml;
   // Branch quick links (BRANCH_LINKS variable) also show on the family's own signed-in tree, which is a separate tree from the built-in "family" one.
-  // Only when that tree actually contains the first listed relative, so other people's trees never receive these names.
-  if (ctx.tree !== FAMILY && env.BRANCH_LINKS) {
+  // Only for the signed-in owner of the tree (never view links, other members or signed-out visitors), and only when that tree actually contains the first listed relative, so other people's trees never receive these names.
+  if (ctx.tree !== FAMILY && env.BRANCH_LINKS && user && ctx.primary && ctx.mode === "owner") {
     const bl = safeJson(env.BRANCH_LINKS), low = row.data.toLowerCase();
     const first = bl && [].concat(bl.s || [], bl.z || [], typeof bl.d === "string" ? [[bl.d]] : []).find((e) => Array.isArray(e) && typeof e[0] === "string" && e[0].trim() && low.includes(e[0].trim().toLowerCase()));
     if (first) template = template.replace('"br":""', () => '"br":"' + JSON.stringify(String(env.BRANCH_LINKS)).slice(1, -1).replace(/</g, "\\u003c") + '"');
