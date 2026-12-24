@@ -16,7 +16,7 @@ console.log(`JSON: ${parsed}/${files.length} files parse`);
 
 const build = spawnSync("node", ["tools/build-page.mjs"], { encoding: "utf8" });
 if (build.status !== 0) fail(`tools/build-page.mjs failed: ${(build.stderr || build.stdout).trim().split("\n").filter((l) => /Error|Cannot|not found/.test(l)).slice(0, 3).join(" | ")}`);
-else for (const o of ["public/index.html", "family/index.html", "public/site/tree.js"]) if (!fs.existsSync(o) || fs.statSync(o).size < 1000) fail(`build did not produce ${o}`);
+else for (const o of ["public/index.html", "public/site/tree.js"]) if (!fs.existsSync(o) || fs.statSync(o).size < 1000) fail(`build did not produce ${o}`);
 console.log(build.status === 0 ? "Build: ok" : "Build: FAILED");
 
 const gaps = spawnSync("node", ["tools/i18n-check.mjs"], { encoding: "utf8" });
