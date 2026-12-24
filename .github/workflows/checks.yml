@@ -60,8 +60,8 @@ jobs:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with: { node-version: 22 }
-      - name: Install the check tools (the app's own dev tools are not needed)
-        run: npm i --omit=dev --no-save --no-package-lock --ignore-scripts --no-audit --no-fund terser@5 eslint@9 globals@15 playwright-core@1
+      - name: Install the check tools
+        run: npm i --no-save --no-package-lock --ignore-scripts --no-audit --no-fund terser@5 eslint@9 globals@15 playwright-core@1
       - name: JSON, build, translation-gaps checker
         run: node tools/integrity-check.mjs
       - name: ESLint no-undef over public/site/*.js
