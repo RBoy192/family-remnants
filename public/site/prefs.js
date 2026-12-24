@@ -325,7 +325,7 @@
     function add(k, label) { if (k && label && !seen[k]) { seen[k] = 1; out.push([k, label]); } }
     var txt = function (b) { var c = b.cloneNode(true); c.querySelectorAll("svg,span,small").forEach(function (x) { x.remove(); }); return (c.textContent || "").replace(/[›\s]+$/, "").replace(/\s+/g, " ").trim(); };
     document.querySelectorAll(".side button.nav").forEach(function (b) { if (b.classList.contains("fr-hide") || b.closest("[hidden]")) return; var k = shKey(b); if (k) add(k, txt(b)); });
-    SIDE_BOXES.forEach(function (x) { if ($(x[1].slice(1))) add(x[0], x[2]); });
+    SIDE_BOXES.forEach(function (x) { var bx = $(x[1].slice(1)); if (bx && !bx.classList.contains("fr-gone")) add(x[0], x[2]); });
     SIDE_GROUPS.forEach(function (g) { if (document.querySelector(g[1])) add(g[0], g[2]); });
     return out;
   }

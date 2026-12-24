@@ -1532,6 +1532,8 @@
   var EXTRAS = ["map", "interview", "research", "all", "#relB"];
   function fillExtras() {
     var ex = document.getElementById("extrasD"); if (!ex) return;
+    // signed in: there is no separate slide-out, regroup() puts these pages straight into the Explore section
+    if (S.user) { ex.hidden = true; ex.classList.add("fr-gone"); regroup(); return; }
     var box = ex.querySelector(":scope > .fr-slide") || ex;
     EXTRAS.forEach(function (pg) { var b = pg.charAt(0) === "#" ? document.getElementById(pg.slice(1)) : document.querySelector('.side .nav[data-page="' + pg + '"]'); if (b) box.appendChild(b); });
     ex.hidden = !ex.querySelector(".nav[data-page]");
@@ -1541,7 +1543,7 @@
 
   // Signed in: the left menu is five plain sections instead of two slide-outs full of tools.
   //   (top)  Family tree, Households, Timeline, Files (+ Comments, Requests when they exist)
-  //   Explore  Statistics, Fan chart, and the "More to explore" slide-out (Map, Lines of descent, Interviews, All families, How are we related?)
+  //   Explore  (star) Statistics, Fan chart, Lines of descent, Map, Interviews, Research, All families, How are we related?
   //   Check and fix  Missing info and mistakes, Find duplicates, History, Earlier versions
   //   Share and keep safe  Share with family, Backups, Private tree, Lock
   //   More (slide-out)  Import and export and anything the rarely used add-ons put there
@@ -1552,19 +1554,21 @@
     var pages = document.querySelector(".side .grp.pages"); if (!pages) return;
     var $i = function (id) { return document.getElementById(id); };
     var nav = function (pg) { return pages.querySelector('.nav[data-page="' + pg + '"]') || document.querySelector('.side .nav[data-page="' + pg + '"]'); };
-    var head = function (id, text) { var e = $i(id); if (!e) { e = h("h2", { class: "fr-sh", id: id, text: text }); } return e; };
+    var head = function (id, text, icon) { var e = $i(id); if (!e) { e = h("h2", { class: "fr-sh", id: id, text: text }); if (icon) e.insertAdjacentHTML("afterbegin", icon); } return e; };
+    var EXPL = ["ldB", "map", "interview", "research", "all", "relB"].map(function (k) { return /B$/.test(k) ? $i(k) : nav(k); });
     var top = ["tree", "homes", "time", "files"].map(nav);
-    var fixed = ["tree", "homes", "time", "files", "stats", "fan", "gaps"].map(nav).concat(["extrasD", "dupB", "bulkB", "histB", "verB", "shareB", "bkB", "vaultB", "lockB", "frShE", "frShC", "frShS"].map($i));
+    var fixed = ["tree", "homes", "time", "files", "stats", "fan", "gaps"].map(nav).concat(EXPL, ["extrasD", "dupB", "bulkB", "histB", "verB", "shareB", "bkB", "vaultB", "lockB", "frShE", "frShC", "frShS"].map($i));
     // anything else a late add-on put in this list (Comments, Requests, Bulk edit ...) stays under the top group
     var others = Array.prototype.filter.call(pages.children, function (c) { return fixed.indexOf(c) < 0; });
     var order = [].concat(top, others,
-      [head("frShE", "Explore"), nav("stats"), nav("fan"), $i("extrasD"),
+      [head("frShE", "Explore", ICON.star), nav("stats"), nav("fan")].concat(EXPL, [$i("extrasD")],
+      [
        head("frShC", "Check and fix"), nav("gaps"), $i("dupB"), $i("bulkB"), $i("histB"), $i("verB"),
-       head("frShS", "Share and keep safe"), $i("shareB"), $i("bkB"), $i("vaultB"), $i("lockB")]).filter(Boolean);
+       head("frShS", "Share and keep safe"), $i("shareB"), $i("bkB"), $i("vaultB"), $i("lockB")])).filter(Boolean);
     var changed = false;
     order.forEach(function (n, i) { if (pages.children[i] !== n) { pages.insertBefore(n, pages.children[i] || null); changed = true; } });
     // a heading with nothing under it (e.g. no backups for a view link) is hidden
-    [["frShE", "stats", "fan", "extrasD"], ["frShC", "gaps", "dupB", "histB", "verB"], ["frShS", "shareB", "bkB", "vaultB", "lockB"]].forEach(function (g) {
+    [["frShE", "stats", "fan", "ldB", "map", "interview", "research", "all", "relB"], ["frShC", "gaps", "dupB", "histB", "verB"], ["frShS", "shareB", "bkB", "vaultB", "lockB"]].forEach(function (g) {
       var hd = $i(g[0]); if (!hd) return;
       hd.hidden = !g.slice(1).some(function (k) { var e = $i(k) || nav(k); return e && !e.hidden && !e.classList.contains("fr-hide"); });
     });

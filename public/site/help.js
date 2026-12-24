@@ -53,7 +53,6 @@
     [".side .nav", "Lock this tree", "Asks for a passphrase, PIN or pattern before this tree opens on this device."],
     [".side .nav", "Backups", "Automatic weekly copies of your tree, kept for you to restore if something goes wrong."],
     [".side .nav", "Find duplicates", "Finds people who may be listed twice and helps you join them into one."],
-    [".side summary", "More to explore", "Extra ways to look at your family: the map of places, lines of descent, interview questions and how two people are related."],
     [".side summary", "More", "Things you use less often, like importing and exporting your tree."],
     ["#modal .sth", "Help bubbles", "The short tips that show the first time you open a screen."],
     ["#modal .stp div", "Faster, simpler look", "Turns off shadows, fades and photos on cards so the tree draws faster on an older phone or a slow computer."],
