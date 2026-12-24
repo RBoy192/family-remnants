@@ -4699,7 +4699,7 @@ function grYears(ys) {
   return ds.map(d => {
     let y = med.get(d), est = false;
     if (y == null) { if (!have.length) return null; const r = have.reduce((a, b) => Math.abs(b - d) < Math.abs(a - d) || (Math.abs(b - d) === Math.abs(a - d) && b < a) ? b : a); y = med.get(r) + (d - r) * 30; est = true; }
-    const n = NOW - y; return n >= 1 ? { n, est } : null;
+    const n = Math.round((NOW - y) / 5) * 5; /* rounded to the nearest 5 years */ return n >= 5 ? { n, est } : null;
   });
 }
 function genRail() {
