@@ -24,7 +24,7 @@ window.__fr = { pages: {}, docs: [],
   openG: (h, w) => openG(h, w), closeG: () => closeG(), toast: m => toast(m), label: p => label(p), esc: s => esc(s), tone: p => tone(p),
   openStory: id => openStory(id), fileUrl: d => fileUrl(d), fileImg: d => fileImg(d), fileSpace: () => fileSpace(), mbTxt: n => mbTxt(n), spaceBar: () => spaceBar(), findPeople: t => findPeople(t),
   privOn: () => privOn(), privData: () => privData(), lineSty: c => lineSty(c), lineInk: c => lineInk(c),
-  openSettings: (t, sel) => { openSettings(t); if (sel && window.__frGo) window.__frGo(sel); }, closeSettings: () => closeSettings(), hideCtx: () => hideCtx(), showCtx: (id, x, y) => showCtx(id, x, y), ctxSub: (w, o, f) => ctxSub(w, o, f), closeDrawer: () => closeDrawer(),
+  openSettings: (t, sel) => { openSettings(t); if (sel && window.__frGo) window.__frGo(sel); }, closeSettings: () => closeSettings(), hideCtx: () => hideCtx(), showCtx: (id, x, y) => showCtx(id, x, y), quick: { ids: () => jumpIds(), has: id => jumpIds().includes(id), can: id => P.has(id) && ownCtx(id, 'jump'), toggle: id => quickToggle(id) }, ctxSub: (w, o, f) => ctxSub(w, o, f), closeDrawer: () => closeDrawer(),
   /* tree view tools (public/site/views.js): saved views, focus mode, generation colours */
   get expanded() { return expanded; }, setExpanded: a => { expanded = a; }, get VIEW() { return VIEW; },
   setVIEW: v => { for (const k of ['u', 'v', 'h']) if (v && Number.isFinite(+v[k])) VIEW[k] = Math.min(100, Math.max(0, Math.round(+v[k]))); try { localStorage.setItem(VK, JSON.stringify(VIEW)); } catch (x) {} showView(); syncLook(); },
@@ -479,6 +479,8 @@ document.addEventListener('keydown', e => { const f = e.target.closest && e.targ
 $('dback').addEventListener('pointerdown', () => { const f = document.querySelector('#dbody form[data-autoadd]'); if (f) { f.dataset.cancelling = '1'; clearTimeout(addT); } });
 $('dback').addEventListener('click', () => { if (dview) openDrawer(dview.id, 'view'); });
 document.addEventListener('pointerdown', e => { const c = e.target.closest && e.target.closest('form[data-autoadd] [data-cancel]'); if (c) { c.closest('form').dataset.cancelling = '1'; clearTimeout(addT); } }, true);
+/* pin or unpin a person (context menu, phone People sheet, details sheet); returns true when they are pinned afterwards */
+function quickToggle(id) { if (!P.has(id) || !ownCtx(id, 'jump')) return jumpIds().includes(id); const before = snapshot(), ids = jumpIds(), on = ids.includes(id); state.jump = on ? ids.filter(x => x !== id) : [...ids, id]; commit(`${label(P.get(id))} ${on ? 'removed from' : 'added to'} Quick access`, before); return !on; }
 /* the × beside a Quick access name takes it off the list */
 function qjRemove(id) { const before = snapshot(), ids = jumpIds(); if (!ids.includes(id)) return; state.jump = ids.filter(x => x !== id); commit(`${label(P.get(id))} removed from Quick access`, before); }
 /* Drag any person's name onto the Quick access group in the left panel to add them (mouse/pen; the panel is hidden on phones). Works from tree cards, every chart layout (ring, ladder, starburst, circular/rectangular), households, fan chart, timeline, lists, search results, gaps, files, kids view and recent changes. Add-ons can mark their own names with data-qa-id="<person id>". It only listens: the hold-and-drag link line (linkdrag.js) and pan gestures run as usual, and dropping on the panel is not on a card, so no link question opens. */
@@ -2909,7 +2911,7 @@ function showCtx(id, x, y) {
 }
 /* Dec 13 (person: "consolidate some of these into submenus"): View / Share / More submenus. Items other scripts add later (focus on a branch, lines of descent, start my own tree, ask them) are folded in by the observer on the menu. Edit details and Add a story stay on top. */
 const CTX_GROUPS = [
-  ['view', 'View', b => ['down', 'up', 'root', 'jump'].includes(b.dataset.ctx) || 'vtfocus' in b.dataset || 'ldopen' in b.dataset, b => b.dataset.ctx === 'down' ? 0 : b.dataset.ctx === 'up' ? 1 : b.dataset.ctx === 'root' ? 2 : 'vtfocus' in b.dataset ? 3 : 'ldopen' in b.dataset ? 4 : 5],
+  ['view', 'View', b => ['down', 'up', 'root', ...(matchMedia('(max-width:900px)').matches ? [] : ['jump'])].includes(b.dataset.ctx) || 'vtfocus' in b.dataset || 'ldopen' in b.dataset, b => b.dataset.ctx === 'down' ? 0 : b.dataset.ctx === 'up' ? 1 : b.dataset.ctx === 'root' ? 2 : 'vtfocus' in b.dataset ? 3 : 'ldopen' in b.dataset ? 4 : 5],
   ['share', 'Share', b => b.dataset.ctx === 'share' || b.classList.contains('fr-fork') || b.classList.contains('fr-ask'), b => b.dataset.ctx === 'share' ? 0 : 1],
   ['more', 'More', b => ['story', 'dead', 'merge', 'remove'].includes(b.dataset.ctx), b => ['story', 'dead', 'merge', 'remove'].indexOf(b.dataset.ctx)]
 ];
@@ -2984,7 +2986,7 @@ function ctxAct(k, id) {
   if (k === 'down') { openDown(id); return; }
   if (k === 'up') { openUp(id); return; }
   if (k === 'relate') { startRelate(id); return; }
-  if (k === 'jump') { const before = snapshot(), ids = jumpIds(), on = ids.includes(id); state.jump = on ? ids.filter(x => x !== id) : [...ids, id]; commit(`${label(P.get(id))} ${on ? 'removed from' : 'added to'} Quick access`, before); return; }
+  if (k === 'jump') { quickToggle(id); return; }
   if (k === 'story') { openStory(id); return; }
   if (k === 'merge') { mergeDialog(id, null); if (!wide()) mClose(); return; }
   if (k === 'dead') { const p = P.get(id), before = snapshot(), was = p.d || p.dd; if (was) { delete p.d; delete p.dd; delete p.dp; } else p.d = 1; commit(`${label(p)} marked as ${was ? 'living' : 'passed away'}`, before); if (dview && dview.id === id) openDrawer(id); return; }

@@ -110,6 +110,7 @@
     s.id = "ptPeople"; s.className = "pt-sheet"; s.setAttribute("role", "dialog"); s.setAttribute("aria-label", T("People"));
     s.innerHTML = '<div class="pt-grab" aria-hidden="true"></div><div class="pt-head"><b>' + esc(T("People")) + '</b><button type="button" class="pt-x" aria-label="' + esc(T("Close")) + '">' + SV('<path d="M6 6l12 12M18 6L6 18"/>', 18) + "</button></div>"
       + '<input type="search" class="pt-q" id="ptQ" placeholder="' + esc(T("Search by name")) + '" aria-label="' + esc(T("Search people")) + '" autocomplete="off" autocapitalize="off" enterkeyhint="search">'
+      + '<div class="pt-quick" id="ptQuick"></div>'
       + '<div class="pt-list" id="ptList"></div>';
     var sc = document.createElement("div"); sc.id = "ptScrim"; sc.className = "pt-scrim";
     sc.addEventListener("click", closeSheets);
@@ -117,21 +118,72 @@
     document.body.appendChild(s);
     s.querySelector(".pt-x").addEventListener("click", closeSheets);
     $("ptQ").addEventListener("input", paintList);
+    $("ptQuick").addEventListener("click", function (e) {
+      var x = e.target.closest("button[data-qx]");
+      if (x) { quickToggle(x.dataset.qx); return; }
+      var c = e.target.closest("button[data-id]"); if (c) goPerson(c.dataset.id);
+    });
     $("ptList").addEventListener("click", function (e) {
+      var st = e.target.closest("button[data-pin]");
+      if (st) { quickToggle(st.dataset.pin); return; }
       var b = e.target.closest("button[data-id]"); if (!b) return;
-      var id = b.dataset.id; closeSheets();
+      goPerson(b.dataset.id);
+    });
+    paintList(); paintTabs();
+  }
+  function goPerson(id) {
+    {
+      closeSheets();
       setTimeout(function () {
         if (!F.P.has(id)) return;
         var go = document.createElement("button"); go.type = "button"; go.dataset.go = id; go.hidden = true;
         document.body.appendChild(go); go.click(); go.remove();
       }, 40);
-    });
-    paintList(); paintTabs();
+    }
   }
+  /* ---- Quick access on phones: pin / unpin from the People sheet, the card menu and the details sheet ---- */
+  var STAR = SV('<path d="M12 3.5l2.7 5.5 6 .9-4.4 4.2 1 6-5.3-2.8-5.4 2.8 1-6L3.3 9.9l6-.9z"/>', 18);
+  function quickOk(id) { return !viewOnly && F.quick && F.quick.can(id); }
+  function quickToggle(id) {
+    if (!F.quick || !F.P.has(id)) return;
+    var on = F.quick.toggle(id); buzz(on ? 10 : [6, 40, 6]);
+    quickRefresh();
+  }
+  function quickRefresh() { if ($("ptList")) { paintQuick(); paintList(true); } paintStar(); }
+  function paintQuick() {
+    var q = $("ptQuick"); if (!q) return;
+    var ids = F.quick ? F.quick.ids() : [];
+    if (!ids.length) { q.innerHTML = ""; q.hidden = true; return; }
+    q.hidden = false;
+    q.innerHTML = '<div class="pt-qh">' + esc(T("Quick access")) + '</div><div class="pt-qrow">' + ids.map(function (id) {
+      var nm = F.label(F.P.get(id));
+      return '<span class="pt-chip"><button type="button" class="pt-cn" data-id="' + esc(id) + '">' + esc(nm) + "</button>"
+        + (quickOk(id) ? '<button type="button" class="pt-cx" data-qx="' + esc(id) + '" aria-label="' + esc(T("Remove from Quick access")) + ": " + esc(nm) + '">' + SV('<path d="M6 6l12 12M18 6L6 18"/>', 14) + "</button>" : "") + "</span>";
+    }).join("") + "</div>";
+  }
+  /* a star in the details sheet header pins the person shown there */
+  var star = null;
+  function starTarget() { var id = F.ui && F.ui.sel; return id && F.P.has(id) && !F.P.get(id).c ? id : null; }
+  function paintStar() {
+    if (!star) return;
+    var id = starTarget(), ok = !!id && quickOk(id), on = ok && F.quick.has(id);
+    star.hidden = !ok; star.classList.toggle("on", on); star.setAttribute("aria-pressed", on ? "true" : "false");
+    var t = T(on ? "Remove from Quick access" : "Add to Quick access"); star.setAttribute("aria-label", t); star.title = t;
+  }
+  (function () {
+    var pin = $("dpin"); if (!pin || !pin.parentNode) return;
+    star = document.createElement("button"); star.type = "button"; star.className = "btn ghost pt-star"; star.id = "ptStar"; star.hidden = true;
+    star.innerHTML = STAR; pin.parentNode.insertBefore(star, pin);
+    star.addEventListener("click", function () { var id = starTarget(); if (id) quickToggle(id); });
+    var d = $("drawer"), mo = new MutationObserver(paintStar);
+    if (d) { mo.observe(d, { attributes: true, attributeFilter: ["class", "aria-hidden"] }); var db = $("dbody"); if (db) mo.observe(db, { childList: true }); }
+    document.addEventListener("click", function () { setTimeout(paintStar, 60); }, true);
+  })();
   function year(p) { var m = /(\d{4})/.exec(String(p.b || "")); return m ? m[1] : ""; }
   function initials(nm) { return nm.replace(/[^\p{L}\p{N} ]/gu, "").split(/\s+/).filter(Boolean).slice(0, 2).map(function (w) { return w[0]; }).join("").toUpperCase(); }
-  function paintList() {
-    var q = ($("ptQ") || {}).value || "", list = $("ptList"); if (!list) return;
+  function paintList(keep) {
+    if (keep !== true) paintQuick();
+    var q = ($("ptQ") || {}).value || "", list = $("ptList"); if (!list) return; var top = list.scrollTop;
     var arr = [];
     try { arr = F.findPeople(q.trim()) || []; } catch (e) { arr = []; }
     arr = arr.filter(function (p) { return p && !p.u && !p.c; }).slice();
@@ -140,8 +192,10 @@
     if (!arr.length) { list.innerHTML = '<p class="pt-none">' + esc(T("No one found")) + "</p>"; return; }
     list.innerHTML = arr.map(function (p) {
       var y = year(p), nm = F.label(p);
-      return '<button type="button" data-id="' + esc(p.id) + '"><span class="pt-av" aria-hidden="true">' + esc(initials(nm)) + '</span><span class="pt-nm">' + esc(nm) + "</span>" + (y ? "<small data-i18n-skip>" + y + "</small>" : "") + "</button>";
+      var pin = quickOk(p.id) ? '<button type="button" class="pt-pin' + (F.quick.has(p.id) ? " on" : "") + '" data-pin="' + esc(p.id) + '" aria-pressed="' + (F.quick.has(p.id) ? "true" : "false") + '" aria-label="' + esc(T(F.quick.has(p.id) ? "Remove from Quick access" : "Add to Quick access")) + ": " + esc(nm) + '">' + STAR + "</button>" : "";
+      return '<div class="pt-row"><button type="button" class="pt-go" data-id="' + esc(p.id) + '"><span class="pt-av" aria-hidden="true">' + esc(initials(nm)) + '</span><span class="pt-nm">' + esc(nm) + "</span>" + (y ? "<small data-i18n-skip>" + y + "</small>" : "") + "</button>" + pin + "</div>";
     }).join("") + (more ? '<p class="pt-none">…</p>' : "");
+    list.scrollTop = top;
   }
 
   /* ---------------- Add a relative (tab bar and the "+" on the card) ---------------- */
