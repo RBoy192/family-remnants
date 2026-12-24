@@ -37,7 +37,7 @@ window.__fr = { pages: {}, docs: [],
   get blood() { return bloodOnly(); }, get every() { return everyOn; }, get everyone() { return everyOn; }, setEvery: on => { on = !!on; if (on === everyOn) return; if (on) everyCam = { x: cam.x, y: cam.y, z: cam.z }; everyOn = on; redrawTree(); if (on) fitAll(); else if (everyCam) { cam.x = everyCam.x; cam.y = everyCam.y; cam.z = everyCam.z; everyCam = null; applyCam(true); } window.dispatchEvent(new CustomEvent('fr-everyone', { detail: { on: everyOn } })); }, setBlood: on => { look().blood = on ? 1 : 0; saveLook(); if ($('bloodC')) $('bloodC').checked = !!on; redrawTree(); }, sceneSVG: () => withPriv(sceneSVG),
   /* record tools (public/site/records.js): data checks, place cleanup, per-person history, document scanner */
   dParts: s => dParts(s), normDate: s => normDate(s), dQual: s => dQual(s), gedDate: s => gedDate(s), skel: s => skel(s), get XF() { return XF; }, famOf: (a, b) => famOf(a, b), roFor: id => roFor(id), siblings: id => siblings(id), clearMarked: () => clearLine(),
-  /* Gaps and mistakes page: Missing info on the left (records.js adds the checks on the right) */
+  /* Missing info and mistakes page: Missing info on the left (records.js adds the checks on the right) */
   gapsHTML: () => gapsView2(true), dupPairs: () => dupPairs(),
   /* lines of descent (public/site/descent.js): light up every route from an ancestor down to one person */
   showPaths: paths => { paths = paths.filter(p => p.length && p.every(x => P.has(x))); if (!paths.length) return; const all = [...new Set(paths.flat())];
@@ -2805,17 +2805,21 @@ function undoTo(i) { let n = 0; while (undoStack.length > i && doUndo()) n++; if
 function ago(t) { const s = Math.round((Date.now() - new Date(t).getTime()) / 1000); return s < 60 ? 'just now' : s < 3600 ? `${Math.round(s / 60)} min ago` : s < 86400 ? `${Math.round(s / 3600)} h ago` : new Date(t).toLocaleDateString(); }
 function historyHTML() {
   const rows = undoMsgs.map((u, i) => ({ ...u, i })).reverse(), log = (state.log || []).slice(-80).reverse();
-  return `<h2>History</h2><p>Changes made on this visit. Going back keeps the later steps under Redo until you make a new change.</p>
+  const T = window.__fr.timeline;
+  return `<h2>History</h2>${T ? '<div id="tlBox"></div><h3 class="gh">Steps on this visit</h3>' : ''}<p>Changes made on this visit. Going back keeps the later steps under Redo until you make a new change.</p>
   ${redoStack.length ? `<div class="acts"><button class="btn" type="button" data-redo="1">Redo: ${esc(redoStack[redoStack.length - 1].m)}</button></div>` : ''}
   ${rows.length ? `<div class="hlist">${rows.map(r => `<div class="hrow"><div><b>${esc(r.m)}</b><small>${ago(r.t)}</small></div><button class="btn" type="button" data-undoto="${r.i}">Go back to before this</button></div>`).join('')}</div>` : '<div class="empty-state">No changes yet on this visit.</div>'}
   ${srvOn() ? `<h3 class="gh">Earlier versions</h3><p style="font-size:12.5px">Every save is kept on the website (the newest 300). Going back to one is saved as a new change, so nothing is lost: you can undo it, or come back here and pick a newer version.</p><div id="srvV"><div class="empty-state">Loading earlier versions…</div></div>` : ''}
-  ${srvOn() ? '<details class="hlog"><summary class="gh">Change log</summary>' : '<h3 class="gh">Change log</h3>'}<p style="font-size:12.5px">Saved with the tree, so everyone sees it. Set your name in Settings so family know who made a change.</p>
+  ${T ? '' : oldLogHTML(log)}`;
+}
+function oldLogHTML(log) {
+  return `${srvOn() ? '<details class="hlog"><summary class="gh">Change log</summary>' : '<h3 class="gh">Change log</h3>'}<p style="font-size:12.5px">Saved with the tree, so everyone sees it. Set your name in Settings so family know who made a change.</p>
   ${log.length ? `<div class="hlist">${log.map(l => `<div class="hrow"><div><b>${esc(l.m)}</b><small>${esc(l.by || 'Someone')} · ${ago(l.t)}</small></div></div>`).join('')}</div>` : '<div class="empty-state">Nothing in the log yet.</div>'}${srvOn() ? '</details>' : ''}`;
 }
 /* earlier versions kept by the website: list them on the History page and go back to any one */
 let srvList = [];
 function srvOn() { const S = window.__SITE; return !!(S && S.base && (S.mode === 'owner' || S.mode === 'edit')); }
-function openHist() { openG(historyHTML(), true); loadSrv(); }
+function openHist() { openG(historyHTML(), true); loadSrv(); const T = window.__fr.timeline; if (T) T.mount(); }
 async function loadSrv() {
   if (!srvOn()) return;
   let list = null; try { const r = await fetch(window.__SITE.base + '/api/versions', { credentials: 'same-origin' }); if (r.ok) list = (await r.json()).versions; } catch (e) {}
@@ -3632,7 +3636,7 @@ function gapCats() {
     ['sex', 'Sex not set', named.filter(p => !p.s), ed('Set sex')]
   ];
 }
-/* bare: just the Missing info half, for the Gaps and mistakes page (records.js puts the checks beside it) */
+/* bare: just the Missing info half, for the Missing info and mistakes page (records.js puts the checks beside it) */
 function gapsView2(bare) {
   const cats = gapCats(), cur = cats.find(c => c[0] === gapK) || cats[0], list = cur[2], ctxU = new Map(gapList().map(g => [g.id, g.ctx]));
   let h = (bare ? `<h2 class="tu-h">Missing info</h2><p class="tu-sub">What the archive still needs. Pick a list, then fill in what you know; family can help with the rest.</p>` : `<div class="crumb">Missing info</div><div class="head"><div><h1>Missing info</h1><p>What the archive still needs. Pick a list, then fill in what you know; family can help with the rest.</p></div></div>`) + `<div class="chips gchips">${cats.map(c => `<button class="chip${c === cur ? ' on' : ''}" type="button" data-gapk="${c[0]}">${c[1]}<b>${c[2].length}</b></button>`).join('')}</div>`;

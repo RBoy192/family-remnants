@@ -4,7 +4,7 @@
  * state.plc = { "<old name, lower case>": { o: "Bombay, British India", n: "Mumbai, India" } }, so:
  *  - the details pane shows "Now Mumbai, India" under the place (and "(now ...)" in view-only details);
  *  - the map looks the place up by today's name (window.__frPlaces.geoName) and labels the pin with both;
- *  - Gaps and mistakes > All places shows today's name and has a "Today's name" button; renaming a place keeps it.
+ *  - Missing info and mistakes > All places shows today's name and has a "Today's name" button; renaming a place keeps it.
  */
 (function () {
   "use strict";

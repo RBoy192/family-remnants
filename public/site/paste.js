@@ -1,4 +1,4 @@
-/* Paste a paragraph (Tools and settings > Paste a paragraph; loaded by siteTag in src/worker.js).
+/* Paste a paragraph (More > Paste a paragraph; loaded by siteTag in src/worker.js).
  * Type or paste ordinary sentences ("A married B in 1950 in Springfield. They had three children: C, D and E.")
  * and the page drafts people, partners, parents and children, birth and death dates and places as a list to check.
  * Everything is read on this device with plain rules; the text is never sent anywhere and no AI service is called.

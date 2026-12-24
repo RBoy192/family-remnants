@@ -1,5 +1,5 @@
 // QR codes (made in the browser by the vendored qrcode-generator, MIT, public/site/vendor/qrcode; no outside service):
-// 1. Every link in Share and Collaborate (view and edit links, "Share from here" links, fill-in links and each
+// 1. Every link in Share with family (view and edit links, "Share from here" links, fill-in links and each
 //    invite in Sent invites) has a "QR code" button: show it, download it as PNG or SVG, or print it.
 // 2. Owners get a "QR code" button in a person's details pane: a printable card with their name that opens the
 //    tree at them, view only, for a photo frame or a memorial. It uses that person's "Share from here" view link

@@ -1,4 +1,4 @@
-/* Bulk edit (Tools and settings > Bulk edit; loaded by siteTag in src/worker.js).
+/* Bulk edit (More > Bulk edit; loaded by siteTag in src/worker.js).
  * Pick many people (search by name, surname or place, narrow to one side, untick anyone to leave out), then
  * find and replace in names or places, set a detail, or clear one. Every change is listed before it is made,
  * it is one step for Undo, and it shows in History with what changed and for how many people.
