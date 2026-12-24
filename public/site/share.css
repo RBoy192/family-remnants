@@ -426,3 +426,14 @@ html.fr-lite.fr-ppsel #drawer .rel.docs{display:block!important}
 /* section headings in the signed-in side menu (share.js regroup) */
 .side .fr-sh{font:600 12px Inter,sans-serif;color:var(--mute);margin:16px 0 4px;padding:0 10px}
 .side .fr-sh[hidden]{display:none}
+
+/* one-tap Share (quickShare in share.js) and the "More options" fold */
+.fr-quick{margin:14px 0 10px;padding:16px;border:1px solid var(--line);border-radius:12px;background:var(--card)}
+.fr-qtop{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+.fr-quick .fr-big{min-height:52px;padding:0 26px;font-size:17px;border-radius:12px}
+.fr-qnote{margin:8px 0 0;font-size:14px;color:var(--mute);line-height:1.45}
+.fr-qok{margin:0 0 4px;font-size:17px;font-weight:600;color:var(--fern)}
+.fr-qdone input{width:100%;box-sizing:border-box;margin:8px 0}
+.fr-moreo{margin-top:6px}
+.fr-moreo>summary{cursor:pointer;font-weight:600;font-size:15px;padding:12px 4px;min-height:44px;box-sizing:border-box;display:flex;align-items:center}
+.fr-moreo[open]>summary{margin-bottom:8px}
