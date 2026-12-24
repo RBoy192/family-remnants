@@ -63,6 +63,7 @@
     panes: "Hide the side panes while you click around the tree.",
     cal: "Show dates in other calendars beside each date.",
     sm: "Choose which items show in the left menu.",
+    hp: "Show a short tip the first time you open each screen.",
     sio: "Export, import and undo your settings.",
     keys: "Choose your own shortcut keys.",
     phone: "Extras for phones and tablets.",
@@ -74,7 +75,7 @@
   var ORDER = { theme: 10, uiz: 20, lang: 30, lite: 40, lmove: 50, lines: 60, phone: 90,
     layout: 10, cards: 20, boxes: 30, nm: 40, df: 50, dead: 60, sur: 70, ord: 80, fields: 90,
     who: 10, "t-account": 20, upd: 90,
-    sv: 10, snd: 20, nf: 30, bk: 40, lv: 50, cdel: 60, nw: 70, panes: 80, cal: 90, sm: 100, sio: 110, tour: 120 };
+    sv: 10, snd: 20, nf: 30, bk: 40, lv: 50, cdel: 60, nw: 70, panes: 80, hp: 85, cal: 90, sm: 100, sio: 110, tour: 120 };
   /* what the Basics tab shows whole */
   var BASIC_ALL = { uiz: 1, lang: 1, nm: 1, sv: 1, snd: 1, nf: 1 };
   var POPULAR = [
