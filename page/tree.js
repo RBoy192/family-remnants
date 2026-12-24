@@ -22,7 +22,7 @@ window.__fr = { pages: {}, docs: [],
   get state() { return state; }, get ui() { return ui; }, get P() { return P; }, get SC() { return SC; }, get RO() { return RO; }, get OWN() { return OWN; }, ownOK: id => !roFor(id),
   render: a => render(a), commit: (m, b, q) => commit(m, b, q), snapshot: () => snapshot(), openDrawer: (...a) => openDrawer(...a), showPane: () => showPane(), sidebar: () => sidebar(),
   openG: (h, w) => openG(h, w), closeG: () => closeG(), toast: m => toast(m), label: p => label(p), esc: s => esc(s), tone: p => tone(p),
-  openStory: id => openStory(id), fileUrl: d => fileUrl(d), fileImg: d => fileImg(d), fileSpace: () => fileSpace(), mbTxt: n => mbTxt(n), spaceBar: () => spaceBar(), findPeople: t => findPeople(t),
+  openStory: id => openStory(id), fileUrl: d => fileUrl(d), fileImg: d => fileImg(d), fileSpace: () => fileSpace(), mbTxt: n => mbTxt(n), spaceBar: () => spaceBar(), findPeople: t => findPeople(t), whyHit: id => hitWhy.get(id) || '',
   privOn: () => privOn(), privData: () => privData(), lineSty: c => lineSty(c), lineInk: c => lineInk(c),
   openSettings: (t, sel) => { openSettings(t); if (sel && window.__frGo) window.__frGo(sel); }, closeSettings: () => closeSettings(), hideCtx: () => hideCtx(), showCtx: (id, x, y) => showCtx(id, x, y), quick: { ids: () => jumpIds(), has: id => jumpIds().includes(id), can: id => P.has(id) && ownCtx(id, 'jump'), toggle: id => quickToggle(id) }, ctxSub: (w, o, f) => ctxSub(w, o, f), closeDrawer: () => closeDrawer(),
   /* tree view tools (public/site/views.js): saved views, focus mode, generation colours */
@@ -97,7 +97,7 @@ try { const si = Storage.prototype.setItem, ri = Storage.prototype.removeItem; S
 try { document.fonts.addEventListener('loadingdone', e => { if ([...(e.fontfaces || [])].some(ff => /Source Serif|Inter/i.test(ff.family))) sceneBump(); }); document.fonts.ready.then(() => sceneBump()); } catch (e) {}
 let P, kidsOf, famsOf;
 function index() {
-  if (typeof sceneBump === 'function') sceneBump();
+  if (typeof sceneBump === 'function') sceneBump(); sIdx = null; sMemo = null;
   for (const p of state.people) { if (p.b) p.b = normDate(p.b); if (p.dd) p.dd = normDate(p.dd); }
   P = new Map(state.people.map(p => [p.id, p]));
   kidsOf = new Map(); famsOf = new Map();
@@ -2662,13 +2662,17 @@ document.addEventListener('submit', e => {
     if (f.dataset.autoadd) showNow(id, typing); else openDrawer(id);
   }
 });
-$('q').addEventListener('input', () => {
-  const t = $('q').value.trim().toLowerCase(), h = $('hits');
+/* the search box: results are drawn 80 ms after the last key on big trees, and Enter draws them first */
+let qTimer = 0;
+const hitWhyHTML = w => w ? `<small style="display:block;font-family:Inter,sans-serif;font-size:11.5px;color:var(--mute)">${w.split(' · ').map(x => `<span>${esc(x)}</span>`).join(' · ')}</small>` : '';
+function drawHits() {
+  qTimer = 0; const t = $('q').value.trim(), h = $('hits');
   const r = t ? findPeople(t).slice(0, 8) : [];
-  h.innerHTML = r.length ? r.map((p, i) => `<button type="button" data-go="${p.id}" class="${i ? '' : 'on'}"><span class="serif">${esc(p.n)}${hitWhy.get(p.id) ? `<small style="display:block;font-family:Inter,sans-serif;font-size:11.5px;color:var(--mute)">${esc(hitWhy.get(p.id))}</small>` : ''}</span><small>${yearOf(p) || (p.sd === 's' ? NM.a : p.sd === 'z' ? NM.b : '')}</small></button>`).join('') : (t ? `<p style="margin:0;padding:10px;color:var(--mute)">No one by that name yet.</p>` : '');
+  h.innerHTML = r.length ? r.map((p, i) => `<button type="button" data-go="${p.id}" class="${i ? '' : 'on'}"><span class="serif">${esc(p.n)}${hitWhyHTML(hitWhy.get(p.id))}</span><small>${yearOf(p) || (p.sd === 's' ? NM.a : p.sd === 'z' ? NM.b : '')}</small></button>`).join('') : (t ? `<p style="margin:0;padding:10px;color:var(--mute)">No one by that name yet.</p>` : '');
   h.classList.toggle('open', !!t);
-});
-$('q').addEventListener('keydown', e => { if (e.key === 'Enter') { const b = $('hits').querySelector('button'); if (b) b.click(); } });
+}
+$('q').addEventListener('input', () => { clearTimeout(qTimer); if (state.people.length < 300) drawHits(); else qTimer = setTimeout(drawHits, 80); });
+$('q').addEventListener('keydown', e => { if (e.key === 'Enter') { if (qTimer) { clearTimeout(qTimer); drawHits(); } const b = $('hits').querySelector('button'); if (b) b.click(); } });
 $('hits').addEventListener('click', () => { $('hits').classList.remove('open'); $('q').value = ''; });
 document.addEventListener('keydown', e => { if (e.key === 'Escape') { $('hits').classList.remove('open'); if ($('gmodal').classList.contains('open')) return; if ($('modal').classList.contains('open')) closeSettings(); else closeDrawer(); } });
 /* Esc with nothing else open (no card selected, no dialog, menu or typing) opens Settings; while Settings is open the handler above closes it */
@@ -3496,17 +3500,125 @@ function ltSel(kind) { const o = kind === 'child' ? [['', 'Birth child'], ['step
 /* ages */
 function parentAges(id) { const p = P.get(id), b = +yr(p.b); if (!b) return ''; return parents(id).map(q => { const Q = P.get(q), a = b - (+yr(Q.b) || b); return Q.u || !yr(Q.b) || a < 10 || a > 80 ? '' : `${first(Q)} ${a}`; }).filter(Boolean).join(', '); }
 /* search: nicknames, other spellings and names that sound alike */
+/* search: one box that forgives spelling and understands short phrases. Everything runs on this device. The words of every person are indexed once (index() clears it),
+   then each query is scored against that: accents and case ignored, other spellings, Arabic/Cyrillic/Greek/Hebrew names matched with Latin spellings, one or two typos tolerated.
+   Phrases ("cousins born after 1990", "born in <place>", "married 1975", "children of <person>", "alive", "passed away", "over 80") narrow the list; hitWhy holds a short reason per person ("A · B" parts). */
 function skel(s) { const w = String(s || '').toLowerCase().normalize('NFKD').replace(/[̀-ͯ]/g, '').replace(/[^a-z]/g, '').replace(/ph/g, 'f').replace(/q/g, 'k').replace(/ou|oo/g, 'u'); if (!w) return ''; return (w[0] + w.slice(1).replace(/[aeiouy]/g, '')).replace(/(.)\1+/g, '$1').replace(/(.)h$/, '$1'); }
+var sIdx = null, sMemo = null;
+const S_TL = {}; for (const e of 'ا a|ب b|ت t|ث th|ج j|ح h|خ kh|د d|ذ dh|ر r|ز z|س s|ش sh|ص s|ض d|ط t|ظ z|ع a|غ gh|ف f|ق q|ك k|ل l|م m|ن n|ه h|و w|ي y|ء  |ئ y|ؤ w|پ p|چ ch|ژ zh|گ g|а a|б b|в v|г g|д d|е e|ж zh|з z|и i|к k|л l|м m|н n|о o|п p|р r|с s|т t|у u|ф f|х kh|ц ts|ч ch|ш sh|щ shch|ы y|э e|ю yu|я ya|ъ  |ь  |є ye|і i|ї yi|ґ g|α a|β v|γ g|δ d|ε e|ζ z|η i|θ th|ι i|κ k|λ l|μ m|ν n|ξ x|ο o|π p|ρ r|σ s|ς s|τ t|υ y|φ f|χ ch|ψ ps|ω o|א a|ב b|ג g|ד d|ה h|ו v|ז z|ח h|ט t|י y|כ k|ך k|ל l|מ m|ם m|נ n|ן n|ס s|ע a|פ p|ף p|צ ts|ץ ts|ק k|ר r|ש sh|ת t'.split('|')) S_TL[e[0]] = e.slice(2).trim();
+function sFold(s) { return String(s || '').toLowerCase().normalize('NFKD').replace(/[\u0300-\u036f\u064b-\u065f\u0670\u0640\u05b0-\u05c7]/g, '').replace(/[أإآٱ]/g, 'ا').replace(/ى|ی/g, 'ي').replace(/ة|ھ/g, 'ه').replace(/ک/g, 'ك').replace(/ß/g, 'ss').replace(/æ/g, 'ae').replace(/œ/g, 'oe').replace(/ø/g, 'o').replace(/đ/g, 'd').replace(/ł/g, 'l').replace(/ı/g, 'i').replace(/þ/g, 'th').replace(/['’`ʻʼ‘.]/g, ''); }
+const sLat = w => /[^\u0000-\u024f]/.test(w) ? [...w].map(c => S_TL[c] !== undefined ? S_TL[c] : c).join('') : w;
+const sWord = raw => { const w = sFold(raw).replace(/[^\p{L}\p{N}]/gu, ''); if (!w) return null; const l = sLat(w); return { w, l, s: skel(l) }; };
+const sTerms = t => sFold(t).split(/[\s\u2010-\u2015-]+/).map(sWord).filter(Boolean);
+/* true when a and b are within m edits (a swap of two letters counts as one) */
+function sNear(a, b, m) {
+  const la = a.length, lb = b.length; if (Math.abs(la - lb) > m) return false;
+  let p2 = null, p1 = Array.from({ length: lb + 1 }, (_, j) => j);
+  for (let i = 1; i <= la; i++) {
+    const c = [i]; let mn = i;
+    for (let j = 1; j <= lb; j++) { let v = Math.min(p1[j] + 1, c[j - 1] + 1, p1[j - 1] + (a[i - 1] === b[j - 1] ? 0 : 1)); if (i > 1 && j > 1 && a[i - 1] === b[j - 2] && a[i - 2] === b[j - 1]) v = Math.min(v, p2[j - 2] + 1); c[j] = v; if (v < mn) mn = v; }
+    if (mn > m) return false; p2 = p1; p1 = c;
+  }
+  return p1[lb] <= m;
+}
+function sBuild() {
+  const all = [], byId = new Map(), my = new Map(), Y = s => +yr(s) || 0;
+  for (const f of state.fams) if (f.md && Y(f.md)) for (const id of f.p) { if (!my.has(id)) my.set(id, []); my.get(id).push(Y(f.md)); }
+  for (const p of state.people) {
+    if (p.u || p.c) continue;
+    const toks = [], seen = new Set(), add = (txt, lab, fz) => { for (const raw of String(txt || '').split(/[\s\u2010-\u2015-]+/)) { const k = sWord(raw); if (!k || seen.has(k.w)) continue; seen.add(k.w); k.lab = lab; k.fz = fz; toks.push(k); } };
+    add(p.n, '', 'Similar spelling'); add(p.k, 'Known as ' + p.k, 'Similar to ' + p.k); add(p.mn, '', 'Similar spelling');
+    for (const a of String(p.ns || '').split(',').map(x => x.trim()).filter(Boolean)) add(a, 'Also written ' + a, 'Similar to ' + a);
+    add(p.os, 'Original script: ' + p.os, 'Similar to ' + p.os); add(p.pat, 'Lineage: ' + p.pat, 'Similar to ' + p.pat); add(p.cl, 'Clan or tribe: ' + p.cl, 'Similar to ' + p.cl);
+    const r = { p, toks, bY: Y(p.b), dY: Y(p.dd), dead: !!(p.d || p.dd), pl: sFold(p.pl), dp: sFold(p.dp), my: my.get(p.id) || [] };
+    all.push(r); byId.set(p.id, r);
+  }
+  return (sIdx = { all, byId });
+}
+/* how well one typed word matches one name word: 0 none, 6/5 same or starts like it, 4.5 same in Latin letters, 3 inside, 2 sounds alike, 1.5 a typo away */
+function sTok(q, k) {
+  if (k.w.startsWith(q.w)) return k.w === q.w ? 6 : 5;
+  if (q.l && k.l.startsWith(q.l)) return 4.5;
+  if (k.w.includes(q.w)) return 3;
+  if (q.s.length >= 3 && k.s.startsWith(q.s)) return 2;
+  const n = q.l.length; if (n >= 4) { const m = n >= 8 ? 2 : 1; if (sNear(q.l, k.l, m) || (k.l.length > n && sNear(q.l, k.l.slice(0, n), m))) return 1.5; }
+  return 0;
+}
+/* people (index records) whose name words match every typed word, best first; spelling guesses only join when there are few sure matches */
+function sRank(terms, recs) {
+  const strong = [], weak = [];
+  for (const r of recs) {
+    let tot = 0, min = 9, why = '';
+    for (const q of terms) { let best = 0, bt = null; for (const k of r.toks) { const s = sTok(q, k); if (s > best) { best = s; bt = k; } } if (!best) { min = 0; break; } tot += best; if (best < min) min = best; if (!why && bt) why = best >= 3 ? bt.lab : bt.fz; }
+    if (min >= 3) strong.push({ r, tot, why }); else if (min) weak.push({ r, tot, why });
+  }
+  const by = (a, b) => b.tot - a.tot;
+  return strong.sort(by).concat(strong.length < 6 ? weak.sort(by) : []);
+}
+const S_REL = [['children|child|kids', 'child'], ['sons?', 'child', 'M'], ['daughters?', 'child', 'F'], ['siblings?', 'sib'], ['brothers?', 'sib', 'M'], ['sisters?', 'sib', 'F'], ['parents?', 'par'], ['fathers?|dads?', 'par', 'M'], ['mothers?|moms?|mums?', 'par', 'F'],
+  ['grandchildren|grandchild', 'gch'], ['grandsons?', 'gch', 'M'], ['granddaughters?', 'gch', 'F'], ['grandparents?', 'gpar'], ['grandfathers?|grandpas?', 'gpar', 'M'], ['grandmothers?|grandmas?', 'gpar', 'F'], ['cousins?', 'cus'],
+  ['aunts and uncles|aunties', 'au'], ['aunts?', 'au', 'F'], ['uncles?', 'au', 'M'], ['nieces?', 'nn', 'F'], ['nephews?', 'nn', 'M'], ['partners?|spouses?', 'sp'], ['wife|wives', 'sp', 'F'], ['husbands?', 'sp', 'M'], ['descendants?', 'dsc'], ['ancestors?', 'anc']];
+const S_REL_RE = new RegExp('\\b(' + S_REL.map(r => r[0]).sort((a, b) => b.length - a.length).join('|') + ')\\b(?: of (.+))?');
+const S_REL_SAY = { child: ['Daughter', 'Son', 'Child'], sib: ['Sister', 'Brother', 'Sibling'], par: ['Mother', 'Father', 'Parent'], gch: ['Granddaughter', 'Grandson', 'Grandchild'], gpar: ['Grandmother', 'Grandfather', 'Grandparent'], cus: ['Cousin', 'Cousin', 'Cousin'], au: ['Aunt', 'Uncle', 'Aunt or uncle'], nn: ['Niece', 'Nephew', 'Niece or nephew'], sp: ['Wife', 'Husband', 'Partner'], dsc: ['Descendant', 'Descendant', 'Descendant'], anc: ['Ancestor', 'Ancestor', 'Ancestor'] };
+function sKin(kind, a) {
+  const fl = x => x.flatMap(i => i), up = id => parents(id), dn = id => children(id), out = new Set();
+  const walk = (f, depth) => { let cur = [a]; for (let d = 0; d < depth && cur.length; d++) { cur = [...new Set(fl(cur.map(f)))]; for (const x of cur) out.add(x); } };
+  if (kind === 'child') dn(a).forEach(x => out.add(x)); else if (kind === 'sib') siblings(a).forEach(x => out.add(x)); else if (kind === 'par') up(a).forEach(x => out.add(x));
+  else if (kind === 'gch') fl(dn(a).map(dn)).forEach(x => out.add(x)); else if (kind === 'gpar') fl(up(a).map(up)).forEach(x => out.add(x));
+  else if (kind === 'au') fl(up(a).map(siblings)).forEach(x => out.add(x)); else if (kind === 'nn') fl(siblings(a).map(dn)).forEach(x => out.add(x));
+  else if (kind === 'cus') { fl(fl(up(a).map(siblings)).map(dn)).forEach(x => out.add(x)); }
+  else if (kind === 'sp') partners(a).forEach(([x]) => out.add(x)); else if (kind === 'dsc') walk(dn, 14); else if (kind === 'anc') walk(up, 14);
+  out.delete(a); return out;
+}
+/* a typed phrase as filters, or null when it is just a name. Words that are not part of a filter stay as name words. */
+function sParse(t) {
+  let s = ' ' + sFold(t).replace(/[,;?!()]/g, ' ').replace(/\s+/g, ' ') + ' ';
+  const tests = [], now = new Date().getFullYear(), take = (re, fn) => { let hit = false; s = s.replace(re, (...m) => { hit = true; fn(m); return ' '; }); return hit; };
+  const num = (get, say, cmp) => tests.push({ f: r => { const y = get(r); return y > 0 && cmp(y); }, say: r => say + ' ' + get(r) });
+  const cmpOf = (w, y) => /after/.test(w) ? v => v > y : /since|from/.test(w) ? v => v >= y : /before|until|prior/.test(w) ? v => v < y : v => v === y;
+  let m;
+  take(/ married (in |around |about |after |before |since |until )?(\d{4}) /, x => { const w = x[1] || 'in', y = +x[2], c = cmpOf(w, y); tests.push({ f: r => r.my.some(c), say: r => 'Married ' + (r.my.find(c) || '') }); });
+  take(/ (?:died|death|passed away|passed) (in|after|before|since|until|around|about)? ?(\d{4}) /, x => num(r => r.dY, 'Died', cmpOf(x[1] || 'in', +x[2])));
+  take(/ born (?:in |during )?(?:the )?(\d{4})s /, x => { const y = +x[1]; num(r => r.bY, 'Born', v => v >= y && v < y + 10); });
+  take(/ born (?:between|from) (\d{4}) (?:and|to) (\d{4}) /, x => { const a = Math.min(+x[1], +x[2]), b = Math.max(+x[1], +x[2]); num(r => r.bY, 'Born', v => v >= a && v <= b); });
+  take(/ born (after|since|from|before|until|prior to|in|around|about|circa)? ?(\d{4}) /, x => num(r => r.bY, 'Born', cmpOf(x[1] || 'in', +x[2])));
+  take(/ (after|since|before|until) (\d{4}) /, x => num(r => r.bY, 'Born', cmpOf(x[1], +x[2])));
+  take(/ (?:aged? )?(over|under|above|below|older than|younger than) (\d{1,3}) (?:years? old )?/, x => { const n = +x[2], up = /over|above|older/.test(x[1]); const age = r => !r.bY ? -1 : (r.dY || (r.dead ? 0 : now)) - r.bY; tests.push({ f: r => { const a = age(r); return a >= 0 && (r.dY || !r.dead) && (up ? a > n : a < n); }, say: r => 'Age ' + age(r) }); });
+  take(/ (?:still )?(alive|living) /, () => tests.push({ f: r => !r.dead }));
+  take(/ (passed away|passed on|deceased|dead|died|late) /, () => tests.push({ f: r => r.dead }));
+  take(/ (women|girls|females?|ladies) /, () => tests.push({ f: r => r.p.s === 'F' })); take(/ (men|boys|males?) /, () => tests.push({ f: r => r.p.s === 'M' }));
+  if ((m = / (born|from|died|lived|living) in (.+?) *$/.exec(s))) { const pl = sFold(m[2]).replace(/[^\p{L}\p{N} ]/gu, '').trim(), w = m[1], dead = w === 'died'; if (pl) { s = s.slice(0, m.index) + ' '; tests.push({ f: r => (dead ? r.dp : r.pl).includes(pl) || (w === 'from' && r.dp.includes(pl)), say: r => dead ? 'Died in ' + r.p.dp : 'Born in ' + r.p.pl }); } }
+  let rel = null; if ((m = S_REL_RE.exec(s))) { const row = S_REL.find(r => new RegExp('^(?:' + r[0] + ')$').test(m[1])); rel = { kind: row[1], sex: row[2] || '', of: (m[2] || '').trim() }; s = s.slice(0, m.index) + ' ' + s.slice(m.index + m[0].length); }
+  if (!tests.length && !rel) return null;
+  const rest = s.replace(/\b(people|persons?|everyone|everybody|who|that|are|were|was|is|the|all|my|of|in|and|with|show|find|me|list|a|born|died)\b/g, ' ').replace(/\s+/g, ' ').trim();
+  return { tests, rel, rest };
+}
+function sPhrase(t) {
+  const q = sParse(t); if (!q) return null; if (!sIdx) sBuild();
+  let pool = sIdx.all, anchor = null;
+  if (q.rel) {
+    const r0 = q.rel.of ? (sRank(sTerms(q.rel.of), sIdx.all)[0] || {}).r : sIdx.byId.get([ui.sel, ui.root, state.start].find(x => x && P.has(x)));
+    if (!r0) return null; anchor = r0.p;
+    const set = sKin(q.rel.kind, anchor.id); pool = pool.filter(r => set.has(r.p.id) && (!q.rel.sex || r.p.s === q.rel.sex));
+  }
+  pool = pool.filter(r => q.tests.every(x => x.f(r)));
+  const terms = q.rest ? sTerms(q.rest) : [];
+  let rows = terms.length ? sRank(terms, pool) : pool.map(r => ({ r, tot: 0, why: '' })).sort((a, b) => (a.r.bY || 9999) - (b.r.bY || 9999));
+  hitWhy = new Map();
+  for (const h of rows) {
+    const p = h.r.p, say = q.rel ? S_REL_SAY[q.rel.kind][p.s === 'F' ? 0 : p.s === 'M' ? 1 : 2] + ' of ' + first(anchor) : '';
+    const bits = [say, ...q.tests.map(x => x.say && x.say(h.r))].filter(Boolean); if (h.why) bits.push(h.why);
+    if (bits.length) hitWhy.set(p.id, bits.slice(0, 3).join(' · '));
+  }
+  return rows.map(h => h.r.p);
+}
 function findPeople(t) {
-  hitWhy = new Map(); const low = t.toLowerCase(), qs = skel(low), out = [], seen = new Set(), named = state.people.filter(p => !p.u && !p.c);
-  const add = (p, why) => { if (seen.has(p.id)) return; seen.add(p.id); out.push(p); if (why) hitWhy.set(p.id, why); };
-  const alts = p => String(p.ns || '').split(',').map(s => s.trim()).filter(Boolean);
-  for (const p of named) if ((p.n || '').toLowerCase().includes(low)) add(p);
-  for (const p of named) if ((p.k || '').toLowerCase().includes(low)) add(p, 'Known as ' + p.k);
-  for (const p of named) { if (p.os && p.os.toLowerCase().includes(low)) add(p, 'Original script: ' + p.os); else if (p.pat && p.pat.toLowerCase().includes(low)) add(p, 'Lineage: ' + p.pat); else if (p.cl && p.cl.toLowerCase().includes(low)) add(p, 'Clan or tribe: ' + p.cl); else if (p.mn && p.mn.toLowerCase().includes(low)) add(p); }
-  for (const p of named) { const a = alts(p).find(s => s.toLowerCase().includes(low)); if (a) add(p, 'Also written ' + a); }
-  if (qs.length >= 3) for (const p of named) for (const nm of [p.n, p.k, ...alts(p)].filter(Boolean)) { const ws = nm.toLowerCase().split(/[\s-]+/).filter(Boolean); if (ws.some((w, i) => skel(ws.slice(i).join('')).startsWith(qs))) { add(p, nm === p.n ? 'Similar spelling' : 'Similar to ' + nm); break; } }
-  return out;
+  t = String(t || '').trim(); const key = t + '|' + (ui.sel || ui.root || '');
+  if (sMemo && sMemo.k === key) { hitWhy = sMemo.w; return sMemo.o; }
+  if (!sIdx) sBuild();
+  let out = null; try { out = sPhrase(t); } catch (e) { out = null; }
+  if (!out) { hitWhy = new Map(); const terms = sTerms(t); out = terms.length ? sRank(terms, sIdx.all).map(h => { if (h.why) hitWhy.set(h.r.p.id, h.why); return h.r.p; }) : []; }
+  sMemo = { k: key, o: out, w: hitWhy }; return out;
 }
 /* missing info */
 function gapCats() {
