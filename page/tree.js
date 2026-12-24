@@ -134,11 +134,13 @@ const BRL = (() => { try { const v = JSON.parse(NM.br || "null"); return v && ty
 const brList = (a) => (Array.isArray(a) ? a : []).filter(e => Array.isArray(e) && typeof e[0] === "string" && typeof e[1] === "string");
 /* Tolerant name match for Branches: exact name first, then names that start with (or contain) the listed name, ignoring case. */
 const brFind = (n, nick) => {
-  const q = String(n).trim().toLowerCase(); if (!q) return undefined;
-  const ok = p => (children(p.id).length || parents(p.id).length), nm = p => String(p.n || '').toLowerCase();
+  /* ignore case, accents, spaces, hyphens, apostrophes and a separate "Al" word, so a listed name split into two words still finds the same name written as one word, and a name without "Al-" finds one with it */
+  const norm = t => String(t || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/\bal[\s-]+/g, '').replace(/[^a-z0-9\u0600-\u06ff]/g, '');
+  const q = norm(n); if (!q) return undefined;
+  const ok = p => (children(p.id).length || parents(p.id).length), nm = p => norm(p.n);
   const pool = state.people.filter(ok), withNick = nick ? pool.filter(p => p.k === nick) : [];
   for (const L of nick ? [withNick, pool] : [pool]) {
-    const hit = L.find(p => nm(p) === q) || L.find(p => nm(p).startsWith(q + ' ')) || L.find(p => nm(p).startsWith(q)) || L.find(p => nm(p).includes(q));
+    const hit = L.find(p => nm(p) === q) || L.find(p => nm(p).startsWith(q)) || L.find(p => nm(p).includes(q));
     if (hit) return hit;
   }
   return undefined;
