@@ -862,7 +862,9 @@ function commit(msg, before, quiet) {
   try { localStorage.setItem(LS, JSON.stringify({ base: baseHash, data: state, dirty })); } catch (e) {}
   if (!quiet) toast(msg, true); render(false);
 }
-let tt;
+let tt, qT = 0;
+/* edits saved as you type are quiet; once typing pauses, a toast offers Undo for the last one so every change can be taken back */
+function quietUndo(m) { clearTimeout(qT); qT = setTimeout(() => { if (cdTok || !undoStack.length) return; toast(m, true); }, 1500); }
 /* Delete key: the selected person goes at once; the toast counts down 8 seconds with Undo (hovering pauses it). The delete is a normal change, saved and synced straight away, so closing the page keeps it. */
 const IS_MAC = /Mac|iP(hone|ad|od)/.test(navigator.platform || navigator.userAgent || '');
 let cdTok = null, cdIv = 0; const HOVER = matchMedia('(hover:hover)');
@@ -890,7 +892,7 @@ function quickDelete(id) {
   const keep = { root: ui.root, branch: ui.branch, exp: expanded.slice(), dv: !!(dview && dview.id === id) };
   removePerson(id, true); if (cdTok && cdTok.id === id) cdTok.keep = keep;
 }
-function toast(msg, undo) { cdStop(); $('toastU').removeAttribute('aria-label'); $('toastT').textContent = msg; $('toastU').hidden = !undo; $('toast').classList.add('show'); clearTimeout(tt); tt = setTimeout(() => $('toast').classList.remove('show'), 4200); }
+function toast(msg, undo) { cdStop(); $('toastU').removeAttribute('aria-label'); $('toastT').textContent = msg; $('toastU').hidden = !undo; $('toast').classList.add('show'); clearTimeout(tt); tt = setTimeout(() => $('toast').classList.remove('show'), undo ? 7000 : 4200); /* a toast with Undo stays longer */ }
 $('toastU').addEventListener('click', () => {
   if (cdTok) { cdUndo(); return; }
   const b = undoStack.pop(); if (!b) return; redoStack.push({ s: snapshot(), m: (undoMsgs.pop() || {}).m || 'Change' });
@@ -2638,7 +2640,7 @@ document.addEventListener('submit', e => {
     if (v.d || p.dd) p.d = 1; else delete p.d;
     for (const r of ['ft', 'mt']) if (r in v) { if (v[r]) p[r] = v[r]; else delete p[r]; }
     saveMore(p, v, f);
-    if (f.dataset.auto) { if (snapshot() === before) return; commit(`Saved ${name}`, before, true); const h = $('dhd'), c = $('dcalc'); if (h) headRefresh(h, p.id); if (c) c.innerHTML = calcFacts(p.id); $('ferr').textContent = ''; return; }
+    if (f.dataset.auto) { if (snapshot() === before) return; commit(`Saved ${name}`, before, true); quietUndo(`Saved ${name}`); const h = $('dhd'), c = $('dcalc'); if (h) headRefresh(h, p.id); if (c) c.innerHTML = calcFacts(p.id); $('ferr').textContent = ''; return; }
     commit(`Saved ${name}`, before); openDrawer(p.id);
   } else {
     const c = P.get(f.dataset.child); let role = f.dataset.role; if (role === 'parent') role = v.role || 'f';

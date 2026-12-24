@@ -156,11 +156,11 @@
       + '<div class="qa-l"><span>' + esc(T("How are they related?")) + '</span><div class="qa-seg" role="radiogroup">' + rolesH + "</div></div>"
       + '<div class="qa-seg sub" role="radiogroup">' + subsH + "</div>"
       + (allParents ? '<p class="qa-err" role="alert">' + esc(T("Both parents are already in the tree.")) + "</p>" : "")
-      + '<label class="qa-l"><span>' + esc(T("Birth year (optional)")) + '</span><input id="qaB" type="text" inputmode="numeric" maxlength="4" autocomplete="off" placeholder="' + esc(T("Optional")) + '" value="' + esc(qa.year) + '"></label>'
+      + '<details class="qa-fold"' + (qa.year ? " open" : "") + "><summary>" + esc(T("More details")) + '</summary><label class="qa-l"><span>' + esc(T("Birth year (optional)")) + '</span><input id="qaB" type="text" inputmode="numeric" maxlength="4" autocomplete="off" placeholder="' + esc(T("Optional")) + '" value="' + esc(qa.year) + '"></label></details>'
       + (qa.photo ? '<div class="qa-ph"><img alt="" src="' + esc(qa.photoUrl) + '"><span>' + esc(T("This photo is attached after they are added.")) + '</span><button type="button" data-qrmph aria-label="' + esc(T("Remove")) + '">' + IC.close + "</button></div>" : "")
       + (qa.restored ? '<p class="qa-via">' + esc(T("Draft restored")) + ' · <button type="button" class="qa-lnk" data-qfresh>' + esc(T("Start over")) + "</button></p>" : "")
       + '<p class="qa-err" id="qaE" role="alert"></p></div>'
-      + '<div class="qa-acts"><button type="button" class="btn pri" data-qgo>' + esc(T("Add")) + '</button><button type="button" class="btn" data-qmore>' + esc(T("More details")) + "</button></div>"
+      + '<div class="qa-acts"><button type="button" class="btn pri" data-qgo>' + esc(T("Add")) + '</button><button type="button" class="btn" data-qmore>' + esc(T("Full form")) + "</button></div>"
       + '<input type="file" id="qaF" accept="image/*" capture="environment" hidden>';
   }
   function paintWho(s) {
@@ -257,8 +257,12 @@
     var subs = subOpts(qa.role, qa.anchor);
     if (qa.role === "parent" && subs.every(function (o) { return o[2]; })) { if (er) er.textContent = T("Both parents are already in the tree."); return; }
     var a = qa.anchor, role = qa.role, sub = qa.sub, year = qa.year, photo = qa.photo, contact = qa.contact;
-    var count = F.state.people.length;
     closeQA(true); dropDraft(qaKey());
+    addRel(a, role, sub, name, year, photo, contact);
+  }
+  /* the one place that adds someone: opens the page's own add form for the chosen person, fills it in and submits it (also used by the desktop Add person dialog, addperson.js) */
+  function addRel(a, role, sub, name, year, photo, contact) {
+    var count = F.state.people.length;
     if (F.ui.page !== "tree" && F.ui.page !== "fan") { var tb = document.querySelector('.side [data-page="tree"]'); if (tb) tb.click(); }
     F.openDrawer(a, "add", role);
     waitFor(function () { var f = document.querySelector('#dbody form[data-form="add"]'); return f && f.dataset.child === a ? f : null; }, 1500, function (f) {
@@ -356,6 +360,6 @@
   }
   setTimeout(resume, 3500);
 
-  window.__frQuickAdd = { open: openQA, close: closeQA, parse: parse };
+  window.__frQuickAdd = { open: openQA, close: closeQA, parse: parse, add: addRel, subOpts: subOpts, defaultSub: defaultSub };
   if (mq.addEventListener) mq.addEventListener("change", function () { if (!on()) closeQA(true); }); else mq.addListener(function () { if (!on()) closeQA(true); });
 })();
