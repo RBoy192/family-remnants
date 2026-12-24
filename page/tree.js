@@ -156,6 +156,10 @@ function sidebar() {
   for (const [k, el] of [['s', 'brs'], ['z', 'brz']]) $(el).innerHTML = BR[k].map(([n, t, nk]) => { const p = brFind(n, nk); if (!p) return ''; return `<button class="nav${ui.page === 'homes' && ui.branch === p.id ? ' on' : ''}" data-branch="${p.id}" type="button"><span class="dot" style="background:${tone(p)}"></span><span>${esc(t)}</span><span class="ct">${desc(p.id)}</span></button>`; }).join('');
   document.querySelectorAll('[data-page]').forEach(b => b.classList.toggle('on', b.dataset.page === ui.page && !(ui.page === 'tree' && rootIds.includes(ui.root) && false)));
   document.querySelector('.grp.br').hidden = !$('brs').innerHTML.trim() && !$('brz').innerHTML.trim();
+  if (NM.bd && document.querySelector('.grp.br').hidden) { /* owner only: say why Branches is empty */
+    const why = !BRL.s && !BRL.z ? 'the BRANCH_LINKS variable was not received or is not valid JSON' : (BR.s.length + BR.z.length ? 'none of the ' + (BR.s.length + BR.z.length) + ' listed names matched a person in this tree' : 'BRANCH_LINKS has no names listed');
+    document.querySelector('.grp.br').hidden = false; $('brs').innerHTML = '<div class="muted" style="font-size:12px;padding:4px 10px;line-height:1.4">Branches is empty: ' + why + '.</div>';
+  }
   const s = $('save');
   s.classList.toggle('dirty', dirty > 0);
   $('saveT').textContent = dirty ? `${dirty} unsaved change${dirty > 1 ? 's' : ''}` : 'All changes saved';
