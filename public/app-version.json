@@ -1,9 +1,35 @@
 {
-  "build": 1068,
+  "build": 1069,
   "url": "https://familyremnants.com/download",
   "notes": "Pictures now show when you are logged in, right-click a person to Add a file, an update bar at the top, new colour themes, and the Mac app",
-  "at": "2026-12-24T04:39:24Z",
+  "at": "2026-12-24T12:19:11Z",
   "log": [
+    {
+      "build": 1069,
+      "changes": [
+        "Declutter Settings: Basics tab, four tabs, hints, collapsed sections, presets",
+        "Add private research notes on each person and a Research page",
+        "Add Home screen, friendly empty states and error screens",
+        "Add Easy mode and one-tap Share",
+        "Simplify left menu, plain labels, \"?\" tips and help bubbles",
+        "Make History a browsable timeline with one-tap undo",
+        "Add opt-in birthday, anniversary and memorial reminder emails",
+        "Expiring share links and invites",
+        "Offline edits survive reload; 'Two versions of this fact' screen",
+        "Add \"Paste a paragraph\" import under Tools",
+        "Load fonts stylesheet without blocking first paint",
+        "Add passkey (fingerprint / face / screen lock) sign-in",
+        "Smarter search: other spellings, scripts, typos and simple phrases",
+        "Add a one-off workflow to remove the leftover marker text from history",
+        "Add on-device photo touch-up",
+        "Hide single kinds of details on share links and invites",
+        "Duplicate finder: ranked by confidence, catches spelling variants",
+        "Pin people to Quick access on phones",
+        "Add share link open log",
+        "Add privacy and integrity checks to every PR and push to main",
+        "Add Tree health score to Gaps and mistakes"
+      ]
+    },
     {
       "build": 1068,
       "changes": [
