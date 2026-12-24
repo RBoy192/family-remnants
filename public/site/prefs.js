@@ -304,7 +304,7 @@
 
   /* ---------- Side menu: show or hide items (key family-archive-sidehide, a list of keys) ---------- */
   var SH = "family-archive-sidehide";
-  var SIDE_GROUPS = [["g:rooted", ".side .grp.rooted", "Quick access"], ["g:days", ".side .grp.days", "This month"], ["g:br", ".side .grp.br", "Family sides"], ["g:reach", ".side .grp.reach", "How much to show"]];
+  var SIDE_GROUPS = [["g:rooted", ".side .grp.rooted", "Quick access"], ["g:days", ".side .grp.days", "This month"], ["g:br", ".side .grp.br", "Family sides"], ["g:reach", ".side .grp.reach", "Visibility"]];
   var SIDE_BOXES = [["d:extrasD", "#extrasD", "More to explore menu"], ["d:moreD", "#moreD", "More menu"]];
   function shGet() { try { var a = JSON.parse(localStorage.getItem(SH) || "[]"); return Array.isArray(a) ? a.filter(function (x) { return typeof x === "string"; }) : []; } catch (e) { return []; } }
   function shSet(a) { try { if (a.length) localStorage.setItem(SH, JSON.stringify(a)); else localStorage.removeItem(SH); } catch (e) {} }

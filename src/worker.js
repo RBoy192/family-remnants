@@ -648,7 +648,7 @@ async function db(env) {
   if (!mcols.results.some((c) => c.name === "used_at")) await env.DB.prepare("ALTER TABLE members ADD COLUMN used_at TEXT").run();
   // "Share from here" invites: the person the invite link opens the tree at
   if (!mcols.results.some((c) => c.name === "start")) await env.DB.prepare("ALTER TABLE members ADD COLUMN start TEXT").run();
-  // "Which relatives to show": a link or invite can be limited to some people (JSON list of ids; empty = everyone), src/scope.js
+  // "Who is included": a link or invite can be limited to some people (JSON list of ids; empty = everyone), src/scope.js
   if (!mcols.results.some((c) => c.name === "scope")) await env.DB.prepare("ALTER TABLE members ADD COLUMN scope TEXT").run();
   if (!lcols.results.some((c) => c.name === "scope")) await env.DB.prepare("ALTER TABLE links ADD COLUMN scope TEXT").run();
   // "Hide details": kinds of details (dates, places, contact, notes, photos, work) a link or invite never sends; null = follow the tree default (src/hide.js)
@@ -2455,7 +2455,7 @@ async function makeLink(request, env, ctx, url) {
     if (!START_RE.test(from)) return json({ error: "start" }, 400);
     if (!data || !Array.isArray(data.people) || !data.people.some((p) => p && p.id === from)) return json({ error: "not_saved_yet" }, 400);
   }
-  // "Which relatives to show": null/missing = everyone; otherwise a list of people (src/scope.js). Ask links are about one person already.
+  // "Who is included": null/missing = everyone; otherwise a list of people (src/scope.js). Ask links are about one person already.
   let sc = null;
   if (mode !== "ask" && scope != null) {
     sc = cleanScope(scope, data);
