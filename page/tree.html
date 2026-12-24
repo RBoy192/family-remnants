@@ -337,6 +337,10 @@ table.hh .num{text-align:right;font-variant-numeric:tabular-nums}
 .seg button[aria-pressed=true]{background:var(--card);box-shadow:0 1px 3px rgb(16 24 40/.12)}
 .stp{display:flex;align-items:center;gap:8px;padding:6px 0}
 .stp>div{flex:1;font-size:14px}
+/* drag a card onto Quick access (tree.js): the group shows while a card is dragged, even when empty */
+html.qa-drag .app .side .grp.rooted{display:flex!important;outline:2px dashed var(--fern,#3f6b4f);outline-offset:3px;border-radius:10px}
+html.qa-drag #roots:empty::after{content:"Drop a card here";display:block;padding:10px;font-size:13px;color:var(--mute,#667)}
+.grp.rooted.qa-over{outline-style:solid!important;background:color-mix(in srgb,var(--fern,#3f6b4f) 14%,transparent)}
 #roots .nav{position:relative}
 #roots .qjn{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .qjx{flex:none;width:24px;height:24px;margin:-4px -4px -4px auto;border-radius:6px;display:flex;align-items:center;justify-content:center;font-size:16px;line-height:1;color:var(--mute);opacity:0;transition:opacity .15s,background .15s}
