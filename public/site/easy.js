@@ -21,7 +21,7 @@
   var isOn = function () { return get(KEY) === "1"; };
 
   /* what Easy mode hides from the side menu (keys of the Side menu list in prefs.js). Share, Households, Timeline, Files, Import or export, Print and History stay. */
-  var HIDE = ["p:gaps", "p:stats", "p:fan", "d:extrasD", "i:pasteB", "i:scanB", "i:lockB", "i:vaultB", "i:verB", "i:dupB", "i:bulkB", "i:cuB", "i:bkB", "g:reach"];
+  var HIDE = ["p:gaps", "p:stats", "p:fan", "d:extrasD", "p:map", "p:interview", "p:research", "p:all", "i:relB", "i:ldB", "i:pasteB", "i:scanB", "i:lockB", "i:vaultB", "i:verB", "i:dupB", "i:bulkB", "i:cuB", "i:bkB", "g:reach"];
   /* plainer words for a few side menu items: [element id, easy label] */
   var WORDS = [["xB", "Save or bring in a tree"], ["repB", "Print"], ["histB", "Undo and earlier versions"]];
 

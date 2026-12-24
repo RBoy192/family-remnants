@@ -31,7 +31,8 @@
   function treePage() { if (F.ui && F.ui.page !== "tree") { var b = $('.side [data-page="tree"]'); if (b) b.click(); } }
   function closeAll() { try { chartBack(); } catch (e) {} try { F.closeSettings && F.closeSettings(); } catch (e) {} try { F.hideCtx && F.hideCtx(); } catch (e) {} try { F.closeG(); } catch (e) {} var a = $(".app"); if (a) a.classList.remove("mopen"); }
   function menu() { if (small()) { var a = $(".app"); if (a && !a.classList.contains("mopen")) { var m = document.getElementById("mMenu"); if (m) m.click(); } } }
-  function inTools(id) { return function () { menu(); var el = document.getElementById(id); var d = el && el.closest("details"); while (d) { d.open = true; d = d.parentElement && d.parentElement.closest("details"); } }; }
+  function unfold(el) { var hd = el; while (hd && !(hd.classList && hd.classList.contains("fr-sh"))) hd = hd.previousElementSibling; if (hd && !hd.classList.contains("fr-shopen")) hd.click(); }
+  function inTools(id) { return function () { menu(); var el = document.getElementById(id); var d = el && el.closest("details"); while (d) { d.open = true; d = d.parentElement && d.parentElement.closest("details"); } unfold(el); }; }
   function sideNav(page) { return function () { return $('.side [data-page="' + page + '"]'); }; }
   function settings(tab, sel) { return { pre: function () { openSet(tab); }, at: function () { return sel ? $(sel) : $(".setabs"); } }; }
   function lorg() { var s = $("#setp-tree [data-lorg]"); s = s && s.closest(".seg"); if (!s) return null; var h = s.previousElementSibling; return [h && h.classList.contains("sth") ? h : s, s]; }
@@ -155,13 +156,13 @@
         b: function () { return "<p>Open a photo in someone's details and choose <b>Tag people</b>, then draw a box around each face. Tagged people get an <b>In photos</b> strip with their face picked out.</p>"; } },
       { t: "Record a voice memory", only: function () { return !view(); },
         b: function () { return "<p>In someone's details, choose <b>+ Record a voice memory</b>. Ask them to tell a story in their own words: how they met, where they grew up, a recipe, a song. Up to 10 minutes.</p>"; } },
-      { t: "The map of places", need: '.side [data-page="map"]', pre: menu, at: sideNav("map"),
+      { t: "The map of places", need: '.side [data-page="map"]', pre: function () { menu(); unfold($('.side [data-page="map"]')); }, at: sideNav("map"),
         b: function () { return "<p>The map pins every birthplace, marriage, home town, and place of death and burial in the tree, so you can see where the family came from.</p>"; },
         show: ["Open the map", click(sideNav("map"))] },
       { t: "Grave details and headstones", nw: 3, only: function () { return !view(); }, pre: function () { closeAll(); treePage(); }, at: mainBox,
         b: function () { return "<p>For someone who has passed away, open their details and choose Edit grave details. Add the cemetery, plot, inscription and a headstone photo, and drop a pin on the map.</p><p>Graves then show as their own layer on the map and as a mark on the timeline.</p>"; } },
-      { t: "Extras", nw: 3, need: "#extrasD", pre: menu, at: function () { return document.getElementById("extrasD"); },
-        b: function () { return "<p>Extras keeps the less everyday pages together: Map, Interview questions, All families and How are we related. It sits just above Tools.</p>"; } }
+      { t: "Explore", nw: 3, need: "#extrasD, #frShE", pre: menu, at: function () { return document.getElementById("frShE") || document.getElementById("extrasD"); },
+        b: function () { return "<p>Explore keeps the less everyday pages together: Statistics, Fan chart, Lines of descent, Map, Interview questions, All families and How are we related. Click the heading to open or fold it.</p>"; } }
     ] },
     { t: "Exploring the family", s: "Relationships, On this day, fan chart and more", only: full, steps: [
       { t: "How are we related?", need: "#relB", pre: function () { closeAll(); inTools("relB")(); }, at: function () { return document.getElementById("relB"); },

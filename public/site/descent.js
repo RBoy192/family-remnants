@@ -217,7 +217,7 @@
     b.className = "nav"; b.type = "button"; b.id = "ldB";
     b.innerHTML = ICON + "Lines of descent";
     if (rel && rel.parentNode) rel.parentNode.insertBefore(b, rel.nextSibling); else box.appendChild(b);
-    if (ex && ex.hidden) ex.hidden = false;
+    if (ex && ex.hidden && !ex.classList.contains("fr-gone")) ex.hidden = false;
   }
   function ctxItem(m) {
     if (m.querySelector("[data-ldopen]")) return;
