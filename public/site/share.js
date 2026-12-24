@@ -117,6 +117,8 @@
   function linkBox(url) { return h("input", { type: "text", readonly: "", value: url, "aria-label": "Link", onfocus: function (e) { e.target.select(); } }); }
   var ICON = {
     add2: '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c.6-3.6 3.2-5.5 6.5-5.5s5.9 1.9 6.5 5.5M18 7v6M15 10h6"/></svg>',
+    review: '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="8.5"/><path d="M8.2 12.3l2.6 2.6 5-5.4"/></svg>',
+    shareS: '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="6.5" cy="12" r="2.4"/><circle cx="17.5" cy="6" r="2.4"/><circle cx="17.5" cy="18" r="2.4"/><path d="M8.6 10.8l6.8-3.6M8.6 13.2l6.8 3.6"/></svg>',
     star: '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3.5l2.6 5.3 5.9.9-4.3 4.1 1 5.8-5.2-2.7-5.2 2.7 1-5.8-4.3-4.1 5.9-.9z"/></svg>',
     share: '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><path d="M8.6 13.5l6.8 4M15.4 6.5l-6.8 4"/></svg>',
     eye: '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg>',
@@ -1544,8 +1546,8 @@
   // Signed in: the left menu is five plain sections instead of two slide-outs full of tools.
   //   (top)  Family tree, Households, Timeline, Files (+ Comments, Requests when they exist)
   //   Explore  (star) Statistics, Fan chart, Lines of descent, Map, Interviews, Research, All families, How are we related?
-  //   Check and fix  Missing info and mistakes, Find duplicates, History, Earlier versions
-  //   Share and keep safe  Share with family, Backups, Private tree, Lock
+  //   Review  Missing info and mistakes, Find duplicates, History, Earlier versions
+  //   Share  Share with family, Backups, Private tree, Lock
   //   More (slide-out)  Import and export and anything the rarely used add-ons put there
   // The buttons keep their ids and data-page values, so shortcuts, the command palette, the tour and Settings > Side menu still find them.
   // Signed-out visitors keep the old layout (their faded items are previews of what an account unlocks).
@@ -1563,8 +1565,8 @@
     var order = [].concat(top, others,
       [head("frShE", "Explore", ICON.star), nav("stats"), nav("fan")].concat(EXPL, [$i("extrasD")],
       [
-       head("frShC", "Check and fix"), nav("gaps"), $i("dupB"), $i("bulkB"), $i("histB"), $i("verB"),
-       head("frShS", "Share and keep safe"), $i("shareB"), $i("bkB"), $i("vaultB"), $i("lockB")])).filter(Boolean);
+       head("frShC", "Review", ICON.review), nav("gaps"), $i("dupB"), $i("bulkB"), $i("histB"), $i("verB"),
+       head("frShS", "Share", ICON.shareS), $i("shareB"), $i("bkB"), $i("vaultB"), $i("lockB")])).filter(Boolean);
     var changed = false;
     order.forEach(function (n, i) { if (pages.children[i] !== n) { pages.insertBefore(n, pages.children[i] || null); changed = true; } });
     // a heading with nothing under it (e.g. no backups for a view link) is hidden
