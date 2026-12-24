@@ -26,6 +26,7 @@
     try { o = JSON.parse(localStorage.getItem(KEY) || "{}") || {}; } catch (e) { o = {}; }
     var r = {};
     for (var k in DEF) r[k] = k in o && typeof o[k] === typeof DEF[k] ? o[k] : DEF[k];
+    if (r.sv === "tree") r.sv = "default"; /* "Straight to the tree" and "As usual" are now the same thing */
     return r;
   }
   function save() {
@@ -183,10 +184,10 @@
     try { X.panTo(id); } catch (e) {}
   }
   function startApply() {
-    var X = F(); if (!X || !X.ui || P.sv === "tree") return;
+    var X = F(); if (!X || !X.ui || P.sv === "tree" || P.sv === "default") return;
     if (S.mode === "view" || S.mode === "edit") return; /* a link starts where its owner chose */
     try { var nav = performance.getEntriesByType("navigation")[0]; if (nav && (nav.type === "reload" || nav.type === "back_forward")) return; } catch (e) {}
-    if (P.sv === "default") { if (window.__frHome && window.__frHome.start) window.__frHome.start(); return; } /* "As usual" opens the Home screen */
+    if (P.sv === "default") return; /* the family tree is the default opening spot */
     var id = null, v = null;
     if (P.sv === "me") id = meId();
     else if (P.sv === "last") { try { id = localStorage.getItem(LASTK); } catch (e) {} }
@@ -438,9 +439,9 @@
       var vs = views(), o = '<select id="pfSV" aria-label="' + esc(T("Saved view")) + '"' + (P.sv === "view" ? "" : " hidden") + ">" + (vs.length ? "" : '<option value="">' + esc(T("No saved views yet")) + "</option>") +
         vs.map(function (n) { return '<option value="' + esc(n) + '"' + (n === P.sview ? " selected" : "") + ">" + esc(n) + "</option>"; }).join("") + "</select>";
       return sec("sv", "Start-up view", "Where the tree opens each time you come back. Links from other people still start where their owner chose.",
-        seg("sv", "pf2", [["default", "As usual"], ["tree", "Straight to the tree"], ["me", "On me"], ["last", "Last person I viewed"], ["view", "A saved view"]], P.sv, "Start-up view") +
+        seg("sv", "pf2", [["default", "Family tree"], ["me", "On me"], ["last", "Last person I viewed"], ["view", "A saved view"]], P.sv, "Start-up view") +
         '<div class="pfx">' + o + '</div><p class="pfn">' + esc(T("“On me” uses the name you give under Your name, or the person your invite is for.")) + "</p>" +
-        '<p class="pfn">' + esc(T("As usual opens the Home screen.")) + "</p>");
+        "");
     },
     df: function () {
       return sec("df", "Date format", "How dates look on cards and lines. What you type stays exactly as you wrote it.",
