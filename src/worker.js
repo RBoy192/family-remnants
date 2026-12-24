@@ -1352,14 +1352,14 @@ async function treePage(env, ctx, user, url) {
   if (env.FILES && row.data.includes('"fd":"data:')) row = (await moveEmbeddedFiles(env, ctx.tree, row)) || row;
   let template = starterHtml;
   // A tree of the site owner's that has no title or side names of its own yet shows the dashboard ones (FAMILY_TITLE, SIDE_A, SIDE_B) until they are saved into it.
-  // They are copied into the tree itself (one normal, undoable save) only when COPY_NAMES_INTO_TREE is "1", and only for its owner.
+  // They are copied into the tree itself (one normal, undoable save) only when COPY_NAMES_INTO_TREE is 1 (or true, yes, on; spaces ignored), and only for its owner.
   const ownerRow = row.owner_id && (env.FAMILY_TITLE || env.SIDE_A || env.SIDE_B) ? await env.DB.prepare("SELECT email FROM users WHERE id = ?").bind(row.owner_id).first() : null;
   if (ownerRow && adminEmails(env).includes(cleanEmail(ownerRow.email))) {
     const d = safeJson(row.data) || {}, patch = {};
     if (env.FAMILY_TITLE && !d.tt) patch.shown = patch.count = env.FAMILY_TITLE;
     if (env.SIDE_A && !d.sa) patch.a = env.SIDE_A + "'s side";
     if (env.SIDE_B && !d.sb) patch.b = env.SIDE_B + "'s side";
-    if (env.COPY_NAMES_INTO_TREE === "1" && user && ctx.primary && ctx.mode === "owner") {
+    if (/^(1|true|yes|on)$/i.test(String(env.COPY_NAMES_INTO_TREE || "").trim()) && user && ctx.primary && ctx.mode === "owner") {
       const seed = {};
       if (env.FAMILY_TITLE && !d.tt) seed.t = env.FAMILY_TITLE;
       if (env.SIDE_A && !d.sa) seed.a = env.SIDE_A;
