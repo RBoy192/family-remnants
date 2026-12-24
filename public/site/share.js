@@ -188,28 +188,52 @@
       o += '<path d="M148 95H152" stroke="var(--leaf)" stroke-width="1.6"/>' + pill(130, 95, 36, 16, "You", NEUT, 7.5) + pill(170, 95, 36, 16, "Partner", NEUT, 7);
       return o + '</svg>';
     }
-    // Ring and Starburst: couple in the middle, his side in blue on the left, hers in ochre on the right
-    // (4 parents, 8 grandparents); names run along each line, like the real charts
-    function radial(star) {
-      var D = Math.PI / 180, pol = function (r, a) { return [150 + r * Math.cos(a * D), 95 + r * Math.sin(a * D)]; }, P = function (q) { return f(q[0]) + " " + f(q[1]); };
-      var pa = [238, 140, 302, 40], pn = ["Ash", "Mara", "Sky", "Lena"], gn = ["Jade", "Fern", "Reed", "Lark", "Yusuf", "Hana", "Finn", "Dina"];
-      var R1 = 41, R2 = star ? 74 : 73, hl1 = 13, hl2 = 14, o = '<svg viewBox="0 0 300 190">';
-      if (!star) o += '<g fill="none" stroke="var(--frame)" stroke-width=".8" stroke-dasharray="1 3"><circle cx="150" cy="95" r="' + R1 + '"/><circle cx="150" cy="95" r="' + R2 + '"/></g>';
-      var ln = "", pl = "";
-      pa.forEach(function (a, i) {
-        var c = C[i < 2 ? 0 : 1], rot = function (x) { return Math.cos(x * D) < 0 ? x + 180 : x; };
-        var from = i < 2 ? [126, 95] : [174, 95], inner = pol(R1 - hl1, a), mid = pol(R1, a), outer = pol(R1 + hl1, a);
-        ln += '<path stroke="' + c + '" stroke-width="1.9" d="M' + P(from) + "L" + P(inner) + '"/>';
-        [-1, 1].forEach(function (k, m) {
-          var b = a + k * (star ? 21 + (i % 2) * 3 : 20), rr = star ? R2 + (i + m) % 2 * 5 : R2, gi = pol(rr - hl2, b);
-          ln += star ? '<path stroke="' + c + '" stroke-width="1.4" d="M' + P(outer) + "L" + P(gi) + '"/>' : '<path stroke="' + c + '" stroke-width="1.4" d="M' + P(outer) + "Q" + P(pol(R2 - 15, a)) + " " + P(gi) + '"/>';
-          pl += pill(pol(rr, b)[0], pol(rr, b)[1], 28, 9.5, gn[i * 2 + m], c, 5.6, rot(b));
-        });
-        pl += pill(mid[0], mid[1], 26, 11, pn[i], c, 6.6, rot(a));
-      });
-      return o + '<g fill="none" stroke-linecap="round">' + ln + '</g>' + '<path d="M146 95H154" stroke="var(--leaf)" stroke-width="1.6"/>' + pill(126, 95, 40, 16, "You", NEUT, 7.5) + pill(174, 95, 40, 16, "Partner", NEUT, 7) + pl + '</svg>';
+    // Ring and Starburst: couple in the middle, his side in blue on the left, hers in ochre on the right (made-up names only).
+    // Each mimics its real chart: Ring = faint dotted generation rings, curved elbow lines, names turned along the radius;
+    // Starburst = no rings, straight lines from each person to their parents, names level in pills, arms of uneven length.
+    var D = Math.PI / 180, pw = function (s, fs) { return Math.round(s.length * fs * .56 + 9); };
+    var SH = [["var(--sblue)", "color-mix(in srgb,var(--sblue) 70%,#3a8fa0)", "color-mix(in srgb,var(--sblue) 72%,#7a5fb0)"], ["var(--zochre)", "color-mix(in srgb,var(--zochre) 72%,#b8a030)", "color-mix(in srgb,var(--zochre) 75%,#c0553a)"]];
+    function couple(lw, rw, cy) {
+      return '<path d="M' + (150 - 3) + " " + cy + "H" + (150 + 3) + '" stroke="var(--leaf)" stroke-width="1.6"/>' + pill(150 - 3 - lw / 2, cy, lw, 13, "You", NEUT, 6.8) + pill(150 + 3 + rw / 2, cy, rw, 13, "Partner", NEUT, 6.8);
     }
-    var ring = function () { return radial(false); }, burst = function () { return radial(true); };
+    function ring() {
+      var cx = 150, cy = 95, R = [50, 79, 106], W = [2.4, 1.6, 1.1], FS = [6.8, 6.2, 5.8], o = '<svg viewBox="0 0 300 190">', ln = "", pl = "";
+      var pt = function (r, a) { return f(cx + r * Math.cos(a * D)) + " " + f(cy + r * Math.sin(a * D)); };
+      o += '<g fill="none" stroke="var(--mute)" stroke-width=".7" stroke-dasharray="1 3" opacity=".55">' + R.map(function (r) { return '<circle cx="' + cx + '" cy="' + cy + '" r="' + r + '"/>'; }).join("") + '</g>';
+      // [name, angle, generation, side, parent index (-1 = the couple)]
+      var N = [["Ash", 214, 0, 0, -1], ["Mara", 146, 0, 0, -1], ["Sky", 326, 0, 1, -1], ["Lena", 34, 0, 1, -1],
+        ["Jade", 197, 1, 0, 0], ["Fern", 233, 1, 0, 0], ["Reed", 163, 1, 0, 1], ["Lark", 127, 1, 0, 1],
+        ["Yusuf", 307, 1, 1, 2], ["Hana", 343, 1, 1, 2], ["Finn", 17, 1, 1, 3], ["Dina", 53, 1, 1, 3],
+        ["Orla", 190, 2, 0, 4], ["Theo", 204, 2, 0, 4], ["Ines", 350, 2, 1, 9], ["Bea", 9, 2, 1, 10], ["Cass", 24, 2, 1, 10]];
+      var start0 = [150 - 3 - 28, 150 + 3 + 36];
+      N.forEach(function (n, i) {
+        var g = n[2], r = R[g], w = Math.max(pw(n[0], FS[g]), 20), col = SH[n[3]][g === 0 ? 0 : (i % 2) + 1], par = N[n[4]];
+        n.w = w; n.col = col;
+        var inner = r - w / 2, ar = inner - 4, pa = par ? par[1] : (n[3] ? 0 : 180), s;
+        if (par) s = "M" + pt(R[par[2]] + par.w / 2, pa); else s = "M" + f(start0[n[3]]) + " " + cy;
+        var sweep = ((n[1] - pa + 540) % 360) - 180 > 0 ? 1 : 0;
+        ln += '<path stroke="' + (par ? par.col : col) + '" stroke-width="' + W[g] + '" d="' + s + "L" + pt(ar, pa) + "A" + ar + " " + ar + " 0 0 " + sweep + " " + pt(ar, n[1]) + "L" + pt(inner, n[1]) + '"/>';
+        var c = [cx + r * Math.cos(n[1] * D), cy + r * Math.sin(n[1] * D)], rot = Math.cos(n[1] * D) < 0 ? n[1] + 180 : n[1];
+        pl += pill(c[0], c[1], w, g ? 9.5 : 11, n[0], col, FS[g], rot);
+      });
+      return o + '<g fill="none" stroke-linecap="round" stroke-linejoin="round">' + ln + '</g>' + couple(28, 36, cy) + pl + '</svg>';
+    }
+    function burst() {
+      var o = '<svg viewBox="0 0 300 190">', ln = "", pl = "";
+      // [name, x, y, side, parent index (-1 = the couple's own pill), generation]; straight arms, some branches go back further than others
+      var N = [["Ash", 112, 55, 0, -1, 0], ["Mara", 104, 136, 0, -1, 0], ["Sky", 198, 46, 1, -1, 0], ["Lena", 196, 132, 1, -1, 0],
+        ["Jade", 60, 38, 0, 0, 1], ["Fern", 122, 18, 0, 0, 1], ["Reed", 52, 116, 0, 1, 1], ["Lark", 120, 170, 0, 1, 1],
+        ["Yusuf", 248, 28, 1, 2, 1], ["Hana", 176, 14, 1, 2, 1], ["Finn", 250, 112, 1, 3, 1], ["Dina", 226, 170, 1, 3, 1],
+        ["Orla", 26, 64, 0, 4, 2], ["Theo", 22, 18, 0, 4, 2], ["Ines", 28, 150, 0, 6, 2], ["Bea", 276, 150, 1, 10, 2], ["Cass", 278, 78, 1, 10, 2]];
+      var W = [2.4, 1.5, 1.1], FS = [6.6, 6, 5.6], home = [[133, 95], [169, 95]];
+      N.forEach(function (n, i) {
+        var g = n[5], col = SH[n[3]][g === 0 ? 0 : (i % 2) + 1], par = N[n[4]], fr = par ? [par[1], par[2]] : home[n[3]];
+        n.col = col;
+        ln += '<path stroke="' + (par ? par.col : col) + '" stroke-width="' + W[g] + '" d="M' + fr[0] + " " + fr[1] + "L" + n[1] + " " + n[2] + '"/>';
+        pl += pill(n[1], n[2], pw(n[0], FS[g]), g ? 10 : 11.5, n[0], col, FS[g]);
+      });
+      return o + '<g fill="none" stroke-linecap="round">' + ln + '</g>' + couple(30, 38, 95) + pl + '</svg>';
+    }
     function present() {
       return '<svg viewBox="0 0 300 190"><rect x="20" y="14" width="260" height="140" rx="10" fill="var(--card)" stroke="var(--frame)" stroke-width="2"/><rect x="104" y="166" width="92" height="8" rx="4" fill="var(--frame)"/><rect x="118" y="46" width="64" height="58" rx="8" fill="var(--paper)" stroke="var(--leaf)" stroke-width="2"/><circle cx="150" cy="68" r="11" fill="var(--sblue)" opacity=".7"/><rect x="128" y="86" width="44" height="6" rx="3" fill="var(--frame)"/><g fill="var(--card)" stroke="var(--frame)"><rect x="40" y="62" width="48" height="26" rx="6"/><rect x="212" y="62" width="48" height="26" rx="6"/></g><g fill="var(--zochre)" opacity=".7"><circle cx="52" cy="75" r="5"/><circle cx="224" cy="75" r="5"/></g><g fill="var(--frame)"><circle cx="138" cy="130" r="3"/><circle cx="150" cy="130" r="4" fill="var(--leaf)"/><circle cx="162" cy="130" r="3"/></g></svg>';
     }
