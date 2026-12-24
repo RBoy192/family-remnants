@@ -131,7 +131,7 @@ export const FRONT_LANGS = [
   ["tn", "tn", "Setswana", 0, "Setswana"],
   ["ny", "ny", "Chichewa", 0, "Chichewa"],
   ["mi", "mi", "Te Reo Māori", 0, "M\u0101ori"],
-  ["sm", "sm", "Gagana Sāmoa", 0, "[personal-removed]oan"],
+  ["sm", "sm", "Gagana Sāmoa", 0, "Samoan"],
   ["haw", "haw", "ʻŌlelo Hawaiʻi", 0, "Hawaiian"],
   ["to", "to", "Lea faka-Tonga", 0, "Tongan"],
   ["fj", "fj", "Vosa Vakaviti", 0, "Fijian"],

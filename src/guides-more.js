@@ -197,7 +197,7 @@ ${CTA}`,
 </ol>
 <h2>Quick table</h2>
 <table class="tbl">
-<thead><tr><th>Shared ancestor</th><th>[personal-removed]e generation</th><th>One generation apart</th></tr></thead>
+<thead><tr><th>Shared ancestor</th><th>Same generation</th><th>One generation apart</th></tr></thead>
 <tbody>
 <tr><td>Grandparents</td><td>First cousins</td><td>First cousins once removed</td></tr>
 <tr><td>Great-grandparents</td><td>Second cousins</td><td>Second cousins once removed</td></tr>

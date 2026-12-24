@@ -4,7 +4,7 @@
  * "Between 1910 and 1920", "Spring 1950", "1950s"), so sorting, ages, checks and GEDCOM keep working.
  * On top of that this file:
  *  - shows each date in the calendars picked in Settings > General > "Dates in other calendars"
- *    (Islamic Hijri, Hebrew, Persian, Chinese, Hindu Vikram [personal-removed]vat, Ethiopian, Buddhist), under the date boxes
+ *    (Islamic Hijri, Hebrew, Persian, Chinese, Hindu Vikram Samvat, Ethiopian, Buddhist), under the date boxes
  *    in the details pane and beside the dates in view-only details;
  *  - lets people type a date in one of those calendars ("15 Shaban 1340 AH", "Ramadan 1340 AH", "1340 AH") or use
  *    "More ways to enter this date" (any calendar, and about / before / after / between / season / decade);
@@ -12,7 +12,7 @@
  *    ({ b: "hijri" }), so that calendar is always shown beside it;
  *  - reads GEDCOM dates written in the Hebrew or Julian calendar (window.__frCal.fromGed, used by the page's importer).
  * Islamic, Hebrew, Persian, Chinese, Ethiopian and Buddhist dates come from the browser (Intl calendars).
- * Vikram [personal-removed]vat (solar, as used in Nepal) is worked out from the sun's position, so it can be a day out where a month starts.
+ * Vikram Samvat (solar, as used in Nepal) is worked out from the sun's position, so it can be a day out where a month starts.
  */
 (function () {
   "use strict";
@@ -24,7 +24,7 @@
     { k: "hebrew", ca: "hebrew", nm: "Hebrew", sh: "Hebrew", era: "AM", off: function (y) { return y - 3761; } },
     { k: "persian", ca: "persian", nm: "Persian (Solar Hijri)", sh: "Persian", era: "SH", off: function (y) { return y + 621; } },
     { k: "chinese", ca: "chinese", nm: "Chinese", sh: "Chinese", era: "", off: function (y) { return y; } },
-    { k: "vikram", nm: "Hindu (Vikram [personal-removed]vat)", sh: "Vikram [personal-removed]vat", era: "VS", off: function (y) { return y - 57; }, note: "Worked out from the sun, so it can be a day out where a month starts." },
+    { k: "vikram", nm: "Hindu (Vikram Samvat)", sh: "Vikram Samvat", era: "VS", off: function (y) { return y - 57; }, note: "Worked out from the sun, so it can be a day out where a month starts." },
     { k: "ethiopic", ca: "ethiopic", nm: "Ethiopian", sh: "Ethiopian", era: "EC", off: function (y) { return y + 7; } },
     { k: "buddhist", ca: "buddhist", nm: "Buddhist", sh: "Buddhist", era: "BE", off: function (y) { return y - 543; } }
   ];
@@ -41,7 +41,7 @@
   function gTxt(dn) { var g = gOf(dn); return g.d + " " + MN[g.m] + " " + g.y; }
   function noon(dn) { var t = new Date(dn * DAY + DAY / 2); if (dn * DAY < -62135596800000) t.setUTCFullYear(gOf(dn).y); return t; }
 
-  /* ---------- Vikram [personal-removed]vat (solar): month = the sidereal sign the sun is in at the end of the day in Nepal ---------- */
+  /* ---------- Vikram Samvat (solar): month = the sidereal sign the sun is in at the end of the day in Nepal ---------- */
   var R = Math.PI / 180;
   function sidSun(ms) {
     var T = (ms / DAY + 2440587.5 - 2451545) / 36525;

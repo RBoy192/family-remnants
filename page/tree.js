@@ -3247,7 +3247,7 @@ function dupPairs() {
 function whoLine(p) { const ps = parents(p.id).map(x => first(P.get(x))), sp = partners(p.id).map(([q]) => first(P.get(q))), k = children(p.id).length; return [ps.length ? 'child of ' + ps.join(' & ') : '', sp.length ? 'married to ' + sp.join(', ') : '', k ? k + (k > 1 ? ' children' : ' child') : '', yr(p.b) ? 'born ' + yr(p.b) : ''].filter(Boolean).join(', ') || 'no relatives linked'; }
 function dupsHTML() {
   const ps = dupPairs();
-  return `<h2>Possible duplicates</h2><p>People with the same name and no clash in birth year. Merge only if they are the same person: you check both side by side first, and you can undo it.</p><div class="dupany"><button class="btn" type="button" data-mgopen="|" data-mgfrom="dups">Merge any two entries…</button></div>${ps.length ? `<div class="hlist">${ps.map(([a, b]) => { const links = q => children(q.id).length + parents(q.id).length + partners(q.id).length, [keep, drop] = links(a) >= links(b) ? [a, b] : [b, a]; return `<div class="hrow dup"><div><b>${esc(label(a))}</b><small>${esc(whoLine(a))}</small><small>${esc(whoLine(b))}</small></div><div class="acts" style="margin:0"><button class="btn" type="button" data-dupshow="${a.id}|${b.id}">Show on tree</button><button class="btn pri" type="button" data-mgopen="${keep.id}|${drop.id}" data-mgfrom="dups">[personal-removed]e person: merge</button><button class="btn" type="button" data-dupskip="${a.id}|${b.id}">Not the same</button></div></div>`; }).join('')}</div>` : '<div class="empty-state">No likely duplicates found.</div>'}`;
+  return `<h2>Possible duplicates</h2><p>People with the same name and no clash in birth year. Merge only if they are the same person: you check both side by side first, and you can undo it.</p><div class="dupany"><button class="btn" type="button" data-mgopen="|" data-mgfrom="dups">Merge any two entries…</button></div>${ps.length ? `<div class="hlist">${ps.map(([a, b]) => { const links = q => children(q.id).length + parents(q.id).length + partners(q.id).length, [keep, drop] = links(a) >= links(b) ? [a, b] : [b, a]; return `<div class="hrow dup"><div><b>${esc(label(a))}</b><small>${esc(whoLine(a))}</small><small>${esc(whoLine(b))}</small></div><div class="acts" style="margin:0"><button class="btn" type="button" data-dupshow="${a.id}|${b.id}">Show on tree</button><button class="btn pri" type="button" data-mgopen="${keep.id}|${drop.id}" data-mgfrom="dups">Same person: merge</button><button class="btn" type="button" data-dupskip="${a.id}|${b.id}">Not the same</button></div></div>`; }).join('')}</div>` : '<div class="empty-state">No likely duplicates found.</div>'}`;
 }
 
 /* statistics */
@@ -3569,7 +3569,7 @@ function dupCmpHTML() {
   return `<div class="dch"><b>Are these the same person?</b><button class="dcx" type="button" data-hlclear="1" aria-label="Close">×</button></div>
   <table><thead><tr><th></th><th><button type="button" data-dupdet="${A.id}">${esc(label(A))}</button></th><th><button type="button" data-dupdet="${B.id}">${esc(label(B))}</button></th></tr></thead>
   <tbody>${rows.map(([t, f]) => { const x = f(A), y = f(B); return `<tr${x !== y ? ' class="df"' : ''}><th>${t}</th><td>${x}</td><td>${y}</td></tr>`; }).join('')}</tbody></table>
-  <div class="acts"><button class="btn pri" type="button" data-dupmerge="${keep.id}|${drop.id}">[personal-removed]e person: merge</button><button class="btn" type="button" data-dupnot="${A.id}|${B.id}">Not the same</button><button class="btn" type="button" data-hlclear="1">Clear</button></div>`;
+  <div class="acts"><button class="btn pri" type="button" data-dupmerge="${keep.id}|${drop.id}">Same person: merge</button><button class="btn" type="button" data-dupnot="${A.id}|${B.id}">Not the same</button><button class="btn" type="button" data-hlclear="1">Clear</button></div>`;
 }
 document.addEventListener('click', e => {
   const t = e.target; if (!t || !t.closest) return; const q = s => t.closest(s); let b;
@@ -3862,7 +3862,7 @@ function dispName(p) {
 }
 /* the writing system of a name, for lang="und-Xxxx" (right fonts) and GEDCOM 7 TRAN */
 function scriptOf(s) { const t = String(s || '');
-  return /[؀-ۿݐ-ݿﭐ-﷿ﹰ-﻿]/.test(t) ? 'Arab' : /[֐-׿]/.test(t) ? 'Hebr' : /[ऀ-ॿ]/.test(t) ? 'Deva' : /[ঀ-৿]/.test(t) ? 'Beng' : /[਀-੿]/.test(t) ? 'Guru' : /[઀-૿]/.test(t) ? 'Gujr' : /[஀-௿]/.test(t) ? 'Taml' : /[ఀ-౿]/.test(t) ? 'Telu' : /[ಀ-೿]/.test(t) ? 'Knda' : /[ഀ-ൿ]/.test(t) ? 'Mlym' : /[඀-෿]/.test(t) ? 'Sinh' : /[฀-๿]/.test(t) ? 'Thai' : /[က-႟]/.test(t) ? 'Mymr' : /[ሀ-፿]/.test(t) ? 'Ethi' : /[가-힯ᄀ-ᇿ]/.test(t) ? 'Kore' : /[぀-ヿ]/.test(t) ? 'Jpan' : /[一-鿿㐀-䶿]/.test(t) ? '[personal-removed]' : /[Ѐ-ӿ]/.test(t) ? 'Cyrl' : /[Ͱ-Ͽ]/.test(t) ? 'Grek' : /[԰-֏]/.test(t) ? 'Armn' : /[Ⴀ-ჿ]/.test(t) ? 'Geor' : ''; }
+  return /[؀-ۿݐ-ݿﭐ-﷿ﹰ-﻿]/.test(t) ? 'Arab' : /[֐-׿]/.test(t) ? 'Hebr' : /[ऀ-ॿ]/.test(t) ? 'Deva' : /[ঀ-৿]/.test(t) ? 'Beng' : /[਀-੿]/.test(t) ? 'Guru' : /[઀-૿]/.test(t) ? 'Gujr' : /[஀-௿]/.test(t) ? 'Taml' : /[ఀ-౿]/.test(t) ? 'Telu' : /[ಀ-೿]/.test(t) ? 'Knda' : /[ഀ-ൿ]/.test(t) ? 'Mlym' : /[඀-෿]/.test(t) ? 'Sinh' : /[฀-๿]/.test(t) ? 'Thai' : /[က-႟]/.test(t) ? 'Mymr' : /[ሀ-፿]/.test(t) ? 'Ethi' : /[가-힯ᄀ-ᇿ]/.test(t) ? 'Kore' : /[぀-ヿ]/.test(t) ? 'Jpan' : /[一-鿿㐀-䶿]/.test(t) ? 'Hani' : /[Ѐ-ӿ]/.test(t) ? 'Cyrl' : /[Ͱ-Ͽ]/.test(t) ? 'Grek' : /[԰-֏]/.test(t) ? 'Armn' : /[Ⴀ-ჿ]/.test(t) ? 'Geor' : ''; }
 function nameExtra(p) { if (!p || p.u || p.c) return ''; const os = p.os ? `<p class="dos" data-i18n-skip><bdi dir="auto" lang="und-${scriptOf(p.os) || 'Zyyy'}">${esc(p.os)}</bdi></p>` : '', x = [p.pat, p.cl].filter(Boolean).map(esc).join(' · '); return os + (x ? `<p class="dnx" data-i18n-skip>${x}</p>` : ''); }
 var NCS = [['', 'Given name first, family name last'], ['ff', 'Family name first'], ['ns', 'No fixed family name']];
 function ncName(k) { const m = NCS.find(x => x[0] === (k || '')); return m && k ? m[1] : ''; }
@@ -4772,7 +4772,7 @@ document.addEventListener('click', e => {
 });
 
 /* ===== merge helper: compare two entries for the same person side by side, pick what to keep, then combine them =====
-   Opened from Find duplicates ("[personal-removed]e person: merge", "Merge any two people"), the compare card on the tree, and the right-click menu.
+   Opened from Find duplicates ("Same person: merge", "Merge any two people"), the compare card on the tree, and the right-click menu.
    Nothing is ever merged without this check: two people can share a name (a grandson named after his grandfather).
    The entry that goes away is remembered in state.mg {oldId: keptId}, so comments, "Share from here" and "Ask a relative"
    links made for it still find the person. Undo puts everything back, aliases included. */

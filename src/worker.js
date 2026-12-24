@@ -489,11 +489,11 @@ async function cloudConnect(env, ctx, url, user, p) {
   if (!cloudReady(env, p)) return messagePage(503, CLOUDS[p].name + " isn't set up yet", "The site's owner still needs to add the " + CLOUDS[p].name + " keys. Your backups are still kept on the site.", user);
   const state = newKey();
   return new Response(null, { status: 302, headers: { location: authUrl(env, p, cloudRedirect(url, p), state),
-    "set-cookie": `${OAUTH_COOKIE}=${state}.${p}.${encodeURIComponent(ctx.tree)}.${encodeURIComponent(ctx.base)}; Path=/; HttpOnly; Secure; [personal-removed]eSite=Lax; Max-Age=900`, "cache-control": "no-store" } });
+    "set-cookie": `${OAUTH_COOKIE}=${state}.${p}.${encodeURIComponent(ctx.tree)}.${encodeURIComponent(ctx.base)}; Path=/; HttpOnly; Secure; SameSite=Lax; Max-Age=900`, "cache-control": "no-store" } });
 }
 
 async function cloudCallback(request, env, url, user, p) {
-  const back = (base, res) => new Response(null, { status: 302, headers: { location: (base || "/account") + "?cloud=" + p + "-" + res, "set-cookie": `${OAUTH_COOKIE}=; Path=/; HttpOnly; Secure; [personal-removed]eSite=Lax; Max-Age=0`, "cache-control": "no-store" } });
+  const back = (base, res) => new Response(null, { status: 302, headers: { location: (base || "/account") + "?cloud=" + p + "-" + res, "set-cookie": `${OAUTH_COOKIE}=; Path=/; HttpOnly; Secure; SameSite=Lax; Max-Age=0`, "cache-control": "no-store" } });
   const [state, cp, treeEnc, baseEnc] = (cookie(request, OAUTH_COOKIE) || "").split(".");
   const tree = decodeURIComponent(treeEnc || ""), base = decodeURIComponent(baseEnc || "");
   const safeBase = /^\/t\/[\w-]+$/.test(base) ? base : "";
@@ -766,7 +766,7 @@ async function startSession(env, userId) {
   const expires = new Date(Date.now() + SESSION_DAYS * 864e5);
   await env.DB.prepare("INSERT INTO sessions (id, user_id, created_at, expires_at) VALUES (?, ?, ?, ?)")
     .bind(await sha256(token), userId, now(), expires.toISOString()).run();
-  return `${COOKIE}=${token}; Path=/; HttpOnly; Secure; [personal-removed]eSite=Lax; Max-Age=${SESSION_DAYS * 86400}`;
+  return `${COOKIE}=${token}; Path=/; HttpOnly; Secure; SameSite=Lax; Max-Age=${SESSION_DAYS * 86400}`;
 }
 
 // ---- several accounts in one browser --------------------------------------
@@ -775,7 +775,7 @@ async function startSession(env, userId) {
 // 2 Factor Authentication code where it is on), so switching never skips a check; a tree unlock belongs to its session, so it stays with its account.
 const ALT = "__Host-fr_alt";
 const MAX_ACCOUNTS = 5;
-const cookieStr = (name, value, age) => `${name}=${value}; Path=/; HttpOnly; Secure; [personal-removed]eSite=Lax; Max-Age=${age}`;
+const cookieStr = (name, value, age) => `${name}=${value}; Path=/; HttpOnly; Secure; SameSite=Lax; Max-Age=${age}`;
 const altCookie = (tokens) => tokens.length ? cookieStr(ALT, tokens.join("."), SESSION_DAYS * 86400) : cookieStr(ALT, "", 0);
 function altTokens(request) {
   return (cookie(request, ALT) || "").split(".").filter((t) => /^[\w-]{20,200}$/.test(t)).slice(0, MAX_ACCOUNTS - 1);
@@ -1225,7 +1225,7 @@ async function places(request, url) {
 }
 
 // Map of places: where on the map one place name is ({ ll: [lat, lon] }, or ll: null when Photon doesn't know it).
-// [personal-removed]e Photon search as /api/places, any kind of place, cached for 30 days. The page keeps its own copy too.
+// Same Photon search as /api/places, any kind of place, cached for 30 days. The page keeps its own copy too.
 async function geo(request, url) {
   const site = request.headers.get("sec-fetch-site");
   if (site && site !== "same-origin") return json({ error: "origin" }, 403);
@@ -2923,7 +2923,7 @@ i.focus();if(i.value)i.select();
 f.addEventListener("submit",e=>{e.preventDefault();const v=i.value.replace(/[<>]/g,"").replace(/\\s+/g," ").trim().slice(0,60);
 if(v.length<2){err.textContent="Type your name so the family knows who made each change.";i.focus();return}
 try{localStorage.setItem("family-archive-name",v)}catch(x){}
-document.cookie=${JSON.stringify(NAME_COOKIE)}+"="+encodeURIComponent(v)+"; Path="+${JSON.stringify(ctx.base).replace(/</g, "\u003c")}+"; Secure; [personal-removed]eSite=Lax";
+document.cookie=${JSON.stringify(NAME_COOKIE)}+"="+encodeURIComponent(v)+"; Path="+${JSON.stringify(ctx.base).replace(/</g, "\u003c")}+"; Secure; SameSite=Lax";
 location.reload()});`;
   return shell("Your name", body, script);
 }
@@ -3350,7 +3350,7 @@ async function deleteAccount(request, env, url, user) {
   const bad = await deleteCheck(env, user, body);
   if (bad) return bad;
   await wipeAccount(env, user, false);
-  return json({ ok: true }, 200, { "set-cookie": `${COOKIE}=; Path=/; HttpOnly; Secure; [personal-removed]eSite=Lax; Max-Age=0` });
+  return json({ ok: true }, 200, { "set-cookie": `${COOKIE}=; Path=/; HttpOnly; Secure; SameSite=Lax; Max-Age=0` });
 }
 
 // Takes an account and all its access away. A tree with a joined co-owner goes to the one who joined first.

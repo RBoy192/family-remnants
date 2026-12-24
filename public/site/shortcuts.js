@@ -162,7 +162,7 @@
     var rows = ACTS.map(function (a) {
       var cl = clashes(a.id), mod = key(a.id) !== a.def; if (cl.length) warn++;
       return '<div class="kb-row' + (cl.length ? " dup" : "") + (mod ? " mod" : "") + '"><span>' + esc(T(a.label)) +
-        (cl.length ? "<small>" + esc(T("[personal-removed]e key as") + " " + cl.map(function (c) { return T(c.label); }).join(", ")) + "</small>" : "") + "</span>" +
+        (cl.length ? "<small>" + esc(T("Same key as") + " " + cl.map(function (c) { return T(c.label); }).join(", ")) + "</small>" : "") + "</span>" +
         '<button type="button" class="kb-key' + (rec === a.id ? " rec" : "") + '" data-kbset="' + a.id + '" aria-label="' + esc(T(a.label) + ": " + show(a.id) + ". " + T("Press to change")) + '" data-i18n-skip>' + (rec === a.id ? esc(T("Press a key…")) : esc(show(a.id))) + "</button>" +
         '<button type="button" class="kb-rs" data-kbrs="' + a.id + '" aria-label="' + esc(T("Back to") + " " + a.def.toUpperCase()) + '">' + esc(T("Reset")) + "</button></div>";
     }).join("");
