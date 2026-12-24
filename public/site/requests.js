@@ -322,7 +322,7 @@
     mbody.appendChild(h("h2", { id: "frRqH", text: onlyFor ? T("Suggested changes for {0}").replace("{0}", nameOf(onlyFor)) : T("Requests") }));
     var mine = list.filter(function (r) { return !onlyFor || r.person === onlyFor; });
     var open0 = mine.filter(function (r) { return r.status === "open"; }).reverse(), old = mine.filter(function (r) { return r.status !== "open"; }).reverse();
-    mbody.appendChild(h("p", { class: "fr-sub", text: !loaded ? T("Loading…") : open0.length ? T("Relatives who can only look at the tree suggested these. Nothing changes until you approve. Approved changes show in History.") : T("Nothing waiting. Relatives with a view link or a Can view invite can suggest changes from anyone's details.") }));
+    mbody.appendChild(h("p", { class: "fr-sub", text: !loaded ? T("Loading…") : open0.length ? T("Relatives who can only look at the tree suggested these fixes. Nothing changes until you approve one, and approving it edits the tree. Approved changes show in History.") : T("No requests waiting. A request is a fix that a relative with view-only access suggests, like a corrected date. It waits here until you approve or reject it, and approving it changes the tree. For a plain note, use Comments instead.") }));
     open0.forEach(function (r) { mbody.appendChild(card(r, !onlyFor)); });
     if (loaded && !open0.length && !old.length) mbody.appendChild(h("div", { class: "fr-acts", style: "margin-top:12px" }, [btn("Share a view link", function () { close(); var b = document.getElementById("shareB"); if (b) b.click(); }, "pri")]));
     if (old.length) {

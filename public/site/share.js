@@ -2637,7 +2637,7 @@
       var mine = forPerson(id), open = mine.filter(function (c) { return !c.done; }), done = mine.filter(function (c) { return c.done; });
       var box = h("section", { class: "fr-cm", "data-cmfor": id, "aria-label": "Comments" });
       box.appendChild(h("h3", {}, ["Comments", open.length ? h("span", { class: "fr-cmn", text: String(open.length) }) : null]));
-      if (!mine.length) box.appendChild(h("p", { class: "fr-cmnone", text: manage ? "No comments yet. Relatives with a share link can leave notes and corrections here without changing the record." : "Spotted something wrong or missing? Leave a note for the people who look after this tree. Only they, and you, will see it." }));
+      if (!mine.length) box.appendChild(h("p", { class: "fr-cmnone", text: manage ? "No comments yet. A comment is a note on a person's card, like “this photo is from 1962”. Anyone with access can read it, and it never changes the tree. To suggest a fix to a fact, use Requests instead." : "Spotted something wrong or missing? Leave a note for the people who look after this tree. Only they, and you, will see it." }));
       open.forEach(function (c) { box.appendChild(item(c)); });
       if (done.length) {
         var t = h("button", { type: "button", class: "fr-cmtog", text: (showDone[id] ? "Hide " : "Show ") + done.length + " done", onclick: function () { showDone[id] = !showDone[id]; paint(); } });
@@ -2697,7 +2697,7 @@
       mbody.appendChild(h("h2", { text: "Comments" }));
       var shown = list.filter(function (c) { return person(c.person) && (allDone || !c.done); });
       var nDone = list.filter(function (c) { return c.done && person(c.person); }).length;
-      mbody.appendChild(h("p", { class: "fr-sub", text: shown.length ? "Notes and corrections relatives left on people in this tree. Newest first." : loaded ? (nDone ? "Nothing open. Every comment has been marked done." : "No comments yet. Relatives with a share link can leave notes and corrections on anyone's details.") : "Loading…" }));
+      mbody.appendChild(h("p", { class: "fr-sub", text: shown.length ? "Notes that relatives left on people's cards. Anyone with access can read them, and they never change the tree. Newest first." : loaded ? (nDone ? "Nothing open. Every comment has been marked done." : "No comments yet. A comment is a note on a person's card, like “this photo is from 1962”. Anyone with access can read it, and it never changes the tree. To suggest a fix to a fact, use Requests instead.") : "Loading…" }));
       if (loaded && !list.length) mbody.appendChild(h("div", { class: "fr-acts", style: "margin-top:12px" }, [btn("Share a view link", function () { closeAll(); openShare(null); }, "pri")]));
       var by = {}, order = [];
       shown.slice().reverse().forEach(function (c) { if (!by[c.person]) { by[c.person] = []; order.push(c.person); } by[c.person].push(c); });

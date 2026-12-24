@@ -197,13 +197,13 @@
       { t: "QR codes", nw: 2, only: owner,
         b: function () { return "<p>Every link and invite has a QR code beside it. Print it on a card, and relatives open the tree by pointing their phone camera at it.</p><p>A person's details have one too.</p>"; } },
       { t: "Suggestions from relatives", nw: 2, need: "#rqB", pre: menu, at: function () { return document.getElementById("rqB"); },
-        b: function () { return "<p>Relatives who can only view can still suggest a change. Each one waits in Requests: tick what to keep and approve it, or say no with a reason.</p>"; } },
+        b: function () { return "<p>Relatives who can only view can still suggest a fix, like a corrected date. Each one waits in Requests until you approve or reject it. Approving it changes the tree. For a plain note, use Comments instead.</p>"; } },
       { t: "Who is included", nw: 4, only: owner, pre: inTools("shareB"), at: function () { return document.getElementById("shareB"); },
         b: function () { return "<p>Every view link, edit link and invite has a Who is included choice. Leave it on everyone, or pick just the people that link or relative may see. The limit is kept by the server, so hidden people never reach their device.</p>"; } },
       { t: "Show passed-away relatives in full", nw: 2, only: owner, pre: inTools("shareB"), at: function () { return document.getElementById("shareB"); },
         b: function () { return "<p>In Share, you can let view links show relatives who have passed away in full: dates, places and stories. Living people always stay private.</p>"; } },
       { t: "Comments and live updates", pre: menu, at: function () { return document.getElementById("cmB"); },
-        b: function () { return "<p>Anyone with the tree can leave a <b>comment</b> on a person, such as a correction or a memory. You see the open comments in the menu and mark them done.</p><p>Changes from others appear while you watch, with a small note saying who changed what.</p>"; } }
+        b: function () { return "<p>Anyone with the tree can leave a <b>comment</b>, which is a note on a person's card, such as a memory or “this photo is from 1962”. A comment never changes the tree. To suggest a fix to a fact, use Requests instead.</p><p>Changes from others appear while you watch, with a small note saying who changed what.</p>"; } }
     ] },
     { t: "Printing and keeping", s: "Reports, family book, export", only: function () { return full() && !view(); }, steps: [
       { t: "Print a report", nw: 1, need: "#repB", pre: function () { closeAll(); inTools("repB")(); }, at: function () { return document.getElementById("repB"); },
