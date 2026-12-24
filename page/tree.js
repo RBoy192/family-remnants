@@ -9,7 +9,7 @@ const hash = s => { let h = 0; for (let i = 0; i < s.length; i++) h = (h * 31 + 
 const baseHash = hash(document.getElementById('family-data').textContent);
 
 let state = JSON.parse(JSON.stringify(DATA)), dirty = 0, undoStack = [];
-try { const d = JSON.parse(localStorage.getItem(LS) || 'null'); if (d && d.base === baseHash && d.data) { state = d.data; dirty = d.dirty || 1; } } catch (e) {}
+try { const d = JSON.parse(localStorage.getItem(LS) || 'null'); if (d && d.base === baseHash && d.data) { state = d.data; dirty = d.dirty || 1; } else if (d && d.data && d.srv) window.__frStale = { ...d, key: LS }; /* older copy: the website merges it into this one */ } catch (e) {}
 /* for the website's auto-sync (site/share.js): read the tree, and mark it saved once it is */
 window.__tree = { get state() { return state; }, saved() { dirty = 0; }, get view() { return { page: ui.page, root: ui.root, sel: ui.sel || null }; },
   /* someone else saved: take the merged tree, keep where the viewer is, and rebase undo/redo onto it (fix rewrites old snapshots) */
