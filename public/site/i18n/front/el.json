@@ -581,5 +581,8 @@
  "East Asia": "Ανατολική Ασία",
  "Africa": "Αφρική",
  "Americas": "Αμερική",
- "Other": "Άλλες"
+ "Other": "Άλλες",
+ "<1>Photos and documents.</1> Ancestry's GEDCOM only points at pictures, so the files themselves are not in it. Pictures that are web links come across as links. For the files, save them from each person's gallery on Ancestry and attach them here. Exports that do include the pictures (a .zip from MyHeritage, for example) bring them in when you press Add.": "<1>Φωτογραφίες και έγγραφα.</1> Το GEDCOM του Ancestry δείχνει μόνο προς τις εικόνες, οπότε τα ίδια τα αρχεία δεν περιλαμβάνονται. Οι εικόνες που είναι σύνδεσμοι ιστού έρχονται ως σύνδεσμοι. Για τα αρχεία, αποθηκεύστε τα από τη συλλογή κάθε ατόμου στο Ancestry και επισυνάψτε τα εδώ. Οι εξαγωγές που περιλαμβάνουν τις εικόνες (για παράδειγμα ένα .zip από το MyHeritage) τις φέρνουν όταν πατήσετε Προσθήκη.",
+ "<1>Source citations.</1> Citations in the file (the record title, page, repository and your notes) come across as sources on the right fact, such as a birth or a marriage. Ancestry's own record hints and links stay on Ancestry.": "<1>Παραπομπές πηγών.</1> Οι παραπομπές στο αρχείο (ο τίτλος της εγγραφής, η σελίδα, το αρχείο φύλαξης και οι σημειώσεις σας) έρχονται ως πηγές στο σωστό στοιχείο, όπως μια γέννηση ή ένας γάμος. Οι δικές του υποδείξεις εγγραφών και οι σύνδεσμοι του Ancestry μένουν στο Ancestry.",
+ "Only as links. A GEDCOM file points at pictures but does not hold them, so save the photos from Ancestry and attach them to each person here. Sources, notes and life events do come across.": "Μόνο ως σύνδεσμοι. Ένα αρχείο GEDCOM δείχνει προς τις φωτογραφίες αλλά δεν τις περιέχει, γι' αυτό αποθηκεύστε τις φωτογραφίες από το Ancestry και επισυνάψτε τις σε κάθε άτομο εδώ. Οι πηγές, οι σημειώσεις και τα γεγονότα ζωής έρχονται κανονικά."
 }

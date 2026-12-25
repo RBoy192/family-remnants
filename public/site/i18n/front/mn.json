@@ -581,5 +581,8 @@
  "East Asia": "Зүүн Ази",
  "Africa": "Африк",
  "Americas": "Америк",
- "Other": "Бусад"
+ "Other": "Бусад",
+ "<1>Photos and documents.</1> Ancestry's GEDCOM only points at pictures, so the files themselves are not in it. Pictures that are web links come across as links. For the files, save them from each person's gallery on Ancestry and attach them here. Exports that do include the pictures (a .zip from MyHeritage, for example) bring them in when you press Add.": "<1>Зураг ба баримт бичиг.</1> Ancestry-ийн GEDCOM зөвхөн зургийг заадаг тул файлууд нь дотор нь байхгүй. Вэб холбоос болсон зургууд холбоос хэлбэрээр орно. Файлуудыг Ancestry дахь хүн бүрийн галерейгаас хадгалж, энд хавсаргана уу. Зургийг оруулсан экспорт (жишээ нь MyHeritage-ийн .zip) Нэмэх товчийг дарахад оруулна.",
+ "<1>Source citations.</1> Citations in the file (the record title, page, repository and your notes) come across as sources on the right fact, such as a birth or a marriage. Ancestry's own record hints and links stay on Ancestry.": "<1>Эх сурвалжийн ишлэл.</1> Файл доторх ишлэлүүд (бичлэгийн гарчиг, хуудас, архив болон таны тэмдэглэл) төрсөн эсвэл гэрлэлт зэрэг зөв баримт дээр эх сурвалж болон орно. Ancestry-ийн өөрийн бичлэгийн санал, холбоосууд Ancestry дээрээ үлдэнэ.",
+ "Only as links. A GEDCOM file points at pictures but does not hold them, so save the photos from Ancestry and attach them to each person here. Sources, notes and life events do come across.": "Зөвхөн холбоос хэлбэрээр. GEDCOM файл зургийг заадаг ч агуулдаггүй тул Ancestry-аас зургуудаа хадгалж, энд хүн бүрт хавсаргана уу. Эх сурвалж, тэмдэглэл, амьдралын үйл явдлууд орно."
 }

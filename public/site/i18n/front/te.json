@@ -581,5 +581,8 @@
  "East Asia": "తూర్పు ఆసియా",
  "Africa": "ఆఫ్రికా",
  "Americas": "అమెరికాలు",
- "Other": "ఇతరాలు"
+ "Other": "ఇతరాలు",
+ "<1>Photos and documents.</1> Ancestry's GEDCOM only points at pictures, so the files themselves are not in it. Pictures that are web links come across as links. For the files, save them from each person's gallery on Ancestry and attach them here. Exports that do include the pictures (a .zip from MyHeritage, for example) bring them in when you press Add.": "<1>ఫోటోలు మరియు పత్రాలు.</1> Ancestry యొక్క GEDCOM చిత్రాలను చూపడమే చేస్తుంది, కాబట్టి ఫైళ్లు అందులో ఉండవు. వెబ్ లింక్‌లుగా ఉన్న చిత్రాలు లింక్‌లుగా వస్తాయి. ఫైళ్ల కోసం, Ancestryలో ప్రతి వ్యక్తి గ్యాలరీ నుండి వాటిని సేవ్ చేసి ఇక్కడ జత చేయండి. చిత్రాలను కూడా కలిగిన ఎగుమతులు (ఉదాహరణకు MyHeritage నుండి .zip) మీరు చేర్చు నొక్కినప్పుడు వాటిని తెస్తాయి.",
+ "<1>Source citations.</1> Citations in the file (the record title, page, repository and your notes) come across as sources on the right fact, such as a birth or a marriage. Ancestry's own record hints and links stay on Ancestry.": "<1>మూల ఉల్లేఖనలు.</1> ఫైల్‌లోని ఉల్లేఖనలు (రికార్డు శీర్షిక, పేజీ, భాండాగారం మరియు మీ గమనికలు) పుట్టుక లేదా వివాహం వంటి సరైన వాస్తవంపై మూలాలుగా వస్తాయి. Ancestry సొంత రికార్డు సూచనలు మరియు లింక్‌లు Ancestryలోనే ఉంటాయి.",
+ "Only as links. A GEDCOM file points at pictures but does not hold them, so save the photos from Ancestry and attach them to each person here. Sources, notes and life events do come across.": "లింక్‌లుగా మాత్రమే. GEDCOM ఫైల్ చిత్రాలను సూచిస్తుంది కానీ వాటిని కలిగి ఉండదు, కాబట్టి Ancestry నుండి ఫోటోలను సేవ్ చేసి ఇక్కడ ప్రతి వ్యక్తికి జత చేయండి. మూలాలు, గమనికలు మరియు జీవిత సంఘటనలు వస్తాయి."
 }

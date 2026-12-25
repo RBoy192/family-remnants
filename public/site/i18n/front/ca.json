@@ -581,5 +581,8 @@
  "Other": "Altres",
  "South Asia": "Àsia meridional",
  "Southeast Asia and Pacific": "Àsia sud-oriental i Pacífic",
- "Your language": "El teu idioma"
+ "Your language": "El teu idioma",
+ "<1>Photos and documents.</1> Ancestry's GEDCOM only points at pictures, so the files themselves are not in it. Pictures that are web links come across as links. For the files, save them from each person's gallery on Ancestry and attach them here. Exports that do include the pictures (a .zip from MyHeritage, for example) bring them in when you press Add.": "<1>Fotos i documents.</1> El GEDCOM d'Ancestry només apunta a les imatges, de manera que els fitxers no hi són. Les imatges que són enllaços web arriben com a enllaços. Per als fitxers, desa'ls des de la galeria de cada persona a Ancestry i adjunta'ls aquí. Les exportacions que sí que inclouen les imatges (per exemple un .zip de MyHeritage) les porten en prémer Afegeix.",
+ "<1>Source citations.</1> Citations in the file (the record title, page, repository and your notes) come across as sources on the right fact, such as a birth or a marriage. Ancestry's own record hints and links stay on Ancestry.": "<1>Cites de fonts.</1> Les cites del fitxer (el títol del registre, la pàgina, l'arxiu i les teves notes) arriben com a fonts del fet correcte, com un naixement o un matrimoni. Les pistes i enllaços de registres propis d'Ancestry es queden a Ancestry.",
+ "Only as links. A GEDCOM file points at pictures but does not hold them, so save the photos from Ancestry and attach them to each person here. Sources, notes and life events do come across.": "Només com a enllaços. Un fitxer GEDCOM apunta a les imatges però no les conté, així que desa les fotos d'Ancestry i adjunta-les aquí a cada persona. Les fonts, les notes i els esdeveniments de la vida sí que hi arriben."
 }

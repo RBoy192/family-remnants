@@ -581,5 +581,8 @@
  "East Asia": "ʻĒsia Hahake",
  "Africa": "ʻAfilika",
  "Americas": "ʻAmelika",
- "Other": "Kehe"
+ "Other": "Kehe",
+ "<1>Photos and documents.</1> Ancestry's GEDCOM only points at pictures, so the files themselves are not in it. Pictures that are web links come across as links. For the files, save them from each person's gallery on Ancestry and attach them here. Exports that do include the pictures (a .zip from MyHeritage, for example) bring them in when you press Add.": "<1>Ngaahi ʻata mo e ngaahi tohi.</1> Ko e GEDCOM ʻa e Ancestry ʻoku tuhu pē ki he ngaahi ʻata, ko ia ʻoku ʻikai ʻi ai ʻa e ngaahi faile totonu. Ko e ngaahi ʻata ko e fehokotaki ʻi he uepi ʻoku hū mai ko e ngaahi fehokotaki. Ki he ngaahi faile, tauhi ia mei he kalasi ʻo e tokotaha taki taha ʻi he Ancestry pea fakahoko ki heni. Ko e ngaahi ʻekisipooti ʻoku kau ai ʻa e ngaahi ʻata (hangē ko ha .zip mei he MyHeritage) ʻoku hū mai ia ʻi he lomiʻi ʻa e Fakakau.",
+ "<1>Source citations.</1> Citations in the file (the record title, page, repository and your notes) come across as sources on the right fact, such as a birth or a marriage. Ancestry's own record hints and links stay on Ancestry.": "<1>Ngaahi tohi fakamatala.</1> Ko e ngaahi tohi fakamatala ʻi he faile (ko e ʻulutuʻa ʻo e lekooti, peesi, fale tauhi mo ho ngaahi nouti) ʻoku hū mai ko e ngaahi maʻuʻanga ki he meʻa totonu, hangē ko ha fāʻele pe mali. Ko e ngaahi fakaʻilo mo e fehokotaki ʻo e lekooti ʻa e Ancestry ʻoku nofo pē ia ʻi he Ancestry.",
+ "Only as links. A GEDCOM file points at pictures but does not hold them, so save the photos from Ancestry and attach them to each person here. Sources, notes and life events do come across.": "Ko e ngaahi fehokotaki pē. Ko ha faile GEDCOM ʻoku tuhu pē ki he ngaahi ʻata ka ʻoku ʻikai tauhi ia, ko ia tauhi ʻa e ngaahi ʻata mei he Ancestry pea fakahoko ki he tokotaha taki taha ʻi heni. Ko e ngaahi maʻuʻanga, nouti mo e ngaahi meʻa ʻi he moʻui ʻoku hū mai ia."
 }

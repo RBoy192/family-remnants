@@ -581,5 +581,8 @@
  "East Asia": "Asia de Est",
  "Africa": "Africa",
  "Americas": "Americi",
- "Other": "Altele"
+ "Other": "Altele",
+ "<1>Photos and documents.</1> Ancestry's GEDCOM only points at pictures, so the files themselves are not in it. Pictures that are web links come across as links. For the files, save them from each person's gallery on Ancestry and attach them here. Exports that do include the pictures (a .zip from MyHeritage, for example) bring them in when you press Add.": "<1>Fotografii și documente.</1> GEDCOM-ul de la Ancestry doar trimite către imagini, deci fișierele în sine nu sunt incluse. Imaginile care sunt linkuri web se importă ca linkuri. Pentru fișiere, salvează-le din galeria fiecărei persoane de pe Ancestry și atașează-le aici. Exporturile care includ imaginile (de exemplu un .zip de la MyHeritage) le aduc când apeși Adaugă.",
+ "<1>Source citations.</1> Citations in the file (the record title, page, repository and your notes) come across as sources on the right fact, such as a birth or a marriage. Ancestry's own record hints and links stay on Ancestry.": "<1>Citări ale surselor.</1> Citările din fișier (titlul înregistrării, pagina, depozitul și notele tale) se importă ca surse la faptul potrivit, cum ar fi o naștere sau o căsătorie. Sugestiile de înregistrări și linkurile proprii ale Ancestry rămân pe Ancestry.",
+ "Only as links. A GEDCOM file points at pictures but does not hold them, so save the photos from Ancestry and attach them to each person here. Sources, notes and life events do come across.": "Doar ca linkuri. Un fișier GEDCOM trimite către imagini, dar nu le conține, așa că salvează fotografiile de pe Ancestry și atașează-le aici fiecărei persoane. Sursele, notele și evenimentele din viață se importă."
 }

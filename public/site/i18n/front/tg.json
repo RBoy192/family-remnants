@@ -581,5 +581,8 @@
  "East Asia": "Осиёи Шарқӣ",
  "Africa": "Африқо",
  "Americas": "Амрико",
- "Other": "Дигар"
+ "Other": "Дигар",
+ "<1>Photos and documents.</1> Ancestry's GEDCOM only points at pictures, so the files themselves are not in it. Pictures that are web links come across as links. For the files, save them from each person's gallery on Ancestry and attach them here. Exports that do include the pictures (a .zip from MyHeritage, for example) bring them in when you press Add.": "<1>Аксҳо ва ҳуҷҷатҳо.</1> GEDCOM-и Ancestry танҳо ба суратҳо ишора мекунад, бинобар ин худи файлҳо дар он нестанд. Суратҳое ки истинодҳои вебанд, ҳамчун истинод ворид мешаванд. Барои файлҳо, онҳоро аз галереяи ҳар шахс дар Ancestry захира кунед ва дар ин ҷо замима намоед. Содиротҳое ки суратҳоро ҳам дар бар мегиранд (масалан, .zip аз MyHeritage) ҳангоми пахши Илова онҳоро меоваранд.",
+ "<1>Source citations.</1> Citations in the file (the record title, page, repository and your notes) come across as sources on the right fact, such as a birth or a marriage. Ancestry's own record hints and links stay on Ancestry.": "<1>Истинодҳои манбаъ.</1> Истинодҳо дар файл (унвони сабт, саҳифа, анбор ва ёддоштҳои шумо) ҳамчун манбаъ ба далели дуруст, масалан таваллуд ё никоҳ, ворид мешаванд. Маслиҳатҳо ва истинодҳои сабтии худи Ancestry дар Ancestry мемонанд.",
+ "Only as links. A GEDCOM file points at pictures but does not hold them, so save the photos from Ancestry and attach them to each person here. Sources, notes and life events do come across.": "Танҳо ҳамчун истинод. Файли GEDCOM ба суратҳо ишора мекунад, вале онҳоро надорад, бинобар ин аксҳоро аз Ancestry захира кунед ва дар ин ҷо ба ҳар шахс замима намоед. Манбаъҳо, ёддоштҳо ва рӯйдодҳои зиндагӣ ворид мешаванд."
 }

@@ -581,5 +581,8 @@
  "East Asia": "Asia i Sasaʻe",
  "Africa": "Aferika",
  "Americas": "Amerika",
- "Other": "Isi"
+ "Other": "Isi",
+ "<1>Photos and documents.</1> Ancestry's GEDCOM only points at pictures, so the files themselves are not in it. Pictures that are web links come across as links. For the files, save them from each person's gallery on Ancestry and attach them here. Exports that do include the pictures (a .zip from MyHeritage, for example) bring them in when you press Add.": "<1>Ata ma pepa.</1> O le GEDCOM a Ancestry e na o le faasino i ata, o le mea lea e leai ni faila i totonu. O ata o soʻoga i luga o le initaneti e sau e pei o soʻoga. Mo faila, teu mai le faleata a tagata taʻitasi i Ancestry ma faʻapipiʻi iinei. O mea e aumai e aofia ai ata (se .zip mai MyHeritage, mo se faataitaiga) e aumai pe a e oomi Faaopoopo.",
+ "<1>Source citations.</1> Citations in the file (the record title, page, repository and your notes) come across as sources on the right fact, such as a birth or a marriage. Ancestry's own record hints and links stay on Ancestry.": "<1>Faamatalaga o punavai.</1> O faamatalaga i le faila (le ulutala o le faamaumauga, itulau, fale teu ma au faamatalaga) e sau e pei o punavai i le mea tonu, e pei o se fanau po o se faaipoipoga. O fautuaga ma soʻoga a Ancestry e tumau i Ancestry.",
+ "Only as links. A GEDCOM file points at pictures but does not hold them, so save the photos from Ancestry and attach them to each person here. Sources, notes and life events do come across.": "Na o soʻoga. E faasino le faila GEDCOM i ata ae le taofia, o lea teu mai ata i Ancestry ma faʻapipiʻi i tagata taʻitasi iinei. O punavai, faamatalaga ma mea na tutupu i le olaga e sau."
 }

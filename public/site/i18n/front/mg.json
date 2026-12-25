@@ -581,5 +581,8 @@
  "East Asia": "Azia Atsinanana",
  "Africa": "Afrika",
  "Americas": "Amerika",
- "Other": "Hafa"
+ "Other": "Hafa",
+ "<1>Photos and documents.</1> Ancestry's GEDCOM only points at pictures, so the files themselves are not in it. Pictures that are web links come across as links. For the files, save them from each person's gallery on Ancestry and attach them here. Exports that do include the pictures (a .zip from MyHeritage, for example) bring them in when you press Add.": "<1>Sary sy antontan-taratasy.</1> Ny GEDCOM an’i Ancestry dia manondro ireo sary fotsiny, ka tsy ao anatiny ny rakitra mihitsy. Ireo sary rohy tranonkala dia tonga ho rohy. Ho an’ny rakitra, tehirizo avy amin’ny galeria isaky ny olona ao amin’i Ancestry ireo ary ampio eto. Ireo fanondranana misy sary (ohatra ny .zip avy amin’i MyHeritage) dia mampiditra azy ireo rehefa tsindrianao ny Ampio.",
+ "<1>Source citations.</1> Citations in the file (the record title, page, repository and your notes) come across as sources on the right fact, such as a birth or a marriage. Ancestry's own record hints and links stay on Ancestry.": "<1>Loharano voatonona.</1> Ireo voatonona ao amin’ny rakitra (lohatenin’ny firaketana, pejy, toeram-pitahirizana ary ny naotinao) dia tonga ho loharano amin’ny zava-misy marina, toy ny fahaterahana na fanambadiana. Ny soso-kevitra sy rohy firaketana an’i Ancestry mihitsy dia mijanona ao amin’i Ancestry.",
+ "Only as links. A GEDCOM file points at pictures but does not hold them, so save the photos from Ancestry and attach them to each person here. Sources, notes and life events do come across.": "Ho rohy fotsiny. Ny rakitra GEDCOM dia manondro ireo sary nefa tsy mitazona azy, ka tehirizo avy amin’i Ancestry ny sary ary ampio amin’ny olona tsirairay eto. Tonga ihany ny loharano, naoty ary fisehoan-javatra eo amin’ny fiainana."
 }

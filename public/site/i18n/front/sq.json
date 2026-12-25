@@ -581,5 +581,8 @@
  "Other": "Të tjera",
  "South Asia": "Azia Jugore",
  "Southeast Asia and Pacific": "Azia Juglindore dhe Paqësori",
- "Your language": "Gjuha jote"
+ "Your language": "Gjuha jote",
+ "<1>Photos and documents.</1> Ancestry's GEDCOM only points at pictures, so the files themselves are not in it. Pictures that are web links come across as links. For the files, save them from each person's gallery on Ancestry and attach them here. Exports that do include the pictures (a .zip from MyHeritage, for example) bring them in when you press Add.": "<1>Foto dhe dokumente.</1> GEDCOM i Ancestry vetëm tregon drejt fotove, ndaj skedarët vetë nuk janë brenda. Fotot që janë lidhje në internet vijnë si lidhje. Për skedarët, ruaji nga galeria e çdo personi në Ancestry dhe bashkëngjiti këtu. Eksportet që i përfshijnë fotot (p.sh. një .zip nga MyHeritage) i sjellin kur shtyp Shto.",
+ "<1>Source citations.</1> Citations in the file (the record title, page, repository and your notes) come across as sources on the right fact, such as a birth or a marriage. Ancestry's own record hints and links stay on Ancestry.": "<1>Citimet e burimeve.</1> Citimet në skedar (titulli i regjistrimit, faqja, arkivi dhe shënimet e tua) vijnë si burime te fakti i duhur, si një lindje ose një martesë. Sugjerimet dhe lidhjet e vetë Ancestry mbeten në Ancestry.",
+ "Only as links. A GEDCOM file points at pictures but does not hold them, so save the photos from Ancestry and attach them to each person here. Sources, notes and life events do come across.": "Vetëm si lidhje. Një skedar GEDCOM tregon drejt fotove, por nuk i përmban. Ruaji fotot nga Ancestry dhe bashkëngjiti te çdo person këtu. Burimet, shënimet dhe ngjarjet e jetës vijnë."
 }

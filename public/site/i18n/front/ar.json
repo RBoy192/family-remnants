@@ -581,5 +581,8 @@
  "East Asia": "شرق آسيا",
  "Africa": "أفريقيا",
  "Americas": "الأمريكتان",
- "Other": "أخرى"
+ "Other": "أخرى",
+ "<1>Photos and documents.</1> Ancestry's GEDCOM only points at pictures, so the files themselves are not in it. Pictures that are web links come across as links. For the files, save them from each person's gallery on Ancestry and attach them here. Exports that do include the pictures (a .zip from MyHeritage, for example) bring them in when you press Add.": "<1>الصور والمستندات.</1> ملف GEDCOM من Ancestry يشير إلى الصور فقط، لذا فالملفات نفسها ليست فيه. الصور التي هي روابط ويب تأتي كروابط. أما الملفات، فاحفظها من معرض كل شخص على Ancestry وأرفقها هنا. الملفات المصدَّرة التي تتضمن الصور (مثل ملف .zip من MyHeritage) تُدخلها عند الضغط على «إضافة».",
+ "<1>Source citations.</1> Citations in the file (the record title, page, repository and your notes) come across as sources on the right fact, such as a birth or a marriage. Ancestry's own record hints and links stay on Ancestry.": "<1>مراجع المصادر.</1> المراجع الموجودة في الملف (عنوان السجل والصفحة والمستودع وملاحظاتك) تأتي كمصادر على الواقعة الصحيحة، مثل الميلاد أو الزواج. أما تلميحات السجلات وروابط Ancestry نفسها فتبقى على Ancestry.",
+ "Only as links. A GEDCOM file points at pictures but does not hold them, so save the photos from Ancestry and attach them to each person here. Sources, notes and life events do come across.": "كروابط فقط. ملف GEDCOM يشير إلى الصور لكنه لا يحتويها، لذا احفظ الصور من Ancestry وأرفقها بكل شخص هنا. أما المصادر والملاحظات وأحداث الحياة فتأتي فعلًا."
 }

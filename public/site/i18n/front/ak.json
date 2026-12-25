@@ -581,5 +581,8 @@
  "East Asia": "Apuei Asia",
  "Africa": "Afrika",
  "Americas": "Amerika",
- "Other": "Foforo"
+ "Other": "Foforo",
+ "<1>Photos and documents.</1> Ancestry's GEDCOM only points at pictures, so the files themselves are not in it. Pictures that are web links come across as links. For the files, save them from each person's gallery on Ancestry and attach them here. Exports that do include the pictures (a .zip from MyHeritage, for example) bring them in when you press Add.": "<1>Mfonini ne nkrataa.</1> Ancestry GEDCOM kyerɛ mfonini no baabi nko ara, enti faele no ankasa nni mu. Mfonini a ɛyɛ web links no ba sɛ links. Ma faele no, kora wɔn firi onipa biara mfonini kuw wɔ Ancestry so na fa hyɛ ha. Nneɛma a efi ɔkwan foforo so a ɛfa mfonini ho (te sɛ .zip a efi MyHeritage) de wɔn ba bere a wotiatia Fa ka ho so.",
+ "<1>Source citations.</1> Citations in the file (the record title, page, repository and your notes) come across as sources on the right fact, such as a birth or a marriage. Ancestry's own record hints and links stay on Ancestry.": "<1>Ahyɛaseɛ nkyerɛwee.</1> Nkyerɛwee a ɛwɔ faele no mu (nkyerɛwee no ti, kratafa, beaeɛ a wɔkora ne w'ankasa nsɛm) ba sɛ ahyɛaseɛ wɔ nsɛm a ɛfata so, te sɛ awoɔ anaa awareɛ. Ancestry deɛ ne nkyerɛwee nkyerɛkyerɛ ne links gyina Ancestry so.",
+ "Only as links. A GEDCOM file points at pictures but does not hold them, so save the photos from Ancestry and attach them to each person here. Sources, notes and life events do come across.": "Links nko ara. GEDCOM faele kyerɛ mfonini baabi nanso ɛnkora wɔn, enti kora mfonini no firi Ancestry na fa hyɛ onipa biara ho wɔ ha. Ahyɛaseɛ, nsɛm ne nkwa mu nsɛm de ba."
 }

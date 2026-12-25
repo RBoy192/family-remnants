@@ -581,5 +581,8 @@
  "East Asia": "Asia Botjhabela",
  "Africa": "Afrika",
  "Americas": "Amerika",
- "Other": "Tse ding"
+ "Other": "Tse ding",
+ "<1>Photos and documents.</1> Ancestry's GEDCOM only points at pictures, so the files themselves are not in it. Pictures that are web links come across as links. For the files, save them from each person's gallery on Ancestry and attach them here. Exports that do include the pictures (a .zip from MyHeritage, for example) bring them in when you press Add.": "<1>Lifoto le litokomane.</1> GEDCOM ea Ancestry e supa litšoantšo feela, kahoo lifaele ka bolona ha li ho eona. Litšoantšo tse leng likhokahano tsa webo li tla e le likhokahano. Bakeng sa lifaele, li boloke ho tsoa ho gallery ea motho ka mong ho Ancestry ebe u li kenya mona. Lintho tse romelloang kantle tse kenyelletsang litšoantšo (mohlala .zip ho tsoa ho MyHeritage) li li tlisa ha u tobetsa Eketsa.",
+ "<1>Source citations.</1> Citations in the file (the record title, page, repository and your notes) come across as sources on the right fact, such as a birth or a marriage. Ancestry's own record hints and links stay on Ancestry.": "<1>Litšupiso tsa mohloli.</1> Litšupiso faeleng (sehlooho sa rekoto, leqephe, polokelo le lintlha tsa hau) li tla e le mehloli ho taba e nepahetseng, joaloka tsoalo kapa lenyalo. Likhopolo tsa rekoto le likhokahano tsa Ancestry ka bolona li lula ho Ancestry.",
+ "Only as links. A GEDCOM file points at pictures but does not hold them, so save the photos from Ancestry and attach them to each person here. Sources, notes and life events do come across.": "Ke likhokahano feela. Faele ea GEDCOM e supa lifoto empa ha e li tshware, kahoo boloka lifoto ho tsoa ho Ancestry ebe u li kenya ho motho ka mong mona. Mehloli, lintlha le liketsahalo tsa bophelo li a tla."
 }

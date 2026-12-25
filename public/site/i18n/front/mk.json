@@ -581,5 +581,8 @@
  "Other": "Друго",
  "South Asia": "Јужна Азија",
  "Southeast Asia and Pacific": "Југоисточна Азија и Пацифик",
- "Your language": "Твојот јазик"
+ "Your language": "Твојот јазик",
+ "<1>Photos and documents.</1> Ancestry's GEDCOM only points at pictures, so the files themselves are not in it. Pictures that are web links come across as links. For the files, save them from each person's gallery on Ancestry and attach them here. Exports that do include the pictures (a .zip from MyHeritage, for example) bring them in when you press Add.": "<1>Фотографии и документи.</1> GEDCOM од Ancestry само упатува на слики, па самите датотеки не се во него. Сликите што се веб-врски се префрлаат како врски. За датотеките, зачувај ги од галеријата на секое лице на Ancestry и закачи ги тука. Извозите што ги вклучуваат сликите (на пример .zip од MyHeritage) ги внесуваат кога ќе притиснеш Додај.",
+ "<1>Source citations.</1> Citations in the file (the record title, page, repository and your notes) come across as sources on the right fact, such as a birth or a marriage. Ancestry's own record hints and links stay on Ancestry.": "<1>Извори.</1> Наводите во датотеката (насловот на записот, страницата, архивата и твоите белешки) се префрлаат како извори на вистинскиот факт, како раѓање или брак. Сопствените совети за записи и врски на Ancestry остануваат на Ancestry.",
+ "Only as links. A GEDCOM file points at pictures but does not hold them, so save the photos from Ancestry and attach them to each person here. Sources, notes and life events do come across.": "Само како врски. GEDCOM датотеката упатува на сликите, но не ги содржи, па зачувај ги фотографиите од Ancestry и закачи ги на секое лице тука. Изворите, белешките и животните настани се префрлаат."
 }

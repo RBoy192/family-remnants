@@ -581,5 +581,8 @@
  "East Asia": "ምብራቕ እስያ",
  "Africa": "ኣፍሪቃ",
  "Americas": "ኣመሪካ",
- "Other": "ካልእ"
+ "Other": "ካልእ",
+ "<1>Photos and documents.</1> Ancestry's GEDCOM only points at pictures, so the files themselves are not in it. Pictures that are web links come across as links. For the files, save them from each person's gallery on Ancestry and attach them here. Exports that do include the pictures (a .zip from MyHeritage, for example) bring them in when you press Add.": "<1>ስእልታትን ሰነዳትን።</1> ናይ Ancestry GEDCOM ናብ ስእልታት ጥራይ የመልክት፣ ስለዚ እቲ ፋይላት ኣብኡ የለዉን። ከም መርበብ ሊንክ ዘለዉ ስእልታት ከም ሊንክ ይመጹ። ንፋይላት፣ ካብ ጋለሪ ነፍሲ ወከፍ ሰብ ኣብ Ancestry ዓቅብዎም፣ ድሕሪኡ ኣብዚ ኣተሓሕዝዎም። ስእልታት ዘጠቓለሉ ኤክስፖርት (ከም .zip ካብ MyHeritage) ወስኽ ምስ ትጠውቕ የእትዎም።",
+ "<1>Source citations.</1> Citations in the file (the record title, page, repository and your notes) come across as sources on the right fact, such as a birth or a marriage. Ancestry's own record hints and links stay on Ancestry.": "<1>ምንጭታት ጠቕሲ።</1> እቲ ኣብ ፋይል ዘሎ ጠቕሲ (ሽም መዝገብ፣ ገጽ፣ ቦታ ምዕቃብን ናትካ ሕታማትን) ከም ምንጭታት ኣብ ትኽክለኛ ሓቂ፣ ከም ልደት ወይ መርዓ ይመጽእ። ናይ Ancestry ናይ ርእሱ ምልክታት መዝገብን ሊንክታትን ኣብ Ancestry ይተርፉ።",
+ "Only as links. A GEDCOM file points at pictures but does not hold them, so save the photos from Ancestry and attach them to each person here. Sources, notes and life events do come across.": "ከም ሊንክ ጥራይ። እቲ GEDCOM ፋይል ናብ ስእልታት የመልክት እንተኾነ ኣይሕዞምን፣ ስለዚ ስእልታት ካብ Ancestry ዓቅብ ኣብዚ ኣብ ነፍሲ ወከፍ ሰብ ኣተሓሕዞም። ምንጭታት፣ ሕታማትን ፍጻሜታት ህይወትን ግን ይመጹ።"
 }

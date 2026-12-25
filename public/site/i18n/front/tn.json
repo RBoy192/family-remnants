@@ -581,5 +581,8 @@
  "East Asia": "Asia Botlhaba",
  "Africa": "Aferika",
  "Americas": "Amerika",
- "Other": "Tse dingwe"
+ "Other": "Tse dingwe",
+ "<1>Photos and documents.</1> Ancestry's GEDCOM only points at pictures, so the files themselves are not in it. Pictures that are web links come across as links. For the files, save them from each person's gallery on Ancestry and attach them here. Exports that do include the pictures (a .zip from MyHeritage, for example) bring them in when you press Add.": "<1>Ditshwantsho le ditokomane.</1> GEDCOM ya Ancestry e supa fela ditshwantsho, ka jalo difaele ka botsone ga di mo go yone. Ditshwantsho tse e leng dikopanyo tsa web di tla e le dikopanyo. Go bona difaele, di boloke mo galeding ya motho mongwe le mongwe kwa Ancestry mme o di tsenye fa. Dithomelo tse di kwadileng ditshwantsho (sekai, .zip go tswa kwa MyHeritage) di di tsenya fa o gatelela Okeletsa.",
+ "<1>Source citations.</1> Citations in the file (the record title, page, repository and your notes) come across as sources on the right fact, such as a birth or a marriage. Ancestry's own record hints and links stay on Ancestry.": "<1>Dikopo tsa metswedi.</1> Dikopo tse di mo faeleng (setlhogo sa rekoto, tsebe, lefelo la go boloka le dikakgelo tsa gago) di tla e le metswedi mo boammaaruring jo bo siameng, jaaka matsalo kana lenyalo. Dikaelo tsa direkoto le dikopanyo tsa Ancestry ka bosone di sala kwa Ancestry.",
+ "Only as links. A GEDCOM file points at pictures but does not hold them, so save the photos from Ancestry and attach them to each person here. Sources, notes and life events do come across.": "Ka dikopanyo fela. Faele ya GEDCOM e supa ditshwantsho mme ga e di tshwere, ka jalo boloka ditshwantsho kwa Ancestry mme o di tsenye mo go motho mongwe le mongwe fa. Metswedi, dinopolo le ditiragalo tsa botshelo tsone di a tla."
 }

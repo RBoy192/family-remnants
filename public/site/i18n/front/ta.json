@@ -581,5 +581,8 @@
  "East Asia": "கிழக்காசியா",
  "Africa": "ஆப்பிரிக்கா",
  "Americas": "அமெரிக்காக்கள்",
- "Other": "மற்றவை"
+ "Other": "மற்றவை",
+ "<1>Photos and documents.</1> Ancestry's GEDCOM only points at pictures, so the files themselves are not in it. Pictures that are web links come across as links. For the files, save them from each person's gallery on Ancestry and attach them here. Exports that do include the pictures (a .zip from MyHeritage, for example) bring them in when you press Add.": "<1>புகைப்படங்களும் ஆவணங்களும்.</1> Ancestry-யின் GEDCOM படங்களை நோக்கிக் குறிப்பிடுவதுடன் சரி, எனவே கோப்புகள் அதில் இருக்காது. இணையத் தொடர்புகளாக உள்ள படங்கள் இணைப்புகளாக வரும். கோப்புகளுக்கு, Ancestry-யில் ஒவ்வொருவரின் தொகுப்பிலிருந்து சேமித்து இங்கே இணைக்கவும். படங்களையும் உள்ளடக்கிய ஏற்றுமதிகள் (எ.கா. MyHeritage-இன் .zip) சேர் அழுத்தும்போது அவற்றைக் கொண்டுவரும்.",
+ "<1>Source citations.</1> Citations in the file (the record title, page, repository and your notes) come across as sources on the right fact, such as a birth or a marriage. Ancestry's own record hints and links stay on Ancestry.": "<1>மூல மேற்கோள்கள்.</1> கோப்பில் உள்ள மேற்கோள்கள் (பதிவின் தலைப்பு, பக்கம், களஞ்சியம், உங்கள் குறிப்புகள்) பிறப்பு அல்லது திருமணம் போன்ற சரியான தகவலில் மூலங்களாக வரும். Ancestry-யின் சொந்தப் பதிவுக் குறிப்புகளும் இணைப்புகளும் Ancestry-யிலேயே இருக்கும்.",
+ "Only as links. A GEDCOM file points at pictures but does not hold them, so save the photos from Ancestry and attach them to each person here. Sources, notes and life events do come across.": "இணைப்புகளாக மட்டுமே. GEDCOM கோப்பு படங்களைச் சுட்டிக்காட்டுமே தவிர வைத்திருக்காது, எனவே Ancestry-யிலிருந்து புகைப்படங்களைச் சேமித்து இங்கே ஒவ்வொரு நபருக்கும் இணைக்கவும். மூலங்கள், குறிப்புகள், வாழ்க்கை நிகழ்வுகள் வரும்."
 }

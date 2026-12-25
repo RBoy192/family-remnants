@@ -581,5 +581,8 @@
  "East Asia": "Asi bu Penku",
  "Africa": "Afrik",
  "Americas": "Amerig",
- "Other": "Yeneen"
+ "Other": "Yeneen",
+ "<1>Photos and documents.</1> Ancestry's GEDCOM only points at pictures, so the files themselves are not in it. Pictures that are web links come across as links. For the files, save them from each person's gallery on Ancestry and attach them here. Exports that do include the pictures (a .zip from MyHeritage, for example) bring them in when you press Add.": "<1>Nataal ak dokimaa.</1> GEDCOM bu Ancestry dafay won nataal yi rekk, kon fayil yi ci seen bopp nekkuñu ca. Nataal yi di lëkkalekaayu web dinañu dikk ni lëkkalekaay. Ngir fayil yi, denc leen ci galeri bu nit ku nekk ci Ancestry te takk leen fii. Yi ñuy génne ak nataal yi (ab .zip bu MyHeritage, misaal) dinañu leen indi bu ngay fël Yokk.",
+ "<1>Source citations.</1> Citations in the file (the record title, page, repository and your notes) come across as sources on the right fact, such as a birth or a marriage. Ancestry's own record hints and links stay on Ancestry.": "<1>Cër yu bokk.</1> Cër yi ci fayil bi (turu dosiye bi, xët mi, bérëb bi ñuy denc ak sa bind yi) dinañu dikk ni cëru ci xibaar bi ñu war, ni juddu walla séy. Ndigal ak lëkkalekaay yu Ancestry ci seen bopp dinañu des ci Ancestry.",
+ "Only as links. A GEDCOM file points at pictures but does not hold them, so save the photos from Ancestry and attach them to each person here. Sources, notes and life events do come across.": "Ni lëkkalekaay rekk. Fayilu GEDCOM dafay won nataal yi te du leen denc, kon denc nataal yi ci Ancestry te takk leen ci nit ku nekk fii. Cër yi, bind yi ak mbiri dundu dinañu dikk."
 }

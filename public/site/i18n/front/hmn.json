@@ -581,5 +581,8 @@
  "East Asia": "Sab Hnub Tuaj Es Xias",
  "Africa": "Africa",
  "Americas": "Asmeskas",
- "Other": "Lwm yam"
+ "Other": "Lwm yam",
+ "<1>Photos and documents.</1> Ancestry's GEDCOM only points at pictures, so the files themselves are not in it. Pictures that are web links come across as links. For the files, save them from each person's gallery on Ancestry and attach them here. Exports that do include the pictures (a .zip from MyHeritage, for example) bring them in when you press Add.": "<1>Cov duab thiab cov ntaub ntawv.</1> Ancestry GEDCOM tsuas taw tes rau cov duab, yog li cov ntawv nws tus kheej tsis nyob hauv. Cov duab uas yog web link tuaj ua link. Rau cov ntawv, cia lawv los ntawm txhua tus neeg lub tsev khaws duab ntawm Ancestry thiab txuas rau ntawm no. Cov export uas muaj cov duab (xws li .zip los ntawm MyHeritage) coj lawv tuaj thaum koj nias Ntxiv.",
+ "<1>Source citations.</1> Citations in the file (the record title, page, repository and your notes) come across as sources on the right fact, such as a birth or a marriage. Ancestry's own record hints and links stay on Ancestry.": "<1>Cov lus hais txog chaw los.</1> Cov lus hais hauv cov ntaub ntawv (lub npe ntawv sau, nplooj, qhov chaw khaws thiab koj cov ntawv sau) tuaj ua cov chaw los ntawm qhov tseeb raug, xws li kev yug los yog kev sib yuav. Ancestry tus kheej cov lus qhia thiab cov link ntawv sau tseem nyob ntawm Ancestry.",
+ "Only as links. A GEDCOM file points at pictures but does not hold them, so save the photos from Ancestry and attach them to each person here. Sources, notes and life events do come across.": "Tsuas yog ua link. Ib daim ntawv GEDCOM taw tes rau cov duab tab sis tsis khaws lawv, yog li cia cov duab los ntawm Ancestry thiab txuas rau txhua tus neeg ntawm no. Cov chaw los, cov ntawv sau thiab cov xwm txheej hauv lub neej tuaj."
 }

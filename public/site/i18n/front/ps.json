@@ -581,5 +581,8 @@
  "East Asia": "ختیځه اسیا",
  "Africa": "افریقا",
  "Americas": "امریکاوې",
- "Other": "نور"
+ "Other": "نور",
+ "<1>Photos and documents.</1> Ancestry's GEDCOM only points at pictures, so the files themselves are not in it. Pictures that are web links come across as links. For the files, save them from each person's gallery on Ancestry and attach them here. Exports that do include the pictures (a .zip from MyHeritage, for example) bring them in when you press Add.": "<1>عکسونه او اسناد.</1> د Ancestry GEDCOM یوازې عکسونو ته اشاره کوي، نو پخپله فایلونه پکې نشته. هغه عکسونه چې ویب لینکونه دي د لینکونو په توګه راځي. د فایلونو لپاره یې د Ancestry د هر کس له ګالرۍ خوندي کړئ او دلته یې ورګډ کړئ. هغه صادرات چې عکسونه لري (د بېلګې په توګه د MyHeritage .zip) کله چې اضافه کړئ کېکاږئ راولي.",
+ "<1>Source citations.</1> Citations in the file (the record title, page, repository and your notes) come across as sources on the right fact, such as a birth or a marriage. Ancestry's own record hints and links stay on Ancestry.": "<1>د سرچینو حوالې.</1> په فایل کې حوالې (د ثبت سرلیک، پاڼه، ذخیره او ستاسو یادښتونه) په سمه پېښه لکه زېږون یا واده کې د سرچینو په توګه راځي. د Ancestry خپل د ثبت اشارې او لینکونه په Ancestry کې پاتې کېږي.",
+ "Only as links. A GEDCOM file points at pictures but does not hold them, so save the photos from Ancestry and attach them to each person here. Sources, notes and life events do come across.": "یوازې د لینکونو په توګه. د GEDCOM فایل عکسونو ته اشاره کوي خو نه یې لري، نو عکسونه له Ancestry څخه خوندي کړئ او دلته یې هر کس سره ورګډ کړئ. سرچینې، یادښتونه او د ژوند پېښې راځي."
 }

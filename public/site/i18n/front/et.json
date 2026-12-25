@@ -581,5 +581,8 @@
  "Other": "Muu",
  "South Asia": "Lõuna-Aasia",
  "Southeast Asia and Pacific": "Kagu-Aasia ja Vaikse ookeani piirkond",
- "Your language": "Sinu keel"
+ "Your language": "Sinu keel",
+ "<1>Photos and documents.</1> Ancestry's GEDCOM only points at pictures, so the files themselves are not in it. Pictures that are web links come across as links. For the files, save them from each person's gallery on Ancestry and attach them here. Exports that do include the pictures (a .zip from MyHeritage, for example) bring them in when you press Add.": "<1>Fotod ja dokumendid.</1> Ancestry GEDCOM viitab piltidele vaid, nii et failid ise pole selles sees. Pildid, mis on veebilingid, tulevad üle linkidena. Failide jaoks salvesta need Ancestrys iga inimese galeriist ja lisa siia. Ekspordid, mis pilte sisaldavad (näiteks MyHeritage'i .zip), toovad need kaasa, kui vajutad Lisa.",
+ "<1>Source citations.</1> Citations in the file (the record title, page, repository and your notes) come across as sources on the right fact, such as a birth or a marriage. Ancestry's own record hints and links stay on Ancestry.": "<1>Allikaviited.</1> Failis olevad viited (kirje pealkiri, lehekülg, hoidla ja sinu märkmed) tulevad üle allikatena õige fakti juurde, näiteks sünni või abielu juurde. Ancestry enda kirjevihjed ja lingid jäävad Ancestrysse.",
+ "Only as links. A GEDCOM file points at pictures but does not hold them, so save the photos from Ancestry and attach them to each person here. Sources, notes and life events do come across.": "Ainult linkidena. GEDCOM-fail viitab fotodele, kuid ei sisalda neid, nii et salvesta fotod Ancestrys ja lisa need siin iga inimese juurde. Allikad, märkmed ja elusündmused tulevad üle."
 }

@@ -581,5 +581,8 @@
  "East Asia": "East Asia",
  "Africa": "Africa",
  "Americas": "Americas",
- "Other": "Other"
+ "Other": "Other",
+ "<1>Photos and documents.</1> Ancestry's GEDCOM only points at pictures, so the files themselves are not in it. Pictures that are web links come across as links. For the files, save them from each person's gallery on Ancestry and attach them here. Exports that do include the pictures (a .zip from MyHeritage, for example) bring them in when you press Add.": "<1>Ta'anga ha kuatiañe'ẽ.</1> Pe GEDCOM Ancestrygua ohechauka añoite umi ta'anga, upévare umi marandurenda ndaipórikuri. Umi ta'anga oĩva web juajuha ramo oúta juajuha ramo. Umi marandurendarã, eñongatu peteĩteĩ tapicha galería-gui Ancestry-pe ha embojuaju ápe. Umi ñemondo oguerekóva ta'anga (peteĩ .zip MyHeritage-gua, techapyrãrã) ogueru reipoko vove Embojuaju.",
+ "<1>Source citations.</1> Citations in the file (the record title, page, repository and your notes) come across as sources on the right fact, such as a birth or a marriage. Ancestry's own record hints and links stay on Ancestry.": "<1>Ypykuéra jehaipyre.</1> Umi jehaipyre marandurendápe (kuatiañe'ẽ téra, kuatia, ñeñongatuha ha ne notas) oúta ypykuéra ramo mba'e ojehúvape, ha'eháicha heñói térã menda. Umi ñemoñe'ẽ ha juajuha Ancestry-pegua opyta Ancestry-pe.",
+ "Only as links. A GEDCOM file points at pictures but does not hold them, so save the photos from Ancestry and attach them to each person here. Sources, notes and life events do come across.": "Juajuha ramo añoite. Peteĩ marandurenda GEDCOM ohechauka umi ta'anga ha nomoĩri, upévare eñongatu umi ta'anga Ancestry-gui ha embojuaju peteĩteĩ tapichápe ápe. Umi ypykuéra, notas ha tekove rembiasakue oúta."
 }

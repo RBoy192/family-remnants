@@ -581,5 +581,8 @@
  "East Asia": "Aziya y'Iburasirazuba",
  "Africa": "Afurika",
  "Americas": "Amerika",
- "Other": "Ibindi"
+ "Other": "Ibindi",
+ "<1>Photos and documents.</1> Ancestry's GEDCOM only points at pictures, so the files themselves are not in it. Pictures that are web links come across as links. For the files, save them from each person's gallery on Ancestry and attach them here. Exports that do include the pictures (a .zip from MyHeritage, for example) bring them in when you press Add.": "<1>Amafoto n'inyandiko.</1> GEDCOM ya Ancestry yerekeza gusa ku mashusho, ku buryo dosiye ubwazo zitarimo. Amashusho ari imirongo ya interineti yinjira nk'imirongo. Ku bijyanye na dosiye, zibike uzikuye mu nzu y'amafoto ya buri muntu kuri Ancestry hanyuma uzomekeho hano. Ibyoherezwa birimo amashusho (nka .zip iva kuri MyHeritage) bizana amashusho iyo ukanze Ongeraho.",
+ "<1>Source citations.</1> Citations in the file (the record title, page, repository and your notes) come across as sources on the right fact, such as a birth or a marriage. Ancestry's own record hints and links stay on Ancestry.": "<1>Aho amakuru yavuye.</1> Aho amakuru yavuye muri dosiye (umutwe w'inyandiko, urupapuro, ububiko n'inyandiko zawe) byinjira nk'inkomoko ku kintu gikwiye, nk'ivuka cyangwa ishyingirwa. Ibyifuzo n'imirongo bya Ancestry ubwayo bisigara kuri Ancestry.",
+ "Only as links. A GEDCOM file points at pictures but does not hold them, so save the photos from Ancestry and attach them to each person here. Sources, notes and life events do come across.": "Ni imirongo gusa. Dosiye ya GEDCOM yerekeza ku mafoto ariko ntiyayafite, bityo bika amafoto uyakuye kuri Ancestry hanyuma uyomeke kuri buri muntu hano. Inkomoko, inyandiko n'ibyabaye mu buzima byo byinjira."
 }

@@ -581,5 +581,8 @@
  "Other": "Kita",
  "South Asia": "Pietų Azija",
  "Southeast Asia and Pacific": "Pietryčių Azija ir Ramusis vandenynas",
- "Your language": "Jūsų kalba"
+ "Your language": "Jūsų kalba",
+ "<1>Photos and documents.</1> Ancestry's GEDCOM only points at pictures, so the files themselves are not in it. Pictures that are web links come across as links. For the files, save them from each person's gallery on Ancestry and attach them here. Exports that do include the pictures (a .zip from MyHeritage, for example) bring them in when you press Add.": "<1>Nuotraukos ir dokumentai.</1> Ancestry GEDCOM tik nurodo paveikslėlius, todėl pačių failų jame nėra. Paveikslėliai, kurie yra interneto nuorodos, perkeliami kaip nuorodos. Failus išsaugok iš kiekvieno asmens galerijos Ancestry ir pridėk juos čia. Eksportai, į kuriuos paveikslėliai įtraukti (pavyzdžiui, .zip iš MyHeritage), juos perkelia paspaudus „Pridėti“.",
+ "<1>Source citations.</1> Citations in the file (the record title, page, repository and your notes) come across as sources on the right fact, such as a birth or a marriage. Ancestry's own record hints and links stay on Ancestry.": "<1>Šaltinių nuorodos.</1> Faile esančios citatos (įrašo pavadinimas, puslapis, saugykla ir tavo pastabos) perkeliamos kaip šaltiniai prie tinkamo fakto, pavyzdžiui, gimimo ar santuokos. Ancestry pačios įrašų užuominos ir nuorodos lieka Ancestry.",
+ "Only as links. A GEDCOM file points at pictures but does not hold them, so save the photos from Ancestry and attach them to each person here. Sources, notes and life events do come across.": "Tik kaip nuorodos. GEDCOM failas nurodo nuotraukas, bet jų nelaiko, todėl išsaugok nuotraukas iš Ancestry ir pridėk jas prie kiekvieno asmens čia. Šaltiniai, pastabos ir gyvenimo įvykiai perkeliami."
 }

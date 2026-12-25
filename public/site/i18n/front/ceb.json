@@ -581,5 +581,8 @@
  "East Asia": "Sidlakang Asya",
  "Africa": "Africa",
  "Americas": "Amerika",
- "Other": "Uban pa"
+ "Other": "Uban pa",
+ "<1>Photos and documents.</1> Ancestry's GEDCOM only points at pictures, so the files themselves are not in it. Pictures that are web links come across as links. For the files, save them from each person's gallery on Ancestry and attach them here. Exports that do include the pictures (a .zip from MyHeritage, for example) bring them in when you press Add.": "<1>Mga litrato ug dokumento.</1> Ang GEDCOM sa Ancestry nagtudlo ra sa mga hulagway, mao nga wala ang mga file mismo niini. Ang mga hulagway nga web link moabot isip mga link. Alang sa mga file, i-save kini gikan sa gallery sa matag tawo sa Ancestry ug ilakip dinhi. Ang mga export nga naay mga hulagway (sama sa .zip gikan sa MyHeritage) madala kini kung pindota nimo ang Idugang.",
+ "<1>Source citations.</1> Citations in the file (the record title, page, repository and your notes) come across as sources on the right fact, such as a birth or a marriage. Ancestry's own record hints and links stay on Ancestry.": "<1>Mga citation sa tinubdan.</1> Ang mga citation sa file (ang titulo sa rekord, panid, repositoryo ug imong mga nota) moabot isip mga tinubdan sa saktong hitabo, sama sa pagkatawo o kasal. Ang record hint ug link sa Ancestry nagpabilin sa Ancestry.",
+ "Only as links. A GEDCOM file points at pictures but does not hold them, so save the photos from Ancestry and attach them to each person here. Sources, notes and life events do come across.": "Isip mga link lang. Ang GEDCOM file nagtudlo sa mga litrato apan wala kini gihuptan, mao nga i-save ang mga litrato gikan sa Ancestry ug ilakip sa matag tawo dinhi. Ang mga tinubdan, nota ug panghitabo sa kinabuhi moabot gyud."
 }

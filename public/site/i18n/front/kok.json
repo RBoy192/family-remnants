@@ -581,5 +581,8 @@
  "East Asia": "पूर्व आशिया",
  "Africa": "आफ्रिका",
  "Americas": "अमेरिका",
- "Other": "हेर"
+ "Other": "हेर",
+ "<1>Photos and documents.</1> Ancestry's GEDCOM only points at pictures, so the files themselves are not in it. Pictures that are web links come across as links. For the files, save them from each person's gallery on Ancestry and attach them here. Exports that do include the pictures (a .zip from MyHeritage, for example) bring them in when you press Add.": "<1>फोटो आनी दस्तावेज.</1> Ancestry चो GEDCOM फकत चित्रांक सुचयता, म्हूण फायली तातूंत आसनात. वेब लिंका जाल्ली चित्रां लिंका सारकी येतात. फायली खातीर, Ancestry चेर दरेकाच्या गॅलरींतल्यान तीं सांबाळात आनी हांगा जोडात. चित्रां आशिल्ले एक्सपोर्ट (दाखल्या खातीर MyHeritage चो .zip) तुमी जोडात दाबटकच तीं हाडटात.",
+ "<1>Source citations.</1> Citations in the file (the record title, page, repository and your notes) come across as sources on the right fact, such as a birth or a marriage. Ancestry's own record hints and links stay on Ancestry.": "<1>स्रोत उल्लेख.</1> फायलींतले उल्लेख (नोंदीचें शिरपेंव, पान, भांडार आनी तुमचीं टिपणां) जल्म वा लग्ना सारख्या फावो त्या घटनेचेर स्रोत म्हूण येतात. Ancestry चे सुचोवणे आनी लिंका Ancestry चेर उरतात.",
+ "Only as links. A GEDCOM file points at pictures but does not hold them, so save the photos from Ancestry and attach them to each person here. Sources, notes and life events do come across.": "फकत लिंकांच्या रुपान. GEDCOM फायल चित्रांक सुचयता पूण तीं धरना, म्हूण Ancestry वयल्यान फोटो सांबाळात आनी हांगा दरेका मनशा कडेन जोडात. स्रोत, टिपणां आनी जिवितांतले प्रसंग येतात."
 }

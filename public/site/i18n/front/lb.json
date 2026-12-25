@@ -581,5 +581,8 @@
  "Other": "Anerer",
  "South Asia": "Südasien",
  "Southeast Asia and Pacific": "Südostasien a Pazifik",
- "Your language": "Deng Sprooch"
+ "Your language": "Deng Sprooch",
+ "<1>Photos and documents.</1> Ancestry's GEDCOM only points at pictures, so the files themselves are not in it. Pictures that are web links come across as links. For the files, save them from each person's gallery on Ancestry and attach them here. Exports that do include the pictures (a .zip from MyHeritage, for example) bring them in when you press Add.": "<1>Fotoen an Dokumenter.</1> Dem Ancestry säi GEDCOM weist just op Biller, d'Dateie selwer sinn also net dran. Biller, déi Weblinke sinn, komme als Linke mat. Fir d'Dateien späicher se aus der Galerie vun all Persoun op Ancestry a füügt se hei bäi. Exporter, déi d'Biller dobäi hunn (z. B. eng .zip vu MyHeritage), bréngen se mat, wann s du op Derbäisetzen dréckss.",
+ "<1>Source citations.</1> Citations in the file (the record title, page, repository and your notes) come across as sources on the right fact, such as a birth or a marriage. Ancestry's own record hints and links stay on Ancestry.": "<1>Quellenangaben.</1> Zitater an der Datei (den Titel vum Eintrag, d'Säit, d'Archiv an deng Notizen) kommen als Quellen beim richtege Fait mat, zum Beispill bei enger Gebuert oder enger Hochzäit. Dem Ancestry seng eegen Eintragshiweiser a Linke bleiwen op Ancestry.",
+ "Only as links. A GEDCOM file points at pictures but does not hold them, so save the photos from Ancestry and attach them to each person here. Sources, notes and life events do come across.": "Just als Linken. Eng GEDCOM-Datei weist op Biller, huet se awer net, also späicher d'Fotoen vun Ancestry a füügt se hei bei all Persoun bäi. Quellen, Notizen a Liewensevenementer komme mat."
 }

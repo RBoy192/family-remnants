@@ -581,5 +581,8 @@
  "Other": "Andre",
  "South Asia": "Sør-Asia",
  "Southeast Asia and Pacific": "Sørøst-Asia og Stillehavsregionen",
- "Your language": "Språket ditt"
+ "Your language": "Språket ditt",
+ "<1>Photos and documents.</1> Ancestry's GEDCOM only points at pictures, so the files themselves are not in it. Pictures that are web links come across as links. For the files, save them from each person's gallery on Ancestry and attach them here. Exports that do include the pictures (a .zip from MyHeritage, for example) bring them in when you press Add.": "<1>Bilder og dokumenter.</1> GEDCOM-filen fra Ancestry peker bare på bilder, så selve filene er ikke med. Bilder som er nettlenker, kommer med som lenker. For filene må du lagre dem fra hver persons galleri på Ancestry og legge dem ved her. Eksporter som inneholder bildene (for eksempel en .zip fra MyHeritage), henter dem inn når du trykker Legg til.",
+ "<1>Source citations.</1> Citations in the file (the record title, page, repository and your notes) come across as sources on the right fact, such as a birth or a marriage. Ancestry's own record hints and links stay on Ancestry.": "<1>Kildehenvisninger.</1> Kildehenvisninger i filen (postens tittel, side, arkiv og notatene dine) kommer med som kilder på riktig opplysning, for eksempel en fødsel eller et ekteskap. Ancestrys egne posttips og lenker blir på Ancestry.",
+ "Only as links. A GEDCOM file points at pictures but does not hold them, so save the photos from Ancestry and attach them to each person here. Sources, notes and life events do come across.": "Bare som lenker. En GEDCOM-fil peker på bilder, men inneholder dem ikke, så lagre bildene fra Ancestry og legg dem ved hver person her. Kilder, notater og livshendelser kommer derimot med."
 }

@@ -581,5 +581,8 @@
  "Other": "Oħrajn",
  "South Asia": "Asja t'Isfel",
  "Southeast Asia and Pacific": "Asja tax-Xlokk u l-Paċifiku",
- "Your language": "Ilsienek"
+ "Your language": "Ilsienek",
+ "<1>Photos and documents.</1> Ancestry's GEDCOM only points at pictures, so the files themselves are not in it. Pictures that are web links come across as links. For the files, save them from each person's gallery on Ancestry and attach them here. Exports that do include the pictures (a .zip from MyHeritage, for example) bring them in when you press Add.": "<1>Ritratti u dokumenti.</1> Il-GEDCOM ta' Ancestry jindika biss lejn ritratti, allura l-fajls infushom mhumiex fih. Ritratti li huma links tal-web jidħlu bħala links. Għall-fajls, salvahom mill-gallerija ta' kull persuna fuq Ancestry u waħħalhom hawn. Esportazzjonijiet li jinkludu r-ritratti (.zip minn MyHeritage, pereżempju) idaħħluhom meta tagħfas Żid.",
+ "<1>Source citations.</1> Citations in the file (the record title, page, repository and your notes) come across as sources on the right fact, such as a birth or a marriage. Ancestry's own record hints and links stay on Ancestry.": "<1>Ċitazzjonijiet tas-sorsi.</1> Iċ-ċitazzjonijiet fil-fajl (it-titlu tar-rekord, il-paġna, ir-repożitorju u n-noti tiegħek) jidhru bħala sorsi fuq il-fatt it-tajjeb, bħal twelid jew żwieġ. Is-suġġerimenti u l-links tar-rekords ta' Ancestry nnifishom jibqgħu fuq Ancestry.",
+ "Only as links. A GEDCOM file points at pictures but does not hold them, so save the photos from Ancestry and attach them to each person here. Sources, notes and life events do come across.": "Biss bħala links. Fajl GEDCOM jindika lejn ritratti iżda ma jżommhomx, allura salva r-ritratti minn Ancestry u waħħalhom ma' kull persuna hawn. Is-sorsi, in-noti u l-avvenimenti tal-ħajja jidħlu."
 }

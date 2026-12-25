@@ -581,5 +581,8 @@
  "East Asia": "Asia Tokalau",
  "Africa": "Aferika",
  "Americas": "Amerika",
- "Other": "Tale eso"
+ "Other": "Tale eso",
+ "<1>Photos and documents.</1> Ancestry's GEDCOM only points at pictures, so the files themselves are not in it. Pictures that are web links come across as links. For the files, save them from each person's gallery on Ancestry and attach them here. Exports that do include the pictures (a .zip from MyHeritage, for example) bring them in when you press Add.": "<1>Iyaloyalo kei na ivola.</1> Na GEDCOM ni Ancestry e vakaraitaka ga na iyaloyalo, e sega ni tiko kina na faila. Na iyaloyalo e isema ni wepi e lako mai me isema. Me baleta na faila, maroroya mai na kalatari ni tamata yadua ena Ancestry ka vakacuruma e ke. Na vakauta e kau tiko kei na iyaloyalo (e dua na .zip mai na MyHeritage, me ivakaraitaki) e kauti ira mai ke ni o kiliki Vakacuruma.",
+ "<1>Source citations.</1> Citations in the file (the record title, page, repository and your notes) come across as sources on the right fact, such as a birth or a marriage. Ancestry's own record hints and links stay on Ancestry.": "<1>Ivurevure e vakaitavi.</1> Na ivurevure ena faila (na ulutaga ni ivola, na tabana, na vale ni maroroi kei na nomu ivakananumi) e lako mai me ivurevure ena ka dina, me vaka na sucu se na vakamau. Na ivakasala kei na isema ni ivola ni Ancestry e tu ga ena Ancestry.",
+ "Only as links. A GEDCOM file points at pictures but does not hold them, so save the photos from Ancestry and attach them to each person here. Sources, notes and life events do come across.": "Me isema ga. E vakaraitaka na faila GEDCOM na iyaloyalo ia e sega ni taurivaka, ka maroroya na iyaloyalo mai na Ancestry ka vakacuruma vei ira yadua na tamata e ke. Na ivurevure, ivakananumi kei na ka e yaco ena bula e lako mai."
 }

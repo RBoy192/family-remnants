@@ -581,5 +581,8 @@
  "Africa": "အာဖရိက",
  "Americas": "အမေရိကတိုက်များ",
  "Other": "အခြား",
- "Your language": "သင့်ဘာသာစကား"
+ "Your language": "သင့်ဘာသာစကား",
+ "<1>Photos and documents.</1> Ancestry's GEDCOM only points at pictures, so the files themselves are not in it. Pictures that are web links come across as links. For the files, save them from each person's gallery on Ancestry and attach them here. Exports that do include the pictures (a .zip from MyHeritage, for example) bring them in when you press Add.": "<1>ဓာတ်ပုံများနှင့် စာရွက်စာတမ်းများ။</1> Ancestry ၏ GEDCOM သည် ပုံများကို ညွှန်ပြရုံသာဖြစ်သဖြင့် ဖိုင်များ ကိုယ်တိုင် မပါပါ။ ဝက်ဘ်လင့်ခ်ဖြစ်သော ပုံများကို လင့်ခ်အဖြစ် ယူဆောင်လာပါသည်။ ဖိုင်များအတွက် Ancestry ရှိ လူတစ်ဦးစီ၏ ပြခန်းမှ သိမ်းပြီး ဤနေရာတွင် ပူးတွဲပါ။ ပုံများပါဝင်သည့် တင်ပို့မှုများ (ဥပမာ MyHeritage မှ .zip) ကို ထည့်ရန်နှိပ်သည့်အခါ ယူဆောင်လာပါမည်။",
+ "<1>Source citations.</1> Citations in the file (the record title, page, repository and your notes) come across as sources on the right fact, such as a birth or a marriage. Ancestry's own record hints and links stay on Ancestry.": "<1>အရင်းအမြစ်ကိုးကားချက်များ။</1> ဖိုင်ထဲရှိ ကိုးကားချက်များ (မှတ်တမ်းခေါင်းစဉ်၊ စာမျက်နှာ၊ သိမ်းဆည်းရာနေရာနှင့် သင့်မှတ်စုများ) ကို မွေးဖွားခြင်း သို့မဟုတ် လက်ထပ်ခြင်းကဲ့သို့ မှန်ကန်သော အချက်အလက်ပေါ်တွင် အရင်းအမြစ်အဖြစ် ယူဆောင်လာပါသည်။ Ancestry ၏ ကိုယ်ပိုင်မှတ်တမ်းအကြံပြုချက်များနှင့် လင့်ခ်များသည် Ancestry တွင်သာ ကျန်ရစ်ပါသည်။",
+ "Only as links. A GEDCOM file points at pictures but does not hold them, so save the photos from Ancestry and attach them to each person here. Sources, notes and life events do come across.": "လင့်ခ်အဖြစ်သာ။ GEDCOM ဖိုင်သည် ပုံများကို ညွှန်ပြသော်လည်း မကိုင်ဆောင်ထားသဖြင့် Ancestry မှ ဓာတ်ပုံများကို သိမ်းပြီး ဤနေရာရှိ လူတစ်ဦးစီတွင် ပူးတွဲပါ။ အရင်းအမြစ်များ၊ မှတ်စုများနှင့် ဘဝဖြစ်ရပ်များမူ ပါလာပါသည်။"
 }

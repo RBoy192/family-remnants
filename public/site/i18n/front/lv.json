@@ -581,5 +581,8 @@
  "Other": "Citas",
  "South Asia": "Dienvidāzija",
  "Southeast Asia and Pacific": "Dienvidaustrumāzija un Klusā okeāna reģions",
- "Your language": "Tava valoda"
+ "Your language": "Tava valoda",
+ "<1>Photos and documents.</1> Ancestry's GEDCOM only points at pictures, so the files themselves are not in it. Pictures that are web links come across as links. For the files, save them from each person's gallery on Ancestry and attach them here. Exports that do include the pictures (a .zip from MyHeritage, for example) bring them in when you press Add.": "<1>Foto un dokumenti.</1> Ancestry GEDCOM tikai norāda uz attēliem, tāpēc pašu failu tajā nav. Attēli, kas ir tīmekļa saites, tiek pārnesti kā saites. Failus saglabā no katra cilvēka galerijas Ancestry un pievieno tos šeit. Eksporti, kuros attēli ir iekļauti (piemēram, .zip no MyHeritage), tos ieved, kad nospied Pievienot.",
+ "<1>Source citations.</1> Citations in the file (the record title, page, repository and your notes) come across as sources on the right fact, such as a birth or a marriage. Ancestry's own record hints and links stay on Ancestry.": "<1>Avotu atsauces.</1> Atsauces failā (ieraksta nosaukums, lapa, krātuve un tavas piezīmes) tiek pārnestas kā avoti pie pareizā fakta, piemēram, dzimšanas vai laulības. Ancestry paša ierakstu mājieni un saites paliek Ancestry.",
+ "Only as links. A GEDCOM file points at pictures but does not hold them, so save the photos from Ancestry and attach them to each person here. Sources, notes and life events do come across.": "Tikai kā saites. GEDCOM fails norāda uz attēliem, bet tos neglabā, tāpēc saglabā foto no Ancestry un pievieno tos katram cilvēkam šeit. Avoti, piezīmes un dzīves notikumi tiek pārnesti."
 }

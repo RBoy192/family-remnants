@@ -581,5 +581,8 @@
  "East Asia": "East Asia",
  "Africa": "Africa",
  "Americas": "Americas",
- "Other": "Other"
+ "Other": "Other",
+ "<1>Photos and documents.</1> Ancestry's GEDCOM only points at pictures, so the files themselves are not in it. Pictures that are web links come across as links. For the files, save them from each person's gallery on Ancestry and attach them here. Exports that do include the pictures (a .zip from MyHeritage, for example) bring them in when you press Add.": "<1>Foto dem an dokyument dem.</1> Ancestry GEDCOM jos point at piksha dem, so di fail dem nuh inna it. Piksha dem we a web link kom ova as link dem. Fi di fail dem, siev dem from each pesn gyalri pon Ancestry an atach dem yah. Ekspuot dem we inkluud di piksha dem (a .zip from MyHeritage, fi eksampl) bring dem in wen yu pres Ad.",
+ "<1>Source citations.</1> Citations in the file (the record title, page, repository and your notes) come across as sources on the right fact, such as a birth or a marriage. Ancestry's own record hints and links stay on Ancestry.": "<1>Sours sitieshan dem.</1> Sitieshan dem inna di fail (di rekaad taitl, piej, ripozitri an yu nuot dem) kom ova as sours dem pon di rait fakt, laik a bort or a marij. Ancestry own rekaad hint dem an link dem stay pon Ancestry.",
+ "Only as links. A GEDCOM file points at pictures but does not hold them, so save the photos from Ancestry and attach them to each person here. Sources, notes and life events do come across.": "Onggl as link dem. A GEDCOM fail point at piksha dem but nuh hol dem, so siev di foto dem from Ancestry an atach dem to each pesn yah. Sours dem, nuot dem an laif ivent dem du kom ova."
 }

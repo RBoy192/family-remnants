@@ -581,5 +581,8 @@
  "East Asia": "東アジア",
  "Africa": "アフリカ",
  "Americas": "アメリカ",
- "Other": "その他"
+ "Other": "その他",
+ "<1>Photos and documents.</1> Ancestry's GEDCOM only points at pictures, so the files themselves are not in it. Pictures that are web links come across as links. For the files, save them from each person's gallery on Ancestry and attach them here. Exports that do include the pictures (a .zip from MyHeritage, for example) bring them in when you press Add.": "<1>写真と書類。</1>AncestryのGEDCOMは画像の場所を示すだけで、ファイル自体は含まれません。ウェブリンクになっている画像はリンクとして取り込まれます。ファイルは、Ancestryで各人物のギャラリーから保存して、ここに添付してください。MyHeritageの.zipのように画像を含むエクスポートは、「追加」を押すと一緒に取り込まれます。",
+ "<1>Source citations.</1> Citations in the file (the record title, page, repository and your notes) come across as sources on the right fact, such as a birth or a marriage. Ancestry's own record hints and links stay on Ancestry.": "<1>出典の引用。</1>ファイル内の引用（記録のタイトル、ページ、所蔵機関、あなたのメモ）は、出生や結婚など該当する事実の出典として取り込まれます。Ancestry独自の記録ヒントやリンクはAncestryに残ります。",
+ "Only as links. A GEDCOM file points at pictures but does not hold them, so save the photos from Ancestry and attach them to each person here. Sources, notes and life events do come across.": "リンクとしてのみです。GEDCOMファイルは写真の場所を示すだけで、写真自体は含まれません。Ancestryから写真を保存して、ここで各人物に添付してください。出典、メモ、人生の出来事は取り込まれます。"
 }

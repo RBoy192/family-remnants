@@ -581,5 +581,8 @@
  "East Asia": "East Asia",
  "Africa": "Africa",
  "Americas": "America",
- "Other": "Zina"
+ "Other": "Zina",
+ "<1>Photos and documents.</1> Ancestry's GEDCOM only points at pictures, so the files themselves are not in it. Pictures that are web links come across as links. For the files, save them from each person's gallery on Ancestry and attach them here. Exports that do include the pictures (a .zip from MyHeritage, for example) bring them in when you press Add.": "<1>Zithunzi ndi zikalata.</1> GEDCOM ya Ancestry imangosonyeza zithunzi, kotero mafayilo okha sali mmenemo. Zithunzi zomwe ndi maulalo a pa intaneti zimabwera ngati maulalo. Pa mafayilo, asungeni kuchokera mu gallery ya munthu aliyense pa Ancestry ndi kuwalumikiza apa. Zotumizidwa zomwe zili ndi zithunzi (monga .zip yochokera ku MyHeritage) zimazibweretsa mukadina Onjezani.",
+ "<1>Source citations.</1> Citations in the file (the record title, page, repository and your notes) come across as sources on the right fact, such as a birth or a marriage. Ancestry's own record hints and links stay on Ancestry.": "<1>Magwero a zolembedwa.</1> Zolembedwa zomwe zili mu fayilo (mutu wa zolemba, tsamba, malo osungira ndi zolemba zanu) zimabwera ngati magwero pa chochitika choyenera, monga kubadwa kapena ukwati. Malangizo a zolemba ndi maulalo a Ancestry amakhalabe pa Ancestry.",
+ "Only as links. A GEDCOM file points at pictures but does not hold them, so save the photos from Ancestry and attach them to each person here. Sources, notes and life events do come across.": "Monga maulalo okha. Fayilo ya GEDCOM imasonyeza zithunzi koma siizisunga, choncho sungani zithunzi kuchokera ku Ancestry ndi kuzilumikiza kwa munthu aliyense apa. Magwero, zolemba ndi zochitika za moyo zimabwera."
 }

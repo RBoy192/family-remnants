@@ -581,5 +581,8 @@
  "East Asia": "Azia ya Ebende",
  "Africa": "Afrika",
  "Americas": "Amerika",
- "Other": "Mosusu"
+ "Other": "Mosusu",
+ "<1>Photos and documents.</1> Ancestry's GEDCOM only points at pictures, so the files themselves are not in it. Pictures that are web links come across as links. For the files, save them from each person's gallery on Ancestry and attach them here. Exports that do include the pictures (a .zip from MyHeritage, for example) bring them in when you press Add.": "<1>Bafoto mpe mikanda.</1> GEDCOM ya Ancestry emonisi kaka bafoto, boye fichier moko te ezali na kati. Bafoto oyo ezali bilien ya internet ekoyaka lokola bilien. Mpo na fichier, bomba yango na galeri ya moto na moto na Ancestry mpe batia yango awa. Exportation oyo ezali na bafoto (ndakisa .zip ya MyHeritage) ekomema yango soki ofini Bakisa.",
+ "<1>Source citations.</1> Citations in the file (the record title, page, repository and your notes) come across as sources on the right fact, such as a birth or a marriage. Ancestry's own record hints and links stay on Ancestry.": "<1>Maziba ya bansango.</1> Bansango na kati ya fichier (kombo ya mokanda, lokasa, esika ya kobomba mpe makomi na yo) ekoyaka lokola maziba na likambo oyo ebongi, lokola mbotama to libala. Bilembo mpe bilien ya Ancestry moko ekotikala na Ancestry.",
+ "Only as links. A GEDCOM file points at pictures but does not hold them, so save the photos from Ancestry and attach them to each person here. Sources, notes and life events do come across.": "Kaka lokola bilien. Fichier ya GEDCOM emonisi bafoto kasi ebombaka yango te, boye bomba bafoto na Ancestry mpe tia yango na moto na moto awa. Maziba, makomi mpe makambo ya bomoi ekoyaka."
 }

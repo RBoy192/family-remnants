@@ -581,5 +581,8 @@
  "East Asia": "Oost-Azië",
  "Africa": "Afrika",
  "Americas": "Amerika",
- "Other": "Overige"
+ "Other": "Overige",
+ "<1>Photos and documents.</1> Ancestry's GEDCOM only points at pictures, so the files themselves are not in it. Pictures that are web links come across as links. For the files, save them from each person's gallery on Ancestry and attach them here. Exports that do include the pictures (a .zip from MyHeritage, for example) bring them in when you press Add.": "<1>Foto’s en documenten.</1> De GEDCOM van Ancestry verwijst alleen naar afbeeldingen, dus de bestanden zelf zitten er niet in. Afbeeldingen die weblinks zijn, komen mee als links. Voor de bestanden sla je ze op vanuit de galerij van elke persoon op Ancestry en voeg je ze hier toe. Exports die de afbeeldingen wel bevatten (bijvoorbeeld een .zip van MyHeritage) halen ze binnen als je op Toevoegen drukt.",
+ "<1>Source citations.</1> Citations in the file (the record title, page, repository and your notes) come across as sources on the right fact, such as a birth or a marriage. Ancestry's own record hints and links stay on Ancestry.": "<1>Bronvermeldingen.</1> Bronvermeldingen in het bestand (de titel van het document, de pagina, de bewaarplaats en je notities) komen mee als bronnen bij het juiste feit, zoals een geboorte of een huwelijk. De eigen recordtips en links van Ancestry blijven op Ancestry.",
+ "Only as links. A GEDCOM file points at pictures but does not hold them, so save the photos from Ancestry and attach them to each person here. Sources, notes and life events do come across.": "Alleen als links. Een GEDCOM-bestand verwijst naar afbeeldingen maar bevat ze niet, dus sla de foto’s op vanuit Ancestry en voeg ze hier toe aan elke persoon. Bronnen, notities en levensgebeurtenissen komen wel mee."
 }
