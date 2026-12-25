@@ -1,9 +1,15 @@
 {
-  "build": 1072,
+  "build": 1073,
   "url": "https://familyremnants.com/download",
   "notes": "Pictures now show when you are logged in, right-click a person to Add a file, an update bar at the top, new colour themes, and the Mac app",
-  "at": "2026-12-25T12:05:06Z",
+  "at": "2026-12-25T16:21:46Z",
   "log": [
+    {
+      "build": 1073,
+      "changes": [
+        "Pictures now show when you are logged in, right-click a person to Add a file, an update bar at the top, new colour themes, and the Mac app"
+      ]
+    },
     {
       "build": 1072,
       "changes": [
