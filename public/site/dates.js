@@ -30,7 +30,7 @@
   ];
   var BY = {}; CALS.forEach(function (c) { BY[c.k] = c; });
   var esc = F.esc;
-  function picked() { try { var a = JSON.parse(localStorage.getItem(LS) || "[]"); return Array.isArray(a) ? a.filter(function (k) { return BY[k]; }) : []; } catch (e) { return []; } }
+  function picked() { try { var raw = localStorage.getItem(LS); if (raw === null) return document.documentElement.lang === "ar" ? ["hijri"] : []; var a = JSON.parse(raw || "[]"); return Array.isArray(a) ? a.filter(function (k) { return BY[k]; }) : []; } catch (e) { return []; } }
   function setPicked(a) { try { localStorage.setItem(LS, JSON.stringify(a)); } catch (e) {} }
   function lang() { var l = (window.__i18n && window.__i18n.lang) || "en"; return { "zh-Hant-HK": "zh-Hant-HK", "pa-Arab": "pa-Arab-PK", pcm: "en", tl: "fil" }[l] || l; }
   function isEn() { return /^en/.test(lang()); }
