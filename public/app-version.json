@@ -1,9 +1,39 @@
 {
-  "build": 1069,
+  "build": 1071,
   "url": "https://familyremnants.com/download",
   "notes": "Pictures now show when you are logged in, right-click a person to Add a file, an update bar at the top, new colour themes, and the Mac app",
-  "at": "2026-12-24T12:19:11Z",
+  "at": "2026-12-25T03:20:15Z",
   "log": [
+    {
+      "build": 1071,
+      "changes": [
+        "Arabic family book and reports, plus the Shajara lineage scroll",
+        "Android build: retry npm install on damaged downloads",
+        "Arabic-first: Arabic default, Hijri first, Arabic name parts and search, family words by dialect",
+        "Import keeps photos, sources, notes and life events",
+        "Make Research notes a Plus feature",
+        "Show 'yrs ago' under GEN labels on view links",
+        "Ladder chart: circa year above every column on both sides",
+        "Make the Ring and Starburst Plus previews look like their real charts",
+        "Redraw Timeline Plus preview to match the real Timeline page",
+        "Fix Plus preview illustration text spilling off the page",
+        "Slide animation for Explore, Review and Share menu sections",
+        "Explain the difference between Comments and Requests",
+        "Round the 'yrs ago' under each GEN label to the nearest 5 years",
+        "Language picker: pin as many extra languages as you like",
+        "Language picker: collapsible regions and a Reset button",
+        "Left menu: add icons to Review and Share headings and make each heading one word",
+        "Move \"More to explore\" items into the Explore section of the left menu",
+        "Keep chosen language pinned under Your language",
+        "Restore Visibility panel labels from before PR #243",
+        "Easy mode: fix overlapping tree pills",
+        "Remove Home, open on the family tree, fold left-menu sections",
+        "Make COPY_NAMES_INTO_TREE tolerant of spaces and true/yes/on",
+        "Stop treating the tree id \"family\" as special",
+        "Add one Add person button and Undo after more changes",
+        "Add getting-started checklist card for new trees"
+      ]
+    },
     {
       "build": 1069,
       "changes": [
