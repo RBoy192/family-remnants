@@ -597,7 +597,6 @@
  "GitHub<1>Code and app builds</1>": "GitHub<1>ཨང་རྟགས་དང་མཉེན་ཆས་བཟོ་བསྐྲུན།</1>",
  "Holds the site's code": "དྲ་ཚིགས་ཀྱི་ཨང་རྟགས་སྲུང་བརྕེད།",
  "Builds the downloadable apps": "ཕབ་ལེན་ཐུབ་པའི་མཉེན་ཆས་བཟོ།",
- "Nothing from your account or trees.": "ཁྱེད་ཀྱི་ཐོ་ཚན་དང་ཚོ་མའི་ཤིང་ལས་ཅི་ཡང་མིན།",
  "Cloudflare DNS<1>Email check at sign-up</1>": "Cloudflare DNS<1>ཐོ་འགོད་སྐབས་ཀྱི་གློག་ཀླད་ཞིབ་བཤེར།</1>",
  "Checks if an email's domain can receive mail": "གློག་འཕྲིན་གྱི་ཁྱབ་ཁོངས་ལ་ཡིག་ཆ་ཐོབ་ཐུབ་མིན་ཞིབ་བཤེར།",
  "Turns away fake sign-ups": "རྫུན་མའི་ཐོ་འགོད་དགག་པ།",
@@ -634,5 +633,6 @@
  "Short, plain guides to building and sharing your family tree.": "ཁྱིམ་ཚང་ཤིང་རིས་བཟོ་བ་དང་མཉམ་སྤྱོད་ཀྱི་ལམ་སྟོན་ཐུང་ངུ་འཇམ་པོ།",
  "What we keep, who can see it, and how to remove it.": "ང་ཚོས་ཅི་ཉར། སུས་མཐོང་ཐུབ། ཇི་ལྟར་སུབ།",
  "The few outside services we use, and what each one can see.": "ང་ཚོས་སྤྱོད་པའི་ཕྱི་ཡི་ཞབས་ཞུ་ཉུང་ཤས་དང་རེ་རེས་ཅི་མཐོང་ཐུབ།",
- "The simple rules for using Family Remnants.": "Family Remnants བེད་སྤྱོད་ཀྱི་སྒྲིག་གཞི་འཇམ་པོ།"
+ "The simple rules for using Family Remnants.": "Family Remnants བེད་སྤྱོད་ཀྱི་སྒྲིག་གཞི་འཇམ་པོ།",
+ "Nothing.": "ཅི་ཡང་མེད།"
 }

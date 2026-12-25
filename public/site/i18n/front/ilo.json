@@ -597,7 +597,6 @@
  "GitHub<1>Code and app builds</1>": "GitHub<1>Code ken pannakaaramid dagiti app</1>",
  "Holds the site's code": "Mangtaginayon iti code ti site",
  "Builds the downloadable apps": "Mangaramid kadagiti app a mabalin a ma-download",
- "Nothing from your account or trees.": "Awan manipud iti accountmo wenno dagiti kayo.",
  "Cloudflare DNS<1>Email check at sign-up</1>": "Cloudflare DNS<1>Panangsukimat ti email no agrehistro</1>",
  "Checks if an email's domain can receive mail": "Sukimatenna no makaawat ti domain ti email iti mail",
  "Turns away fake sign-ups": "Tabbaawanna dagiti ulbod a rehistro",
@@ -634,5 +633,6 @@
  "Short, plain guides to building and sharing your family tree.": "Ababa ken simple a giya iti panagaramid ken panangibinglay iti kayo ti pamiliam.",
  "What we keep, who can see it, and how to remove it.": "Ti idulin mi, siasino ti makakita, ken kasano ti mangikkat iti dayta.",
  "The few outside services we use, and what each one can see.": "Dagiti sumagmamano a ruar a serbisio nga usaren mi, ken ti makita ti tunggal maysa.",
- "The simple rules for using Family Remnants.": "Dagiti simple a pagannurotan iti panagusar iti Family Remnants."
+ "The simple rules for using Family Remnants.": "Dagiti simple a pagannurotan iti panagusar iti Family Remnants.",
+ "Nothing.": "Awan."
 }

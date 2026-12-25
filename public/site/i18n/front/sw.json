@@ -597,7 +597,6 @@
  "GitHub<1>Code and app builds</1>": "GitHub<1>Msimbo na ujenzi wa programu</1>",
  "Holds the site's code": "Inahifadhi msimbo wa tovuti",
  "Builds the downloadable apps": "Inajenga programu zinazopakuliwa",
- "Nothing from your account or trees.": "Hakuna kitu kutoka kwenye akaunti yako au miti yako.",
  "Cloudflare DNS<1>Email check at sign-up</1>": "Cloudflare DNS<1>Ukaguzi wa barua pepe wakati wa kujisajili</1>",
  "Checks if an email's domain can receive mail": "Inakagua kama kikoa cha barua pepe kinaweza kupokea barua",
  "Turns away fake sign-ups": "Inazuia usajili wa uongo",
@@ -634,5 +633,6 @@
  "Short, plain guides to building and sharing your family tree.": "Miongozo mifupi na rahisi ya kujenga na kushiriki mti wa familia yako.",
  "What we keep, who can see it, and how to remove it.": "Tunachohifadhi, nani anaweza kukiona, na jinsi ya kukiondoa.",
  "The few outside services we use, and what each one can see.": "Huduma chache za nje tunazotumia, na kile ambacho kila moja inaweza kuona.",
- "The simple rules for using Family Remnants.": "Sheria rahisi za kutumia Family Remnants."
+ "The simple rules for using Family Remnants.": "Sheria rahisi za kutumia Family Remnants.",
+ "Nothing.": "Hakuna."
 }

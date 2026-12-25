@@ -597,7 +597,6 @@
  "GitHub<1>Code and app builds</1>": "GitHub<1>Koti kei na tara ni app</1>",
  "Holds the site's code": "Maroroya na koti ni wepsaiti",
  "Builds the downloadable apps": "Tara na app e rawa ni laoteri",
- "Nothing from your account or trees.": "Sega na ka mai nomu akaunti se nomu ulu kau.",
  "Cloudflare DNS<1>Email check at sign-up</1>": "Cloudflare DNS<1>Dikevi ni imeli ena gauna ni lesi</1>",
  "Checks if an email's domain can receive mail": "Dikeva ke rawa ni ciqomi na imeli ena domain ni imeli",
  "Turns away fake sign-ups": "Cagica na lesi dro",
@@ -634,5 +633,6 @@
  "Short, plain guides to building and sharing your family tree.": "Ivakasala vakalekaleka e rawarawa me baleta na cakava kei na tukuna na vunikau ni vuvale.",
  "What we keep, who can see it, and how to remove it.": "Na ka eda maroroya, o cei e rawa ni raica, kei na kena sivitaki.",
  "The few outside services we use, and what each one can see.": "Na veivuke lailai mai tautuba eda vakayagataka, kei na ka e rawa ni raica yadua.",
- "The simple rules for using Family Remnants.": "Na ivakarau rawarawa ni vakayagataki na Family Remnants."
+ "The simple rules for using Family Remnants.": "Na ivakarau rawarawa ni vakayagataki na Family Remnants.",
+ "Nothing.": "Sega."
 }

@@ -597,7 +597,6 @@
  "GitHub<1>Code and app builds</1>": "GitHub<1>Kode no kubaka porogaramu</1>",
  "Holds the site's code": "Ibika kode y'urubuga",
  "Builds the downloadable apps": "Yubaka porogaramu zishobora gukururwa",
- "Nothing from your account or trees.": "Nta kintu na kimwe cyo kuri konti yawe cyangwa ku biti byawe.",
  "Cloudflare DNS<1>Email check at sign-up</1>": "Cloudflare DNS<1>Gusuzuma imeri mu kwiyandikisha</1>",
  "Checks if an email's domain can receive mail": "Isuzuma niba domeni y'imeri ishobora kwakira ubutumwa",
  "Turns away fake sign-ups": "Ihagarika abiyandikisha b'ibinyoma",
@@ -634,5 +633,6 @@
  "Short, plain guides to building and sharing your family tree.": "Ubuyobozi bugufi kandi bworoshye bwo kubaka no gusangiza igiti cy'umuryango wawe.",
  "What we keep, who can see it, and how to remove it.": "Ibyo tubika, ushobora kubibona, n'uko wabikuraho.",
  "The few outside services we use, and what each one can see.": "Serivisi nke zo hanze dukoresha, n'icyo buri imwe ishobora kubona.",
- "The simple rules for using Family Remnants.": "Amategeko yoroshye yo gukoresha Family Remnants."
+ "The simple rules for using Family Remnants.": "Amategeko yoroshye yo gukoresha Family Remnants.",
+ "Nothing.": "Nta na kimwe."
 }

@@ -597,7 +597,6 @@
  "GitHub<1>Code and app builds</1>": "GitHub<1>Koodh iyo dhisidda abka</1>",
  "Holds the site's code": "Wuxuu hayaa koodhka mareegta",
  "Builds the downloadable apps": "Wuxuu dhisaa abka la soo dejisan karo",
- "Nothing from your account or trees.": "Waxba kama arko akoonkaaga ama geedahaaga.",
  "Cloudflare DNS<1>Email check at sign-up</1>": "Cloudflare DNS<1>Hubinta iimaylka markaad isdiiwaangelisid</1>",
  "Checks if an email's domain can receive mail": "Wuxuu hubiyaa in domeynka iimaylku uu helikaro farriimo",
  "Turns away fake sign-ups": "Wuxuu celiyaa isdiiwaangelin been ah",
@@ -634,5 +633,6 @@
  "Short, plain guides to building and sharing your family tree.": "Hagayaal gaagaaban oo cad oo lagu dhisayo lagana wadaagayo geedka qoyskaaga.",
  "What we keep, who can see it, and how to remove it.": "Waxa aan hayno, cidda arki karta, iyo sida loo tirtiro.",
  "The few outside services we use, and what each one can see.": "Adeegyada dibadda ah ee yar ee aan isticmaalno, iyo waxa mid kasta arki karo.",
- "The simple rules for using Family Remnants.": "Xeerarka fudud ee isticmaalka Family Remnants."
+ "The simple rules for using Family Remnants.": "Xeerarka fudud ee isticmaalka Family Remnants.",
+ "Nothing.": "Waxba."
 }

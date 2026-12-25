@@ -597,7 +597,6 @@
  "GitHub<1>Code and app builds</1>": "GitHub<1>Kodigo hinaspa app ruwakuna</1>",
  "Holds the site's code": "Web p'anqap kodigonta waqaychan",
  "Builds the downloadable apps": "Chaskinapaq apps ruwan",
- "Nothing from your account or trees.": "Cuentaykimanta nitaq sach'akunaykimanta mana imapas.",
  "Cloudflare DNS<1>Email check at sign-up</1>": "Cloudflare DNS<1>Email qhaway sutichakuy pachapi</1>",
  "Checks if an email's domain can receive mail": "Emailpa domininmi willakuykunata chaskiyta atinman chayta qhawan",
  "Turns away fake sign-ups": "Llullakuna sutichakuykunata kutichin",
@@ -634,5 +633,6 @@
  "Short, plain guides to building and sharing your family tree.": "Pisi, sut'i pusaqkuna ayllu sach'ayki ruwanaykipaq rakinaykipaqpas.",
  "What we keep, who can see it, and how to remove it.": "Ima waqaychasqanchis, pitaq rikuyta atin, imaynatataq anchuchinki.",
  "The few outside services we use, and what each one can see.": "Pisi hawa llamk'ayniykuna llamk'achisqanchis, sapankanpas ima rikusqan.",
- "The simple rules for using Family Remnants.": "Family Remnants llamk'achinapaq llamp'u kamachikuykuna."
+ "The simple rules for using Family Remnants.": "Family Remnants llamk'achinapaq llamp'u kamachikuykuna.",
+ "Nothing.": "Ima mana."
 }

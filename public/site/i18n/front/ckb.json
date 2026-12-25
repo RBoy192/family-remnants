@@ -597,7 +597,6 @@
  "GitHub<1>Code and app builds</1>": "GitHub<1>کۆد و دروستکردنی ئەپ</1>",
  "Holds the site's code": "کۆدی ماڵپەڕەکە دەپارێزێت",
  "Builds the downloadable apps": "ئەپە داگرتنەکان دروست دەکات",
- "Nothing from your account or trees.": "هیچ شتێک لە هەژمار یان دارەکانت نییە.",
  "Cloudflare DNS<1>Email check at sign-up</1>": "Cloudflare DNS<1>پشکنینی ئیمەیل لە کاتی خۆتۆمارکردن</1>",
  "Checks if an email's domain can receive mail": "دەپشکنێت ئایا دۆمەینی ئیمەیلێک دەتوانێت پۆست وەربگرێت",
  "Turns away fake sign-ups": "خۆتۆمارکردنە ساختەکان ڕەت دەکاتەوە",
@@ -634,5 +633,6 @@
  "Short, plain guides to building and sharing your family tree.": "ڕێنمایی کورت و ساکار بۆ دروستکردن و هاوبەشکردنی داری خێزانەکەت.",
  "What we keep, who can see it, and how to remove it.": "چی دەپارێزین، کێ دەتوانێت ببینێت، و چۆن لایبدرێت.",
  "The few outside services we use, and what each one can see.": "ئەو چەند خزمەتگوزارییە دەرەکییەی بەکاریان دەهێنین، و هەریەکەیان چی دەبینێت.",
- "The simple rules for using Family Remnants.": "یاسا ساکارەکانی بەکارهێنانی Family Remnants."
+ "The simple rules for using Family Remnants.": "یاسا ساکارەکانی بەکارهێنانی Family Remnants.",
+ "Nothing.": "هیچ."
 }

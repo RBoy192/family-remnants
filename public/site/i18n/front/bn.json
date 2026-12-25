@@ -597,7 +597,6 @@
  "GitHub<1>Code and app builds</1>": "GitHub<1>কোড ও অ্যাপ তৈরি</1>",
  "Holds the site's code": "সাইটের কোড রাখে",
  "Builds the downloadable apps": "ডাউনলোডযোগ্য অ্যাপ তৈরি করে",
- "Nothing from your account or trees.": "আপনার অ্যাকাউন্ট বা বংশলতিকা থেকে কিছুই নয়।",
  "Cloudflare DNS<1>Email check at sign-up</1>": "Cloudflare DNS<1>সাইন-আপের সময় ইমেইল যাচাই</1>",
  "Checks if an email's domain can receive mail": "ইমেইলের ডোমেইন মেইল গ্রহণ করতে পারে কি না যাচাই করে",
  "Turns away fake sign-ups": "ভুয়া সাইন-আপ ঠেকায়",
@@ -634,5 +633,6 @@
  "Short, plain guides to building and sharing your family tree.": "আপনার বংশবৃক্ষ গড়া ও শেয়ার করার ছোট, সহজ গাইড।",
  "What we keep, who can see it, and how to remove it.": "আমরা কী রাখি, কারা তা দেখতে পারে, আর কীভাবে তা মুছবেন।",
  "The few outside services we use, and what each one can see.": "আমাদের ব্যবহৃত কয়েকটি বাইরের পরিষেবা, আর প্রতিটি কী দেখতে পারে।",
- "The simple rules for using Family Remnants.": "Family Remnants ব্যবহারের সহজ নিয়মগুলো।"
+ "The simple rules for using Family Remnants.": "Family Remnants ব্যবহারের সহজ নিয়মগুলো।",
+ "Nothing.": "কিছুই না।"
 }

@@ -597,7 +597,6 @@
  "GitHub<1>Code and app builds</1>": "GitHub<1>Κώδικας και δημιουργία εφαρμογών</1>",
  "Holds the site's code": "Φιλοξενεί τον κώδικα του ιστότοπου",
  "Builds the downloadable apps": "Δημιουργεί τις εφαρμογές που μπορείτε να κατεβάσετε",
- "Nothing from your account or trees.": "Τίποτα από τον λογαριασμό ή τα δέντρα σας.",
  "Cloudflare DNS<1>Email check at sign-up</1>": "Cloudflare DNS<1>Έλεγχος email κατά την εγγραφή</1>",
  "Checks if an email's domain can receive mail": "Ελέγχει αν το domain ενός email μπορεί να λάβει αλληλογραφία",
  "Turns away fake sign-ups": "Αποτρέπει τις ψεύτικες εγγραφές",
@@ -634,5 +633,6 @@
  "Short, plain guides to building and sharing your family tree.": "Σύντομοι, απλοί οδηγοί για να φτιάξετε και να μοιραστείτε το οικογενειακό σας δέντρο.",
  "What we keep, who can see it, and how to remove it.": "Τι κρατάμε, ποιος μπορεί να το δει και πώς να το αφαιρέσετε.",
  "The few outside services we use, and what each one can see.": "Οι λίγες εξωτερικές υπηρεσίες που χρησιμοποιούμε και τι μπορεί να δει η καθεμία.",
- "The simple rules for using Family Remnants.": "Οι απλοί κανόνες για τη χρήση του Family Remnants."
+ "The simple rules for using Family Remnants.": "Οι απλοί κανόνες για τη χρήση του Family Remnants.",
+ "Nothing.": "Τίποτα."
 }

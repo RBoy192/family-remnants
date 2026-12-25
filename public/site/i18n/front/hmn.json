@@ -597,7 +597,6 @@
  "GitHub<1>Code and app builds</1>": "GitHub<1>Cov lej thiab tsim cov app</1>",
  "Holds the site's code": "Khaws lub vev xaib cov lej",
  "Builds the downloadable apps": "Tsim cov app rub tau",
- "Nothing from your account or trees.": "Tsis muaj dab tsi los ntawm koj tus account lossis cov ntoo.",
  "Cloudflare DNS<1>Email check at sign-up</1>": "Cloudflare DNS<1>Tshawb xyuas email thaum kos npe</1>",
  "Checks if an email's domain can receive mail": "Tshawb seb email lub domain puas tau txais ntawv",
  "Turns away fake sign-ups": "Tsis kam cov kos npe cuav",
@@ -634,5 +633,6 @@
  "Short, plain guides to building and sharing your family tree.": "Cov qhia luv luv thiab yooj yim rau ua thiab qhia koj tsob ntoo tsev neeg.",
  "What we keep, who can see it, and how to remove it.": "Peb khaws dab tsi, leej twg pom tau, thiab yuav tshem tawm li cas.",
  "The few outside services we use, and what each one can see.": "Cov kev pabcuam sab nraud uas peb siv, thiab txhua yam pom tau dab tsi.",
- "The simple rules for using Family Remnants.": "Cov cai yooj yim rau kev siv Family Remnants."
+ "The simple rules for using Family Remnants.": "Cov cai yooj yim rau kev siv Family Remnants.",
+ "Nothing.": "Tsis muaj dab tsi."
 }

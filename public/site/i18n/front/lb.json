@@ -597,7 +597,6 @@
  "GitHub<1>Code and app builds</1>": "GitHub<1>Code a Bau vun den Apps</1>",
  "Holds the site's code": "Hält de Code vum Site",
  "Builds the downloadable apps": "Baut d'Apps zum Eroflueden",
- "Nothing from your account or trees.": "Näischt vun Ärem Kont oder Äre Beem.",
  "Cloudflare DNS<1>Email check at sign-up</1>": "Cloudflare DNS<1>E-Mail-Kontroll bei der Umeldung</1>",
  "Checks if an email's domain can receive mail": "Kontrolléiert, ob den Domaine vun enger E-Mail Post kann empfänken",
  "Turns away fake sign-ups": "Weist gefälscht Umeldungen of",
@@ -634,5 +633,6 @@
  "Short, plain guides to building and sharing your family tree.": "Kuerz, einfach Guiden fir däi Familljebam opzebauen an ze deelen.",
  "What we keep, who can see it, and how to remove it.": "Wat mir späicheren, wien et gesäit a wéi s du et ewechhëls.",
  "The few outside services we use, and what each one can see.": "Déi puer externe Servicer, déi mir notzen, a wat jiddereen dovunner gesäit.",
- "The simple rules for using Family Remnants.": "Déi einfach Reegelen fir Family Remnants ze notzen."
+ "The simple rules for using Family Remnants.": "Déi einfach Reegelen fir Family Remnants ze notzen.",
+ "Nothing.": "Näischt."
 }

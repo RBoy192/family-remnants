@@ -597,7 +597,6 @@
  "GitHub<1>Code and app builds</1>": "GitHub<1>ኮድን ሕንጻ ኣፕሊኬሽንን</1>",
  "Holds the site's code": "ኮድ ናይ እቲ ሳይት ይሕሉ",
  "Builds the downloadable apps": "ዝወርዱ ኣፕሊኬሽናት የሕንጽ",
- "Nothing from your account or trees.": "ካብ ኣካውንትኩም ወይ ኣእዋምኩም ዝኾነ ነገር የለን።",
  "Cloudflare DNS<1>Email check at sign-up</1>": "Cloudflare DNS<1>ኣብ እዋን ምምዝጋብ ምፍታሽ ኢሜይል</1>",
  "Checks if an email's domain can receive mail": "ዶሜን ናይ ኢሜይል መልእኽቲ ክቕበል ከም ዝኽእል የረጋግጽ",
  "Turns away fake sign-ups": "ሓሶት ምምዝጋባት ይነጽግ",
@@ -634,5 +633,6 @@
  "Short, plain guides to building and sharing your family tree.": "ሓረግ ስድራቤትካ ንምሃናጽን ንምክፋልን ሓጸርቲ፣ ቀሊሎም መምርሒታት።",
  "What we keep, who can see it, and how to remove it.": "እንታይ ከም እንሕዞ፣ መን ከም ዝርእዮ፣ ከመይ ከም እተውጽኦ።",
  "The few outside services we use, and what each one can see.": "እንጥቀሞም ሒደት ደገማዊ ኣገልግሎታት፣ ከምኡውን ነፍሲ ወከፍ እንታይ ከም ትርኢ።",
- "The simple rules for using Family Remnants.": "Family Remnants ንምጥቃም ቀሊሎም ሕግታት።"
+ "The simple rules for using Family Remnants.": "Family Remnants ንምጥቃም ቀሊሎም ሕግታት።",
+ "Nothing.": "ዋላ ሓንቲ።"
 }

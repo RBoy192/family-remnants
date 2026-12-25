@@ -597,7 +597,6 @@
  "GitHub<1>Code and app builds</1>": "GitHub<1>代码与应用构建</1>",
  "Holds the site's code": "保存网站代码",
  "Builds the downloadable apps": "构建可下载的应用",
- "Nothing from your account or trees.": "不会接触您的账户或家谱树中的任何内容。",
  "Cloudflare DNS<1>Email check at sign-up</1>": "Cloudflare DNS<1>注册时检查电子邮件</1>",
  "Checks if an email's domain can receive mail": "检查邮箱域名能否接收邮件",
  "Turns away fake sign-ups": "拒绝虚假注册",
@@ -634,5 +633,6 @@
  "Short, plain guides to building and sharing your family tree.": "简短易懂的指南，教你制作和分享家谱。",
  "What we keep, who can see it, and how to remove it.": "我们保存什么、谁能看到，以及如何删除。",
  "The few outside services we use, and what each one can see.": "我们使用的少数外部服务，以及它们各自能看到什么。",
- "The simple rules for using Family Remnants.": "使用 Family Remnants 的简单规则。"
+ "The simple rules for using Family Remnants.": "使用 Family Remnants 的简单规则。",
+ "Nothing.": "无。"
 }

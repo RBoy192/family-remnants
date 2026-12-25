@@ -597,7 +597,6 @@
  "GitHub<1>Code and app builds</1>": "GitHub<1>Код ба аппын бүтээлт</1>",
  "Holds the site's code": "Сайтын кодыг хадгалдаг",
  "Builds the downloadable apps": "Татаж авах боломжтой аппуудыг бүтээдэг",
- "Nothing from your account or trees.": "Таны бүртгэл эсвэл модноос юу ч байхгүй.",
  "Cloudflare DNS<1>Email check at sign-up</1>": "Cloudflare DNS<1>Бүртгүүлэхэд имэйл шалгах</1>",
  "Checks if an email's domain can receive mail": "Имэйлийн домэйн захидал хүлээн авч чадах эсэхийг шалгадаг",
  "Turns away fake sign-ups": "Хуурамч бүртгэлийг буцаадаг",
@@ -634,5 +633,6 @@
  "Short, plain guides to building and sharing your family tree.": "Гэр бүлийн модоо бүтээж, хуваалцах товч, ойлгомжтой заавар.",
  "What we keep, who can see it, and how to remove it.": "Бид юуг хадгалдаг, хэн харж чадах, хэрхэн устгах талаар.",
  "The few outside services we use, and what each one can see.": "Бидний ашигладаг цөөн хэдэн гадны үйлчилгээ, тус бүр нь юуг харж чадах талаар.",
- "The simple rules for using Family Remnants.": "Family Remnants-ийг ашиглах энгийн дүрэм."
+ "The simple rules for using Family Remnants.": "Family Remnants-ийг ашиглах энгийн дүрэм.",
+ "Nothing.": "Юу ч үгүй."
 }

@@ -597,7 +597,6 @@
  "GitHub<1>Code and app builds</1>": "GitHub<1>Tlahcuilōlli ihuan apps tlachīhualiztli</1>",
  "Holds the site's code": "Quipia in tlahcuilōlli tlen sitio",
  "Builds the downloadable apps": "Quichīhua in apps tlen huel momamaltia",
- "Nothing from your account or trees.": "Ahmo tlen mo cuenta nion mo cuahuitl.",
  "Cloudflare DNS<1>Email check at sign-up</1>": "Cloudflare DNS<1>Correo tlachiyaliztli ihuan motlahcuiloa</1>",
  "Checks if an email's domain can receive mail": "Quitlachiya intla in correo tlanahuatilli huel quicuiz correo",
  "Turns away fake sign-ups": "Quitlāza in ahmo melahuac motlahcuiloliztli",
@@ -634,5 +633,6 @@
  "Short, plain guides to building and sharing your family tree.": "Tlahtolcuiliztli ic tlamachtiliztli tomahuac ahmo ic chicahuac ic tlachihua huan tlamaca motlacamecayo.",
  "What we keep, who can see it, and how to remove it.": "Tlen tipiyah, aquin huelli quitta, huan quenin tlaxoxoa.",
  "The few outside services we use, and what each one can see.": "In ahmo miyac tequitl tlen ixquich ipan tiquitta, huan tlen quitta cecen.",
- "The simple rules for using Family Remnants.": "In tlanahuatilli ic tlapohua Family Remnants."
+ "The simple rules for using Family Remnants.": "In tlanahuatilli ic tlapohua Family Remnants.",
+ "Nothing.": "Ahmo tlen."
 }

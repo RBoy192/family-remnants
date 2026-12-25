@@ -597,7 +597,6 @@
  "GitHub<1>Code and app builds</1>": "GitHub<1>کوډ او د اپ جوړول</1>",
  "Holds the site's code": "د سایټ کوډ ساتي",
  "Builds the downloadable apps": "ډاونلوډ کیدونکي اپونه جوړوي",
- "Nothing from your account or trees.": "ستاسو د حساب یا ونو څخه هیڅ نه.",
  "Cloudflare DNS<1>Email check at sign-up</1>": "Cloudflare DNS<1>د نوم لیکنې پر مهال د بریښنالیک چک</1>",
  "Checks if an email's domain can receive mail": "وګوري چې د بریښنالیک ډومین کولای شي ایمیل ترلاسه کړي که نه",
  "Turns away fake sign-ups": "جعلي نوم لیکنې رد کوي",
@@ -634,5 +633,6 @@
  "Short, plain guides to building and sharing your family tree.": "ستاسو د کورنۍ ونې جوړولو او شریکولو لپاره لنډې او ساده لارښوونې.",
  "What we keep, who can see it, and how to remove it.": "موږ څه ساتو، څوک یې لیدلی شي، او څنګه یې لرې کړئ.",
  "The few outside services we use, and what each one can see.": "هغه څو بهرني خدمتونه چې موږ یې کاروو، او هر یو څه لیدلی شي.",
- "The simple rules for using Family Remnants.": "د Family Remnants د کارولو ساده قاعدې."
+ "The simple rules for using Family Remnants.": "د Family Remnants د کارولو ساده قاعدې.",
+ "Nothing.": "هیڅ."
 }

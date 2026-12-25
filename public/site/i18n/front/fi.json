@@ -597,7 +597,6 @@
  "GitHub<1>Code and app builds</1>": "GitHub<1>Koodi ja sovellusversiot</1>",
  "Holds the site's code": "Säilyttää sivuston koodin",
  "Builds the downloadable apps": "Rakentaa ladattavat sovellukset",
- "Nothing from your account or trees.": "Ei mitään tilistäsi tai sukupuistasi.",
  "Cloudflare DNS<1>Email check at sign-up</1>": "Cloudflare DNS<1>Sähköpostin tarkistus rekisteröitymisessä</1>",
  "Checks if an email's domain can receive mail": "Tarkistaa, voiko sähköpostin verkkotunnus vastaanottaa postia",
  "Turns away fake sign-ups": "Torjuu väärät rekisteröitymiset",
@@ -634,5 +633,6 @@
  "Short, plain guides to building and sharing your family tree.": "Lyhyet, selkeät oppaat sukupuun rakentamiseen ja jakamiseen.",
  "What we keep, who can see it, and how to remove it.": "Mitä säilytämme, kuka sen voi nähdä ja miten sen voi poistaa.",
  "The few outside services we use, and what each one can see.": "Muutamat ulkopuoliset palvelut, joita käytämme, ja mitä kukin niistä näkee.",
- "The simple rules for using Family Remnants.": "Family Remnantsin käytön yksinkertaiset säännöt."
+ "The simple rules for using Family Remnants.": "Family Remnantsin käytön yksinkertaiset säännöt.",
+ "Nothing.": "Ei mitään."
 }

@@ -597,7 +597,6 @@
  "GitHub<1>Code and app builds</1>": "GitHub<1>Kod we programma gurnamasy</1>",
  "Holds the site's code": "Sahypanyň kodyny saklaýar",
  "Builds the downloadable apps": "Ýüklenip alynýan programmalary gurýar",
- "Nothing from your account or trees.": "Hasabyňyzdan ýa-da agaçlaryňyzdan hiç zat ýok.",
  "Cloudflare DNS<1>Email check at sign-up</1>": "Cloudflare DNS<1>Hasap açanda e-poçta barlagy</1>",
  "Checks if an email's domain can receive mail": "E-poçtanyň domeniniň hat alyp bilýändigini barlaýar",
  "Turns away fake sign-ups": "Galp hasap açmalary yzyna gaýtarýar",
@@ -634,5 +633,6 @@
  "Short, plain guides to building and sharing your family tree.": "Maşgala daragtyňyzy gurmak we paýlaşmak üçin gysga we düşnükli gollanmalar.",
  "What we keep, who can see it, and how to remove it.": "Biziň näme saklaýandygymyz, kimiň görüp biljekdigi we ony nähili aýyrmaly.",
  "The few outside services we use, and what each one can see.": "Ulanýan birnäçe daşarky hyzmatymyz we her biriniň näme görüp biljekdigi.",
- "The simple rules for using Family Remnants.": "Family Remnants-i ulanmagyň ýönekeý düzgünleri."
+ "The simple rules for using Family Remnants.": "Family Remnants-i ulanmagyň ýönekeý düzgünleri.",
+ "Nothing.": "Hiç zat."
 }

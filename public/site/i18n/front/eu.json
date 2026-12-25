@@ -597,7 +597,6 @@
  "GitHub<1>Code and app builds</1>": "GitHub<1>Kodea eta aplikazioen eraikuntza</1>",
  "Holds the site's code": "Gunearen kodea gordetzen du",
  "Builds the downloadable apps": "Deskarga daitezkeen aplikazioak eraikitzen ditu",
- "Nothing from your account or trees.": "Ezer ez zure kontutik edo zuhaitzetatik.",
  "Cloudflare DNS<1>Email check at sign-up</1>": "Cloudflare DNS<1>Posta elektronikoaren egiaztapena izena ematean</1>",
  "Checks if an email's domain can receive mail": "Posta elektronikoaren domeinuak mezuak jaso ditzakeen egiaztatzen du",
  "Turns away fake sign-ups": "Izen-emate faltsuak baztertzen ditu",
@@ -634,5 +633,6 @@
  "Short, plain guides to building and sharing your family tree.": "Gida labur eta argiak, zure familiaren zuhaitza egin eta partekatzeko.",
  "What we keep, who can see it, and how to remove it.": "Zer gordetzen dugun, nork ikus dezakeen eta nola ezabatu.",
  "The few outside services we use, and what each one can see.": "Erabiltzen ditugun kanpoko zerbitzu gutxiak, eta bakoitzak zer ikus dezakeen.",
- "The simple rules for using Family Remnants.": "Family Remnants erabiltzeko arau errazak."
+ "The simple rules for using Family Remnants.": "Family Remnants erabiltzeko arau errazak.",
+ "Nothing.": "Ezer ez."
 }

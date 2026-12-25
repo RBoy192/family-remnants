@@ -597,7 +597,6 @@
  "GitHub<1>Code and app builds</1>": "GitHub<1>Kods un lietotņu veidošana</1>",
  "Holds the site's code": "Glabā vietnes kodu",
  "Builds the downloadable apps": "Izveido lejupielādējamās lietotnes",
- "Nothing from your account or trees.": "Nekas no jūsu konta vai kokiem.",
  "Cloudflare DNS<1>Email check at sign-up</1>": "Cloudflare DNS<1>E-pasta pārbaude reģistrējoties</1>",
  "Checks if an email's domain can receive mail": "Pārbauda, vai e-pasta domēns var saņemt pastu",
  "Turns away fake sign-ups": "Atvairī viltotas reģistrācijas",
@@ -634,5 +633,6 @@
  "Short, plain guides to building and sharing your family tree.": "Īsas, skaidras pamācības dzimtas koka veidošanai un kopīgošanai.",
  "What we keep, who can see it, and how to remove it.": "Ko mēs glabājam, kas to var redzēt un kā to noņemt.",
  "The few outside services we use, and what each one can see.": "Dažie ārējie pakalpojumi, ko izmantojam, un ko katrs no tiem var redzēt.",
- "The simple rules for using Family Remnants.": "Vienkāršie noteikumi Family Remnants lietošanai."
+ "The simple rules for using Family Remnants.": "Vienkāršie noteikumi Family Remnants lietošanai.",
+ "Nothing.": "Nekas."
 }

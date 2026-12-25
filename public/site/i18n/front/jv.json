@@ -597,7 +597,6 @@
  "GitHub<1>Code and app builds</1>": "GitHub<1>Kode lan pambangunan aplikasi</1>",
  "Holds the site's code": "Nyimpen kode situs",
  "Builds the downloadable apps": "Mbangun aplikasi sing bisa diundhuh",
- "Nothing from your account or trees.": "Ora ana saka akun utawa wit kulawarga sampeyan.",
  "Cloudflare DNS<1>Email check at sign-up</1>": "Cloudflare DNS<1>Pamriksan email nalika ndhaftar</1>",
  "Checks if an email's domain can receive mail": "Mriksa apa domain email bisa nampa layang",
  "Turns away fake sign-ups": "Nolak pendaftaran palsu",
@@ -634,5 +633,6 @@
  "Short, plain guides to building and sharing your family tree.": "Panuntun cekak lan prasaja kanggo nyusun lan nuduhake wit kulawarga sampeyan.",
  "What we keep, who can see it, and how to remove it.": "Apa sing kita simpen, sapa sing bisa ndeleng, lan carane mbusek.",
  "The few outside services we use, and what each one can see.": "Sawetara layanan njaba sing kita gunakake, lan apa sing bisa dideleng saben siji.",
- "The simple rules for using Family Remnants.": "Aturan prasaja kanggo nggunakake Family Remnants."
+ "The simple rules for using Family Remnants.": "Aturan prasaja kanggo nggunakake Family Remnants.",
+ "Nothing.": "Ora ana."
 }

@@ -597,7 +597,6 @@
  "GitHub<1>Code and app builds</1>": "GitHub<1>Kode mpe kosala bapɛlɛ</1>",
  "Holds the site's code": "Ebatelaka kode ya site",
  "Builds the downloadable apps": "Esalaka bapɛlɛ oyo ekoki kozwama",
- "Nothing from your account or trees.": "Eloko moko te uta na konto na yo to na nzete na yo.",
  "Cloudflare DNS<1>Email check at sign-up</1>": "Cloudflare DNS<1>Kotala imɛl ntango ya komikoma</1>",
  "Checks if an email's domain can receive mail": "Etalaka soki domɛnɛ ya imɛl ekoki kozwa mikanda",
  "Turns away fake sign-ups": "Epekisaka bato oyo bamikomaka na lokuta",
@@ -634,5 +633,6 @@
  "Short, plain guides to building and sharing your family tree.": "Malako mokuse mpe pete mpo na kosala mpe kokabola nzete ya libota na yo.",
  "What we keep, who can see it, and how to remove it.": "Oyo tobombaka, nani akoki komona yango, mpe ndenge ya kolongola yango.",
  "The few outside services we use, and what each one can see.": "Basali moke ya libanda oyo tosalelaka, mpe oyo moko na moko akoki komona.",
- "The simple rules for using Family Remnants.": "Mibeko ya pete mpo na kosalela Family Remnants."
+ "The simple rules for using Family Remnants.": "Mibeko ya pete mpo na kosalela Family Remnants.",
+ "Nothing.": "Eloko moko te."
 }

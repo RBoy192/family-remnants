@@ -597,7 +597,6 @@
  "GitHub<1>Code and app builds</1>": "GitHub<1>Код и сборка приложений</1>",
  "Holds the site's code": "Хранит код сайта",
  "Builds the downloadable apps": "Собирает скачиваемые приложения",
- "Nothing from your account or trees.": "Ничего из вашего аккаунта или деревьев.",
  "Cloudflare DNS<1>Email check at sign-up</1>": "Cloudflare DNS<1>Проверка почты при регистрации</1>",
  "Checks if an email's domain can receive mail": "Проверяет, может ли домен почты принимать письма",
  "Turns away fake sign-ups": "Отсеивает фальшивые регистрации",
@@ -634,5 +633,6 @@
  "Short, plain guides to building and sharing your family tree.": "Короткие и понятные руководства о том, как создать семейное древо и поделиться им.",
  "What we keep, who can see it, and how to remove it.": "Что мы храним, кто это видит и как это удалить.",
  "The few outside services we use, and what each one can see.": "Несколько сторонних сервисов, которыми мы пользуемся, и что видит каждый из них.",
- "The simple rules for using Family Remnants.": "Простые правила использования Family Remnants."
+ "The simple rules for using Family Remnants.": "Простые правила использования Family Remnants.",
+ "Nothing.": "Ничего."
 }

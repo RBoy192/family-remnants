@@ -597,7 +597,6 @@
  "GitHub<1>Code and app builds</1>": "GitHub<1>కోడ్, యాప్ బిల్డ్‌లు</1>",
  "Holds the site's code": "సైట్ కోడ్‌ను భద్రపరుస్తుంది",
  "Builds the downloadable apps": "డౌన్‌లోడ్ చేసుకోగల యాప్‌లను నిర్మిస్తుంది",
- "Nothing from your account or trees.": "మీ ఖాతా లేదా వంశవృక్షాల నుండి ఏదీ కాదు.",
  "Cloudflare DNS<1>Email check at sign-up</1>": "Cloudflare DNS<1>సైన్ అప్ సమయంలో ఇమెయిల్ తనిఖీ</1>",
  "Checks if an email's domain can receive mail": "ఇమెయిల్ డొమైన్ మెయిల్ అందుకోగలదో లేదో తనిఖీ చేస్తుంది",
  "Turns away fake sign-ups": "నకిలీ సైన్-అప్‌లను అడ్డుకుంటుంది",
@@ -634,5 +633,6 @@
  "Short, plain guides to building and sharing your family tree.": "మీ వంశవృక్షాన్ని నిర్మించడానికి, షేర్ చేయడానికి చిన్న, సులభమైన గైడ్‌లు.",
  "What we keep, who can see it, and how to remove it.": "మేము ఏమి ఉంచుకుంటాం, ఎవరు చూడగలరు, దాన్ని ఎలా తొలగించాలి.",
  "The few outside services we use, and what each one can see.": "మేము వాడే కొన్ని బయటి సేవలు, ప్రతి ఒక్కటి ఏమి చూడగలదు.",
- "The simple rules for using Family Remnants.": "Family Remnants వాడటానికి సులభమైన నియమాలు."
+ "The simple rules for using Family Remnants.": "Family Remnants వాడటానికి సులభమైన నియమాలు.",
+ "Nothing.": "ఏదీ లేదు."
 }

@@ -597,7 +597,6 @@
  "GitHub<1>Code and app builds</1>": "GitHub<1>Kode og app-builds</1>",
  "Holds the site's code": "Opbevarer sidens kode",
  "Builds the downloadable apps": "Bygger de apps, der kan downloades",
- "Nothing from your account or trees.": "Intet fra din konto eller dine træer.",
  "Cloudflare DNS<1>Email check at sign-up</1>": "Cloudflare DNS<1>E-mailtjek ved oprettelse</1>",
  "Checks if an email's domain can receive mail": "Tjekker, om en e-mails domæne kan modtage post",
  "Turns away fake sign-ups": "Afviser falske tilmeldinger",
@@ -634,5 +633,6 @@
  "Short, plain guides to building and sharing your family tree.": "Korte, enkle guider til at bygge og dele dit stamtræ.",
  "What we keep, who can see it, and how to remove it.": "Hvad vi gemmer, hvem der kan se det, og hvordan du fjerner det.",
  "The few outside services we use, and what each one can see.": "De få eksterne tjenester, vi bruger, og hvad hver af dem kan se.",
- "The simple rules for using Family Remnants.": "De enkle regler for brug af Family Remnants."
+ "The simple rules for using Family Remnants.": "De enkle regler for brug af Family Remnants.",
+ "Nothing.": "Intet."
 }

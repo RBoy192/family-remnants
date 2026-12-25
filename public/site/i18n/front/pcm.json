@@ -597,7 +597,6 @@
  "GitHub<1>Code and app builds</1>": "GitHub<1>Code and app builds</1>",
  "Holds the site's code": "E dey keep di site code",
  "Builds the downloadable apps": "E dey build di apps wey you fit download",
- "Nothing from your account or trees.": "Nothing from your account or family trees.",
  "Cloudflare DNS<1>Email check at sign-up</1>": "Cloudflare DNS<1>Email check when you sign up</1>",
  "Checks if an email's domain can receive mail": "E dey check if email domain fit receive mail",
  "Turns away fake sign-ups": "E dey stop fake sign-ups",
@@ -634,5 +633,6 @@
  "Short, plain guides to building and sharing your family tree.": "Short, simple guides to build and share your family tree.",
  "What we keep, who can see it, and how to remove it.": "Wetin we dey keep, who fit see am, and how to remove am.",
  "The few outside services we use, and what each one can see.": "Di few outside services wey we dey use, and wetin each one fit see.",
- "The simple rules for using Family Remnants.": "Di simple rules for how to use Family Remnants."
+ "The simple rules for using Family Remnants.": "Di simple rules for how to use Family Remnants.",
+ "Nothing.": "Nothing."
 }

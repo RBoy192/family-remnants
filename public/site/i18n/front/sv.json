@@ -597,7 +597,6 @@
  "GitHub<1>Code and app builds</1>": "GitHub<1>Kod och appbyggen</1>",
  "Holds the site's code": "Lagrar sajtens kod",
  "Builds the downloadable apps": "Bygger de nedladdningsbara apparna",
- "Nothing from your account or trees.": "Ingenting från ditt konto eller dina träd.",
  "Cloudflare DNS<1>Email check at sign-up</1>": "Cloudflare DNS<1>E-postkontroll vid registrering</1>",
  "Checks if an email's domain can receive mail": "Kontrollerar om en e-postadress domän kan ta emot e-post",
  "Turns away fake sign-ups": "Stoppar falska registreringar",
@@ -634,5 +633,6 @@
  "Short, plain guides to building and sharing your family tree.": "Korta, enkla guider för att bygga och dela ditt släktträd.",
  "What we keep, who can see it, and how to remove it.": "Vad vi sparar, vem som kan se det och hur du tar bort det.",
  "The few outside services we use, and what each one can see.": "De få externa tjänster vi använder och vad var och en kan se.",
- "The simple rules for using Family Remnants.": "De enkla reglerna för att använda Family Remnants."
+ "The simple rules for using Family Remnants.": "De enkla reglerna för att använda Family Remnants.",
+ "Nothing.": "Inget."
 }

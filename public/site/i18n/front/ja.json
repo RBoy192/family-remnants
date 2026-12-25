@@ -597,7 +597,6 @@
  "GitHub<1>Code and app builds</1>": "GitHub<1>コードとアプリのビルド</1>",
  "Holds the site's code": "サイトのコードを保管します",
  "Builds the downloadable apps": "ダウンロード用のアプリを作ります",
- "Nothing from your account or trees.": "アカウントや家系図の情報は一切ありません。",
  "Cloudflare DNS<1>Email check at sign-up</1>": "Cloudflare DNS<1>登録時のメール確認</1>",
  "Checks if an email's domain can receive mail": "メールのドメインが受信できるか確認します",
  "Turns away fake sign-ups": "偽の登録を防ぎます",
@@ -634,5 +633,6 @@
  "Short, plain guides to building and sharing your family tree.": "家系図を作って共有するための、短くてわかりやすいガイド。",
  "What we keep, who can see it, and how to remove it.": "私たちが保存する内容、閲覧できる人、削除の方法。",
  "The few outside services we use, and what each one can see.": "利用している少数の外部サービスと、それぞれが見られる内容。",
- "The simple rules for using Family Remnants.": "Family Remnants を使うためのシンプルなルール。"
+ "The simple rules for using Family Remnants.": "Family Remnants を使うためのシンプルなルール。",
+ "Nothing.": "なし。"
 }

@@ -597,7 +597,6 @@
  "GitHub<1>Code and app builds</1>": "GitHub<1>Kood ne app a wɔyɛ</1>",
  "Holds the site's code": "Kora sait no kood so",
  "Builds the downloadable apps": "Yɛ app a wobetumi akyekyɛ",
- "Nothing from your account or trees.": "Biribiara nni hɔ firi wo akawnt anaa nsɛm nnua mu.",
  "Cloudflare DNS<1>Email check at sign-up</1>": "Cloudflare DNS<1>Email nhwehwɛmu bere a wokyerɛw din</1>",
  "Checks if an email's domain can receive mail": "Hwɛ sɛ email domain no betumi anya mail",
  "Turns away fake sign-ups": "Pow nkyerɛwdin a ɛyɛ atoro",
@@ -634,5 +633,6 @@
  "Short, plain guides to building and sharing your family tree.": "Akwankyerɛ tiawa a emu da hɔ ma sɛdeɛ wobɛyɛ na wo akyɛ wo abusua dua.",
  "What we keep, who can see it, and how to remove it.": "Nea yɛkora, hena na obetumi ahu, ne sɛdeɛ wobɛyi afi hɔ.",
  "The few outside services we use, and what each one can see.": "Ahyɛdeɛ a ɛwɔ akyi kakraa bi a yɛde di dwuma, ne nea biara betumi ahu.",
- "The simple rules for using Family Remnants.": "Mmara mmerɛw a ɛfa Family Remnants dwumadie ho."
+ "The simple rules for using Family Remnants.": "Mmara mmerɛw a ɛfa Family Remnants dwumadie ho.",
+ "Nothing.": "Hwee."
 }

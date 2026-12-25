@@ -597,7 +597,6 @@
  "GitHub<1>Code and app builds</1>": "GitHub<1>Kaody sy fanamboarana fampiharana</1>",
  "Holds the site's code": "Mitahiry ny kaodin'ny tranokala",
  "Builds the downloadable apps": "Manamboatra ireo fampiharana azo alaina",
- "Nothing from your account or trees.": "Tsy misy avy amin'ny kaontinao na ny hazo.",
  "Cloudflare DNS<1>Email check at sign-up</1>": "Cloudflare DNS<1>Fanamarinana mailaka rehefa misoratra anarana</1>",
  "Checks if an email's domain can receive mail": "Manamarina raha afaka mandray mailaka ny domainina an'ny mailaka",
  "Turns away fake sign-ups": "Manda ny fisoratana anarana sandoka",
@@ -634,5 +633,6 @@
  "Short, plain guides to building and sharing your family tree.": "Torolalana fohy sy mazava hanaovana sy hizarana ny hazo fianakavianao.",
  "What we keep, who can see it, and how to remove it.": "Izay tehirizinay, izay mahita azy ary ny fomba hanafoanana azy.",
  "The few outside services we use, and what each one can see.": "Ireo tolotra ivelany vitsy ampiasainay, sy izay hitan'ny tsirairay.",
- "The simple rules for using Family Remnants.": "Ny fitsipika tsotra amin'ny fampiasana ny Family Remnants."
+ "The simple rules for using Family Remnants.": "Ny fitsipika tsotra amin'ny fampiasana ny Family Remnants.",
+ "Nothing.": "Tsy misy."
 }

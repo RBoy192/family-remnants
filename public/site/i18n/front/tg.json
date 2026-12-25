@@ -597,7 +597,6 @@
  "GitHub<1>Code and app builds</1>": "GitHub<1>Рамз ва сохтани барномаҳо</1>",
  "Holds the site's code": "Рамзи сайтро нигоҳ медорад",
  "Builds the downloadable apps": "Барномаҳои боргиришавандаро месозад",
- "Nothing from your account or trees.": "Аз ҳисоб ё дарахтҳои шумо ҳеҷ чиз нест.",
  "Cloudflare DNS<1>Email check at sign-up</1>": "Cloudflare DNS<1>Санҷиши почтаи электронӣ ҳангоми сабти ном</1>",
  "Checks if an email's domain can receive mail": "Месанҷад, ки домени почтаи электронӣ мактуб қабул карда метавонад ё не",
  "Turns away fake sign-ups": "Сабтҳои номи қалбакиро рад мекунад",
@@ -634,5 +633,6 @@
  "Short, plain guides to building and sharing your family tree.": "Роҳнамоҳои кӯтоҳ ва содда барои сохтан ва мубодилаи дарахти оилавии шумо.",
  "What we keep, who can see it, and how to remove it.": "Мо чиро нигоҳ медорем, кӣ онро дида метавонад ва чӣ гуна онро нест кардан мумкин аст.",
  "The few outside services we use, and what each one can see.": "Чанд хизматрасонии берунае, ки мо истифода мебарем, ва ҳар яке чиро дида метавонад.",
- "The simple rules for using Family Remnants.": "Қоидаҳои содда барои истифодаи Family Remnants."
+ "The simple rules for using Family Remnants.": "Қоидаҳои содда барои истифодаи Family Remnants.",
+ "Nothing.": "Ҳеҷ."
 }

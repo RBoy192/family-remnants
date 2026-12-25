@@ -597,7 +597,6 @@
  "GitHub<1>Code and app builds</1>": "GitHub<1>ໂຄດ ແລະ ການສ້າງແອັບ</1>",
  "Holds the site's code": "ເກັບໂຄດຂອງເວັບໄຊທ໌",
  "Builds the downloadable apps": "ສ້າງແອັບທີ່ດາວໂຫຼດໄດ້",
- "Nothing from your account or trees.": "ບໍ່ມີຫຍັງຈາກບັນຊີ ຫຼື ແຜນຜັງຕົ້ນໄມ້ຂອງທ່ານ.",
  "Cloudflare DNS<1>Email check at sign-up</1>": "Cloudflare DNS<1>ກວດສອບອີເມວຕອນລົງທະບຽນ</1>",
  "Checks if an email's domain can receive mail": "ກວດວ່າໂດເມນຂອງອີເມວຮັບເມວໄດ້ບໍ",
  "Turns away fake sign-ups": "ປະຕິເສດການລົງທະບຽນປອມ",
@@ -634,5 +633,6 @@
  "Short, plain guides to building and sharing your family tree.": "ຄູ່ມືສັ້ນໆ ເຂົ້າໃຈງ່າຍ ສຳລັບສ້າງ ແລະ ແບ່ງປັນຕົ້ນໄມ້ຄອບຄົວຂອງທ່ານ.",
  "What we keep, who can see it, and how to remove it.": "ສິ່ງທີ່ເຮົາເກັບໄວ້, ໃຜເບິ່ງໄດ້ ແລະ ວິທີລຶບອອກ.",
  "The few outside services we use, and what each one can see.": "ບໍລິການພາຍນອກບໍ່ຫຼາຍທີ່ເຮົາໃຊ້ ແລະ ແຕ່ລະອັນເຫັນຫຍັງໄດ້ແດ່.",
- "The simple rules for using Family Remnants.": "ກົດງ່າຍໆ ສຳລັບການໃຊ້ Family Remnants."
+ "The simple rules for using Family Remnants.": "ກົດງ່າຍໆ ສຳລັບການໃຊ້ Family Remnants.",
+ "Nothing.": "ບໍ່ມີ."
 }

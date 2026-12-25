@@ -597,7 +597,6 @@
  "GitHub<1>Code and app builds</1>": "GitHub<1>कोड आ ऐप निर्माण</1>",
  "Holds the site's code": "साइटक कोड रखैत अछि",
  "Builds the downloadable apps": "डाउनलोड करबा योग्य ऐप बनबैत अछि",
- "Nothing from your account or trees.": "अहाँक खाता वा वंशवृक्ष मे सँ किछु नहि।",
  "Cloudflare DNS<1>Email check at sign-up</1>": "Cloudflare DNS<1>साइन-अपक काल ईमेल जाँच</1>",
  "Checks if an email's domain can receive mail": "जाँचैत अछि जे ईमेलक डोमेन मेल पाबि सकैत अछि वा नहि",
  "Turns away fake sign-ups": "फर्जी साइन-अप रोकैत अछि",
@@ -634,5 +633,6 @@
  "Short, plain guides to building and sharing your family tree.": "अपन पारिवारिक वंशवृक्ष बनेबा आ साझा करबाक छोट, सरल मार्गदर्शिका।",
  "What we keep, who can see it, and how to remove it.": "हम की राखैत छी, के देखि सकैत अछि, आ केना हटाबी।",
  "The few outside services we use, and what each one can see.": "हमरा लोकनि द्वारा प्रयुक्त किछु बाहरी सेवा, आ प्रत्येक की देखि सकैत अछि।",
- "The simple rules for using Family Remnants.": "Family Remnants केँ प्रयोग करबाक सरल नियम।"
+ "The simple rules for using Family Remnants.": "Family Remnants केँ प्रयोग करबाक सरल नियम।",
+ "Nothing.": "किछु नहि।"
 }

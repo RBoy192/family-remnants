@@ -597,7 +597,6 @@
  "GitHub<1>Code and app builds</1>": "GitHub<1>Kód a sestavování aplikací</1>",
  "Holds the site's code": "Uchovává kód webu",
  "Builds the downloadable apps": "Sestavuje aplikace ke stažení",
- "Nothing from your account or trees.": "Nic z vašeho účtu ani rodokmenů.",
  "Cloudflare DNS<1>Email check at sign-up</1>": "Cloudflare DNS<1>Kontrola e-mailu při registraci</1>",
  "Checks if an email's domain can receive mail": "Kontroluje, zda doména e-mailu může přijímat poštu",
  "Turns away fake sign-ups": "Odmítá falešné registrace",
@@ -634,5 +633,6 @@
  "Short, plain guides to building and sharing your family tree.": "Krátké a srozumitelné návody, jak vytvořit a sdílet rodinný strom.",
  "What we keep, who can see it, and how to remove it.": "Co uchováváme, kdo to vidí a jak to odstranit.",
  "The few outside services we use, and what each one can see.": "Několik externích služeb, které používáme, a co každá z nich vidí.",
- "The simple rules for using Family Remnants.": "Jednoduchá pravidla používání Family Remnants."
+ "The simple rules for using Family Remnants.": "Jednoduchá pravidla používání Family Remnants.",
+ "Nothing.": "Nic."
 }

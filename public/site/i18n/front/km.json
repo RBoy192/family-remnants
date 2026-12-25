@@ -597,7 +597,6 @@
  "GitHub<1>Code and app builds</1>": "GitHub<1>កូដ និងការបង្កើតកម្មវិធី</1>",
  "Holds the site's code": "រក្សាទុកកូដរបស់គេហទំព័រ",
  "Builds the downloadable apps": "បង្កើតកម្មវិធីដែលអាចទាញយកបាន",
- "Nothing from your account or trees.": "គ្មានអ្វីពីគណនី ឬដើមឈើរបស់អ្នកទេ។",
  "Cloudflare DNS<1>Email check at sign-up</1>": "Cloudflare DNS<1>ការត្រួតពិនិត្យអ៊ីមែលពេលចុះឈ្មោះ</1>",
  "Checks if an email's domain can receive mail": "ពិនិត្យថាដែនរបស់អ៊ីមែលអាចទទួលសំបុត្របានឬអត់",
  "Turns away fake sign-ups": "បដិសេធការចុះឈ្មោះក្លែងក្លាយ",
@@ -634,5 +633,6 @@
  "Short, plain guides to building and sharing your family tree.": "ការណែនាំខ្លីៗ ងាយយល់ សម្រាប់បង្កើត និងចែករំលែកដើមឈើគ្រួសាររបស់អ្នក។",
  "What we keep, who can see it, and how to remove it.": "អ្វីដែលយើងរក្សាទុក អ្នកណាអាចមើលឃើញ និងរបៀបលុបវាចេញ។",
  "The few outside services we use, and what each one can see.": "សេវាកម្មខាងក្រៅមួយចំនួនតូចដែលយើងប្រើ និងអ្វីដែលសេវានីមួយៗអាចមើលឃើញ។",
- "The simple rules for using Family Remnants.": "ច្បាប់សាមញ្ញៗសម្រាប់ការប្រើ Family Remnants។"
+ "The simple rules for using Family Remnants.": "ច្បាប់សាមញ្ញៗសម្រាប់ការប្រើ Family Remnants។",
+ "Nothing.": "គ្មាន។"
 }
