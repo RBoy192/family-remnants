@@ -172,7 +172,7 @@ export const langPath = (slug, path) => (slug === "en" ? path : "/" + slug + (pa
 
 const INLINE = /^(a|b|i|em|strong|code|br|small)$/i;
 const SKIP = /^(script|style)$/i;
-const ATTRS = /\s(aria-label|alt|title|placeholder)="([^"]*)"/g;
+const ATTRS = /\s(aria-label|alt|title|placeholder|data-l)="([^"]*)"/g;
 const META = /(<meta\s+(?:name|property)="(?:description|og:title|og:description|og:image:alt|twitter:title|twitter:description)"\s+content=")([^"]*)(")/g;
 
 const decode = (s) => s.replace(/&quot;/g, '"').replace(/&#39;/g, "'").replace(/&lt;/g, "<").replace(/&gt;/g, ">").replace(/&amp;/g, "&");
@@ -198,7 +198,7 @@ function walk(html, fn) {
         out += p;
         if (skip[0] === "#") { // inside an element marked data-i18n-skip: stays as written
           if (name === skip.slice(1) && !/\/>$/.test(p)) { if (p[1] === "/") { if (--depth === 0) skip = ""; } else depth++; }
-        } else if (p[1] === "/" && name === skip) skip = "";
+        } else if (p[1] === "/" ? name === skip : p.toLowerCase().includes("</" + skip)) skip = ""; // script code like `i<n; x>` can swallow its own </script> into one part
         continue;
       }
       if (p[1] !== "/" && /\sdata-i18n-skip[\s>=\/]/.test(p) && !/\/>$/.test(p)) { flush(); out += p; skip = "#" + name; depth = 1; continue; }
@@ -284,7 +284,7 @@ export function translate(html, lang, path, dict, pickerHtml) {
   body = body.replace(/<button class="btn theme" id="themeB"/, (m) => pickerHtml(slug, path) + m);
   body = walk(body, (k) => tr(k));
   // links to the public pages stay in this language; the app (/start, /signup, /login) opens in it too
-  body = body.replace(/href="(\/(?:how-it-works|guides(?:\/[a-z0-9-]+)?)?)"(?! hreflang)/g, (m, p) => (EN_ONLY_PATHS.includes(p) ? m : `href="${langPath(slug, p || "/")}"`));
+  body = body.replace(/href="(\/(?:how-it-works|privacy|terms|guides(?:\/[a-z0-9-]+)?)?)"(?! hreflang)/g, (m, p) => (EN_ONLY_PATHS.includes(p) ? m : `href="${langPath(slug, p || "/")}"`));
   return withLangs(head + body, slug, path, null);
 }
 

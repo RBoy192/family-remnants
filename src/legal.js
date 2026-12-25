@@ -1,4 +1,4 @@
-// Public legal pages: /privacy and /terms. English only (no translated copies, so no hreflang alternates).
+// Public legal pages: /privacy and /terms. English, plus /<lang>/privacy and /<lang>/terms (worker.js runs front-i18n translate() over it; only pieces found in public/site/i18n/front/<code>.json are translated, the rest stays English; today that is the "Services that help us run" section).
 // Google's OAuth consent screen links to /privacy, so keep it true to what the worker and cloud.js actually do.
 // If storage, sign-in or the Google Drive scopes change, update this page in the same pull request.
 
