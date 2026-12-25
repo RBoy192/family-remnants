@@ -622,5 +622,7 @@
  "OpenStreetMap and OpenFreeMap<1>Map pictures</1>": "OpenStreetMap i OpenFreeMap<1>Imatges del mapa</1>",
  "Draws the map": "Dibuixa el mapa",
  "Used on the Map page and for grave locations": "S'utilitza a la pàgina del mapa i per a les ubicacions de tombes",
- "Your IP address and which part of the map you view, because your browser loads the map directly. Not your tree.": "La teva adreça IP i quina part del mapa mires, perquè el teu navegador carrega el mapa directament. No el teu arbre."
+ "Your IP address and which part of the map you view, because your browser loads the map directly. Not your tree.": "La teva adreça IP i quina part del mapa mires, perquè el teu navegador carrega el mapa directament. No el teu arbre.",
+ "Your Data": "Les teves dades",
+ "Your Data | Family Remnants": "Les teves dades | Family Remnants"
 }

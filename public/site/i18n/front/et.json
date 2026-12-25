@@ -622,5 +622,7 @@
  "OpenStreetMap and OpenFreeMap<1>Map pictures</1>": "OpenStreetMap ja OpenFreeMap<1>Kaardipildid</1>",
  "Draws the map": "Joonistab kaardi",
  "Used on the Map page and for grave locations": "Kasutatakse kaardilehel ja haudade asukohtade jaoks",
- "Your IP address and which part of the map you view, because your browser loads the map directly. Not your tree.": "Sinu IP-aadress ja see, millist kaardiosa vaatad, sest sinu brauser laadib kaardi otse. Mitte sinu sugupuu."
+ "Your IP address and which part of the map you view, because your browser loads the map directly. Not your tree.": "Sinu IP-aadress ja see, millist kaardiosa vaatad, sest sinu brauser laadib kaardi otse. Mitte sinu sugupuu.",
+ "Your Data": "Teie andmed",
+ "Your Data | Family Remnants": "Teie andmed | Family Remnants"
 }

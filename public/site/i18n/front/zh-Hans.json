@@ -622,5 +622,7 @@
  "OpenStreetMap and OpenFreeMap<1>Map pictures</1>": "OpenStreetMap 和 OpenFreeMap<1>地图图片</1>",
  "Draws the map": "绘制地图",
  "Used on the Map page and for grave locations": "用于地图页面和墓地位置",
- "Your IP address and which part of the map you view, because your browser loads the map directly. Not your tree.": "您的 IP 地址以及您查看的地图区域,因为您的浏览器会直接加载地图。不包含您的家谱树。"
+ "Your IP address and which part of the map you view, because your browser loads the map directly. Not your tree.": "您的 IP 地址以及您查看的地图区域,因为您的浏览器会直接加载地图。不包含您的家谱树。",
+ "Your Data": "你的数据",
+ "Your Data | Family Remnants": "你的数据 | Family Remnants"
 }

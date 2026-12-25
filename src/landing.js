@@ -21,6 +21,7 @@ Allow: /download
 Allow: /guides
 Allow: /privacy
 Allow: /terms
+Allow: /your-data
 Disallow: /t/
 Disallow: /s/
 Disallow: /api/
@@ -236,7 +237,7 @@ export function footHtml(themeBtn) {
   return `<footer>
 <div class="fcols">
 <div><b>Family Remnants</b><a href="/start">Open a blank tree</a><a href="/signup">Create free account</a><a href="/login">Log in</a></div>
-<div><b>Learn</b><a href="/how-it-works">How it works</a><a href="/download">Download the app</a><a href="/guides">All guides</a><a href="/privacy">Privacy policy</a><a href="/terms">Terms of use</a></div>
+<div><b>Learn</b><a href="/how-it-works">How it works</a><a href="/download">Download the app</a><a href="/guides">All guides</a><a href="/privacy">Privacy policy</a><a href="/your-data">Your Data</a><a href="/terms">Terms of use</a></div>
 <div><b>Guides</b>${GUIDE_LINKS.map(([slug, label]) => `<a href="/guides/${slug}">${esc(label)}</a>`).join("")}</div>
 </div>
 <p class="copy">&copy; ${new Date().getUTCFullYear()} Family Remnants · familyremnants.com</p>

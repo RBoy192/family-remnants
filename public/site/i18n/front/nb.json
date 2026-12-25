@@ -622,5 +622,7 @@
  "OpenStreetMap and OpenFreeMap<1>Map pictures</1>": "OpenStreetMap og OpenFreeMap<1>Kartbilder</1>",
  "Draws the map": "Tegner kartet",
  "Used on the Map page and for grave locations": "Brukes på kartsiden og til gravlokasjoner",
- "Your IP address and which part of the map you view, because your browser loads the map directly. Not your tree.": "IP-adressen din og hvilken del av kartet du ser på, fordi nettleseren din laster kartet direkte. Ikke treet ditt."
+ "Your IP address and which part of the map you view, because your browser loads the map directly. Not your tree.": "IP-adressen din og hvilken del av kartet du ser på, fordi nettleseren din laster kartet direkte. Ikke treet ditt.",
+ "Your Data": "Dine data",
+ "Your Data | Family Remnants": "Dine data | Family Remnants"
 }
