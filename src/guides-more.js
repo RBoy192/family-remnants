@@ -50,8 +50,8 @@ export const MORE_PAGES = {
 <p><b>Comes across:</b> names (including married and alternate names), sex, births, deaths, burials, baptisms, marriages and divorces, places, occupations, residences, parents, partners and children (including adopted, step and foster links where Ancestry marks them), and notes you typed into the tree.</p>
 <p><b>Does not come across:</b></p>
 <ul>
-<li><b>Photos and documents.</b> A GEDCOM file is text only, so Ancestry leaves them out. Save them from each person's gallery on Ancestry and attach them to the person here.</li>
-<li><b>Source citations and record hints.</b> The links to Ancestry records stay on Ancestry. Family Remnants has its own place to record where a fact came from, which you can fill in as you go.</li>
+<li><b>Photos and documents.</b> Ancestry's GEDCOM only points at pictures, so the files themselves are not in it. Pictures that are web links come across as links. For the files, save them from each person's gallery on Ancestry and attach them here. Exports that do include the pictures (a .zip from MyHeritage, for example) bring them in when you press Add.</li>
+<li><b>Source citations.</b> Citations in the file (the record title, page, repository and your notes) come across as sources on the right fact, such as a birth or a marriage. Ancestry's own record hints and links stay on Ancestry.</li>
 <li><b>DNA matches, comments and other members' trees.</b> These stay on Ancestry.</li>
 </ul>
 <h2>Living people</h2>
@@ -61,7 +61,7 @@ export const MORE_PAGES = {
 ${CTA}`,
     faq: [
       ["Can I move my tree from Ancestry for free?", "Yes. Downloading your tree from Ancestry is free for the tree's owner, and importing the file into Family Remnants is free too. A free tree has a limit on how many people it holds, and the optional Plus plan removes it."],
-      ["Do my photos come across from Ancestry?", "No. A GEDCOM file contains text only, so photos and documents have to be saved from Ancestry and attached to each person here."],
+      ["Do my photos come across from Ancestry?", "Only as links. A GEDCOM file points at pictures but does not hold them, so save the photos from Ancestry and attach them to each person here. Sources, notes and life events do come across."],
       ["Will my tree on Ancestry change?", "No. Exporting only makes a copy, and your tree on Ancestry stays as it is."],
       ["Are you affiliated with Ancestry?", "No. Family Remnants is an independent site."],
     ],
