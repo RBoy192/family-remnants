@@ -9,7 +9,14 @@ cd "$(dirname "$0")"
 VERSION_NAME="${VERSION_NAME:-1.0.0}"
 VERSION_CODE="${VERSION_CODE:-1}"
 
-npm ci
+# the npm registry sometimes serves a damaged download (EINTEGRITY); retry with a clean cache
+for try in 1 2 3; do
+  npm ci && break
+  [ "$try" = 3 ] && exit 1
+  echo "npm ci failed (try $try), clearing the npm cache and retrying"
+  npm cache clean --force || true
+  sleep $((try * 10))
+done
 node ../tools/build-www.mjs
 
 rm -rf android dist
