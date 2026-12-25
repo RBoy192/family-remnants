@@ -1276,8 +1276,12 @@ function mergeData(d, pick) {
     let hit = null;
     if (pick) { const t = pick[q.id] && P.get(pick[q.id]); if (t && ![...map.values()].includes(t.id)) hit = t; } /* match check (site/importx.js): only the people picked there are joined */
     else if (!q.u && !q.c) { const yq = yearOf(q), c = (byName.get(norm(q.n)) || []).filter(p => !yq || !yearOf(p) || yearOf(p) === yq); if (c.length === 1 && ![...map.values()].includes(c[0].id)) hit = c[0]; }
-    if (hit) { matched++; map.set(q.id, hit.id); for (const k of ['k', 'b', 'pl', 'nt', 'dd', 'dp', 'ns', 'ti', 'sx', 'bs', 'job', 'co', 'it', 'bd', 'bp', 'cd', 'em', 'ph', 'adr', 'ws']) if (q[k] && !hit[k] && !(k === 'ns' && q[k] === hit.n)) hit[k] = q[k]; if (pick && q.n && q.n.trim().toLowerCase() !== String(hit.n || '').trim().toLowerCase()) { const al = String(hit.ns || '').split(',').map(s => s.trim()).filter(Boolean); if (!al.some(s => s.toLowerCase() === q.n.trim().toLowerCase())) hit.ns = [...al, q.n.trim()].join(', '); } if (q.d) hit.d = 1; if (!hit.s && q.s) hit.s = q.s; }
-    else { const id = 'M' + stamp + String(q.id).replace(/[^A-Za-z0-9]/g, ''), o = { ...q, id }; delete o.f; delete o.m; map.set(q.id, id); state.people.push(o); fresh.push(o); }
+    if (hit) { matched++; map.set(q.id, hit.id); for (const k of ['k', 'b', 'pl', 'nt', 'dd', 'dp', 'ns', 'ti', 'sx', 'bs', 'job', 'co', 'it', 'bd', 'bp', 'cd', 'em', 'ph', 'adr', 'ws']) if (q[k] && !hit[k] && !(k === 'ns' && q[k] === hit.n)) hit[k] = q[k]; if (pick && q.n && q.n.trim().toLowerCase() !== String(hit.n || '').trim().toLowerCase()) { const al = String(hit.ns || '').split(',').map(s => s.trim()).filter(Boolean); if (!al.some(s => s.toLowerCase() === q.n.trim().toLowerCase())) hit.ns = [...al, q.n.trim()].join(', '); } if (q.d) hit.d = 1; if (!hit.s && q.s) hit.s = q.s;
+      /* photos, sources and life events from the file are added to a linked person, never replacing what is there (site/importx.js) */
+      for (const x of q.docs || []) if (!(hit.docs || []).some(e => (x.fk && e.fk === x.fk) || (x.u && e.u === x.u) || e.id === x.id)) (hit.docs = hit.docs || []).push(x);
+      for (const x of q.src || []) if ((hit.src || []).length < 40 && !(hit.src || []).some(e => e.f === x.f && e.fl === x.fl && e.ti === x.ti && e.wh === x.wh)) (hit.src = hit.src || []).push(x);
+      if (q.evx && !String(hit.nt || '').includes(q.evx)) hit.nt = [hit.nt, q.evx].filter(Boolean).join('\n\n'); }
+    else { const id = 'M' + stamp + String(q.id).replace(/[^A-Za-z0-9]/g, ''), o = { ...q, id }; delete o.f; delete o.m; map.set(q.id, id); if (o.evx) { o.nt = [o.nt, o.evx].filter(Boolean).join('\n\n'); delete o.evx; } state.people.push(o); fresh.push(o); }
   }
   index();
   for (const q of d.people) { const t = P.get(map.get(q.id)); for (const k of ['f', 'm']) if (q[k] && map.has(q[k]) && !t[k]) t[k] = map.get(q[k]); }

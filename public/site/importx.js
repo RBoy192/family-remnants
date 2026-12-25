@@ -5,6 +5,11 @@
  *  - Match check: before "Add to this tree", every person in the file who looks like someone already here is
  *    listed with the likely matches. Nothing is joined unless it is picked there. Strong matches (same name and
  *    the same birth year or a matching relative) start picked; every other possibility starts as "Add as new".
+ *  - Nothing is thrown away: photos and other media (OBJE: from a .zip that holds the files, or kept as links when the
+ *    file only points at a web address), source citations (SOUR, mapped to the "where did this come from" sources in
+ *    sources.js: p.src, with scans flagged sr:1), notes, life events and every residence come across too. Pictures are
+ *    uploaded only when "Add to this tree" is pressed, within the account's storage space; matched people keep what
+ *    they have and only gain what they lacked.
  * The page calls window.__frImp.read(file), .preview(data, name), .after() and .picks() from its import dialog.
  */
 (function () {
@@ -24,6 +29,24 @@
     var s = new Blob([data]).stream().pipeThrough(new DecompressionStream("deflate-raw"));
     return new Uint8Array(await new Response(s).arrayBuffer());
   }
+  var MEDIA = {}; // files found next to the .ged inside a .zip: lower-case path (and "b:"+file name) -> { size, get() }
+  function regMedia(b, files, main) {
+    MEDIA = {};
+    files.forEach(function (x) {
+      if (x === main || /\/$/.test(x.name) || /__macosx\//i.test(x.name)) return;
+      var ent = { size: x.usz, get: function () { var st = x.lo + 30 + u16(b, x.lo + 26) + u16(b, x.lo + 28), raw = b.subarray(st, st + x.csz); return x.meth === 0 ? Promise.resolve(raw) : x.meth === 8 ? inflate(raw) : Promise.reject(new Error("unsupported")); } };
+      var low = x.name.toLowerCase().replace(/\\/g, "/"); MEDIA[low] = ent;
+      var base = low.split("/").pop(); if (!MEDIA["b:" + base]) MEDIA["b:" + base] = ent;
+    });
+  }
+  function findMedia(path) {
+    var q = String(path || ""); try { q = decodeURIComponent(q); } catch (e) {}
+    q = q.replace(/\\/g, "/").replace(/^file:\/*/i, "").replace(/^\.\//, "").toLowerCase();
+    if (MEDIA[q]) return MEDIA[q];
+    var keys = Object.keys(MEDIA).filter(function (k) { return k.slice(0, 2) !== "b:"; });
+    for (var i = 0; i < keys.length; i++) if (keys[i].slice(-q.length - 1) === "/" + q || q.slice(-keys[i].length - 1) === "/" + keys[i]) return MEDIA[keys[i]];
+    return MEDIA["b:" + q.split("/").pop()] || null;
+  }
   async function unzip(b) {
     var e = -1;
     for (var i = b.length - 22; i >= Math.max(0, b.length - 65557); i--) if (u32(b, i) === 0x06054b50) { e = i; break; }
@@ -32,13 +55,14 @@
     for (var k = 0; k < n && u32(b, o) === 0x02014b50; k++) {
       var meth = u16(b, o + 10), csz = u32(b, o + 20), fl = u16(b, o + 28), xl = u16(b, o + 30), cl = u16(b, o + 32), lo = u32(b, o + 42);
       var name = new TextDecoder().decode(b.subarray(o + 46, o + 46 + fl));
-      files.push({ name: name, meth: meth, csz: csz, lo: lo });
+      files.push({ name: name, meth: meth, csz: csz, lo: lo, usz: u32(b, o + 24) });
       o += 46 + fl + xl + cl;
     }
     var rank = function (f) { var x = f.name.toLowerCase(); return /__macosx\//.test(x) || /\/$/.test(x) ? 9 : /\.ged(com)?$/.test(x) ? 0 : /\.(csv|txt|json)$/.test(x) ? 1 : 5; };
     files.sort(function (a, c) { return rank(a) - rank(c); });
     var f = files[0];
     if (!f || rank(f) > 1) throw new Error("No GEDCOM (.ged) file was found inside that .zip.");
+    regMedia(b, files, f);
     var start = f.lo + 30 + u16(b, f.lo + 26) + u16(b, f.lo + 28), raw = b.subarray(start, start + f.csz);
     return { name: f.name.split("/").pop(), bytes: f.meth === 0 ? raw : f.meth === 8 ? await inflate(raw) : null };
   }
@@ -113,11 +137,85 @@
     if (script(o.n) && !script(t)) { o.os = o.n; o.n = t; delete o.sn; delete o.nc; }
     else if (script(t) && !o.os) o.os = t;
   }
+  var ST = { photos: 0, links: 0, other: 0, srcs: 0, evs: 0, found: 0, bytes: 0, miss: 0 }; // what the last file carried, for the preview
+  var EVT = { CHR: "Christening", BAPM: "Baptism", BARM: "Bar mitzvah", BASM: "Bat mitzvah", BLES: "Blessing", CHRA: "Adult christening", CONF: "Confirmation", FCOM: "First communion", ORDN: "Ordination",
+    NATU: "Naturalisation", EMIG: "Emigration", IMMI: "Immigration", CENS: "Census", PROB: "Probate", WILL: "Will", GRAD: "Graduation", RETI: "Retirement", EDUC: "Education", RELI: "Religion",
+    PROP: "Property", ADOP: "Adoption", CAST: "Caste", DSCR: "Description", TITL: "Title", NATI: "Nationality", EVEN: "Event", FACT: "Fact", RESI: "Lived at", OCCU: "Occupation", _MILT: "Military service", MILI: "Military service",
+    ENGA: "Engagement", MARB: "Marriage banns", MARC: "Marriage contract", MARL: "Marriage licence", MARS: "Marriage settlement", DIV: "Divorce", DIVF: "Divorce filed", ANUL: "Annulment" };
+  var IMG = /\.(jpe?g|png|gif|webp|bmp|jfif)$/i;
   function fromGed(text) {
     var roots = gedTree(text), notes = {}, ind = {}, people = [], fams = [];
     roots.forEach(function (r) { if (r.tag === "NOTE" && r.x) notes[r.x] = r.v.trim(); });
     var noteText = function (n) { var v = n.v.trim(); return /^@[^@]+@$/.test(v) ? notes[v] || "" : v; };
     var idOf = function (x) { return "G" + x.replace(/[^A-Za-z0-9]/g, ""); };
+    var srcRec = {}, objRec = {}, repoRec = {}, stamp = Date.now().toString(36), nd = 0, ns0 = 0;
+    roots.forEach(function (r) { if (r.x) { if (r.tag === "SOUR") srcRec[r.x] = r; else if (r.tag === "OBJE") objRec[r.x] = r; else if (r.tag === "REPO") repoRec[r.x] = r; } });
+    var ptr = function (v) { return /^@[^@]+@$/.test(String(v || "").trim()); };
+    /* OBJE (inline or a shared @O1@ record) -> documents. A local file is kept as _mf until "Add" uploads it from the .zip; a web address is kept as a link. */
+    function mediaOf(n) {
+      var o = ptr(n.v) ? objRec[n.v.trim()] : n; if (!o) return [];
+      var out = [], title = kv(o, ["TITL"]), note = kids(o, "NOTE").map(noteText).filter(Boolean).join("\n\n");
+      var files = kids(o, "FILE"); if (!files.length && o.v && !ptr(o.v)) files = [{ v: o.v, k: [] }];
+      files.forEach(function (f) {
+        var path = f.v.trim(); if (!path) return;
+        var d = { id: "DI" + stamp + (++nd), t: (kv(f, ["TITL"]) || title || path.replace(/[?#].*$/, "").split(/[\\/]/).pop().replace(/\.[A-Za-z0-9]{1,5}$/, "").replace(/[_]+/g, " ")).slice(0, 120) };
+        if (note) d.x = note.slice(0, 1500);
+        if (/^https?:\/\//i.test(path)) { d.u = path; ST.links++; }
+        else { d._mf = path; var ent = findMedia(path); if (ent) { ST.found++; ST.bytes += ent.size || 0; } else ST.miss++; }
+        if (/^y/i.test(kv(o, ["_PRIM"]) || kv(f, ["_PRIM"]))) d._pr = 1;
+        out.push(d);
+      });
+      return out;
+    }
+    var addDocs = function (o, ns, sr) {
+      var all = []; ns.forEach(function (n) { all = all.concat(mediaOf(n)); });
+      if (sr) all.forEach(function (d) { d.sr = 1; });
+      if (!all.length) return [];
+      o.docs = (o.docs || []).concat(all.filter(function (d) { return !o.docs || !o.docs.some(function (e) { return (d._mf && e._mf === d._mf) || (d.u && e.u === d.u); }); }));
+      return all;
+    };
+    var kindOf = function (t, ev) {
+      t = String(t || "").toLowerCase();
+      return /census/.test(t) ? "census" : /birth|natal/.test(t) || ev === "BIRT" ? "birth" : /marriage|banns/.test(t) || /^MARR|^MARB|^MARC|^MARL/.test(ev || "") ? "marriage" : /death|burial|obituar|probate/.test(t) && !/news/.test(t) || ev === "DEAT" || ev === "BURI" ? "death" :
+        /bible/.test(t) ? "bible" : /news|obit|gazette|times|herald/.test(t) ? "news" : /letter|diary|journal/.test(t) ? "letter" : /photo|headstone|gravestone|cemetery/.test(t) ? "photo" : /churc|parish|baptis|christen|diocese|register/.test(t) || /^(CHR|BAPM|CONF)$/.test(ev || "") ? "church" :
+        /interview|told by|family tree|oral/.test(t) ? "told" : /https?:|www\.|\.com|\.org|database|index|book|volume|vol\./.test(t) ? "web" : "other";
+    };
+    var repoName = function (n) {
+      var r = kid(n, "REPO"); if (!r) return ""; var rec = ptr(r.v) ? repoRec[r.v.trim()] : r; return rec ? kv(rec, ["NAME"]) : "";
+    };
+    /* every SOUR under node n becomes a source on fact f (fl names it when f is "o") */
+    function addCites(o, n, f, fl, ev) {
+      kids(n, "SOUR").forEach(function (c) {
+        var v = c.v.trim(), rec = ptr(v) ? srcRec[v] : null; if (ptr(v) && !rec) return;
+        var title = (rec ? kv(rec, ["TITL"]) || kv(rec, ["ABBR"]) : v).replace(/\s+/g, " ").trim(), page = kv(c, ["PAGE"]), au = rec ? kv(rec, ["AUTH"]) : "", pu = rec ? kv(rec, ["PUBL"]) : "";
+        var rp = repoName(rec || c) || (rec ? repoName(c) : ""), tx = kv(c, ["DATA", "TEXT"]) || kv(c, ["TEXT"]);
+        var notes = kids(c, "NOTE").concat(rec ? kids(rec, "NOTE") : []).map(noteText).filter(Boolean);
+        var s = { id: "SI" + stamp + (++ns0), f: f, k: kindOf(title + " " + page + " " + rp, ev), cf: ({ 3: "c", 2: "p", 1: "s", 0: "u" })[kv(c, ["QUAY"])] || "p" };
+        if (f === "o") s.fl = (fl || "This person").slice(0, 60);
+        var wh = [page, rp || pu || au].filter(Boolean).join(" · ");
+        if (title) s.ti = title.slice(0, 120); if (wh) s.wh = wh.slice(0, 160);
+        var nt = [title.length > 120 ? title : "", wh.length > 160 ? wh : "", tx, notes.join("\n\n"), au && rp !== au ? "Author: " + au : "", pu && rp !== pu && !wh ? "Published: " + pu : ""].filter(Boolean).join("\n\n");
+        if (nt) s.nt = nt.slice(0, 1500);
+        if (!s.ti && !s.wh && !s.nt) return;
+        var ok = (o.src || []).some(function (x) { return x.f === s.f && x.fl === s.fl && x.ti === s.ti && x.wh === s.wh; }); if (ok || (o.src || []).length >= 40) return;
+        var med = kids(c, "OBJE").concat(rec ? kids(rec, "OBJE") : []), got = addDocs(o, med, true);
+        if (got.length) s.dk = got[0].id;
+        (o.src = o.src || []).push(s); ST.srcs++;
+      });
+    }
+    /* one line per life event: label, type or value, date, place, note */
+    function evLine(n, tag) {
+      var lab = EVT[tag] || tag, ty = kv(n, ["TYPE"]), val = tag === "EVEN" || tag === "FACT" || tag === "OCCU" || tag === "RELI" || tag === "NATI" || tag === "DSCR" || tag === "TITL" || tag === "EDUC" || tag === "PROP" ? n.v.trim() : "";
+      if (/^y$/i.test(val)) val = "";
+      var head = tag === "EVEN" || tag === "FACT" ? (ty || lab) : lab, bits = [];
+      if (val && val !== head) bits.push(val); if (ty && tag !== "EVEN" && tag !== "FACT" && ty !== val) bits.push(ty);
+      var d = gedDate(kv(n, ["DATE"])), pl = kv(n, ["PLAC"]) || kv(n, ["ADDR"]), ag = kv(n, ["AGNC"]), nt = kids(n, "NOTE").map(noteText).filter(Boolean).join(" ").replace(/\s+/g, " ");
+      if (d) bits.push(d); if (pl) bits.push(pl.replace(/\s*\n\s*/g, ", ")); if (ag) bits.push(ag);
+      if (nt) bits.push(nt.length > 300 ? nt.slice(0, 300) + "…" : nt);
+      if (!bits.length) return "";
+      return head + ": " + bits.join(", ");
+    }
+    var addEv = function (o, lines) { lines = lines.filter(Boolean); if (!lines.length) return; o._ev = (o._ev || []).concat(lines.filter(function (l) { return (o._ev || []).indexOf(l) < 0; })); };
     roots.forEach(function (r) {
       if (r.tag !== "INDI" || !r.x) return;
       var o = { id: idOf(r.x), n: "", s: "", sd: "" }, names = kids(r, "NAME"), ns = [];
@@ -149,6 +247,22 @@
       var ph = kv(r, ["PHON"]); if (ph) o.ph = ph;
       var ws = kv(r, ["WWW"]) || kv(r, ["_URL"]); if (ws) o.ws = ws;
       var nt = kids(r, "NOTE").map(noteText).filter(Boolean); if (nt.length) o.nt = nt.join("\n\n");
+      /* everything else the file knows: photos, sources, other events, every address */
+      addDocs(o, kids(r, "OBJE"), false);
+      if (main) addCites(o, main, "n");
+      if (birt) addCites(o, birt, "b"); if (deat) addCites(o, deat, "dd"); if (buri) addCites(o, buri, "bd");
+      var evs = [];
+      r.k.forEach(function (c) {
+        var tg = c.tag;
+        if (/^(NAME|SEX|BIRT|DEAT|BURI|CREM|FAMC|FAMS|NOTE|OBJE|SOUR|CHAN|CREA|REFN|RIN|RFN|AFN|UID|_UID|_APID|SSN|PHON|EMAIL|_EMAIL|WWW|_URL|NICK|NCHI|NMR|ADDR|_MTTAG|_MILT_|ASSO|ALIA|ANCI|DESI|SUBM|_PRIM|_FREL|_MREL|_STAT|TITL|NATI)$/.test(tg)) return;
+        if (tg === "OCCU" && !kv(c, ["DATE"]) && !kv(c, ["PLAC"])) { addCites(o, c, "o", "Occupation", tg); return; }
+        if (EVT[tg]) {
+          var ln = evLine(c, tg); if (ln) evs.push(ln);
+          if (tg !== "OCCU" && tg !== "RESI") addCites(o, c, "o", EVT[tg] === "Event" || EVT[tg] === "Fact" ? (kv(c, ["TYPE"]) || EVT[tg]) : EVT[tg], tg); else addCites(o, c, "o", tg === "OCCU" ? "Occupation" : "Residence", tg);
+        }
+      });
+      addEv(o, evs);
+      addCites(o, r, "o", "This person");
       if (!o.n) o.u = 1;
       o._famc = {}; kids(r, "FAMC").forEach(function (c) { o._famc[c.v.trim()] = relWord(kv(c, ["PEDI"])); });
       people.push(o); ind[r.x] = o;
@@ -163,6 +277,17 @@
         if (w && (!c.p.m || (c.p._mt && !mr))) { c.p.m = w.id; if (mr) c.p.mt = mr; else delete c.p.mt; c.p._mt = !!mr; }
       });
       if (!ps.length) return;
+      var marr0 = kid(r, "MARR"), fev = [];
+      ps.forEach(function (q) { if (marr0) addCites(q, marr0, "mr", "", "MARR"); addCites(q, r, "mr", "", "MARR"); });
+      addDocs(ps[0], kids(r, "OBJE").concat(marr0 ? kids(marr0, "OBJE") : []), false);
+      r.k.forEach(function (c) {
+        if (!EVT[c.tag] || /^(DIV|ANUL|OCCU|TITL|NATI)$/.test(c.tag)) return;
+        var ln = evLine(c, c.tag); if (ln) fev.push(ln);
+        ps.forEach(function (q) { addCites(q, c, "o", EVT[c.tag], c.tag); });
+      });
+      [kid(r, "DIV"), kid(r, "ANUL")].forEach(function (c) { if (c) ps.forEach(function (q) { addCites(q, c, "o", c.tag === "DIV" ? "Divorce" : "Annulment", c.tag); }); });
+      kids(r, "NOTE").map(noteText).filter(Boolean).forEach(function (t) { fev.push("Family note: " + t.replace(/\s+/g, " ").slice(0, 400)); });
+      ps.forEach(function (q) { addEv(q, fev); });
       var o = { p: ps.map(function (q) { return q.id; }), k: ks.map(function (c) { return c.p.id; }) };
       var marr = kid(r, "MARR"); if (marr) { var md = gedDate(kv(marr, ["DATE"])), mp = kv(marr, ["PLAC"]); if (md) o.md = md; if (mp) o.mp = mp; }
       var div = kid(r, "DIV"), an = kid(r, "ANUL"), en = kid(r, "ENGA"), stt = (kv(r, ["_STAT"]) || "").toLowerCase();
@@ -172,7 +297,11 @@
       if (st) { o.st = st; if (st === "sep" || st === "div" || st === "ann") o.x = 1; }
       fams.push(o);
     });
-    people.forEach(function (p) { delete p._famc; delete p._ft; delete p._mt; });
+    people.forEach(function (p) {
+      delete p._famc; delete p._ft; delete p._mt;
+      if (p._ev) { p.evx = "Life events\n" + p._ev.map(function (l) { return "\u2022 " + l; }).join("\n"); ST.evs += p._ev.length; delete p._ev; }
+      if (p.docs) { p.docs.sort(function (a, b) { return (b._pr ? 1 : 0) - (a._pr ? 1 : 0); }); p.docs.forEach(function (d) { delete d._pr; }); }
+    });
     return finish(people, fams);
   }
 
@@ -322,7 +451,7 @@
 
   var srcName = "";
   async function read(file) {
-    var b = new Uint8Array(await file.arrayBuffer()), name = file.name;
+    var b = new Uint8Array(await file.arrayBuffer()), name = file.name; MEDIA = {}; ST = { photos: 0, links: 0, other: 0, srcs: 0, evs: 0, found: 0, bytes: 0, miss: 0 };
     if (b[0] === 0x50 && b[1] === 0x4b && b[2] === 3 && b[3] === 4) { var z = await unzip(b); if (!z.bytes) throw new Error("That .zip file could not be opened."); b = z.bytes; name = z.name; }
     var text = decode(b); srcName = "";
     if (/^\s*[{[]/.test(text)) return JSON.parse(text);
@@ -422,6 +551,16 @@
     var named = d.people.filter(function (p) { return !p.u && !p.c; }).length;
     var h = '<p style="margin:0 0 4px"><b data-i18n-skip>' + esc(fname) + "</b>" + (srcName ? ' <span class="impx-src">' + esc(srcName) + "</span>" : "") + "</p>";
     h += "<p style=\"margin:0 0 8px\">" + (named === 1 ? "1 named person" : named + " named people") + " and " + (d.fams.length === 1 ? "1 family" : d.fams.length + " families") + " in the file.</p>";
+    var carry = [];
+    if (ST.photos || ST.found || ST.links || ST.miss) { var np = ST.found + ST.links + ST.miss; carry.push(np + (np === 1 ? " photo or file" : " photos and files")); }
+    if (ST.srcs) carry.push(ST.srcs + (ST.srcs === 1 ? " source" : " sources")); if (ST.evs) carry.push(ST.evs + (ST.evs === 1 ? " life event" : " life events"));
+    if (carry.length) {
+      h += '<p class="impx-carry"><b>Also in the file:</b> ' + esc(carry.join(", ")) + ". They come across with each person; for people you link, they are added without changing what is there.";
+      var sp = F.fileSpace();
+      if (ST.found) h += " " + (ST.found === 1 ? "1 picture or scan" : ST.found + " pictures and scans") + " (about " + F.mbTxt(ST.bytes) + ") will be saved to your storage when you press Add" + (sp && ST.bytes > sp.cap - sp.used ? ", as many as fit in the " + F.mbTxt(Math.max(0, sp.cap - sp.used)) + " you have left" : "") + (sp ? "." : ", up to the small size this page can keep without an account.");
+      if (ST.miss) h += " " + (ST.miss === 1 ? "1 picture is" : ST.miss + " pictures are") + " named in the file but " + (ST.found || ST.bytes ? "not in the .zip" : "not included. Export from the site as a .zip with the media to bring them") + ".";
+      h += "</p>";
+    }
     setTimeout(function () { var s = $("impS"); if (s && s.scrollIntoView) s.scrollIntoView({ block: "nearest", behavior: "smooth" }); }, 60);
     if (M.rows.length) {
       h += '<div class="impx-h"><b>Match check</b><span>' + (M.rows.length === 1 ? "1 person in the file may already be here." : M.rows.length + " people in the file may already be here.") + "</span><span>Pick who each one is. Nothing is joined unless you pick it.</span></div>";
@@ -447,6 +586,88 @@
     document.querySelectorAll("[data-impr]").forEach(function (el) { var r = M.rows[+el.dataset.impr]; el.classList.toggle("on", !!r.pick); var sel = el.querySelector("select"); if (sel && sel.value !== r.pick) sel.value = r.pick; });
   }
   function after() {}
+
+  /* ---------- photos and scans: uploaded only when "Add to this tree" / "Replace the tree" is pressed ---------- */
+  function shrink(blob, side, q) {
+    return new Promise(function (ok, bad) {
+      var im = new Image(), u = URL.createObjectURL(blob);
+      im.onload = function () {
+        var k = Math.min(1, side / Math.max(im.naturalWidth, im.naturalHeight)), c = document.createElement("canvas");
+        c.width = Math.max(1, Math.round(im.naturalWidth * k)); c.height = Math.max(1, Math.round(im.naturalHeight * k));
+        var x = c.getContext("2d"); x.fillStyle = "#fff"; x.fillRect(0, 0, c.width, c.height); x.drawImage(im, 0, 0, c.width, c.height);
+        URL.revokeObjectURL(u); c.toBlob(function (b) { b ? ok(b) : bad(new Error("img")); }, "image/jpeg", q);
+      };
+      im.onerror = function () { URL.revokeObjectURL(u); bad(new Error("img")); };
+      im.src = u;
+    });
+  }
+  var MIME = { jpg: "image/jpeg", jpeg: "image/jpeg", jfif: "image/jpeg", png: "image/png", gif: "image/gif", webp: "image/webp", bmp: "image/bmp" };
+  var pendingDocs = function (d) { var out = []; d.people.forEach(function (p) { (p.docs || []).forEach(function (x) { if (x && x._mf) out.push({ p: p, d: x }); }); }); return out; };
+  /* returns { kept, gone: {full, big, missing, type}, plain } after turning every _mf into an uploaded file or taking it out */
+  async function uploadAll(d, say) {
+    var todo = pendingDocs(d), sp = F.fileSpace(), S = window.__SITE || {}, done = {}, res = { kept: 0, full: 0, big: 0, missing: 0, type: 0 }, drop = [];
+    for (var i = 0; i < todo.length; i++) {
+      var doc = todo[i].d, key = String(doc._mf).toLowerCase();
+      say("Saving photos and scans… " + (i + 1) + " of " + todo.length);
+      if (done[key] === undefined) {
+        var out = null, why = "";
+        try {
+          var ent = findMedia(doc._mf), ext = (String(doc._mf).replace(/[?#].*$/, "").match(/\.([A-Za-z0-9]+)$/) || [])[1] || "", pdf = /^pdf$/i.test(ext);
+          if (!ent) why = "missing";
+          else if (!pdf && !MIME[ext.toLowerCase()]) why = "type";
+          else {
+            var bytes = await ent.get(), blob = pdf ? new Blob([bytes], { type: "application/pdf" }) : await shrink(new Blob([bytes], { type: MIME[ext.toLowerCase()] }), sp ? 2000 : 1400, sp ? 0.84 : 0.72);
+            var name = String(doc._mf).replace(/[?#].*$/, "").split(/[\\/]/).pop().replace(/\.[^.]+$/, "") + (pdf ? ".pdf" : ".jpg");
+            if (sp) {
+              if (blob.size > sp.max) why = "big";
+              else if (sp.used + blob.size > sp.cap) why = "full";
+              else {
+                var r = await fetch(S.base + "/api/files", { method: "POST", credentials: "same-origin", headers: { "content-type": pdf ? "application/pdf" : "image/jpeg", "x-file-name": encodeURIComponent(name) }, body: blob });
+                var j = await r.json().catch(function () { return {}; });
+                if (!r.ok) why = j.error === "quota" ? "full" : "fail"; else { out = { fk: j.id, fs: j.size, ft: j.type, fn: name }; if (j.used != null) sp.used = j.used; }
+              }
+            } else if (pdf) why = "type";
+            else if (blob.size > 300 * 1024) why = "big";
+            else out = { fn: name, ft: "image/jpeg", fd: await new Promise(function (ok) { var fr = new FileReader(); fr.onload = function () { ok(fr.result); }; fr.onerror = function () { ok(""); }; fr.readAsDataURL(blob); }) };
+          }
+        } catch (e) { why = why || "type"; }
+        done[key] = out || why || "fail";
+      }
+      var got = done[key];
+      if (typeof got === "string") { drop.push(todo[i]); if (res[got] != null) res[got]++; }
+      else { Object.keys(got).forEach(function (k) { doc[k] = got[k]; }); res.kept++; }
+      delete doc._mf;
+    }
+    drop.forEach(function (t) {
+      t.p.docs = t.p.docs.filter(function (x) { return x !== t.d; });
+      (t.p.src || []).forEach(function (s) { if (s.dk === t.d.id) delete s.dk; });
+      if (!t.p.docs.length) delete t.p.docs;
+    });
+    return res;
+  }
+  var busy = false, passOn = false;
+  function gone(res) {
+    var bits = [];
+    if (res.full) bits.push(res.full + " did not fit in your storage space");
+    if (res.big) bits.push(res.big + " were too big");
+    if (res.missing) bits.push(res.missing + " were not in the .zip");
+    if (res.type) bits.push(res.type + " were a kind of file that cannot be kept here");
+    return bits.length ? bits.join(", ") : "";
+  }
+  document.addEventListener("click", async function (e) {
+    var b = e.target.closest && e.target.closest("#impAdd,#impGo"); if (!b || passOn || !M) return;
+    var todo = pendingDocs(M.d); if (!todo.length) return;
+    e.preventDefault(); e.stopImmediatePropagation(); if (busy) return;
+    busy = true; var all = document.querySelectorAll("#impAdd,#impGo,[data-impx]"); all.forEach(function (x) { x.disabled = true; });
+    var prog = $("impProg") || (function () { var p = document.createElement("p"); p.id = "impProg"; p.className = "impx-sum"; p.setAttribute("role", "status"); var t = $("impT"); t.appendChild(p); return p; })();
+    var res = { kept: 0 };
+    try { res = await uploadAll(M.d, function (m) { prog.textContent = m; }); } catch (x) { pendingDocs(M.d).forEach(function (t) { t.p.docs = t.p.docs.filter(function (y) { return y !== t.d; }); }); }
+    prog.remove(); all.forEach(function (x) { x.disabled = false; }); busy = false;
+    var note = gone(res); lastNote = (res.kept ? res.kept + " photos and scans saved" : "") + (note ? (res.kept ? ". " : "") + "Left out: " + note : "");
+    passOn = true; try { b.click(); } finally { passOn = false; }
+    if (lastNote && F.toast) setTimeout(function () { F.toast(lastNote); }, 400);
+  }, true);
+  var lastNote = "";
   document.addEventListener("change", function (e) {
     var s = e.target.closest && e.target.closest("[data-impsel]"); if (!s || !M) return;
     var r = M.rows[+s.dataset.impsel]; r.pick = s.value;
@@ -469,7 +690,7 @@
   /* ---------- the dialog ---------- */
   var inp = $("impF"); inp.setAttribute("accept", ".ged,.gedcom,.csv,.tsv,.json,.txt,.zip");
   var hint = inp.closest(".acts") && inp.closest(".acts").nextElementSibling;
-  if (hint && hint.tagName === "P") hint.insertAdjacentHTML("afterend", '<p class="impx-hint">Works with exports from Family Echo (GEDCOM or FamilyScript), Ancestry and MyHeritage (GEDCOM, also inside a .zip). Before anything is added you check who is already here.</p>');
+  if (hint && hint.tagName === "P") hint.insertAdjacentHTML("afterend", '<p class="impx-hint">Works with exports from Family Echo (GEDCOM or FamilyScript), Ancestry and MyHeritage (GEDCOM, or a .zip that holds the GEDCOM and its photos). Photos, sources, notes and life events come across too. Before anything is added you check who is already here.</p>');
   var css = document.createElement("style"); css.setAttribute("data-keep", ""); css.id = "impxCSS";
   css.textContent = [
     "#xmodal{max-height:88vh;overflow:auto}#xmodal:has(#impS:not([hidden]) .impx-row){width:min(620px,calc(100vw - 32px))}html.uiz #xmodal:has(#impS:not([hidden]) .impx-row){width:min(620px,calc(100vw / var(--uiz) - 32px))}",
@@ -486,6 +707,7 @@
     ".impx-sel select{width:100%;height:34px;font-size:13px;border:1px solid var(--line);border-radius:6px;background:var(--bg);color:var(--ink);padding:0 6px}",
     ".vh{position:absolute!important;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}",
     ".impx-sum{margin:8px 0 4px;font-size:13.5px}",
+    ".impx-carry{margin:8px 0 4px;font-size:13px;color:var(--mute)}.impx-carry b{color:var(--ink)}",
     "@media(max-width:600px){.impx-row{grid-template-columns:1fr}}"
   ].join("");
   document.head.appendChild(css);
