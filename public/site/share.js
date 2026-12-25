@@ -1532,7 +1532,7 @@
   window.__frAccount = account; // plus.js: the starter tree is full, so ask for an account (their tree comes along)
   function openLocked() { openShare(null, false, true); }
   // signed in without Plus: a click on a Plus-only control shows the same preview, with Get Plus / Not now (plus.js calls this)
-  var PLUSPV = [['.nav[data-page="time"]', "time"], ['.nav[data-page="stats"]', "stats"], ["#tsB", "years"], ['.nav[data-page="fan"]', "fan"], ['.nav[data-page="map"]', "map"], ['.nav[data-page="interview"]', "interview"], ["[data-vmrec]", "voice"], ['.nav[data-page="research"]', "research"], ["[data-rcadd]", "recipes"], ["#pmB", "present"], ['.nav[data-page="kids"]', "present"], ["#repB", "book"], ["#scanB", "scan"], ["#bulkB", "bulk"], ["#bkB", "backups"], ["#verB", "versions"], ["#ldB", "lines"], ['.nav[data-page="all"]', "all"], ["#relB", "relate"], ["#histB", "hist"], ["#dupB", "dups"], ["#cuB", "customs"], ["#lockB", "lock"]];
+  var PLUSPV = [['.nav[data-page="time"]', "time"], ['.nav[data-page="stats"]', "stats"], ["#tsB", "years"], ['.nav[data-page="fan"]', "fan"], ['.nav[data-page="map"]', "map"], ['.nav[data-page="interview"]', "interview"], ["[data-vmrec]", "voice"], ['.nav[data-page="research"]', "research"], ["[data-rcadd]", "recipes"], ["#pmB", "present"], ['.nav[data-page="kids"]', "present"], ["#repB, #shajB", "book"], ["#scanB", "scan"], ["#bulkB", "bulk"], ["#bkB", "backups"], ["#verB", "versions"], ["#ldB", "lines"], ['.nav[data-page="all"]', "all"], ["#relB", "relate"], ["#histB", "hist"], ["#dupB", "dups"], ["#cuB", "customs"], ["#lockB", "lock"]];
   window.__frPlusPreview = function (el) {
     if (!S.user || !el || !el.closest) return false;
     var k = null, i;

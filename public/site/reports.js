@@ -82,6 +82,9 @@
     });
     return order(out);
   }
+  // words of the site language (the dictionary the app uses); English where there is no entry
+  function tx(t) { return window.__i18n && window.__i18n.t ? window.__i18n.t(t) : t; }
+  function sexMark(c) { var o = tx("Sex: " + c); return o && o.indexOf("Sex: ") !== 0 ? o : c; }
   var Q = null; // the data to print: privacy-filtered when living people are hidden
   function q(id) { return (Q && Q.get(id)) || F.P.get(id) || {}; }
   function nm(id) { var p = F.P.get(id); return p ? (p.u ? "Name not recorded" : F.label(p)) : ""; }
@@ -90,15 +93,15 @@
   function life(id) {
     var p = q(id), b = y4(p.b), d = y4(p.dd);
     if (b && d) return b + " – " + d;
-    if (b) return dead(p) ? b + " – ?" : "b. " + b;
-    if (d) return "d. " + d;
+    if (b) return dead(p) ? b + " – ?" : tx("b. " + b);
+    if (d) return tx("d. " + d);
     return "";
   }
   function side(id) { var p = F.P.get(id); return p && p.sd === "s" ? "s" : p && p.sd === "z" ? "z" : "b"; }
   function names() {
     var st = F.state, a = st.start && F.P.get(st.start), w = st.wife && F.P.get(st.wife);
     var first = function (p) { return F.label(p).split(" ")[0]; };
-    var who = [a, w].filter(function (p) { return p && !p.u; }).map(first).join(" & ");
+    var who = [a, w].filter(function (p) { return p && !p.u; }).map(first).join(tx("and") === "and" ? " & " : " " + tx("and") + " ");
     return who ? who + "'s family archive" : "Family archive";
   }
   function sideNames() { // the two sides of the tree, named after the couple it starts from
@@ -118,8 +121,9 @@
     }).catch(function () {});
   }
   var FONTS = '<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link href="https://fonts.googleapis.com/css2?family=Source+Serif+4:ital,opsz,wght@0,8..60,400;0,8..60,600;1,8..60,400&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">';
+  var ARFONT = '<link href="https://fonts.googleapis.com/css2?family=Noto+Naskh+Arabic:wght@400;600&display=swap" rel="stylesheet">';
   /* mirrored edges for right-to-left sheets (the name boxes' coloured edge and the cut marks' sides) */
-  var RTL_CSS = "html[dir=rtl] .pb{border-left:.6px solid var(--frame);border-right:3px solid var(--s);padding:5px 9px 5px 8px}html[dir=rtl] footer{direction:rtl}";
+  var RTL_CSS = "html[dir=rtl] *{font-family:'Noto Naskh Arabic','Geeza Pro','Segoe UI',Tahoma,serif!important}html[dir=rtl] .sp,html[dir=rtl] .tag{margin-left:0;margin-right:10px}html[dir=rtl] .pb{border-left:.6px solid var(--frame);border-right:3px solid var(--s);padding:5px 9px 5px 8px}html[dir=rtl] footer{direction:rtl}";
   function css(pp, flat) {
     return [
       ":root{--ink:#1f2328;--mute:#5b636e;--line:#e4e7eb;--paper:#f7f4ec;--frame:#b9ab8e;--fern:#2f5a46;--leaf:#8aa07e;--s:#3d5a80;--z:#9b6a2f;--b:#2f5a46;--dot:#b9b3a5}",
@@ -188,6 +192,19 @@
   }
   function val(v) { return v ? '<span class="val">' + esc(v) + "</span>" : opt.blanks ? '<span class="empty"></span>' : ""; }
 
+  // the words on the sheets go through the app's dictionary for the site language (names and dates stay as written)
+  function trHtml(html) {
+    var T = window.__i18n && window.__i18n.t;
+    if (!T || (document.documentElement.lang || "en") === "en" || !html) return html;
+    var d = document.createElement("template"); d.innerHTML = html;
+    var w = document.createTreeWalker(d.content, NodeFilter.SHOW_TEXT), L = [];
+    while (w.nextNode()) L.push(w.currentNode);
+    L.forEach(function (n) {
+      var m = /^(\s*)([\s\S]*?)(\s*)$/.exec(n.data); if (!m[2]) return;
+      var o = T(m[2]); if (o && o !== m[2]) n.data = m[1] + o + m[3];
+    });
+    return d.innerHTML;
+  }
   // Measure blocks of html in a hidden frame laid out like a sheet, so pages can be cut between them.
   function measure(pp, htmls) {
     return new Promise(function (done) {
@@ -212,7 +229,7 @@
   }
   // Cut a list of blocks into pages. b = {h, cont (header to repeat when a page starts with it), glue (keep with next)}
   function cut(pp, first, cont, blocks) {
-    var all = [first, cont].concat(blocks.map(function (b) { return b.h; })).concat(blocks.map(function (b) { return b.rep || ""; }));
+    var all = [first, cont].concat(blocks.map(function (b) { return b.h; })).concat(blocks.map(function (b) { return b.rep || ""; })).map(trHtml);
     return measure(pp, all).then(function (H) {
       var room = pp.h - 46 - 40 - 52, n = blocks.length;
       var hFirst = H[0], hCont = H[1], hb = H.slice(2, 2 + n), hr = H.slice(2 + n);
@@ -256,7 +273,7 @@
       var p = q(k), pk = F.P.get(k);
       var tw = (pk.tw || []).some(ok) ? '<span class="tag">twin</span>' : "";
       var gc = kidsOf(k).length;
-      blocks.push({ rep: kh, h: '<div class="kr"><span class="n">' + (i + 1) + '</span><span class="kn">' + esc(nm(k)) + tw + "</span><span>" + (pk.s === "M" ? "M" : pk.s === "F" ? "F" : "") + "</span>" + val(p.b) + val(y4(p.dd) || p.dd || (p.d ? "Yes" : "")) + val(spouses(k).map(nm).join(", ")) + '<span class="gc">' + (gc || "") + "</span></div>" });
+      blocks.push({ rep: kh, h: '<div class="kr"><span class="n">' + (i + 1) + '</span><span class="kn">' + esc(nm(k)) + tw + "</span><span>" + (pk.s === "M" || pk.s === "F" ? sexMark(pk.s) : "") + "</span>" + val(p.b) + val(y4(p.dd) || p.dd || (p.d ? "Yes" : "")) + val(spouses(k).map(nm).join(", ")) + '<span class="gc">' + (gc || "") + "</span></div>" });
     });
     if (!ks.length && !opt.blanks) blocks.push({ h: '<div class="none">No children recorded.</div>' });
     if (opt.blanks) for (var j = ks.length + 1; j <= ks.length + 2; j++) blocks.push({ rep: kh, h: '<div class="kr spare"><span class="n">' + j + "</span>" + '<span class="empty"></span>'.repeat(5) + "<span></span></div>" });
@@ -300,7 +317,7 @@
       return { h: '<div class="row g' + Math.min(g, 3) + (g === 2 ? " top" : "") + '" style="--g:' + Math.min(g - 1, 9) + '"><span class="num">' + l[1] + '</span><span class="who"><span class="nm">' + esc(nm(id)) + "</span>" + (dead(q(id)) ? ' <span class="dg">†</span>' : "") + (lf ? ' <span class="lf">' + lf + "</span>" : "") + sps + "</span></div>" };
     });
     var title = "Descendants of " + nm(root);
-    var right = deepest + (deepest === 1 ? " generation" : " generations") + " · " + lines.length + (lines.length === 1 ? " person" : " people") + "<br>Numbered 1.2.3 by line of descent";
+    var right = tx(deepest + (deepest === 1 ? " generation" : " generations")) + " · " + tx(lines.length + (lines.length === 1 ? " person" : " people")) + "<br>Numbered 1.2.3 by line of descent";
     return cut(pp, head("Descendants list", title, right) + (legend ? '<div class="legend">' + legend + "</div>" : ""), head("Descendants list", title, "", true), blocks).then(function (pages) {
       return { pages: pages, title: title };
     });
@@ -360,7 +377,7 @@
         }
       }
       var sn = sideNames(), key = '<div class="key">' + (sn.s ? '<span><i style="border-color:var(--s)"></i>' + esc(sn.s) + "</span>" : "") + (sn.z ? '<span><i style="border-color:var(--z)"></i>' + esc(sn.z) + "</span>" : "") + '<span><i style="border-color:#cfc6b2;border-left-style:dashed"></i>Not yet known</span></div>';
-      var gens = G + " generations";
+      var gens = tx(G + " generations");
       var title = ch.depth ? "Ancestors of " + nm(ch.start) : "Ancestors of " + who;
       var right = gens + " · chart " + (ci + 1) + " of " + charts.length + "<br>" + (ch.depth ? "Continues number " + ch.an + " from the chart of " + esc(who) : "Numbers follow the Ahnentafel system");
       var contn = ch.next.length ? '<div class="contn">Continued on later charts: ' + ch.next.map(function (t) { return t[2] + " " + esc(nm(t[1])) + " (chart " + chartOf[t[2]] + ")"; }).join(" · ") + "</div>" : "";
@@ -378,10 +395,9 @@
     return loadEmblem().then(function () { return job(pp); }).then(function (r) {
       var N = r.pages.length, foot = names(), date = today();
       /* the printed sheets follow the site language: Arabic and other right-to-left languages print right to left */
-      var tx = function (t) { return window.__i18n && window.__i18n.t ? window.__i18n.t(t) : t; };
       var docLang = function () { return document.documentElement.lang || "en"; }, docRtl = function () { return document.documentElement.classList.contains("i18n-rtl"); };
       var body = r.pages.map(function (h, i) {
-        return '<section class="sheet">' + h + "<footer><span>" + esc(foot) + " · familyremnants.com</span><span>" + esc(tx("Printed " + date)) + "</span><span>" + esc(tx("Page " + (i + 1) + " of " + N)) + "</span></footer></section>";
+        return '<section class="sheet">' + trHtml(h) + "<footer><span>" + esc(tx(foot)) + " · familyremnants.com</span><span>" + esc(tx("Printed " + date)) + "</span><span>" + esc(tx("Page " + (i + 1) + " of " + N)) + "</span></footer></section>";
       }).join("");
       r.n = N; r.pp = pp;
       r.html = '<!DOCTYPE html><html lang="' + esc(docLang()) + '" dir="' + (docRtl() ? "rtl" : "ltr") + '"><head><meta charset="utf-8"><title>' + esc(r.title) + "</title>" + FONTS + "<style>" + css(pp) + (docRtl() ? RTL_CSS : "") + "</style></head><body>" + body + "</body></html>";
