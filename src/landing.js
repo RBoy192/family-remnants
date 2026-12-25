@@ -57,6 +57,20 @@ const LD_DATA = [
 
 const CSS = `${SALE_CSS}
 .doc table.tbl{border-collapse:collapse;margin:1em 0;width:100%}.doc .tbl th,.doc .tbl td{border:1px solid var(--line);padding:.5em .7em;text-align:left}.doc .tbl th{background:var(--paper)}
+.sp{table-layout:fixed;width:100%;border-collapse:collapse;margin:14px 0;font-size:.95rem;background:var(--card);border:1px solid var(--line);border-radius:8px}
+.sp th{background:var(--paper);text-align:left;font-weight:600;padding:.6em .8em;border-bottom:1px solid var(--frame);font-size:.85rem;letter-spacing:.02em}
+.sp td{padding:.7em .8em;border-top:1px solid var(--line);vertical-align:top;line-height:1.45}
+.sp tr:first-child td{border-top:0}
+.sp th:nth-child(1){width:26%}.sp th:nth-child(2){width:37%}.sp th:nth-child(3){width:37%}.sp td:first-child{font-weight:600;white-space:normal;overflow-wrap:anywhere}
+.sp td:first-child small{display:block;font-weight:400;color:var(--muted);font-size:.8rem;white-space:normal}
+@media(max-width:640px){
+ .sp,.sp tbody,.sp tr,.sp td{display:block}.sp thead{display:none}.sp{background:none;border:0}
+ .sp tr{background:var(--card);border:1px solid var(--line);border-left:4px solid var(--fern);border-radius:8px;margin:0 0 12px;padding:10px 14px}
+ .sp tr.opt{border-left-color:var(--ochre)}
+ .sp td{border:0;padding:3px 0}.sp td:first-child{white-space:normal;font-size:1.05rem}
+ .sp td[data-l]::before{content:attr(data-l);display:block;font-size:.72rem;font-weight:600;letter-spacing:.04em;text-transform:uppercase;color:var(--muted);margin-top:6px}
+}
+.sp td ul{margin:0;padding-left:1.1em}.sp td li{margin:0 0 3px;font-size:.95rem}
 /* quick cross-fade when switching light/dark or themes: only while html.thfade is set or a view transition runs */
 ::view-transition-old(root),::view-transition-new(root){animation-duration:.25s;animation-timing-function:ease}
 html.thfade,html.thfade *,html.thfade *::before,html.thfade *::after{transition:background-color .25s ease,color .25s ease,border-color .25s ease,outline-color .25s ease,fill .25s ease,stroke .25s ease,box-shadow .25s ease!important}
