@@ -1,9 +1,18 @@
 {
-  "build": 1071,
+  "build": 1072,
   "url": "https://familyremnants.com/download",
   "notes": "Pictures now show when you are logged in, right-click a person to Add a file, an update bar at the top, new colour themes, and the Mac app",
-  "at": "2026-12-25T03:20:15Z",
+  "at": "2026-12-25T12:05:06Z",
   "log": [
+    {
+      "build": 1072,
+      "changes": [
+        "Holiday Plus sale: $30 off the first year on yearly",
+        "Change holiday Plus sale to $5 off for 3 months",
+        "Add Christmas, Boxing Day and New Year Plus sale",
+        "Translate new English text into all 124 languages"
+      ]
+    },
     {
       "build": 1071,
       "changes": [
