@@ -57,7 +57,7 @@ const PAGES = {
     title: "Your Data | Family Remnants",
     desc: "To keep the site running we use a small number of outside services. They only handle your information to do the job described below, on our instructions. We don't sell or share your information with anyone.",
     h1: "Your Data",
-    lead: "To keep the site running we use a small number of outside services. They only handle your information to do the job described below, on our instructions. We don't sell or share your information with anyone.",
+    lead: "To stay true to our promise of privacy and transparency, here are the small number of outside services we use to keep the site running. They only handle your information to do the job described below, on our instructions, and we don't sell or share your information with anyone.",
     body: () => `
 <h3>Always in use</h3>
 <table class="sp"><thead><tr><th>Service</th><th>What it does for us</th><th>What it can see</th></tr></thead><tbody>
