@@ -292,14 +292,13 @@ jobs:
         run: |
           current=$(jq -r '.build // 0' public/app-version.json 2>/dev/null || echo 0)
           if [ "$BUILD" -le "$current" ]; then echo "a newer build is already listed"; exit 0; fi
-          # the "New:" line in the app's Update available popup: app/release-notes.txt (plain words for the family), else the commit title
-          notes=$(head -n1 app/release-notes.txt 2>/dev/null | sed 's/[. ]*$//')
-          [ -n "$notes" ] || notes=$(git log -1 --format=%s "$SHA" | sed 's/ (#[0-9]*)$//')
           # every change since the previous build, one plain line each (commit titles), for the bullet list in the Update available popup
           prev=$(git log --grep='^App build' -1 --format=%H "$SHA" 2>/dev/null || true)
           range="$SHA"; [ -z "$prev" ] || range="$prev..$SHA"
           changes=$(git log --no-merges --format=%s "$range" | grep -v '^App build' | sed -E 's/ \(#[0-9]+\)$//' | jq -R . | jq -s 'map(select(length>0))')
-          [ "$changes" != "[]" ] || changes=$(jq -n --arg n "$notes" '[$n]')
+          [ "$changes" != "[]" ] || changes='["Rebuilt with the latest improvements"]'
+          # the one-line "New:" note is always made from those same changes (newest three, then "and N more"), never hand-written, so it cannot go stale
+          notes=$(echo "$changes" | jq -r 'map(sub("[. ]+$";"")) | if length>3 then (.[0:3]|join("; "))+"; and "+((length-3)|tostring)+" more" else join("; ") end')
           old=$(jq -c '.log // []' public/app-version.json 2>/dev/null || echo '[]')
           jq -n --argjson build "$BUILD" --arg url "https://familyremnants.com/download" --arg notes "$notes" --arg at "$(date -u +%FT%TZ)" --argjson changes "$changes" --argjson old "$old" \
             '{build:$build,url:$url,notes:$notes,at:$at,log:(([{build:$build,changes:$changes}]+$old)|.[0:40])}' > public/app-version.json
