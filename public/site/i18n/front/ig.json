@@ -581,5 +581,8 @@
  "East Asia": "Ọwụwa Anyanwụ Eshia",
  "Africa": "Afrịka",
  "Americas": "Amerịka",
- "Other": "Ndị ọzọ"
+ "Other": "Ndị ọzọ",
+ "<1>Photos and documents.</1> Ancestry's GEDCOM only points at pictures, so the files themselves are not in it. Pictures that are web links come across as links. For the files, save them from each person's gallery on Ancestry and attach them here. Exports that do include the pictures (a .zip from MyHeritage, for example) bring them in when you press Add.": "<1>Foto na akwụkwọ.</1> GEDCOM nke Ancestry na-egosi naanị foto, ya mere faịlụ ndị ahụ n'onwe ha anọghị na ya. Foto ndị bụ njikọ weebụ na-abata dị ka njikọ. Maka faịlụ ndị ahụ, chekwaa ha site na ụlọ ihe nkiri nke onye ọ bụla na Ancestry wee jikọta ha ebe a. Mbupụ ndị gụnyere foto (dị ka .zip si MyHeritage) na-ewebata ha mgbe ị pịrị Tinye.",
+ "<1>Source citations.</1> Citations in the file (the record title, page, repository and your notes) come across as sources on the right fact, such as a birth or a marriage. Ancestry's own record hints and links stay on Ancestry.": "<1>Ntụaka isi mmalite.</1> Ntụaka ndị dị na faịlụ (aha ndekọ, ibe, ebe nchekwa na ndetu gị) na-abata dị ka isi mmalite n'eziokwu kwesịrị ekwesị, dị ka ọmụmụ ma ọ bụ alụmdi na nwunye. Nrịbama na njikọ ndekọ nke Ancestry na-anọgide na Ancestry.",
+ "Only as links. A GEDCOM file points at pictures but does not hold them, so save the photos from Ancestry and attach them to each person here. Sources, notes and life events do come across.": "Naanị dị ka njikọ. Faịlụ GEDCOM na-egosi foto mana ọ naghị ejide ha, ya mere chekwaa foto ndị ahụ site na Ancestry wee jikọta ha n'aka onye ọ bụla ebe a. Isi mmalite, ndetu na ihe omume ndụ na-abata."
 }

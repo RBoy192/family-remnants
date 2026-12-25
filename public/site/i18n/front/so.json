@@ -581,5 +581,8 @@
  "East Asia": "Bariga Aasiya",
  "Africa": "Afrika",
  "Americas": "Ameerika",
- "Other": "Kuwa kale"
+ "Other": "Kuwa kale",
+ "<1>Photos and documents.</1> Ancestry's GEDCOM only points at pictures, so the files themselves are not in it. Pictures that are web links come across as links. For the files, save them from each person's gallery on Ancestry and attach them here. Exports that do include the pictures (a .zip from MyHeritage, for example) bring them in when you press Add.": "<1>Sawirro iyo dukumeentiyo.</1> GEDCOM-ka Ancestry wuxuu kaliya tusaa sawirrada, sidaa darteed faylasha laftooda kuma jiraan. Sawirrada ah xiriiriyayaal web ah waxay u yimaadaan sidii xiriiriyayaal. Faylasha, ka kaydi galariga qof kasta ee Ancestry oo halkan ku lifaaq. Dhoofinta ay sawirradu ku jiraan (tusaale .zip ka MyHeritage) way keenaan marka aad gujiso Ku dar.",
+ "<1>Source citations.</1> Citations in the file (the record title, page, repository and your notes) come across as sources on the right fact, such as a birth or a marriage. Ancestry's own record hints and links stay on Ancestry.": "<1>Tixraacyada isha.</1> Tixraacyada faylka ku jira (cinwaanka diiwaanka, bogga, kaydka iyo qoraalladaada) waxay u yimaadaan sidii ilo xaqiiqada saxda ah, sida dhalasho ama guur. Tilmaamaha diiwaanka iyo xiriiriyayaasha Ancestry laftiisu way ku hadhaan Ancestry.",
+ "Only as links. A GEDCOM file points at pictures but does not hold them, so save the photos from Ancestry and attach them to each person here. Sources, notes and life events do come across.": "Kaliya sidii xiriiriyayaal. Faylka GEDCOM wuxuu tusaa sawirrada laakiin ma haysto, sidaa darteed sawirrada ka kaydi Ancestry oo qof kasta halkan ugu lifaaq. Ilaha, qoraallada iyo dhacdooyinka nolosha way yimaadaan."
 }

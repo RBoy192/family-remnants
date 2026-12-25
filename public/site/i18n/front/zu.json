@@ -581,5 +581,8 @@
  "East Asia": "Mpumalanga Asia",
  "Africa": "IAfrika",
  "Americas": "IMelika",
- "Other": "Okunye"
+ "Other": "Okunye",
+ "<1>Photos and documents.</1> Ancestry's GEDCOM only points at pictures, so the files themselves are not in it. Pictures that are web links come across as links. For the files, save them from each person's gallery on Ancestry and attach them here. Exports that do include the pictures (a .zip from MyHeritage, for example) bring them in when you press Add.": "<1>Izithombe nezincwadi.</1> I-GEDCOM ye-Ancestry ikhomba kuphela izithombe, ngakho amafayela ngokwawo awekho kuyo. Izithombe eziyizixhumanisi zewebhu zifika njengezixhumanisi. Ngamafayela, wagcine kugalari yomuntu ngamunye ku-Ancestry bese uwanamathisela lapha. Okuthunyelwe ngaphandle okubandakanya izithombe (i-.zip evela ku-MyHeritage, isibonelo) kuzifaka uma ucindezela Engeza.",
+ "<1>Source citations.</1> Citations in the file (the record title, page, repository and your notes) come across as sources on the right fact, such as a birth or a marriage. Ancestry's own record hints and links stay on Ancestry.": "<1>Imithombo eyalandwa.</1> Okucashunwe efayelini (isihloko serekhodi, ikhasi, isikhungo nezinothi zakho) kufika njengemithombo eqinisweni elifanele, njengokuzalwa noma umshado. Izeluleko nezixhumanisi zamarekhodi ze-Ancestry ngokwayo zihlala ku-Ancestry.",
+ "Only as links. A GEDCOM file points at pictures but does not hold them, so save the photos from Ancestry and attach them to each person here. Sources, notes and life events do come across.": "Njengezixhumanisi kuphela. Ifayela le-GEDCOM likhomba izithombe kodwa alizigcini, ngakho gcina izithombe ku-Ancestry bese uzinamathisela kumuntu ngamunye lapha. Imithombo, amanothi nemicimbi yokuphila kuyafika."
 }

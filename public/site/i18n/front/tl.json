@@ -581,5 +581,8 @@
  "East Asia": "Silangang Asya",
  "Africa": "Aprika",
  "Americas": "Amerika",
- "Other": "Iba pa"
+ "Other": "Iba pa",
+ "<1>Photos and documents.</1> Ancestry's GEDCOM only points at pictures, so the files themselves are not in it. Pictures that are web links come across as links. For the files, save them from each person's gallery on Ancestry and attach them here. Exports that do include the pictures (a .zip from MyHeritage, for example) bring them in when you press Add.": "<1>Mga larawan at dokumento.</1> Tumuturo lang sa mga larawan ang GEDCOM ng Ancestry, kaya wala roon ang mismong mga file. Ang mga larawang web link ay dumarating bilang link. Para sa mga file, i-save ang mga ito mula sa gallery ng bawat tao sa Ancestry at i-attach dito. Ang mga export na kasama ang mga larawan (halimbawa, .zip mula sa MyHeritage) ay dinadala ang mga ito kapag pinindot mo ang Add.",
+ "<1>Source citations.</1> Citations in the file (the record title, page, repository and your notes) come across as sources on the right fact, such as a birth or a marriage. Ancestry's own record hints and links stay on Ancestry.": "<1>Mga pinagmulang sipi.</1> Ang mga sipi sa file (pamagat ng record, pahina, repository at mga tala mo) ay dumarating bilang mga pinagmulan sa tamang katotohanan, tulad ng kapanganakan o kasal. Nananatili sa Ancestry ang sarili nitong mga record hint at link.",
+ "Only as links. A GEDCOM file points at pictures but does not hold them, so save the photos from Ancestry and attach them to each person here. Sources, notes and life events do come across.": "Bilang link lang. Tumuturo sa mga larawan ang GEDCOM file pero hindi nito hawak ang mga ito, kaya i-save ang mga larawan mula sa Ancestry at i-attach sa bawat tao rito. Dumarating naman ang mga pinagmulan, tala at pangyayari sa buhay."
 }

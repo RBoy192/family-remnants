@@ -581,5 +581,8 @@
  "Other": "Beste batzuk",
  "South Asia": "Asia Hegoaldea",
  "Southeast Asia and Pacific": "Asia Hego-ekialdea eta Pazifikoa",
- "Your language": "Zure hizkuntza"
+ "Your language": "Zure hizkuntza",
+ "<1>Photos and documents.</1> Ancestry's GEDCOM only points at pictures, so the files themselves are not in it. Pictures that are web links come across as links. For the files, save them from each person's gallery on Ancestry and attach them here. Exports that do include the pictures (a .zip from MyHeritage, for example) bring them in when you press Add.": "<1>Argazkiak eta dokumentuak.</1> Ancestry-ren GEDCOMak irudietara seinalatzen du soilik, beraz fitxategiak ez daude barruan. Web-esteka diren irudiak esteka gisa datoz. Fitxategietarako, gorde itzazu Ancestry-n pertsona bakoitzaren galeriatik eta erantsi hemen. Irudiak barne dituzten esportazioek (adibidez MyHeritage-ren .zip bat) ekartzen dituzte Gehitu sakatzean.",
+ "<1>Source citations.</1> Citations in the file (the record title, page, repository and your notes) come across as sources on the right fact, such as a birth or a marriage. Ancestry's own record hints and links stay on Ancestry.": "<1>Iturri-aipamenak.</1> Fitxategiko aipamenak (erregistroaren izenburua, orria, biltegia eta zure oharrak) iturri gisa datoz egitate egokian, hala nola jaiotzan edo ezkontzan. Ancestry-ren berezko erregistro-iradokizunak eta estekak Ancestry-n geratzen dira.",
+ "Only as links. A GEDCOM file points at pictures but does not hold them, so save the photos from Ancestry and attach them to each person here. Sources, notes and life events do come across.": "Esteka gisa soilik. GEDCOM fitxategiak argazkietara seinalatzen du baina ez ditu barnean hartzen, beraz gorde argazkiak Ancestry-tik eta erantsi hemen pertsona bakoitzari. Iturriak, oharrak eta bizitzako gertaerak badatoz."
 }

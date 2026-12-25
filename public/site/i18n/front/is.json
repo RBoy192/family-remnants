@@ -581,5 +581,8 @@
  "Other": "Annað",
  "South Asia": "Suður-Asía",
  "Southeast Asia and Pacific": "Suðaustur-Asía og Kyrrahafssvæðið",
- "Your language": "Tungumálið þitt"
+ "Your language": "Tungumálið þitt",
+ "<1>Photos and documents.</1> Ancestry's GEDCOM only points at pictures, so the files themselves are not in it. Pictures that are web links come across as links. For the files, save them from each person's gallery on Ancestry and attach them here. Exports that do include the pictures (a .zip from MyHeritage, for example) bring them in when you press Add.": "<1>Myndir og skjöl.</1> GEDCOM-skrá frá Ancestry vísar aðeins á myndir, svo skrárnar sjálfar eru ekki í henni. Myndir sem eru vefslóðir koma inn sem tenglar. Til að fá skrárnar skaltu vista þær úr myndasafni hvers einstaklings á Ancestry og hengja þær við hér. Útflutningur sem inniheldur myndirnar (til dæmis .zip frá MyHeritage) flytur þær inn þegar þú ýtir á Bæta við.",
+ "<1>Source citations.</1> Citations in the file (the record title, page, repository and your notes) come across as sources on the right fact, such as a birth or a marriage. Ancestry's own record hints and links stay on Ancestry.": "<1>Heimildatilvísanir.</1> Tilvísanir í skránni (titill færslunnar, blaðsíða, varðveislustaður og athugasemdir þínar) koma inn sem heimildir við réttu staðreyndina, til dæmis fæðingu eða hjónaband. Eigin ábendingar og tenglar Ancestry á færslur verða eftir á Ancestry.",
+ "Only as links. A GEDCOM file points at pictures but does not hold them, so save the photos from Ancestry and attach them to each person here. Sources, notes and life events do come across.": "Aðeins sem tenglar. GEDCOM-skrá vísar á myndir en geymir þær ekki, svo vistaðu myndirnar frá Ancestry og hengdu þær við hvern einstakling hér. Heimildir, athugasemdir og lífsatburðir koma með."
 }

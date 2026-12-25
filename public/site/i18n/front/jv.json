@@ -581,5 +581,8 @@
  "Africa": "Afrika",
  "Americas": "Amerika",
  "Other": "Liyane",
- "Your language": "Basa sampeyan"
+ "Your language": "Basa sampeyan",
+ "<1>Photos and documents.</1> Ancestry's GEDCOM only points at pictures, so the files themselves are not in it. Pictures that are web links come across as links. For the files, save them from each person's gallery on Ancestry and attach them here. Exports that do include the pictures (a .zip from MyHeritage, for example) bring them in when you press Add.": "<1>Foto lan dokumen.</1> GEDCOM saka Ancestry mung nuding gambar, dadi berkas-berkase ora kalebu. Gambar sing awujud pranala web mlebu minangka pranala. Kanggo berkase, simpenen saka galeri saben wong ing Ancestry banjur lampirna ing kene. Ekspor sing kalebu gambar (conto .zip saka MyHeritage) bakal mlebu bareng nalika sampeyan mencet Tambah.",
+ "<1>Source citations.</1> Citations in the file (the record title, page, repository and your notes) come across as sources on the right fact, such as a birth or a marriage. Ancestry's own record hints and links stay on Ancestry.": "<1>Kutipan sumber.</1> Kutipan ing berkas (judhul cathetan, kaca, panyimpenan, lan cathetan sampeyan) mlebu minangka sumber ing kasunyatan sing bener, kayata lair utawa pernikahan. Pituduh cathetan lan pranala Ancestry dhewe tetep ing Ancestry.",
+ "Only as links. A GEDCOM file points at pictures but does not hold them, so save the photos from Ancestry and attach them to each person here. Sources, notes and life events do come across.": "Mung minangka pranala. Berkas GEDCOM mung nuding foto nanging ora nyimpen, dadi simpenen foto saka Ancestry lan lampirna marang saben wong ing kene. Sumber, cathetan, lan acara urip bakal mlebu."
 }

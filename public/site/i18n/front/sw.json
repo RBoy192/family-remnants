@@ -581,5 +581,8 @@
  "East Asia": "Asia ya Mashariki",
  "Africa": "Afrika",
  "Americas": "Amerika",
- "Other": "Nyingine"
+ "Other": "Nyingine",
+ "<1>Photos and documents.</1> Ancestry's GEDCOM only points at pictures, so the files themselves are not in it. Pictures that are web links come across as links. For the files, save them from each person's gallery on Ancestry and attach them here. Exports that do include the pictures (a .zip from MyHeritage, for example) bring them in when you press Add.": "<1>Picha na hati.</1> GEDCOM ya Ancestry inaelekeza tu kwenye picha, kwa hiyo faili zenyewe hazimo ndani yake. Picha ambazo ni viungo vya wavuti huja kama viungo. Kwa faili, zihifadhi kutoka kwenye ghala la kila mtu kwenye Ancestry kisha uziambatishe hapa. Uhamishaji unaojumuisha picha (kama .zip kutoka MyHeritage) huziingiza ukibonyeza Ongeza.",
+ "<1>Source citations.</1> Citations in the file (the record title, page, repository and your notes) come across as sources on the right fact, such as a birth or a marriage. Ancestry's own record hints and links stay on Ancestry.": "<1>Marejeleo ya vyanzo.</1> Marejeleo yaliyo kwenye faili (kichwa cha rekodi, ukurasa, hazina na maelezo yako) huja kama vyanzo kwenye taarifa sahihi, kama kuzaliwa au ndoa. Vidokezo na viungo vya rekodi vya Ancestry vinabaki Ancestry.",
+ "Only as links. A GEDCOM file points at pictures but does not hold them, so save the photos from Ancestry and attach them to each person here. Sources, notes and life events do come across.": "Kama viungo tu. Faili ya GEDCOM inaelekeza kwenye picha lakini haizibebi, kwa hiyo hifadhi picha kutoka Ancestry na uziambatishe kwa kila mtu hapa. Vyanzo, maelezo na matukio ya maisha huja."
 }

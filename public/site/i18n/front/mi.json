@@ -581,5 +581,8 @@
  "East Asia": "Āhia Rāwhiti",
  "Africa": "Āwherika",
  "Americas": "Ngā Amerika",
- "Other": "Ētahi atu"
+ "Other": "Ētahi atu",
+ "<1>Photos and documents.</1> Ancestry's GEDCOM only points at pictures, so the files themselves are not in it. Pictures that are web links come across as links. For the files, save them from each person's gallery on Ancestry and attach them here. Exports that do include the pictures (a .zip from MyHeritage, for example) bring them in when you press Add.": "<1>Ngā whakaahua me ngā tuhinga.</1> Ka tohu noa te GEDCOM a Ancestry ki ngā pikitia, no reira kāore ngā kōnae ake i roto. Ka haere mai ngā pikitia he hononga paetukutuku hei hononga. Mō ngā kōnae, tiakina mai i te taiwhanga a ia tangata i Ancestry, ka tāpiri ki konei. Ka kawea mai ngā pikitia e ngā kaweake kei roto ai (he .zip mai i MyHeritage, hei tauira) ina pāwhiri koe i te Tāpiri.",
+ "<1>Source citations.</1> Citations in the file (the record title, page, repository and your notes) come across as sources on the right fact, such as a birth or a marriage. Ancestry's own record hints and links stay on Ancestry.": "<1>Ngā tohutoro pūtake.</1> Ka haere mai ngā tohutoro o te kōnae (te taitara o te rekoata, te whārangi, te pūranga me ō tuhipoka) hei pūtake i te meka tika, pēnei i te whānautanga, i te marenatanga rānei. Ka noho tonu ngā tohu rekoata me ngā hononga a Ancestry ki Ancestry.",
+ "Only as links. A GEDCOM file points at pictures but does not hold them, so save the photos from Ancestry and attach them to each person here. Sources, notes and life events do come across.": "Hei hononga anake. Ka tohu te kōnae GEDCOM ki ngā pikitia engari kāore e mau i a ia, no reira tiakina ngā whakaahua mai i Ancestry ka tāpiri ki ia tangata ki konei. Ka haere mai ngā pūtake, ngā tuhipoka me ngā takahanga o te ora."
 }

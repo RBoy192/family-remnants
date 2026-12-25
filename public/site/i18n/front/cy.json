@@ -581,5 +581,8 @@
  "Other": "Arall",
  "South Asia": "De Asia",
  "Southeast Asia and Pacific": "De-ddwyrain Asia a'r Cefnfor Tawel",
- "Your language": "Dy iaith"
+ "Your language": "Dy iaith",
+ "<1>Photos and documents.</1> Ancestry's GEDCOM only points at pictures, so the files themselves are not in it. Pictures that are web links come across as links. For the files, save them from each person's gallery on Ancestry and attach them here. Exports that do include the pictures (a .zip from MyHeritage, for example) bring them in when you press Add.": "<1>Lluniau a dogfennau.</1> Dim ond pwyntio at luniau mae GEDCOM Ancestry, felly dydy'r ffeiliau eu hunain ddim ynddo. Mae lluniau sy'n ddolenni gwe yn dod drosodd fel dolenni. Ar gyfer y ffeiliau, cadw nhw o oriel pob person ar Ancestry a'u hatodi yma. Mae allforion sy'n cynnwys y lluniau (ffeil .zip o MyHeritage, er enghraifft) yn eu cynnwys pan fyddi di'n pwyso Ychwanegu.",
+ "<1>Source citations.</1> Citations in the file (the record title, page, repository and your notes) come across as sources on the right fact, such as a birth or a marriage. Ancestry's own record hints and links stay on Ancestry.": "<1>Dyfyniadau ffynonellau.</1> Mae dyfyniadau yn y ffeil (teitl y cofnod, y dudalen, y storfa a dy nodiadau) yn dod drosodd fel ffynonellau ar y ffaith gywir, fel genedigaeth neu briodas. Mae awgrymiadau cofnodion a dolenni Ancestry ei hun yn aros ar Ancestry.",
+ "Only as links. A GEDCOM file points at pictures but does not hold them, so save the photos from Ancestry and attach them to each person here. Sources, notes and life events do come across.": "Fel dolenni yn unig. Mae ffeil GEDCOM yn pwyntio at luniau ond dydy hi ddim yn eu dal, felly cadw'r lluniau o Ancestry a'u hatodi i bob person yma. Mae ffynonellau, nodiadau a digwyddiadau bywyd yn dod drosodd."
 }

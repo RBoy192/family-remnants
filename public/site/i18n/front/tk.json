@@ -581,5 +581,8 @@
  "East Asia": "Gündogar Aziýa",
  "Africa": "Afrika",
  "Americas": "Amerika",
- "Other": "Beýleki"
+ "Other": "Beýleki",
+ "<1>Photos and documents.</1> Ancestry's GEDCOM only points at pictures, so the files themselves are not in it. Pictures that are web links come across as links. For the files, save them from each person's gallery on Ancestry and attach them here. Exports that do include the pictures (a .zip from MyHeritage, for example) bring them in when you press Add.": "<1>Suratlar we resminamalar.</1> Ancestry-iň GEDCOM faýly diňe suratlara ugrukdyrýar, faýllaryň özi onda ýok. Web baglanyşyk bolan suratlar baglanyşyk hökmünde gelýär. Faýllar üçin Ancestry-de her adamyň galereýasyndan saklap, şu ýere dakyň. Suratlary öz içine alýan eksportlar (meselem, MyHeritage-iň .zip faýly) Goş düwmesine basanyňda olary getirýär.",
+ "<1>Source citations.</1> Citations in the file (the record title, page, repository and your notes) come across as sources on the right fact, such as a birth or a marriage. Ancestry's own record hints and links stay on Ancestry.": "<1>Çeşme salgylanmalary.</1> Faýldaky salgylanmalar (ýazgynyň ady, sahypa, saklanýan ýer we bellikleriň) doglan ýa-da nika ýaly dogry fakta çeşme hökmünde gelýär. Ancestry-iň öz ýazgy maslahatlary we baglanyşyklary Ancestry-de galýar.",
+ "Only as links. A GEDCOM file points at pictures but does not hold them, so save the photos from Ancestry and attach them to each person here. Sources, notes and life events do come across.": "Diňe baglanyşyk hökmünde. GEDCOM faýly suratlara ugrukdyrýar, ýöne olary saklamaýar, şonuň üçin suratlary Ancestry-den saklap, her adama şu ýerde dakyň. Çeşmeler, bellikler we ömür wakalary bolsa gelýär."
 }

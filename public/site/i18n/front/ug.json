@@ -581,5 +581,8 @@
  "East Asia": "شەرقىي ئاسىيا",
  "Africa": "ئافرىقا",
  "Americas": "ئامېرىكا",
- "Other": "باشقا"
+ "Other": "باشقا",
+ "<1>Photos and documents.</1> Ancestry's GEDCOM only points at pictures, so the files themselves are not in it. Pictures that are web links come across as links. For the files, save them from each person's gallery on Ancestry and attach them here. Exports that do include the pictures (a .zip from MyHeritage, for example) bring them in when you press Add.": "<1>رەسىم ۋە ھۆججەتلەر.</1> Ancestry نىڭ GEDCOM ھۆججىتى پەقەت رەسىملەرنى كۆرسىتىپ بېرىدۇ، شۇڭا ھۆججەتلەرنىڭ ئۆزى ئۇنىڭدا يوق. تور ئۇلانمىسى بولغان رەسىملەر ئۇلانما سۈپىتىدە كىرىدۇ. ھۆججەتلەر ئۈچۈن، ئۇلارنى Ancestry دىكى ھەر بىر كىشىنىڭ رەسىم ئامبىرىدىن ساقلاپ، بۇ يەرگە قوشۇڭ. رەسىملەرنى ئۆز ئىچىگە ئالغان چىقىرىشلار (مەسىلەن MyHeritage نىڭ .zip ھۆججىتى) «قوشۇش»نى باسقاندا ئۇلارنى ئېلىپ كىرىدۇ.",
+ "<1>Source citations.</1> Citations in the file (the record title, page, repository and your notes) come across as sources on the right fact, such as a birth or a marriage. Ancestry's own record hints and links stay on Ancestry.": "<1>مەنبە نەقىللىرى.</1> ھۆججەتتىكى نەقىللەر (خاتىرە ماۋزۇسى، بەت، ساقلىغۇچى ۋە خاتىرىلىرىڭىز) تۇغۇلۇش ياكى نىكاھ قاتارلىق توغرا پاكىتنىڭ مەنبەسى سۈپىتىدە كىرىدۇ. Ancestry نىڭ ئۆز خاتىرە ئەسكەرتىشلىرى ۋە ئۇلانمىلىرى Ancestry دا قالىدۇ.",
+ "Only as links. A GEDCOM file points at pictures but does not hold them, so save the photos from Ancestry and attach them to each person here. Sources, notes and life events do come across.": "پەقەت ئۇلانما سۈپىتىدە. GEDCOM ھۆججىتى رەسىملەرنى كۆرسىتىپ بېرىدۇ، لېكىن ئۇلارنى ئۆز ئىچىگە ئالمايدۇ، شۇڭا رەسىملەرنى Ancestry دىن ساقلاپ، بۇ يەردە ھەر بىر كىشىگە قوشۇڭ. مەنبەلەر، خاتىرىلەر ۋە ھايات ۋەقەلىرى كىرىدۇ."
 }

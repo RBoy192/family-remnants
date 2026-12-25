@@ -581,5 +581,8 @@
  "East Asia": "East Asia",
  "Africa": "Africa",
  "Americas": "Americas",
- "Other": "Other"
+ "Other": "Other",
+ "<1>Photos and documents.</1> Ancestry's GEDCOM only points at pictures, so the files themselves are not in it. Pictures that are web links come across as links. For the files, save them from each person's gallery on Ancestry and attach them here. Exports that do include the pictures (a .zip from MyHeritage, for example) bring them in when you press Add.": "<1>Rikch'akuna chaymanta qillqakuna.</1> Ancestry nisqap GEDCOM nisqanqa rikch'akunallatan rikuchin, chayrayku files kikinqa mana ukhunpichu. Web t'inkikuna rikch'akunaqa t'inki hina hamun. Fileskunapaq, Ancestry nisqapi sapa runap galeriamanta waqaychay, kaypi k'uchichiy. Rikch'ayuq lluqsichiykuna (MyHeritage nisqamanta .zip hina) Yapay ñit'ispa apamunku.",
+ "<1>Source citations.</1> Citations in the file (the record title, page, repository and your notes) come across as sources on the right fact, such as a birth or a marriage. Ancestry's own record hints and links stay on Ancestry.": "<1>Willakuy yachaykuna.</1> Fileman churasqa willakuykuna (qillqap sutin, p'anqa, waqaychana wasi, qanpa yuyaykunaykipas) allin ruwaypi willakuy hina hamun, paqarisqa utaq kasarakuy hina. Ancestry kikinpa ñawpaq qillqa yuyaykuna t'inkikunapas Ancestry nisqapi qhipan.",
+ "Only as links. A GEDCOM file points at pictures but does not hold them, so save the photos from Ancestry and attach them to each person here. Sources, notes and life events do come across.": "T'inkikuna hinallapi. GEDCOM file rikch'akunata rikuchin, ichaqa mana ukhunpichu, chayrayku rikch'akunata Ancestry nisqamanta waqaychay, sapa runaman kaypi k'uchichiy. Willakuykuna, yuyaykuna, kawsay ruwaykunapas hamun."
 }

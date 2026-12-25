@@ -581,5 +581,8 @@
  "East Asia": "مشرقی ایشیا",
  "Africa": "افریقہ",
  "Americas": "امریکہ",
- "Other": "دیگر"
+ "Other": "دیگر",
+ "<1>Photos and documents.</1> Ancestry's GEDCOM only points at pictures, so the files themselves are not in it. Pictures that are web links come across as links. For the files, save them from each person's gallery on Ancestry and attach them here. Exports that do include the pictures (a .zip from MyHeritage, for example) bring them in when you press Add.": "<1>فوٹو تہٕ دستاویز۔</1> انسسٹری ہُنٛد GEDCOM چھُ صِرف تصویرن کُن اشارہٕ کران، لہذا فایل چھِنہٕ تَمِ منٛز۔ تصویر یِم ویب لنک چھِ، تِم چھِ لنک بنتھ یوان۔ فایلن خاطرٕ تِم انسسٹری پیٹھ ہرکانہِ شخصٕچ گیلری مٔنز محفوظ کٔرو تہٕ ییٚتہِ منسلک کٔرو۔ یِم ایکسپورٹ یِمن منٛز تصویر شامِل چھِ (مثلاً مَے ہیریٹیجک .zip) تِم چھِ شامِل کرنہٕ ہِش دباونہٕ سٲتۍ تصویر تہِ انان۔",
+ "<1>Source citations.</1> Citations in the file (the record title, page, repository and your notes) come across as sources on the right fact, such as a birth or a marriage. Ancestry's own record hints and links stay on Ancestry.": "<1>ماخذ حوالہٕ۔</1> فایل منٛز موجود حوالہٕ (ریکارڈُک عنوان، صفحہ، ذخیرہ تہٕ توہنزِ نوٹ) چھِ ٹھیک واقعس پیٹھ، مثلاً زٮ۪ن یا خاندر، ماخذ بنتھ یوان۔ انسسٹری ہُنٛد پنُن ریکارڈ اشارہٕ تہٕ لنک چھِ انسسٹری پیٹھ پکان۔",
+ "Only as links. A GEDCOM file points at pictures but does not hold them, so save the photos from Ancestry and attach them to each person here. Sources, notes and life events do come across.": "صِرف لنکن ہِش صورتس منٛز۔ GEDCOM فایل چھِ تصویرن کُن اشارہٕ کران مگر تِم نہٕ سمٲوان، لہذا انسسٹری پیٹھ فوٹو محفوظ کٔرو تہٕ ییٚتہِ ہرکانہِ شخصس سٲتۍ منسلک کٔرو۔ ماخذ، نوٹ تہٕ زندگی ہِش واقعات چھِ یوان۔"
 }

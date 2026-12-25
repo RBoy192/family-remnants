@@ -581,5 +581,8 @@
  "East Asia": "ʻAsia Hikina",
  "Africa": "ʻApelika",
  "Americas": "ʻAmelika",
- "Other": "Nā mea ʻē aʻe"
+ "Other": "Nā mea ʻē aʻe",
+ "<1>Photos and documents.</1> Ancestry's GEDCOM only points at pictures, so the files themselves are not in it. Pictures that are web links come across as links. For the files, save them from each person's gallery on Ancestry and attach them here. Exports that do include the pictures (a .zip from MyHeritage, for example) bring them in when you press Add.": "<1>Nā kiʻi a me nā palapala.</1> Kuhikuhi wale ka GEDCOM a Ancestry i nā kiʻi, no laila ʻaʻole aia nā waihona ponoʻī ma loko. ʻO nā kiʻi he loulou pūnaewele, hele mai ma ke ʻano loulou. No nā waihona, e mālama iā lākou mai ka hōʻikeʻike o kēlā me kēia kanaka ma Ancestry a hoʻopili ma ʻaneʻi. ʻO nā lawe ʻana aku e komo ana nā kiʻi (he .zip mai MyHeritage, no ka laʻana) lawe mai lākou ke kaomi ʻoe i Hoʻohui.",
+ "<1>Source citations.</1> Citations in the file (the record title, page, repository and your notes) come across as sources on the right fact, such as a birth or a marriage. Ancestry's own record hints and links stay on Ancestry.": "<1>Nā kūmole kumu.</1> Hele mai nā kūmole ma ka waihona (ke poʻo inoa o ka moʻolelo, ka ʻaoʻao, ka waihona a me kāu mau memo) ma ke ʻano he mau kumu ma ka ʻoiaʻiʻo kūpono, e like me ka hānau a me ka male. Noho nā kuhikuhi moʻolelo a me nā loulou o Ancestry ma Ancestry.",
+ "Only as links. A GEDCOM file points at pictures but does not hold them, so save the photos from Ancestry and attach them to each person here. Sources, notes and life events do come across.": "Ma ke ʻano loulou wale nō. Kuhikuhi ka waihona GEDCOM i nā kiʻi, ʻaʻole naʻe e paʻa, no laila e mālama i nā kiʻi mai Ancestry a hoʻopili i kēlā me kēia kanaka ma ʻaneʻi. Hele mai nā kumu, nā memo a me nā hanana ola."
 }

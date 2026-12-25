@@ -581,5 +581,8 @@
  "East Asia": "East Asia",
  "Africa": "Africa",
  "Americas": "America dem",
- "Other": "Oda ones"
+ "Other": "Oda ones",
+ "<1>Photos and documents.</1> Ancestry's GEDCOM only points at pictures, so the files themselves are not in it. Pictures that are web links come across as links. For the files, save them from each person's gallery on Ancestry and attach them here. Exports that do include the pictures (a .zip from MyHeritage, for example) bring them in when you press Add.": "<1>Photos and documents.</1> Ancestry GEDCOM only dey point to pictures, so di files no dey inside am. Pictures wey be web links go come as links. For di files, save dem from each person gallery for Ancestry and attach dem here. Exports wey include di pictures (a .zip from MyHeritage, for example) go bring dem in when you press Add.",
+ "<1>Source citations.</1> Citations in the file (the record title, page, repository and your notes) come across as sources on the right fact, such as a birth or a marriage. Ancestry's own record hints and links stay on Ancestry.": "<1>Source citations.</1> Citations wey dey di file (di record title, page, repository and your notes) go come as sources for di right fact, like birth or marriage. Ancestry own record hints and links go stay for Ancestry.",
+ "Only as links. A GEDCOM file points at pictures but does not hold them, so save the photos from Ancestry and attach them to each person here. Sources, notes and life events do come across.": "Only as links. GEDCOM file dey point to pictures but e no hold dem, so save di photos from Ancestry and attach dem to each person here. Sources, notes and life events go come."
 }

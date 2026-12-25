@@ -581,5 +581,8 @@
  "Other": "Muut",
  "South Asia": "Etelä-Aasia",
  "Southeast Asia and Pacific": "Kaakkois-Aasia ja Tyynenmeren alue",
- "Your language": "Kielesi"
+ "Your language": "Kielesi",
+ "<1>Photos and documents.</1> Ancestry's GEDCOM only points at pictures, so the files themselves are not in it. Pictures that are web links come across as links. For the files, save them from each person's gallery on Ancestry and attach them here. Exports that do include the pictures (a .zip from MyHeritage, for example) bring them in when you press Add.": "<1>Valokuvat ja asiakirjat.</1> Ancestryn GEDCOM vain osoittaa kuviin, joten itse tiedostot eivät ole mukana. Kuvat, jotka ovat verkkolinkkejä, tulevat linkkeinä. Tallenna tiedostot Ancestryssä kunkin henkilön galleriasta ja liitä ne tänne. Viennit, joihin kuvat sisältyvät (esimerkiksi MyHeritagen .zip), tuovat ne mukanaan, kun painat Lisää.",
+ "<1>Source citations.</1> Citations in the file (the record title, page, repository and your notes) come across as sources on the right fact, such as a birth or a marriage. Ancestry's own record hints and links stay on Ancestry.": "<1>Lähdeviitteet.</1> Tiedoston viitteet (tietueen otsikko, sivu, arkisto ja omat muistiinpanosi) tulevat lähteinä oikean tiedon kohdalle, kuten syntymän tai avioliiton. Ancestryn omat tietuevihjeet ja linkit jäävät Ancestryyn.",
+ "Only as links. A GEDCOM file points at pictures but does not hold them, so save the photos from Ancestry and attach them to each person here. Sources, notes and life events do come across.": "Vain linkkeinä. GEDCOM-tiedosto osoittaa valokuviin mutta ei sisällä niitä, joten tallenna kuvat Ancestrystä ja liitä ne tänne kullekin henkilölle. Lähteet, muistiinpanot ja elämäntapahtumat tulevat mukana."
 }

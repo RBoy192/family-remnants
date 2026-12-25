@@ -581,5 +581,8 @@
  "East Asia": "Східна Азія",
  "Africa": "Африка",
  "Americas": "Америка",
- "Other": "Інші"
+ "Other": "Інші",
+ "<1>Photos and documents.</1> Ancestry's GEDCOM only points at pictures, so the files themselves are not in it. Pictures that are web links come across as links. For the files, save them from each person's gallery on Ancestry and attach them here. Exports that do include the pictures (a .zip from MyHeritage, for example) bring them in when you press Add.": "<1>Фото та документи.</1> GEDCOM з Ancestry лише вказує на зображення, тому самих файлів у ньому немає. Зображення, які є вебпосиланнями, переносяться як посилання. Щоб отримати файли, збережіть їх із галереї кожної людини на Ancestry і додайте тут. Експорти, що містять зображення (наприклад, .zip із MyHeritage), переносять їх, коли ви натискаєте «Додати».",
+ "<1>Source citations.</1> Citations in the file (the record title, page, repository and your notes) come across as sources on the right fact, such as a birth or a marriage. Ancestry's own record hints and links stay on Ancestry.": "<1>Посилання на джерела.</1> Посилання на джерела у файлі (назва запису, сторінка, сховище та ваші нотатки) переносяться як джерела до потрібного факту, наприклад народження чи шлюбу. Власні підказки й посилання на записи Ancestry залишаються в Ancestry.",
+ "Only as links. A GEDCOM file points at pictures but does not hold them, so save the photos from Ancestry and attach them to each person here. Sources, notes and life events do come across.": "Лише як посилання. Файл GEDCOM вказує на фото, але не містить їх, тож збережіть фото з Ancestry і додайте їх до кожної людини тут. Джерела, нотатки та події життя переносяться."
 }

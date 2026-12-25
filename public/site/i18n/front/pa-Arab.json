@@ -581,5 +581,8 @@
  "East Asia": "مشرقی ایشیا",
  "Africa": "افریقہ",
  "Americas": "امریکہ",
- "Other": "ہور"
+ "Other": "ہور",
+ "<1>Photos and documents.</1> Ancestry's GEDCOM only points at pictures, so the files themselves are not in it. Pictures that are web links come across as links. For the files, save them from each person's gallery on Ancestry and attach them here. Exports that do include the pictures (a .zip from MyHeritage, for example) bring them in when you press Add.": "<1>تصویراں تے دستاویزاں۔</1> اینسسٹری دا جیڈکوم صرف تصویراں ول اشارہ کردا اے، سو فائلاں آپ ایدے وچ نئیں ہندیاں۔ جیہڑیاں تصویراں ویب لنک نیں اوہ لنک بن کے آوندیاں نیں۔ فائلاں لئی، اینسسٹری تے ہر بندے دی گیلری وچوں سانبھو تے ایتھے جوڑو۔ جیہڑے ایکسپورٹ تصویراں سمیت ہون (جیویں مائی ہیریٹیج دی .zip) اوہ جوڑو دبان تے لے آندے نیں۔",
+ "<1>Source citations.</1> Citations in the file (the record title, page, repository and your notes) come across as sources on the right fact, such as a birth or a marriage. Ancestry's own record hints and links stay on Ancestry.": "<1>ذریعیاں دے حوالے۔</1> فائل وچ دتے حوالے (ریکارڈ دا عنوان، صفحہ، ذخیرہ تے تہاڈے نوٹ) ٹھیک حقیقت، جیویں جمن یا ویاہ، تے ذریعے بن کے آوندے نیں۔ اینسسٹری دے اپنے ریکارڈ اشارے تے لنک اینسسٹری تے ای رہندے نیں۔",
+ "Only as links. A GEDCOM file points at pictures but does not hold them, so save the photos from Ancestry and attach them to each person here. Sources, notes and life events do come across.": "صرف لنکاں دے طور تے۔ جیڈکوم فائل تصویراں ول اشارہ کردی اے پر اوہناں نوں رکھدی نئیں، سو اینسسٹری توں تصویراں سانبھو تے ایتھے ہر بندے نال جوڑو۔ ذریعے، نوٹ تے زندگی دے واقعے آ جاندے نیں۔"
 }

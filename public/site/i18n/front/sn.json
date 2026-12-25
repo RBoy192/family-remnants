@@ -581,5 +581,8 @@
  "East Asia": "East Asia",
  "Africa": "Africa",
  "Americas": "America",
- "Other": "Zvimwe"
+ "Other": "Zvimwe",
+ "<1>Photos and documents.</1> Ancestry's GEDCOM only points at pictures, so the files themselves are not in it. Pictures that are web links come across as links. For the files, save them from each person's gallery on Ancestry and attach them here. Exports that do include the pictures (a .zip from MyHeritage, for example) bring them in when you press Add.": "<1>Mifananidzo nemagwaro.</1> GEDCOM yeAncestry inongonongedza kumifananidzo, saka mafaira pachawo haamo. Mifananidzo ine malink ewebhu inouya semalink. Kuti uwane mafaira, aachengete kubva pagalari yemunhu wega wega paAncestry woaisa pano. Zvinotumirwa kunze zvine mifananidzo (se .zip yeMyHeritage) zvinouya nayo kana wadzvanya Wedzera.",
+ "<1>Source citations.</1> Citations in the file (the record title, page, repository and your notes) come across as sources on the right fact, such as a birth or a marriage. Ancestry's own record hints and links stay on Ancestry.": "<1>Zvinobva mairi.</1> Zvinobva mairi mufaira (musoro werekodhi, peji, nzvimbo yekuchengetera nemanotsi ako) zvinouya sematsime kuchiitiko chakakodzera, semuzvarwa kana muchato. Zvirevo nemalink erekodhi eAncestry pachayo zvinogara paAncestry.",
+ "Only as links. A GEDCOM file points at pictures but does not hold them, so save the photos from Ancestry and attach them to each person here. Sources, notes and life events do come across.": "Semalink chete. Faira reGEDCOM rinonongedza kumifananidzo asi haribatsiri, saka chengeta mifananidzo kubva paAncestry woinamira kumunhu wega wega pano. Matsime, manotsi nezviitiko zvehupenyu zvinouya."
 }

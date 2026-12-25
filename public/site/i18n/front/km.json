@@ -581,5 +581,8 @@
  "Africa": "អាហ្វ្រិក",
  "Americas": "ទ្វីបអាមេរិក",
  "Other": "ផ្សេងទៀត",
- "Your language": "ភាសារបស់អ្នក"
+ "Your language": "ភាសារបស់អ្នក",
+ "<1>Photos and documents.</1> Ancestry's GEDCOM only points at pictures, so the files themselves are not in it. Pictures that are web links come across as links. For the files, save them from each person's gallery on Ancestry and attach them here. Exports that do include the pictures (a .zip from MyHeritage, for example) bring them in when you press Add.": "<1>រូបថត និងឯកសារ។</1> GEDCOM របស់ Ancestry គ្រាន់តែចង្អុលទៅរូបភាព ដូច្នេះឯកសាររូបភាពមិនមានក្នុងវាទេ។ រូបភាពដែលជាតំណវេបនឹងមកជាតំណ។ សម្រាប់ឯកសារ សូមរក្សាទុកវាពីវិចិត្រសាលរបស់បុគ្គលម្នាក់ៗនៅលើ Ancestry ហើយភ្ជាប់វាមកទីនេះ។ ការនាំចេញដែលមានរូបភាពរួមជាមួយ (ឧទាហរណ៍ ឯកសារ .zip ពី MyHeritage) នឹងនាំរូបភាពចូលនៅពេលអ្នកចុចបន្ថែម។",
+ "<1>Source citations.</1> Citations in the file (the record title, page, repository and your notes) come across as sources on the right fact, such as a birth or a marriage. Ancestry's own record hints and links stay on Ancestry.": "<1>ប្រភពឯកសារយោង។</1> ឯកសារយោងក្នុងឯកសារ (ចំណងជើងកំណត់ត្រា ទំព័រ ទីតាំងរក្សាទុក និងកំណត់ចំណាំរបស់អ្នក) មកជាប្រភពនៅលើហេតុការណ៍ត្រឹមត្រូវ ដូចជាកំណើត ឬអាពាហ៍ពិពាហ៍។ ការជូនដំណឹងអំពីកំណត់ត្រា និងតំណផ្ទាល់របស់ Ancestry នៅតែនៅលើ Ancestry។",
+ "Only as links. A GEDCOM file points at pictures but does not hold them, so save the photos from Ancestry and attach them to each person here. Sources, notes and life events do come across.": "គ្រាន់តែជាតំណប៉ុណ្ណោះ។ ឯកសារ GEDCOM ចង្អុលទៅរូបភាព ប៉ុន្តែមិនផ្ទុករូបភាពទេ ដូច្នេះសូមរក្សាទុករូបថតពី Ancestry ហើយភ្ជាប់វាទៅបុគ្គលម្នាក់ៗនៅទីនេះ។ ប្រភព កំណត់ចំណាំ និងព្រឹត្តិការណ៍ក្នុងជីវិតនឹងមកជាមួយ។"
 }

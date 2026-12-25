@@ -581,5 +581,8 @@
  "Africa": "ആഫ്രിക്ക",
  "Americas": "അമേരിക്കകൾ",
  "Other": "മറ്റുള്ളവ",
- "Your language": "നിങ്ങളുടെ ഭാഷ"
+ "Your language": "നിങ്ങളുടെ ഭാഷ",
+ "<1>Photos and documents.</1> Ancestry's GEDCOM only points at pictures, so the files themselves are not in it. Pictures that are web links come across as links. For the files, save them from each person's gallery on Ancestry and attach them here. Exports that do include the pictures (a .zip from MyHeritage, for example) bring them in when you press Add.": "<1>ഫോട്ടോകളും രേഖകളും.</1> Ancestry-യുടെ GEDCOM ചിത്രങ്ങളെ ചൂണ്ടിക്കാണിക്കുക മാത്രമേ ചെയ്യൂ, അതിനാൽ ഫയലുകൾ അതിലില്ല. വെബ് ലിങ്കുകളായ ചിത്രങ്ങൾ ലിങ്കുകളായി വരും. ഫയലുകൾക്കായി, Ancestry-യിൽ ഓരോ വ്യക്തിയുടെയും ഗാലറിയിൽ നിന്ന് അവ സേവ് ചെയ്ത് ഇവിടെ അറ്റാച്ച് ചെയ്യുക. ചിത്രങ്ങൾ ഉൾപ്പെടുന്ന എക്സ്പോർട്ടുകൾ (ഉദാഹരണത്തിന് MyHeritage-ൽ നിന്നുള്ള .zip) ചേർക്കുക അമർത്തുമ്പോൾ അവ കൊണ്ടുവരും.",
+ "<1>Source citations.</1> Citations in the file (the record title, page, repository and your notes) come across as sources on the right fact, such as a birth or a marriage. Ancestry's own record hints and links stay on Ancestry.": "<1>ഉറവിട ഉദ്ധരണികൾ.</1> ഫയലിലെ ഉദ്ധരണികൾ (രേഖയുടെ തലക്കെട്ട്, പേജ്, ശേഖരം, നിങ്ങളുടെ കുറിപ്പുകൾ) ജനനം അല്ലെങ്കിൽ വിവാഹം പോലുള്ള ശരിയായ വസ്തുതയിൽ ഉറവിടങ്ങളായി വരും. Ancestry-യുടെ സ്വന്തം രേഖ സൂചനകളും ലിങ്കുകളും Ancestry-യിൽ തന്നെ തുടരും.",
+ "Only as links. A GEDCOM file points at pictures but does not hold them, so save the photos from Ancestry and attach them to each person here. Sources, notes and life events do come across.": "ലിങ്കുകളായി മാത്രം. GEDCOM ഫയൽ ചിത്രങ്ങളെ ചൂണ്ടിക്കാണിക്കും, പക്ഷേ അവ ഉൾക്കൊള്ളുന്നില്ല, അതിനാൽ Ancestry-യിൽ നിന്ന് ഫോട്ടോകൾ സേവ് ചെയ്ത് ഇവിടെ ഓരോ വ്യക്തിയിലും അറ്റാച്ച് ചെയ്യുക. ഉറവിടങ്ങൾ, കുറിപ്പുകൾ, ജീവിതസംഭവങ്ങൾ എന്നിവ വരും."
 }

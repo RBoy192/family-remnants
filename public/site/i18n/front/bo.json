@@ -581,5 +581,8 @@
  "East Asia": "ཤར་ཨཤེ་ཡ།",
  "Africa": "ཨ་ཧྥ་རི་ཀ།",
  "Americas": "ཨ་མེ་རི་ཀ།",
- "Other": "གཞན།"
+ "Other": "གཞན།",
+ "<1>Photos and documents.</1> Ancestry's GEDCOM only points at pictures, so the files themselves are not in it. Pictures that are web links come across as links. For the files, save them from each person's gallery on Ancestry and attach them here. Exports that do include the pictures (a .zip from MyHeritage, for example) bring them in when you press Add.": "<1>པར་དང་ཡིག་ཆ།</1> Ancestry ཀྱི་ GEDCOM གིས་པར་ལ་ཟུར་ཁྱབ་བྱེད་ཁོ་ན་ཡིན་པས་ཡིག་ཆ་རང་ཉིད་དེའི་ནང་མེད། དྲ་སྦྲེལ་ཡིན་པའི་པར་རྣམས་སྦྲེལ་ཐག་ཏུ་འཐོན། ཡིག་ཆའི་ཆེད་དུ་Ancestry ནང་མི་རེ་རེའི་པར་མཛོད་ནས་ཉར་ཚགས་བྱས་ཏེ་འདིར་སྦྲེལ་བྱོས། པར་ཡང་ཚུད་པའི་ཕྱིར་འདྲེན་ (དཔེར་ན། MyHeritage ནས་ .zip) ཁ་སྣོན་ལ་བསྣུན་དུས་པར་དེ་དག་ནང་འདྲེན་བྱེད།",
+ "<1>Source citations.</1> Citations in the file (the record title, page, repository and your notes) come across as sources on the right fact, such as a birth or a marriage. Ancestry's own record hints and links stay on Ancestry.": "<1>འབྱུང་ཁུངས་ཀྱི་ལུང་འདྲེན།</1> ཡིག་ཆའི་ནང་གི་ལུང་འདྲེན་རྣམས་ (ཟིན་ཐོའི་ཁ་བྱང་། ཤོག་ངོས། ཉར་ཚགས་ས་གནས། ཁྱེད་ཀྱི་ཟིན་ཐོ་) སྐྱེས་པའམ་གཉེན་སྒྲིག་ལྟ་བུའི་དོན་དངོས་འཚམ་པ་ལ་འབྱུང་ཁུངས་སུ་འཐོན། Ancestry རང་གི་ཟིན་ཐོའི་བརྡ་ཐོ་དང་སྦྲེལ་ཐག་རྣམས་ Ancestry ནང་ལུས།",
+ "Only as links. A GEDCOM file points at pictures but does not hold them, so save the photos from Ancestry and attach them to each person here. Sources, notes and life events do come across.": "སྦྲེལ་ཐག་ཏུ་ཁོ་ན། GEDCOM ཡིག་ཆས་པར་ལ་ཟུར་ཁྱབ་བྱེད་ཀྱང་པར་དེ་ཉིད་མི་འཛིན་པས། པར་རྣམས་Ancestry ནས་ཉར་ཚགས་བྱས་ཏེ་འདིར་མི་རེ་རེ་ལ་སྦྲེལ་བྱོས། འབྱུང་ཁུངས། ཟིན་ཐོ། མི་ཚེའི་བྱ་བ་རྣམས་ནི་འཐོན།"
 }

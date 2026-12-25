@@ -581,5 +581,8 @@
  "East Asia": "Gabashin Asiya",
  "Africa": "Afirka",
  "Americas": "Amurka",
- "Other": "Sauran"
+ "Other": "Sauran",
+ "<1>Photos and documents.</1> Ancestry's GEDCOM only points at pictures, so the files themselves are not in it. Pictures that are web links come across as links. For the files, save them from each person's gallery on Ancestry and attach them here. Exports that do include the pictures (a .zip from MyHeritage, for example) bring them in when you press Add.": "<1>Hotuna da takardu.</1> GEDCOM ta Ancestry tana nuni ne kawai ga hotuna, don haka fayilolin ba sa cikinta. Hotunan da suke mahaɗan yanar gizo suna zuwa a matsayin mahaɗa. Don fayilolin, ajiye su daga gidan hotunan kowane mutum a Ancestry sannan ku haɗa su a nan. Fitarwar da ta ƙunshi hotunan (.zip daga MyHeritage, misali) tana shigo da su idan kun danna Ƙara.",
+ "<1>Source citations.</1> Citations in the file (the record title, page, repository and your notes) come across as sources on the right fact, such as a birth or a marriage. Ancestry's own record hints and links stay on Ancestry.": "<1>Bayanan tushe.</1> Bayanan da ke cikin fayil (taken rikodi, shafi, wurin ajiya da bayananku) suna zuwa a matsayin tushe a kan ainihin gaskiyar, kamar haihuwa ko aure. Shawarwarin rikodi da mahaɗan Ancestry na kansu suna nan a Ancestry.",
+ "Only as links. A GEDCOM file points at pictures but does not hold them, so save the photos from Ancestry and attach them to each person here. Sources, notes and life events do come across.": "A matsayin mahaɗa kawai. Fayil ɗin GEDCOM yana nuni ga hotuna amma ba ya ɗauke da su, don haka ajiye hotunan daga Ancestry sannan ku haɗa su da kowane mutum a nan. Tushe, bayanai da abubuwan rayuwa suna zuwa."
 }

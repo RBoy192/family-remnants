@@ -581,5 +581,8 @@
  "East Asia": "Ìlà-Oòrùn Éṣíà",
  "Africa": "Áfíríkà",
  "Americas": "Amẹ́ríkà",
- "Other": "Òmíràn"
+ "Other": "Òmíràn",
+ "<1>Photos and documents.</1> Ancestry's GEDCOM only points at pictures, so the files themselves are not in it. Pictures that are web links come across as links. For the files, save them from each person's gallery on Ancestry and attach them here. Exports that do include the pictures (a .zip from MyHeritage, for example) bring them in when you press Add.": "<1>Àwọn fọ́tò àti àwọn ìwé.</1> GEDCOM ti Ancestry kàn ń tọ́ka sí àwọn àwòrán ni, nítorí náà àwọn fáìlì fúnra wọn kò sí nínú rẹ̀. Àwọn àwòrán tí ó jẹ́ ìjápọ̀ orí wẹ́ẹ̀bù yóò wọlé gẹ́gẹ́ bí ìjápọ̀. Fún àwọn fáìlì, fi wọ́n pamọ́ láti inú àpótí àwòrán ẹnì kọ̀ọ̀kan lórí Ancestry kí o sì so wọ́n mọ́ níbí. Àwọn ohun tí a kó jáde tí ó ní àwọn àwòrán nínú (.zip láti MyHeritage, fún àpẹẹrẹ) yóò mú wọn wọlé nígbà tí o bá tẹ Fi kún.",
+ "<1>Source citations.</1> Citations in the file (the record title, page, repository and your notes) come across as sources on the right fact, such as a birth or a marriage. Ancestry's own record hints and links stay on Ancestry.": "<1>Àwọn ìtọ́kasí orísun.</1> Àwọn ìtọ́kasí inú fáìlì náà (àkọlé ìwé, ojú-ìwé, ibi ìpamọ́ àti àwọn àkíyèsí rẹ) yóò wọlé gẹ́gẹ́ bí orísun lórí òtítọ́ tí ó tọ́, bíi ìbí tàbí ìgbéyàwó. Àwọn ìmọ̀ràn àti ìjápọ̀ ìwé ti Ancestry fúnra rẹ̀ yóò wà lórí Ancestry.",
+ "Only as links. A GEDCOM file points at pictures but does not hold them, so save the photos from Ancestry and attach them to each person here. Sources, notes and life events do come across.": "Gẹ́gẹ́ bí ìjápọ̀ nìkan. Fáìlì GEDCOM kàn ń tọ́ka sí àwọn àwòrán ṣùgbọ́n kò mú wọn dání, nítorí náà fi àwọn fọ́tò pamọ́ láti Ancestry kí o sì so wọ́n mọ́ ẹnì kọ̀ọ̀kan níbí. Àwọn orísun, àwọn àkíyèsí àti àwọn ìṣẹ̀lẹ̀ ayé yóò wọlé."
 }

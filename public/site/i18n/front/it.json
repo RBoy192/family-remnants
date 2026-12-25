@@ -581,5 +581,8 @@
  "East Asia": "Asia orientale",
  "Africa": "Africa",
  "Americas": "Americhe",
- "Other": "Altre"
+ "Other": "Altre",
+ "<1>Photos and documents.</1> Ancestry's GEDCOM only points at pictures, so the files themselves are not in it. Pictures that are web links come across as links. For the files, save them from each person's gallery on Ancestry and attach them here. Exports that do include the pictures (a .zip from MyHeritage, for example) bring them in when you press Add.": "<1>Foto e documenti.</1> Il GEDCOM di Ancestry rimanda soltanto alle immagini, quindi i file veri e propri non ci sono. Le immagini che sono link web arrivano come link. Per i file, salvali dalla galleria di ogni persona su Ancestry e allegali qui. Le esportazioni che includono le immagini (per esempio uno .zip di MyHeritage) le importano quando premi Aggiungi.",
+ "<1>Source citations.</1> Citations in the file (the record title, page, repository and your notes) come across as sources on the right fact, such as a birth or a marriage. Ancestry's own record hints and links stay on Ancestry.": "<1>Citazioni delle fonti.</1> Le citazioni nel file (titolo del documento, pagina, archivio e le tue note) arrivano come fonti sul fatto giusto, come una nascita o un matrimonio. Gli indizi e i link ai documenti di Ancestry restano su Ancestry.",
+ "Only as links. A GEDCOM file points at pictures but does not hold them, so save the photos from Ancestry and attach them to each person here. Sources, notes and life events do come across.": "Solo come link. Un file GEDCOM rimanda alle immagini ma non le contiene, quindi salva le foto da Ancestry e allegale a ogni persona qui. Fonti, note ed eventi della vita arrivano invece."
 }

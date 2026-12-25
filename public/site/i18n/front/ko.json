@@ -581,5 +581,8 @@
  "East Asia": "동아시아",
  "Africa": "아프리카",
  "Americas": "아메리카",
- "Other": "기타"
+ "Other": "기타",
+ "<1>Photos and documents.</1> Ancestry's GEDCOM only points at pictures, so the files themselves are not in it. Pictures that are web links come across as links. For the files, save them from each person's gallery on Ancestry and attach them here. Exports that do include the pictures (a .zip from MyHeritage, for example) bring them in when you press Add.": "<1>사진과 문서.</1> Ancestry의 GEDCOM은 사진을 가리키기만 해서 파일 자체는 들어 있지 않아요. 웹 링크로 된 사진은 링크로 넘어와요. 파일은 Ancestry의 각 사람 갤러리에서 저장한 뒤 여기에 첨부하세요. 사진이 포함된 내보내기 파일(예: MyHeritage의 .zip)은 추가를 누를 때 사진도 함께 가져와요.",
+ "<1>Source citations.</1> Citations in the file (the record title, page, repository and your notes) come across as sources on the right fact, such as a birth or a marriage. Ancestry's own record hints and links stay on Ancestry.": "<1>출처 인용.</1> 파일 안의 인용(기록 제목, 페이지, 보관처, 내 메모)은 출생이나 결혼 같은 해당 사실의 출처로 넘어와요. Ancestry 자체의 기록 힌트와 링크는 Ancestry에 남아요.",
+ "Only as links. A GEDCOM file points at pictures but does not hold them, so save the photos from Ancestry and attach them to each person here. Sources, notes and life events do come across.": "링크로만 가져와요. GEDCOM 파일은 사진을 가리키기만 하고 담고 있지 않으니, Ancestry에서 사진을 저장해 여기서 각 사람에게 첨부하세요. 출처, 메모, 인생의 사건은 그대로 넘어와요."
 }

@@ -581,5 +581,8 @@
  "Other": "Outros",
  "South Asia": "Asia Meridional",
  "Southeast Asia and Pacific": "Sueste Asiático e Pacífico",
- "Your language": "O teu idioma"
+ "Your language": "O teu idioma",
+ "<1>Photos and documents.</1> Ancestry's GEDCOM only points at pictures, so the files themselves are not in it. Pictures that are web links come across as links. For the files, save them from each person's gallery on Ancestry and attach them here. Exports that do include the pictures (a .zip from MyHeritage, for example) bring them in when you press Add.": "<1>Fotos e documentos.</1> O GEDCOM de Ancestry só apunta ás imaxes, polo que os ficheiros en si non van nel. As imaxes que son ligazóns web chegan como ligazóns. Para os ficheiros, gárdaos desde a galería de cada persoa en Ancestry e anéxaos aquí. As exportacións que si inclúen as imaxes (un .zip de MyHeritage, por exemplo) tráenas cando premes Engadir.",
+ "<1>Source citations.</1> Citations in the file (the record title, page, repository and your notes) come across as sources on the right fact, such as a birth or a marriage. Ancestry's own record hints and links stay on Ancestry.": "<1>Citas de fontes.</1> As citas do ficheiro (o título do rexistro, a páxina, o arquivo e as túas notas) chegan como fontes no feito correcto, como un nacemento ou un matrimonio. As suxestións de rexistros e as ligazóns propias de Ancestry quedan en Ancestry.",
+ "Only as links. A GEDCOM file points at pictures but does not hold them, so save the photos from Ancestry and attach them to each person here. Sources, notes and life events do come across.": "Só como ligazóns. Un ficheiro GEDCOM apunta ás fotos pero non as contén, así que garda as fotos desde Ancestry e anéxaas a cada persoa aquí. As fontes, as notas e os acontecementos da vida si chegan."
 }

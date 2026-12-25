@@ -581,5 +581,8 @@
  "Other": "Iné",
  "South Asia": "Južná Ázia",
  "Southeast Asia and Pacific": "Juhovýchodná Ázia a Tichomorie",
- "Your language": "Váš jazyk"
+ "Your language": "Váš jazyk",
+ "<1>Photos and documents.</1> Ancestry's GEDCOM only points at pictures, so the files themselves are not in it. Pictures that are web links come across as links. For the files, save them from each person's gallery on Ancestry and attach them here. Exports that do include the pictures (a .zip from MyHeritage, for example) bring them in when you press Add.": "<1>Fotky a dokumenty.</1> GEDCOM z Ancestry len odkazuje na obrázky, súbory samotné v ňom nie sú. Obrázky, ktoré sú webovými odkazmi, sa prenesú ako odkazy. Súbory si ulož z galérie každej osoby na Ancestry a pripoj ich sem. Exporty, ktoré obrázky obsahujú (napríklad .zip z MyHeritage), ich prenesú po stlačení Pridať.",
+ "<1>Source citations.</1> Citations in the file (the record title, page, repository and your notes) come across as sources on the right fact, such as a birth or a marriage. Ancestry's own record hints and links stay on Ancestry.": "<1>Citácie zdrojov.</1> Citácie v súbore (názov záznamu, strana, archív a tvoje poznámky) sa prenesú ako zdroje k správnemu faktu, napríklad k narodeniu alebo sobášu. Vlastné tipy a odkazy na záznamy Ancestry zostávajú na Ancestry.",
+ "Only as links. A GEDCOM file points at pictures but does not hold them, so save the photos from Ancestry and attach them to each person here. Sources, notes and life events do come across.": "Len ako odkazy. Súbor GEDCOM na fotky odkazuje, ale neobsahuje ich, preto si fotky ulož z Ancestry a pripoj ich tu ku každej osobe. Zdroje, poznámky a životné udalosti sa prenesú."
 }

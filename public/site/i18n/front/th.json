@@ -581,5 +581,8 @@
  "East Asia": "เอเชียตะวันออก",
  "Africa": "แอฟริกา",
  "Americas": "อเมริกา",
- "Other": "อื่น ๆ"
+ "Other": "อื่น ๆ",
+ "<1>Photos and documents.</1> Ancestry's GEDCOM only points at pictures, so the files themselves are not in it. Pictures that are web links come across as links. For the files, save them from each person's gallery on Ancestry and attach them here. Exports that do include the pictures (a .zip from MyHeritage, for example) bring them in when you press Add.": "<1>รูปภาพและเอกสาร</1> ไฟล์ GEDCOM ของ Ancestry เพียงชี้ไปยังรูปภาพ ไม่ได้รวมไฟล์จริงไว้ รูปภาพที่เป็นลิงก์เว็บจะถูกนำเข้ามาเป็นลิงก์ ส่วนไฟล์จริง ให้บันทึกจากแกลเลอรีของแต่ละคนบน Ancestry แล้วแนบที่นี่ การส่งออกที่รวมรูปภาพมาด้วย (เช่นไฟล์ .zip จาก MyHeritage) จะนำรูปเข้ามาเมื่อคุณกด เพิ่ม",
+ "<1>Source citations.</1> Citations in the file (the record title, page, repository and your notes) come across as sources on the right fact, such as a birth or a marriage. Ancestry's own record hints and links stay on Ancestry.": "<1>การอ้างอิงแหล่งที่มา</1> การอ้างอิงในไฟล์ (ชื่อบันทึก หน้า สถานที่เก็บ และบันทึกของคุณ) จะถูกนำเข้ามาเป็นแหล่งที่มาของข้อเท็จจริงที่ถูกต้อง เช่นการเกิดหรือการสมรส คำแนะนำบันทึกและลิงก์ของ Ancestry เองจะอยู่ที่ Ancestry",
+ "Only as links. A GEDCOM file points at pictures but does not hold them, so save the photos from Ancestry and attach them to each person here. Sources, notes and life events do come across.": "นำเข้ามาเป็นลิงก์เท่านั้น ไฟล์ GEDCOM ชี้ไปยังรูปภาพแต่ไม่ได้เก็บรูปไว้ ให้บันทึกรูปจาก Ancestry แล้วแนบกับแต่ละคนที่นี่ ส่วนแหล่งที่มา บันทึก และเหตุการณ์สำคัญในชีวิตจะนำเข้ามาด้วย"
 }

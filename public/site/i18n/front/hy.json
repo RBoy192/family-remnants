@@ -581,5 +581,8 @@
  "East Asia": "Արևելյան Ասիա",
  "Africa": "Աֆրիկա",
  "Americas": "Ամերիկա",
- "Other": "Այլ"
+ "Other": "Այլ",
+ "<1>Photos and documents.</1> Ancestry's GEDCOM only points at pictures, so the files themselves are not in it. Pictures that are web links come across as links. For the files, save them from each person's gallery on Ancestry and attach them here. Exports that do include the pictures (a .zip from MyHeritage, for example) bring them in when you press Add.": "<1>Լուսանկարներ և փաստաթղթեր։</1> Ancestry-ի GEDCOM-ը միայն ցույց է տալիս նկարները, ուստի ֆայլերն իրենք դրանում չեն։ Վեբ հղում եղող նկարները փոխանցվում են որպես հղումներ։ Ֆայլերի համար դրանք պահպանեք Ancestry-ում յուրաքանչյուր անձի պատկերասրահից և կցեք այստեղ։ Նկարներ պարունակող արտահանումները (օրինակ՝ MyHeritage-ի .zip-ը) դրանք բերում են, երբ սեղմեք Ավելացնել։",
+ "<1>Source citations.</1> Citations in the file (the record title, page, repository and your notes) come across as sources on the right fact, such as a birth or a marriage. Ancestry's own record hints and links stay on Ancestry.": "<1>Աղբյուրների նշումներ։</1> Ֆայլի նշումները (գրառման վերնագիրը, էջը, պահոցը և ձեր նշումները) փոխանցվում են որպես աղբյուրներ ճիշտ փաստի վրա, օրինակ՝ ծննդյան կամ ամուսնության։ Ancestry-ի սեփական գրառումների հուշումները և հղումները մնում են Ancestry-ում։",
+ "Only as links. A GEDCOM file points at pictures but does not hold them, so save the photos from Ancestry and attach them to each person here. Sources, notes and life events do come across.": "Միայն որպես հղումներ։ GEDCOM ֆայլը ցույց է տալիս նկարները, բայց չի պարունակում դրանք, ուստի պահպանեք լուսանկարները Ancestry-ից և կցեք յուրաքանչյուր անձին այստեղ։ Աղբյուրները, նշումները և կյանքի իրադարձությունները փոխանցվում են։"
 }

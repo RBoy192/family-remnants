@@ -581,5 +581,8 @@
  "East Asia": "Đông Á",
  "Africa": "Châu Phi",
  "Americas": "Châu Mỹ",
- "Other": "Khác"
+ "Other": "Khác",
+ "<1>Photos and documents.</1> Ancestry's GEDCOM only points at pictures, so the files themselves are not in it. Pictures that are web links come across as links. For the files, save them from each person's gallery on Ancestry and attach them here. Exports that do include the pictures (a .zip from MyHeritage, for example) bring them in when you press Add.": "<1>Ảnh và tài liệu.</1> GEDCOM của Ancestry chỉ trỏ tới hình ảnh nên bản thân các tệp không có trong đó. Ảnh là đường liên kết web sẽ được đưa sang dưới dạng liên kết. Với các tệp, hãy lưu chúng từ thư viện ảnh của từng người trên Ancestry rồi đính kèm vào đây. Các bản xuất có kèm ảnh (ví dụ tệp .zip từ MyHeritage) sẽ đưa ảnh vào khi bạn bấm Thêm.",
+ "<1>Source citations.</1> Citations in the file (the record title, page, repository and your notes) come across as sources on the right fact, such as a birth or a marriage. Ancestry's own record hints and links stay on Ancestry.": "<1>Nguồn trích dẫn.</1> Các trích dẫn trong tệp (tên hồ sơ, trang, nơi lưu trữ và ghi chú của bạn) được đưa sang làm nguồn gắn với đúng sự kiện, như ngày sinh hay hôn nhân. Các gợi ý hồ sơ và liên kết riêng của Ancestry vẫn ở lại Ancestry.",
+ "Only as links. A GEDCOM file points at pictures but does not hold them, so save the photos from Ancestry and attach them to each person here. Sources, notes and life events do come across.": "Chỉ dưới dạng liên kết. Tệp GEDCOM trỏ tới ảnh nhưng không chứa ảnh, nên hãy lưu ảnh từ Ancestry rồi đính kèm vào từng người ở đây. Nguồn, ghi chú và sự kiện cuộc đời thì được đưa sang."
 }

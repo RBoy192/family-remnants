@@ -581,5 +581,8 @@
  "East Asia": "Asia Timur",
  "Africa": "Afrika",
  "Americas": "Amerika",
- "Other": "Lainnya"
+ "Other": "Lainnya",
+ "<1>Photos and documents.</1> Ancestry's GEDCOM only points at pictures, so the files themselves are not in it. Pictures that are web links come across as links. For the files, save them from each person's gallery on Ancestry and attach them here. Exports that do include the pictures (a .zip from MyHeritage, for example) bring them in when you press Add.": "<1>Foto dan dokumen.</1> GEDCOM Ancestry hanya menunjuk ke gambar, jadi berkasnya sendiri tidak ada di dalamnya. Gambar yang berupa link web masuk sebagai link. Untuk berkasnya, simpan dari galeri tiap orang di Ancestry lalu lampirkan di sini. Ekspor yang menyertakan gambar (misalnya .zip dari MyHeritage) akan memasukkannya saat Anda menekan Tambah.",
+ "<1>Source citations.</1> Citations in the file (the record title, page, repository and your notes) come across as sources on the right fact, such as a birth or a marriage. Ancestry's own record hints and links stay on Ancestry.": "<1>Kutipan sumber.</1> Kutipan di dalam berkas (judul catatan, halaman, lembaga penyimpan, dan catatan Anda) masuk sebagai sumber pada fakta yang tepat, seperti kelahiran atau pernikahan. Petunjuk dan link catatan milik Ancestry tetap di Ancestry.",
+ "Only as links. A GEDCOM file points at pictures but does not hold them, so save the photos from Ancestry and attach them to each person here. Sources, notes and life events do come across.": "Hanya sebagai link. Berkas GEDCOM menunjuk ke gambar tetapi tidak menyimpannya, jadi simpan fotonya dari Ancestry dan lampirkan ke tiap orang di sini. Sumber, catatan, dan peristiwa hidup ikut masuk."
 }

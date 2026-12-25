@@ -581,5 +581,8 @@
  "East Asia": "东亚",
  "Africa": "非洲",
  "Americas": "美洲",
- "Other": "其他"
+ "Other": "其他",
+ "<1>Photos and documents.</1> Ancestry's GEDCOM only points at pictures, so the files themselves are not in it. Pictures that are web links come across as links. For the files, save them from each person's gallery on Ancestry and attach them here. Exports that do include the pictures (a .zip from MyHeritage, for example) bring them in when you press Add.": "<1>照片和文档。</1> Ancestry 的 GEDCOM 只是指向图片，文件本身并不在里面。属于网页链接的图片会以链接形式导入。至于文件，请在 Ancestry 上从每个人的相册中保存下来，再附加到这里。包含图片的导出文件（例如 MyHeritage 的 .zip）会在你点击“添加”时一并导入。",
+ "<1>Source citations.</1> Citations in the file (the record title, page, repository and your notes) come across as sources on the right fact, such as a birth or a marriage. Ancestry's own record hints and links stay on Ancestry.": "<1>来源出处。</1> 文件中的出处（记录标题、页码、保管机构和你的备注）会作为来源，附在对应的事实上，例如出生或婚姻。Ancestry 自己的记录提示和链接则留在 Ancestry。",
+ "Only as links. A GEDCOM file points at pictures but does not hold them, so save the photos from Ancestry and attach them to each person here. Sources, notes and life events do come across.": "仅以链接形式。GEDCOM 文件只是指向图片，并不包含图片，所以请从 Ancestry 保存照片，再在这里附加到每个人身上。来源、备注和人生事件都会导入。"
 }

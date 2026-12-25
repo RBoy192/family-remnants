@@ -581,5 +581,8 @@
  "East Asia": "ເອເຊຍຕາເວັນອອກ",
  "Africa": "ອາຟຣິກາ",
  "Americas": "ອາເມລິກາ",
- "Other": "ອື່ນໆ"
+ "Other": "ອື່ນໆ",
+ "<1>Photos and documents.</1> Ancestry's GEDCOM only points at pictures, so the files themselves are not in it. Pictures that are web links come across as links. For the files, save them from each person's gallery on Ancestry and attach them here. Exports that do include the pictures (a .zip from MyHeritage, for example) bring them in when you press Add.": "<1>ຮູບ ແລະ ເອກະສານ.</1> GEDCOM ຂອງ Ancestry ພຽງແຕ່ຊີ້ໄປຫາຮູບ, ດັ່ງນັ້ນໄຟລ໌ຈິງບໍ່ຢູ່ໃນນັ້ນ. ຮູບທີ່ເປັນລິ້ງເວັບຈະມາເປັນລິ້ງ. ສຳລັບໄຟລ໌, ໃຫ້ບັນທຶກຈາກຄັງຮູບຂອງແຕ່ລະຄົນໃນ Ancestry ແລ້ວແນບມາບ່ອນນີ້. ການສົ່ງອອກທີ່ມີຮູບລວມຢູ່ (ເຊັ່ນ .zip ຈາກ MyHeritage) ຈະນຳຮູບເຂົ້າມາເມື່ອເຈົ້າກົດເພີ່ມ.",
+ "<1>Source citations.</1> Citations in the file (the record title, page, repository and your notes) come across as sources on the right fact, such as a birth or a marriage. Ancestry's own record hints and links stay on Ancestry.": "<1>ການອ້າງອີງແຫຼ່ງຂໍ້ມູນ.</1> ການອ້າງອີງໃນໄຟລ໌ (ຊື່ບັນທຶກ, ໜ້າ, ບ່ອນເກັບ ແລະ ບັນທຶກຂອງເຈົ້າ) ຈະມາເປັນແຫຼ່ງຂໍ້ມູນໃນຂໍ້ເທັດຈິງທີ່ຖືກຕ້ອງ, ເຊັ່ນ ການເກີດ ຫຼື ການແຕ່ງງານ. ຄຳແນະນຳບັນທຶກ ແລະ ລິ້ງຂອງ Ancestry ເອງຍັງຢູ່ໃນ Ancestry.",
+ "Only as links. A GEDCOM file points at pictures but does not hold them, so save the photos from Ancestry and attach them to each person here. Sources, notes and life events do come across.": "ເປັນລິ້ງເທົ່ານັ້ນ. ໄຟລ໌ GEDCOM ຊີ້ໄປຫາຮູບ ແຕ່ບໍ່ໄດ້ເກັບຮູບໄວ້, ດັ່ງນັ້ນໃຫ້ບັນທຶກຮູບຈາກ Ancestry ແລ້ວແນບໃສ່ແຕ່ລະຄົນຢູ່ບ່ອນນີ້. ແຫຼ່ງຂໍ້ມູນ, ບັນທຶກ ແລະ ເຫດການໃນຊີວິດຈະມານຳ."
 }

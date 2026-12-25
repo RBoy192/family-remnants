@@ -581,5 +581,8 @@
  "East Asia": "पूर्वी एशिया",
  "Africa": "अफ़्रीका",
  "Americas": "अमेरिका",
- "Other": "अन्य"
+ "Other": "अन्य",
+ "<1>Photos and documents.</1> Ancestry's GEDCOM only points at pictures, so the files themselves are not in it. Pictures that are web links come across as links. For the files, save them from each person's gallery on Ancestry and attach them here. Exports that do include the pictures (a .zip from MyHeritage, for example) bring them in when you press Add.": "<1>फ़ोटो और दस्तावेज़।</1> Ancestry की GEDCOM फ़ाइल सिर्फ़ तस्वीरों की ओर इशारा करती है, इसलिए असली फ़ाइलें उसमें नहीं होतीं। जो तस्वीरें वेब लिंक हैं, वे लिंक के रूप में आ जाती हैं। फ़ाइलों के लिए, Ancestry पर हर व्यक्ति की गैलरी से उन्हें सेव करें और यहाँ जोड़ें। जिन एक्सपोर्ट में तस्वीरें शामिल होती हैं (जैसे MyHeritage की .zip), उनकी तस्वीरें आपके जोड़ें दबाने पर आ जाती हैं।",
+ "<1>Source citations.</1> Citations in the file (the record title, page, repository and your notes) come across as sources on the right fact, such as a birth or a marriage. Ancestry's own record hints and links stay on Ancestry.": "<1>स्रोत-उद्धरण।</1> फ़ाइल में दिए उद्धरण (रिकॉर्ड का शीर्षक, पन्ना, संग्रह-स्थान और आपके नोट) सही तथ्य के स्रोत के रूप में आ जाते हैं, जैसे जन्म या विवाह। Ancestry के अपने रिकॉर्ड-संकेत और लिंक Ancestry पर ही रहते हैं।",
+ "Only as links. A GEDCOM file points at pictures but does not hold them, so save the photos from Ancestry and attach them to each person here. Sources, notes and life events do come across.": "सिर्फ़ लिंक के रूप में। GEDCOM फ़ाइल तस्वीरों की ओर इशारा करती है, उन्हें रखती नहीं, इसलिए Ancestry से फ़ोटो सेव करें और यहाँ हर व्यक्ति के साथ जोड़ें। स्रोत, नोट और जीवन की घटनाएँ ज़रूर आ जाती हैं।"
 }

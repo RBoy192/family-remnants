@@ -581,5 +581,8 @@
  "East Asia": "Daya nga Asia",
  "Africa": "Africa",
  "Americas": "Amerika",
- "Other": "Sabali"
+ "Other": "Sabali",
+ "<1>Photos and documents.</1> Ancestry's GEDCOM only points at pictures, so the files themselves are not in it. Pictures that are web links come across as links. For the files, save them from each person's gallery on Ancestry and attach them here. Exports that do include the pictures (a .zip from MyHeritage, for example) bring them in when you press Add.": "<1>Dagiti ladawan ken dokumento.</1> Ti GEDCOM ti Ancestry ket mangtudo laeng kadagiti ladawan, isu a saan a kadua dagiti mismo a file. Dagiti ladawan a web link ket umay a kas link. Para kadagiti file, idulinyo manipud iti gallery ti tunggal tao iti Ancestry ket ikapetyo ditoy. Dagiti export a mairaman dagiti ladawan (kas ti .zip manipud MyHeritage) ket maiyeg inton pinduten ti Agnayon.",
+ "<1>Source citations.</1> Citations in the file (the record title, page, repository and your notes) come across as sources on the right fact, such as a birth or a marriage. Ancestry's own record hints and links stay on Ancestry.": "<1>Dagiti sitasion ti gubuayan.</1> Dagiti sitasion iti file (ti titulo ti rekord, panid, pagidulinan ken dagiti notam) ket umay a kas gubuayan iti umno a pasamak, kas iti pannakayanak wenno panagasawa. Agtalinaed iti Ancestry dagiti bukod a hint ken link ti rekord ti Ancestry.",
+ "Only as links. A GEDCOM file points at pictures but does not hold them, so save the photos from Ancestry and attach them to each person here. Sources, notes and life events do come across.": "Kas link laeng. Ti GEDCOM file ket mangtudo kadagiti ladawan ngem saan a mangiggem kadagitoy, isu a idulin dagiti ladawan manipud Ancestry ket ikapet iti tunggal tao ditoy. Umay dagiti gubuayan, nota ken pasamak iti biag."
 }

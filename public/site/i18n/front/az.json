@@ -581,5 +581,8 @@
  "East Asia": "Şərqi Asiya",
  "Africa": "Afrika",
  "Americas": "Amerika",
- "Other": "Digər"
+ "Other": "Digər",
+ "<1>Photos and documents.</1> Ancestry's GEDCOM only points at pictures, so the files themselves are not in it. Pictures that are web links come across as links. For the files, save them from each person's gallery on Ancestry and attach them here. Exports that do include the pictures (a .zip from MyHeritage, for example) bring them in when you press Add.": "<1>Şəkillər və sənədlər.</1> Ancestry-nin GEDCOM faylı yalnız şəkillərə istinad edir, fayllar özləri onun içində olmur. Veb keçidi olan şəkillər keçid kimi gəlir. Fayllar üçün onları Ancestry-də hər şəxsin qalereyasından saxlayın və burada əlavə edin. Şəkilləri də daxil edən ixraclar (məsələn, MyHeritage-dən .zip) Əlavə et düyməsinə basanda onları gətirir.",
+ "<1>Source citations.</1> Citations in the file (the record title, page, repository and your notes) come across as sources on the right fact, such as a birth or a marriage. Ancestry's own record hints and links stay on Ancestry.": "<1>Mənbə istinadları.</1> Fayldakı istinadlar (qeydin adı, səhifə, saxlanıldığı yer və sizin qeydləriniz) doğum və ya nikah kimi düzgün faktın mənbəsi kimi gəlir. Ancestry-nin öz qeyd ipucları və keçidləri Ancestry-də qalır.",
+ "Only as links. A GEDCOM file points at pictures but does not hold them, so save the photos from Ancestry and attach them to each person here. Sources, notes and life events do come across.": "Yalnız keçid kimi. GEDCOM faylı şəkillərə istinad edir, amma onları saxlamır, ona görə şəkilləri Ancestry-dən saxlayın və burada hər şəxsə əlavə edin. Mənbələr, qeydlər və həyat hadisələri isə gəlir."
 }
