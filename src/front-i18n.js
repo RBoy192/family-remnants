@@ -183,7 +183,7 @@ const hasWords = (s) => /\p{L}{2}/u.test(s);
 // replacement string for that run, or null to keep it. kind is "text" for runs, or the attribute name.
 function walk(html, fn) {
   const parts = html.split(/(<!--[\s\S]*?-->|<[^>]+>)/);
-  let out = "", run = [], skip = "";
+  let out = "", run = [], skip = "", depth = 0;
   const flush = () => {
     if (!run.length) return;
     out += piece(run, fn);
@@ -194,7 +194,14 @@ function walk(html, fn) {
     if (p[0] === "<" && p[1] !== "!") {
       const m = /^<\/?([a-zA-Z][\w-]*)/.exec(p);
       const name = m ? m[1].toLowerCase() : "";
-      if (skip) { out += p; if (p[1] === "/" && name === skip) skip = ""; continue; }
+      if (skip) {
+        out += p;
+        if (skip[0] === "#") { // inside an element marked data-i18n-skip: stays as written
+          if (name === skip.slice(1) && !/\/>$/.test(p)) { if (p[1] === "/") { if (--depth === 0) skip = ""; } else depth++; }
+        } else if (p[1] === "/" && name === skip) skip = "";
+        continue;
+      }
+      if (p[1] !== "/" && /\sdata-i18n-skip[\s>=\/]/.test(p) && !/\/>$/.test(p)) { flush(); out += p; skip = "#" + name; depth = 1; continue; }
       if (SKIP.test(name) && p[1] !== "/") { flush(); out += p; skip = name; continue; }
       if (INLINE.test(name)) { run.push(p); continue; }
       flush();

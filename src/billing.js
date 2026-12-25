@@ -22,6 +22,7 @@ export const FREE_MAX = 10 * 1024 * 1024;        // free: one file
 export const PLUS_CAP = 10 * 1024 * 1024 * 1024; // Plus: 10 GB
 export const PLUS_MAX = 50 * 1024 * 1024;        // Plus: one file
 export const PLAN_MEMBERS = 2;                   // people who can share one Plus plan (besides the owner)
+import { SALE, saleActive, salePrice, money, saleCouponId, saleBanner, SALE_CSS } from "./sale.js";
 export const PRICES = { month: { cents: 1900, label: "$19", per: "month" }, year: { cents: 19900, label: "$199", per: "year" } };
 
 export const FREE_PEOPLE = 250;                  // free: people in one tree (a tree already over this keeps everyone; it just can't grow)
@@ -191,6 +192,14 @@ async function customerFor(env, user) {
   return c.id;
 }
 
+async function saleCoupon(env) {
+  const id = saleCouponId();
+  try { await stripe(env, "GET", "/coupons/" + id); return id; }
+  catch (e) { if (e.status !== 404) throw e; }
+  await stripe(env, "POST", "/coupons", { id, name: SALE.name, percent_off: SALE.percent, duration: "once", redeem_by: Math.floor(Date.parse(SALE.endsAt) / 1000) });
+  return id;
+}
+
 async function checkout(request, env, url, user, H) {
   if (!user) return H.json({ error: "Log in first." }, 401);
   const body = await H.readJson(request, url);
@@ -199,12 +208,15 @@ async function checkout(request, env, url, user, H) {
   const plan = await planFor(env, user.id);
   if (plan.plus && plan.via === "own") return H.json({ error: "You already have Plus. Use Manage billing to change it." }, 409);
   const customer = await customerFor(env, user);
+  // During the holiday sale the price is discounted with a Stripe coupon (made on first use, expires with the sale).
+  // Stripe doesn't allow a coupon and promotion codes together, so codes are off while the sale runs.
+  const sale = saleActive() ? await saleCoupon(env) : null;
   const base = {
     mode: "subscription", customer, client_reference_id: user.id,
     success_url: url.origin + "/plus?done={CHECKOUT_SESSION_ID}", cancel_url: url.origin + "/plus",
     line_items: { 0: { quantity: 1, price_data: { currency: "usd", unit_amount: price.cents, recurring: { interval }, tax_behavior: "exclusive", product_data: { name: "Family Remnants Plus", description: "10 GB of file storage, share Plus with 2 others, early access to new features, and more" } } } },
     subscription_data: { metadata: { user_id: user.id } },
-    allow_promotion_codes: true, adaptive_pricing: { enabled: false }, billing_address_collection: "auto",
+    ...(sale ? { discounts: { 0: { coupon: sale } } } : { allow_promotion_codes: true }), adaptive_pricing: { enabled: false }, billing_address_collection: "auto",
     tax_id_collection: { enabled: true }, customer_update: { address: "auto", name: "auto" },
   };
   let s;
@@ -362,10 +374,11 @@ async function page(env, url, user, H) {
       ? `<button class="btn pri full" type="button" id="go"${notReady ? " disabled data-off" : ""}>Start Plus</button>`
       : `<a class="btn pri full" href="/signup?next=/plus">Create a free account to start</a><p class="alt" style="margin-top:12px">Already have one? <a href="/login?next=/plus">Log in</a></p>`;
     const why = url.searchParams.get("why") === "people" ? `<div class="state"><b>This tree is full</b><p>A free tree holds up to ${FREE_PEOPLE} people. Everyone already in it stays, and you can keep editing. Plus lets it grow past that.</p></div>` : "";
-    body = `${founder}<h1 class="gold">Family Remnants Plus</h1>${why}
+    const on = saleActive();
+    body = `${founder}<h1 class="gold">Family Remnants Plus</h1>${saleBanner()}${why}
 <div class="opts" role="group" aria-label="Billing">
-<button class="opt" type="button" data-i="month" aria-pressed="true"><b>$19<small> / month</small></b><span>Pay monthly, cancel any time</span></button>
-<button class="opt" type="button" data-i="year" aria-pressed="false"><i>Save $29</i><b>$199<small> / year</small></b><span>Approx $16.50/mo</span></button>
+<button class="opt" type="button" data-i="month" aria-pressed="true"><b>${on ? `<s class="was">${money(PRICES.month.cents)}</s> ` : ""}${money(on ? salePrice(PRICES.month.cents) : PRICES.month.cents)}<small> / month</small></b><span>${on ? "First month, then " + money(PRICES.month.cents) + " a month. Cancel any time" : "Pay monthly, cancel any time"}</span></button>
+<button class="opt" type="button" data-i="year" aria-pressed="false"><i>${on ? SALE.percent + "% off" : "Save $29"}</i><b>${on ? `<s class="was">${money(PRICES.year.cents)}</s> ` : ""}${money(on ? salePrice(PRICES.year.cents) : PRICES.year.cents)}<small> / year</small></b><span>${on ? "First year, then " + money(PRICES.year.cents) + " a year" : "Approx $16.50/mo"}</span></button>
 </div>
 ${featHtml}${act}
 <p class="err" id="err" role="alert" style="margin-top:10px;text-align:center">${notReady ? "Payments aren't switched on yet." : ""}</p>
@@ -405,7 +418,7 @@ document.querySelectorAll("[data-rm]").forEach(function(b){b.onclick=function(){
   // ?embed=1: shown inside the overlay on the tree pages (public/site/plus.js). Links and Stripe open in the whole window, not the frame.
   const embed = url.searchParams.get("embed") === "1";
   const EMBED = `<base target="_top"><style>body{background:transparent;padding:0;display:block}.theme,.plus .alt:last-child{display:none}main.card{box-shadow:none;border:0;max-width:none;border-radius:0;padding:28px 28px 24px;background:transparent}.plus{max-width:600px;margin:0 auto}.mark{width:52px;height:52px;margin:0 auto 4px}@media(min-width:780px){main.card{padding:14px 30px 10px}main.card>a:first-child{display:block;text-align:center;margin:0}.plus h1.gold{padding-top:0}.plus{max-width:860px}.plus h1{margin:0 0 14px;font-size:1.75rem}.plus .opt{padding:9px 14px}.plus .opt b{font-size:1.45rem}.plus .opts{margin-bottom:10px;gap:12px}.plus .err:empty{display:none}.plus ul.feat{border-top:0}.plus ul.feat small{font-size:.85rem;line-height:1.4}.plus .alt{margin:8px 0 0}.plus ul.feat{display:grid;grid-template-columns:1.1fr 1fr;column-gap:30px;margin-bottom:12px}.plus ul.feat>li{grid-column:1;padding:5px 0}.plus ul.feat>li:nth-child(4){grid-column:2;grid-row:1/span 4;border-bottom:0}.plus ul.feat ul.bl li{padding:0;line-height:1.45}.plus ul.feat ul.bl{margin-top:3px;font-size:.85rem}}@media(min-width:780px) and (max-height:700px){.plus ul.feat>li{padding:4px 0}.plus ul.feat ul.bl li{line-height:1.3}main.card{padding-top:8px}.plus .opt{padding:6px 14px}.plus .opts{margin-bottom:6px}.plus ul.feat ul.bl{font-size:.8rem}.plus h1{margin-bottom:10px}}</style>`;
-  return H.shell("Plus", (embed ? EMBED : "") + `<style>${CSS}</style><div class="plus">${body}</div>`, script, true);
+  return H.shell("Plus", (embed ? EMBED : "") + `<style>${CSS}${SALE_CSS}</style><div class="plus">${body}</div>`, script, true);
 }
 
 // Returns a Response for the Plus routes, or null if the path isn't one of them.

@@ -5,6 +5,7 @@
 // a search engine. Keep real family names out of this page: it is public.
 
 import { PICKER_CSS } from "./front-i18n.js";
+import { SALE, saleActive, saleBanner, salePrice, money, SALE_CSS } from "./sale.js";
 import { MORE_LINKS } from "./guides-more.js";
 
 const ORIGIN = "https://familyremnants.com";
@@ -54,7 +55,7 @@ const LD_DATA = [
   },
 ];
 
-const CSS = `
+const CSS = `${SALE_CSS}
 .doc table.tbl{border-collapse:collapse;margin:1em 0;width:100%}.doc .tbl th,.doc .tbl td{border:1px solid var(--line);padding:.5em .7em;text-align:left}.doc .tbl th{background:var(--paper)}
 /* quick cross-fade when switching light/dark or themes: only while html.thfade is set or a view transition runs */
 ::view-transition-old(root),::view-transition-new(root){animation-duration:.25s;animation-timing-function:ease}
@@ -253,10 +254,11 @@ export function landingHtml({ icons, themeHead, themeBtn }) {
   const hero = `<h1>Your family's story, seen only by your family.</h1>
 <p class="lead">Family Remnants is a family tree builder that keeps what you save private. Nothing is public, nothing is sold, and you choose, branch by branch, who sees what. Free to start.</p>`;
   const priv = PRIVACY.map(([h, p]) => `<div class="feat"><h3>${esc(h)}</h3><p>${esc(p)}</p></div>`).join("\n");
-  const plans = PLANS.map(([n, pr, d, l], i) => `<div class="feat plan${i ? " plus" : ""}"><h3>${esc(n)}</h3><p class="price">${esc(pr)}</p><p>${esc(d)}</p><ul>${l.map((x) => `<li>${esc(x)}</li>`).join("")}</ul></div>`).join("\n");
+  const plans = PLANS.map(([n, pr, d, l], i) => `<div class="feat plan${i ? " plus" : ""}"><h3>${esc(n)}</h3>${i && saleActive() ? `<p class="price" data-i18n-skip><s class="was">$19</s> ${money(salePrice(1900))} a month, or <s class="was">$199</s> ${money(salePrice(19900))} a year<br><small>${SALE.percent}% off your first payment until ${SALE.endLabel}</small></p>` : `<p class="price">${esc(pr)}</p>`}<p>${esc(d)}</p><ul>${l.map((x) => `<li>${esc(x)}</li>`).join("")}</ul></div>`).join("\n");
   const feats = FEATURES.map(([h, p]) => `<div class="feat"><h3>${esc(h)}</h3><p>${esc(p)}</p></div>`).join("\n");
   return `${head}
 <main>
+${saleBanner()}
 <div class="hero">
 <div>
 ${hero}
