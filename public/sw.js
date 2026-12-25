@@ -48,13 +48,13 @@ self.addEventListener("fetch", (e) => {
       if (url.pathname === "/" || url.pathname === "/account") return e.respondWith(orLastTree(req));
       return;
     }
+    // our own fonts (/fonts): the font files never change under the same name, the style sheet is checked on the network first
+    if (url.pathname.startsWith("/fonts/")) return e.respondWith(url.pathname.endsWith(".woff2") ? kept(req) : fresh(e, req));
     // add-on files with a build id (?v=) never change: the kept copy is used straight away, no waiting on the network
     if (url.pathname.startsWith("/site/") && url.searchParams.get("v")) return e.respondWith(keptFirst(e, req));
     if (url.pathname.startsWith("/site/") || /^\/(logo\.svg|favicon[\w.-]*|apple-touch-icon\.png|icon-[\w-]+\.png|site\.webmanifest)$/.test(url.pathname.slice(0))) return e.respondWith(fresh(e, req));
     return;
   }
-  // fonts: the CSS and the font files never change for a given address
-  if (url.hostname === "fonts.googleapis.com" || url.hostname === "fonts.gstatic.com") return e.respondWith(kept(req));
 });
 
 async function shareIn(req) {

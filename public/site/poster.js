@@ -700,7 +700,7 @@
   function printIt() {
     var r = last || build(); if (!r) return;
     var html = '<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><title>' + esc(opt.title || "Family tree") + ' poster</title>' +
-      '<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link href="https://fonts.googleapis.com/css2?family=Source+Serif+4:ital,opsz,wght@0,8..60,400;0,8..60,600;1,8..60,400;1,8..60,600&family=Inter:wght@400;500;700&display=swap" rel="stylesheet">' +
+      '<link rel="stylesheet" href="' + location.origin + '/fonts/fonts.css">' +
       "<style>@page{size:" + n2(r.W) + "mm " + n2(r.H) + "mm;margin:0}html,body{margin:0;padding:0;background:#fff}svg{display:block;width:" + n2(r.W) + "mm;height:" + n2(r.H) + "mm}" +
       "@media screen{body{background:#555;padding:20px}svg{width:auto;height:auto;max-width:calc(100vw - 40px);max-height:calc(100vh - 40px);margin:auto;box-shadow:0 4px 30px rgba(0,0,0,.5)}}</style></head><body>" + r.svg +
       "<script>addEventListener('load',function(){(document.fonts?document.fonts.ready:Promise.resolve()).then(function(){setTimeout(function(){print()},300)})})<\/script></body></html>";

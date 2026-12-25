@@ -114,6 +114,15 @@ async function route(request, env, exec) {
     out.headers.set("cache-control", "public, max-age=31536000, immutable");
     return out;
   }
+  // our own fonts (served from this address, never from Google): the files keep their names, so keep them for a month
+  if ((request.method === "GET" || request.method === "HEAD") && url.pathname.startsWith("/fonts/")) {
+    const res = await env.ASSETS.fetch(request);
+    if (!res.ok) return res;
+    const out = new Response(res.body, res);
+    out.headers.set("cache-control", url.pathname.endsWith(".woff2") ? "public, max-age=2592000" : "public, max-age=86400");
+    out.headers.set("access-control-allow-origin", "*");
+    return out;
+  }
   const path = url.pathname.replace(/\/+$/, "") || "/";
   const lower = path.toLowerCase();
   const method = request.method;
@@ -3191,8 +3200,8 @@ function shell(title, body, script = "", wide = false, status = 200, auth = fals
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="robots" content="noindex"><title>${escHtml(title)} · Family Remnants</title>
 ${ICONS}
-<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Source+Serif+4:opsz,wght@8..60,600&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<link rel="preload" as="font" type="font/woff2" href="/fonts/inter-latin-wght-normal.woff2" crossorigin><link rel="preload" as="font" type="font/woff2" href="/fonts/source-serif-4-latin-opsz-normal.woff2" crossorigin>
+<link rel="stylesheet" href="/fonts/fonts.css">
 <script>${THEME_HEAD}</script>
 <script src="/site/i18n.js?v=${BUILD}"></script><script src="/site/langbar.js?v=${BUILD}" defer></script><script src="/site/install.js?v=${BUILD}" defer></script>
 <style>${PAGE_CSS}</style></head><body><button class="theme" id="themeB" type="button" aria-label="Switch light or dark mode" title="Light or dark mode"></button><main class="card${wide ? " wide" : ""}${auth ? " auth" : ""}">

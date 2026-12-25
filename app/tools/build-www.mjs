@@ -71,4 +71,4 @@ html = html.replace(/(<script type="application\/json" id="family-data">[\s\S]*?
 fs.writeFileSync(path.join(out, "index.html"), html);
 for (const f of ["app-offline.js", "app-langs.js", "app-sync.js"]) fs.copyFileSync(path.join(root, "app/shared", f), path.join(out, f));
 console.log("app/www built:", list.length, "add-on tags");
-fs.cpSync(path.join(root, "app/fonts"), path.join(out, "fonts"), { recursive: true });
+fs.cpSync(path.join(root, "public/fonts"), path.join(out, "fonts"), { recursive: true });

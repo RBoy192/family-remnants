@@ -120,8 +120,8 @@
       emblem = t.slice(i).replace(/url\(#gold\)/g, "#a9844a").replace(/<metadata[\s\S]*?<\/metadata>/g, "").replace(/\s(width|height)="\d+"/g, "").replace("<svg ", '<svg aria-hidden="true" ');
     }).catch(function () {});
   }
-  var FONTS = '<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link href="https://fonts.googleapis.com/css2?family=Source+Serif+4:ital,opsz,wght@0,8..60,400;0,8..60,600;1,8..60,400&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">';
-  var ARFONT = '<link href="https://fonts.googleapis.com/css2?family=Noto+Naskh+Arabic:wght@400;600&display=swap" rel="stylesheet">';
+  var FONTS = '<link rel="stylesheet" href="' + location.origin + '/fonts/fonts.css">';
+  var ARFONT = '';
   /* mirrored edges for right-to-left sheets (the name boxes' coloured edge and the cut marks' sides) */
   var RTL_CSS = "html[dir=rtl] *{font-family:'Noto Naskh Arabic','Geeza Pro','Segoe UI',Tahoma,serif!important}html[dir=rtl] .sp,html[dir=rtl] .tag{margin-left:0;margin-right:10px}html[dir=rtl] .pb{border-left:.6px solid var(--frame);border-right:3px solid var(--s);padding:5px 9px 5px 8px}html[dir=rtl] footer{direction:rtl}";
   function css(pp, flat) {
