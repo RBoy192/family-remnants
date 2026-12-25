@@ -241,7 +241,7 @@ export function footHtml(themeBtn) {
 <div class="fcols">
 <div><b><a href="/">Family Remnants</a></b><a href="/start">Open a blank tree</a><a href="/signup">Create free account</a><a href="/login">Log in</a></div>
 <div><b><a href="/learn">Learn</a></b><a href="/how-it-works">How it works</a><a href="/download">Download the app</a><a href="/privacy">Privacy policy</a><a href="/your-data">Your Data</a><a href="/terms">Terms of use</a></div>
-<div><b><a href="/guides">Guides</a></b>${GUIDE_LINKS.map(([slug, label]) => `<a href="/guides/${slug}">${esc(label)}</a>`).join("")}</div>
+<div><b><a href="/guides">Guides</a></b>${GUIDE_LINKS.slice(0, FOOTER_GUIDES).map(([slug, label]) => `<a href="/guides/${slug}">${esc(label)}</a>`).join("")}</div>
 </div>
 <p class="copy">&copy; ${new Date().getUTCFullYear()} Family Remnants · familyremnants.com</p>
 </footer>
@@ -250,6 +250,9 @@ export function footHtml(themeBtn) {
 <script src="/site/langbar.js" defer></script>
 </body></html>`;
 }
+
+// the footer shows only the first FOOTER_GUIDES (most searched) so its columns stay level; /guides and the sitemap list all
+const FOOTER_GUIDES = 6;
 
 // short names for the footer and the guides list; the pages themselves are in guides.js
 export const GUIDE_LINKS = [
