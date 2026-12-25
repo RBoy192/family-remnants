@@ -132,10 +132,18 @@ async function route(request, env, exec) {
     if (url.pathname !== lower) return Response.redirect(new URL(lower, url).toString(), 301);
     return publicPage(EN_ONLY_PATHS.includes(lower) ? guideHtml(lower, pageParts()) : withLangs(guideHtml(lower, pageParts()), "en", lower, picker));
   }
-  // privacy policy and terms (English only; Google's OAuth consent screen links to /privacy)
+  // privacy policy and terms (English; Google's OAuth consent screen links to /privacy)
   if (LEGAL_PATHS.includes(lower) && (method === "GET" || method === "HEAD")) {
     if (url.pathname !== lower) return Response.redirect(new URL(lower, url).toString(), 301);
-    return publicPage(legalHtml(lower, pageParts()));
+    return publicPage(withLangs(legalHtml(lower, pageParts()), "en", lower, picker));
+  }
+  // /es/privacy, /ar/terms: the same pages with every piece that has a translation in that language (the rest stays English)
+  const legalLang = (method === "GET" || method === "HEAD") && splitLang(lower);
+  if (legalLang && LEGAL_PATHS.includes(legalLang[1])) {
+    const want = "/" + legalLang[0] + legalLang[1];
+    if (url.pathname !== want) return Response.redirect(new URL(want, url).toString(), 301);
+    const lg = langBySlug(legalLang[0]);
+    return publicPage(translate(legalHtml(legalLang[1], pageParts()), lg, legalLang[1], await frontDict(env, url, lg[1]), picker));
   }
   // /en/... is the same page as the English one with no prefix: one address only
   const enPage = (method === "GET" || method === "HEAD") && /^\/en(\/.*)?$/.exec(lower);
