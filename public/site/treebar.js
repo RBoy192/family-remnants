@@ -300,7 +300,7 @@
     }
     var size = L.W + "mm " + L.H + "mm";
     var html = '<!DOCTYPE html><html lang="' + esc(document.documentElement.lang || "en") + '"><head><meta charset="utf-8"><title>' + esc(name) + "</title>" +
-      '<link rel="preconnect" href="https://fonts.googleapis.com"><link href="https://fonts.googleapis.com/css2?family=Source+Serif+4:ital,opsz,wght@0,8..60,400;0,8..60,600;1,8..60,400&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">' +
+      '<link rel="stylesheet" href="' + location.origin + '/fonts/fonts.css">' +
       "<style>@page{size:" + size + ";margin:0}" +
       "*{box-sizing:border-box}html,body{margin:0;padding:0}body{-webkit-print-color-adjust:exact;print-color-adjust:exact;font-family:Inter,system-ui,sans-serif}" +
       ".sheet{position:relative;width:" + L.W + "mm;height:" + L.H + "mm;overflow:hidden;background:" + pic.paper + ";break-after:page;page-break-after:always}" +

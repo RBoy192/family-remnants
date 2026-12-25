@@ -123,7 +123,7 @@
       emblem = t.slice(i).replace(/url\(#gold\)/g, "#a9844a").replace(/<metadata[\s\S]*?<\/metadata>/g, "").replace(/\s(width|height)="\d+"/g, "").replace("<svg ", '<svg aria-hidden="true" class="em" ');
     }).catch(function () {});
   }
-  var FONTS = '<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link href="https://fonts.googleapis.com/css2?family=Source+Serif+4:opsz,wght@8..60,400;8..60,600&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">';
+  var FONTS = '<link rel="stylesheet" href="' + location.origin + '/fonts/fonts.css">';
   function printIt(m, o, k, sz) {
     loadEmblem().then(function () {
       var cm = sz === "s" ? 5 : sz === "l" ? 15 : 9, big = cm >= 9;
