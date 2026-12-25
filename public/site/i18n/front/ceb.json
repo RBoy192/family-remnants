@@ -597,7 +597,6 @@
  "GitHub<1>Code and app builds</1>": "GitHub<1>Code ug paghimo og app</1>",
  "Holds the site's code": "Nagtipig sa code sa site",
  "Builds the downloadable apps": "Naghimo sa mga app nga ma-download",
- "Nothing from your account or trees.": "Walay gikan sa imong account o mga kahoy.",
  "Cloudflare DNS<1>Email check at sign-up</1>": "Cloudflare DNS<1>Pagsusi sa email inig rehistro</1>",
  "Checks if an email's domain can receive mail": "Nagsusi kon ang domain sa email makadawat og mail",
  "Turns away fake sign-ups": "Nagsalikway sa peke nga mga rehistro",
@@ -634,5 +633,6 @@
  "Short, plain guides to building and sharing your family tree.": "Mubo ug sayon nga mga giya sa pagtukod ug pagpaambit sa imong kahoy sa pamilya.",
  "What we keep, who can see it, and how to remove it.": "Unsay atong gitipigan, kinsa ang makakita niini, ug unsaon kini pagtangtang.",
  "The few outside services we use, and what each one can see.": "Ang pipila ka gawas nga serbisyo nga atong gigamit, ug unsay makita sa matag usa.",
- "The simple rules for using Family Remnants.": "Ang yano nga mga lagda sa paggamit sa Family Remnants."
+ "The simple rules for using Family Remnants.": "Ang yano nga mga lagda sa paggamit sa Family Remnants.",
+ "Nothing.": "Wala."
 }

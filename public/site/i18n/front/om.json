@@ -597,7 +597,6 @@
  "GitHub<1>Code and app builds</1>": "GitHub<1>Koodii fi ijaarsa appii</1>",
  "Holds the site's code": "Koodii marsariitichaa qaba",
  "Builds the downloadable apps": "Appii buufamuu danda'an ijaara",
- "Nothing from your account or trees.": "Akaawuntii kee yookaan muka maatii kee irraa homaa hin argu.",
  "Cloudflare DNS<1>Email check at sign-up</1>": "Cloudflare DNS<1>Imeelii yeroo galmaa'u mirkaneessuu</1>",
  "Checks if an email's domain can receive mail": "Dooman imeelii ergaa fudhachuu akka danda'u ni mirkaneessa",
  "Turns away fake sign-ups": "Galmeewwan sobaa ni deebisa",
@@ -634,5 +633,6 @@
  "Short, plain guides to building and sharing your family tree.": "Qajeelfamoota gabaabaa fi salphaa muka maatii kee ijaaruu fi qooduuf.",
  "What we keep, who can see it, and how to remove it.": "Waan eegnu, eenyutu arguu danda'u, fi akkamitti akka haqamu.",
  "The few outside services we use, and what each one can see.": "Tajaajiloota alaa muraasa fayyadamnu, fi tokkoon tokkoon isaanii maal argu.",
- "The simple rules for using Family Remnants.": "Seerota salphaa Family Remnants itti fayyadamuuf."
+ "The simple rules for using Family Remnants.": "Seerota salphaa Family Remnants itti fayyadamuuf.",
+ "Nothing.": "Homtuu."
 }

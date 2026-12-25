@@ -597,7 +597,6 @@
  "GitHub<1>Code and app builds</1>": "GitHub<1>Kóòdù àti ṣíṣe àwọn ohun èlò</1>",
  "Holds the site's code": "Ó ń pa kóòdù ojú-ìwé mọ́",
  "Builds the downloadable apps": "Ó ń kọ́ àwọn ohun èlò tí a lè gbà jáde",
- "Nothing from your account or trees.": "Kò sí nǹkan kan láti inú àkọọ́lẹ̀ tàbí igi ìdílé rẹ.",
  "Cloudflare DNS<1>Email check at sign-up</1>": "Cloudflare DNS<1>Àyẹ̀wò ímeèlì nígbà ìforúkọsílẹ̀</1>",
  "Checks if an email's domain can receive mail": "Ó ń ṣàyẹ̀wò bóyá ìkápá ímeèlì lè gba ìfiránṣẹ́",
  "Turns away fake sign-ups": "Ó ń lé àwọn ìforúkọsílẹ̀ èké padà",
@@ -634,5 +633,6 @@
  "Short, plain guides to building and sharing your family tree.": "Àwọn ìtọ́sọ́nà kúkúrú àti rírọrùn fún kíkọ́ àti pínpín igi ìdílé rẹ.",
  "What we keep, who can see it, and how to remove it.": "Ohun tí a ń pamọ́, ẹni tí ó lè rí i, àti bí a ṣe lè yọ ọ́ kúrò.",
  "The few outside services we use, and what each one can see.": "Àwọn iṣẹ́ òde díẹ̀ tí a ń lò, àti ohun tí ọ̀kọ̀ọ̀kan lè rí.",
- "The simple rules for using Family Remnants.": "Àwọn ìlànà rírọrùn fún lílo Family Remnants."
+ "The simple rules for using Family Remnants.": "Àwọn ìlànà rírọrùn fún lílo Family Remnants.",
+ "Nothing.": "Kò sí."
 }

@@ -597,7 +597,6 @@
  "GitHub<1>Code and app builds</1>": "GitHub<1>Code ma le fausiaina o ni polokalame</1>",
  "Holds the site's code": "Teu le code o le uepisaite",
  "Builds the downloadable apps": "Fausia polokalame e mafai ona laulau mai",
- "Nothing from your account or trees.": "E leai se mea mai lau akaunta po o au laʻau.",
  "Cloudflare DNS<1>Email check at sign-up</1>": "Cloudflare DNS<1>Siaki imeli pe a lesitala</1>",
  "Checks if an email's domain can receive mail": "Siaki pe mafai e le domain o se imeli ona maua ai imeli",
  "Turns away fake sign-ups": "Teena lesitala pepelo",
@@ -634,5 +633,6 @@
  "Short, plain guides to building and sharing your family tree.": "Taiala puupuu ma faigofie mo le faia ma le faʻasoaina o lau laʻau gafa.",
  "What we keep, who can see it, and how to remove it.": "O le ā e matou teuina, o ai e mafai ona vaʻai, ma le auala e aveese ai.",
  "The few outside services we use, and what each one can see.": "O nai auaunaga i fafo matou te faʻaaogaina, ma le mea e mafai ona vaʻai i ai le tasi ma le tasi.",
- "The simple rules for using Family Remnants.": "Tulafono faigofie mo le faʻaaogaina o Family Remnants."
+ "The simple rules for using Family Remnants.": "Tulafono faigofie mo le faʻaaogaina o Family Remnants.",
+ "Nothing.": "Leai."
 }

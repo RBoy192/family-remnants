@@ -597,7 +597,6 @@
  "GitHub<1>Code and app builds</1>": "GitHub<1>Kóði og smíði forrita</1>",
  "Holds the site's code": "Geymir kóða vefsins",
  "Builds the downloadable apps": "Smíðar forritin sem hægt er að sækja",
- "Nothing from your account or trees.": "Ekkert úr aðgangi þínum eða ættartrjám.",
  "Cloudflare DNS<1>Email check at sign-up</1>": "Cloudflare DNS<1>Athugun á netfangi við nýskráningu</1>",
  "Checks if an email's domain can receive mail": "Athugar hvort lén netfangs geti tekið við pósti",
  "Turns away fake sign-ups": "Hafnar fölskum nýskráningum",
@@ -634,5 +633,6 @@
  "Short, plain guides to building and sharing your family tree.": "Stuttar og skýrar leiðbeiningar um að búa til og deila ættartrénu þínu.",
  "What we keep, who can see it, and how to remove it.": "Hvað við geymum, hver getur séð það og hvernig á að fjarlægja það.",
  "The few outside services we use, and what each one can see.": "Þær fáu utanaðkomandi þjónustur sem við notum og hvað hver þeirra getur séð.",
- "The simple rules for using Family Remnants.": "Einföldu reglurnar um notkun Family Remnants."
+ "The simple rules for using Family Remnants.": "Einföldu reglurnar um notkun Family Remnants.",
+ "Nothing.": "Ekkert."
 }

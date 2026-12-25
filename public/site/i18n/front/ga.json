@@ -597,7 +597,6 @@
  "GitHub<1>Code and app builds</1>": "GitHub<1>Cód agus tógáil aipeanna</1>",
  "Holds the site's code": "Coinníonn sí cód an tsuímh",
  "Builds the downloadable apps": "Tógann sí na haipeanna inlódáilte",
- "Nothing from your account or trees.": "Rud ar bith ó do chuntas ná ó do chrainn.",
  "Cloudflare DNS<1>Email check at sign-up</1>": "Cloudflare DNS<1>Seiceáil ríomhphoist agus tú ag clárú</1>",
  "Checks if an email's domain can receive mail": "Seiceálann sí an bhfuil fearann ríomhphoist in ann post a fháil",
  "Turns away fake sign-ups": "Diúltaíonn sí do chlárúcháin bhréige",
@@ -634,5 +633,6 @@
  "Short, plain guides to building and sharing your family tree.": "Treoracha gearra simplí chun do chrann teaghlaigh a thógáil agus a roinnt.",
  "What we keep, who can see it, and how to remove it.": "Cad a choimeádaimid, cé a fheiceann é, agus conas é a bhaint.",
  "The few outside services we use, and what each one can see.": "An bheagán seirbhísí seachtracha a úsáidimid, agus cad a fheiceann gach ceann acu.",
- "The simple rules for using Family Remnants.": "Na rialacha simplí chun Family Remnants a úsáid."
+ "The simple rules for using Family Remnants.": "Na rialacha simplí chun Family Remnants a úsáid.",
+ "Nothing.": "Rud ar bith."
 }

@@ -597,7 +597,6 @@
  "GitHub<1>Code and app builds</1>": "GitHub<1>Lamba da gina manhajoji</1>",
  "Holds the site's code": "Yana riƙe da lambar shafin",
  "Builds the downloadable apps": "Yana gina manhajojin da ake saukewa",
- "Nothing from your account or trees.": "Babu komai daga asusunka ko itatuwanka.",
  "Cloudflare DNS<1>Email check at sign-up</1>": "Cloudflare DNS<1>Duba imel lokacin yin rajista</1>",
  "Checks if an email's domain can receive mail": "Yana duba ko yankin imel zai iya karɓar saƙo",
  "Turns away fake sign-ups": "Yana hana rajista na ƙarya",
@@ -634,5 +633,6 @@
  "Short, plain guides to building and sharing your family tree.": "Gajerun jagorori masu sauƙi na gina bishiyar iyalinku da raba ta.",
  "What we keep, who can see it, and how to remove it.": "Abin da muke adanawa, wanda zai iya gani, da yadda za ku cire shi.",
  "The few outside services we use, and what each one can see.": "ʼYan ayyukan waje da muke amfani da su, da abin da kowanne zai iya gani.",
- "The simple rules for using Family Remnants.": "Sauƙaƙan ƙa'idodin amfani da Family Remnants."
+ "The simple rules for using Family Remnants.": "Sauƙaƙan ƙa'idodin amfani da Family Remnants.",
+ "Nothing.": "Babu."
 }

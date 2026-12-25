@@ -597,7 +597,6 @@
  "GitHub<1>Code and app builds</1>": "GitHub<1>קוד ובניית אפליקציות</1>",
  "Holds the site's code": "מאחסן את קוד האתר",
  "Builds the downloadable apps": "בונה את האפליקציות להורדה",
- "Nothing from your account or trees.": "שום דבר מהחשבון או מעצי המשפחה שלך.",
  "Cloudflare DNS<1>Email check at sign-up</1>": "Cloudflare DNS<1>בדיקת אימייל בהרשמה</1>",
  "Checks if an email's domain can receive mail": "בודק אם הדומיין של כתובת אימייל יכול לקבל דואר",
  "Turns away fake sign-ups": "דוחה הרשמות מזויפות",
@@ -634,5 +633,6 @@
  "Short, plain guides to building and sharing your family tree.": "מדריכים קצרים ופשוטים לבניית עץ המשפחה ולשיתוף שלו.",
  "What we keep, who can see it, and how to remove it.": "מה אנחנו שומרים, מי יכול לראות את זה ואיך להסיר את זה.",
  "The few outside services we use, and what each one can see.": "השירותים החיצוניים המעטים שבהם אנחנו משתמשים, ומה כל אחד מהם יכול לראות.",
- "The simple rules for using Family Remnants.": "הכללים הפשוטים לשימוש ב-Family Remnants."
+ "The simple rules for using Family Remnants.": "הכללים הפשוטים לשימוש ב-Family Remnants.",
+ "Nothing.": "כלום."
 }

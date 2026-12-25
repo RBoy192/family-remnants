@@ -597,7 +597,6 @@
  "GitHub<1>Code and app builds</1>": "GitHub<1>Khoutu le kaho ya dikopo</1>",
  "Holds the site's code": "E boloka khoutu ya sebaka",
  "Builds the downloadable apps": "E aha dikopo tse ka jarollwang",
- "Nothing from your account or trees.": "Ha ho letho le tswang akhaonteng ya hao kapa difateng.",
  "Cloudflare DNS<1>Email check at sign-up</1>": "Cloudflare DNS<1>Tlhahlobo ya email ha o ngodisa</1>",
  "Checks if an email's domain can receive mail": "E hlahloba hore na domain ya email e ka amohela mangolo",
  "Turns away fake sign-ups": "E hana ho ngodisa ha bohata",
@@ -634,5 +633,6 @@
  "Short, plain guides to building and sharing your family tree.": "Litataiso tse khutšoanyane le tse bonolo tsa ho haha le ho arolelana sefate sa lelapa la hau.",
  "What we keep, who can see it, and how to remove it.": "Seo re se bolokang, ke mang ea ka se bonang, le kamoo u ka se tlosang kateng.",
  "The few outside services we use, and what each one can see.": "Lits'ebeletso tse seng kae tsa kantle tseo re li sebelisang, le seo e 'ngoe le e 'ngoe e ka se bonang.",
- "The simple rules for using Family Remnants.": "Melao e bonolo ea ho sebelisa Family Remnants."
+ "The simple rules for using Family Remnants.": "Melao e bonolo ea ho sebelisa Family Remnants.",
+ "Nothing.": "Ha ho letho."
 }

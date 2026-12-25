@@ -597,7 +597,6 @@
  "GitHub<1>Code and app builds</1>": "GitHub<1>Cod ac adeiladu apiau</1>",
  "Holds the site's code": "Yn cadw cod y wefan",
  "Builds the downloadable apps": "Yn adeiladu'r apiau y gellir eu lawrlwytho",
- "Nothing from your account or trees.": "Dim byd o'ch cyfrif na'ch coed.",
  "Cloudflare DNS<1>Email check at sign-up</1>": "Cloudflare DNS<1>Gwirio e-bost wrth gofrestru</1>",
  "Checks if an email's domain can receive mail": "Yn gwirio a all parth e-bost dderbyn post",
  "Turns away fake sign-ups": "Yn troi cofrestriadau ffug i ffwrdd",
@@ -634,5 +633,6 @@
  "Short, plain guides to building and sharing your family tree.": "Canllawiau byr a syml i adeiladu a rhannu dy goeden deulu.",
  "What we keep, who can see it, and how to remove it.": "Beth rydyn ni'n ei gadw, pwy sy'n gallu ei weld, a sut i'w dynnu.",
  "The few outside services we use, and what each one can see.": "Y ychydig wasanaethau allanol rydyn ni'n eu defnyddio, a beth mae pob un yn gallu ei weld.",
- "The simple rules for using Family Remnants.": "Y rheolau syml ar gyfer defnyddio Family Remnants."
+ "The simple rules for using Family Remnants.": "Y rheolau syml ar gyfer defnyddio Family Remnants.",
+ "Nothing.": "Dim."
 }

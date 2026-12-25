@@ -597,7 +597,6 @@
  "GitHub<1>Code and app builds</1>": "GitHub<1>Code a me ke kūkulu ʻana i nā polokalamu</1>",
  "Holds the site's code": "Mālama i ke code o ka pūnaewele",
  "Builds the downloadable apps": "Kūkulu i nā polokalamu hiki ke hoʻoiho ʻia",
- "Nothing from your account or trees.": "ʻAʻohe mea mai kāu moʻokāki a i ʻole kāu mau kumulāʻau.",
  "Cloudflare DNS<1>Email check at sign-up</1>": "Cloudflare DNS<1>Nānā i ka leka uila i ka hoʻopaʻa inoa ʻana</1>",
  "Checks if an email's domain can receive mail": "Nānā inā hiki i ka domain o ka leka uila ke loaʻa i nā leka",
  "Turns away fake sign-ups": "Hōʻole i nā hoʻopaʻa inoa hoʻopunipuni",
@@ -634,5 +633,6 @@
  "Short, plain guides to building and sharing your family tree.": "He mau alakaʻi pōkole a maʻalahi no ke kūkulu a me ke kaʻana like ʻana i kāu kumulāʻau ʻohana.",
  "What we keep, who can see it, and how to remove it.": "Ka mea a mākou e mālama ai, ka mea hiki ke nānā, a me ke ala e wehe ai.",
  "The few outside services we use, and what each one can see.": "Nā lawelawe waho i hoʻohana ʻia e mākou, a me ka mea a kēlā me kēia e hiki ke ʻike.",
- "The simple rules for using Family Remnants.": "Nā lula maʻalahi no ka hoʻohana ʻana iā Family Remnants."
+ "The simple rules for using Family Remnants.": "Nā lula maʻalahi no ka hoʻohana ʻana iā Family Remnants.",
+ "Nothing.": "ʻAʻohe."
 }

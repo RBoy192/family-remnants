@@ -597,7 +597,6 @@
  "GitHub<1>Code and app builds</1>": "GitHub<1>Kodas ir programėlių kūrimas</1>",
  "Holds the site's code": "Saugo svetainės kodą",
  "Builds the downloadable apps": "Sukuria atsisiunčiamas programėles",
- "Nothing from your account or trees.": "Nieko iš jūsų paskyros ar medžių.",
  "Cloudflare DNS<1>Email check at sign-up</1>": "Cloudflare DNS<1>El. pašto patikra registruojantis</1>",
  "Checks if an email's domain can receive mail": "Tikrina, ar el. pašto domenas gali gauti laiškus",
  "Turns away fake sign-ups": "Atmeta netikras registracijas",
@@ -634,5 +633,6 @@
  "Short, plain guides to building and sharing your family tree.": "Trumpi ir aiškūs vadovai, kaip sukurti ir bendrinti šeimos medį.",
  "What we keep, who can see it, and how to remove it.": "Ką saugome, kas tai gali matyti ir kaip tai pašalinti.",
  "The few outside services we use, and what each one can see.": "Kelios išorinės paslaugos, kurias naudojame, ir ką kiekviena jų mato.",
- "The simple rules for using Family Remnants.": "Paprastos Family Remnants naudojimo taisyklės."
+ "The simple rules for using Family Remnants.": "Paprastos Family Remnants naudojimo taisyklės.",
+ "Nothing.": "Nieko."
 }

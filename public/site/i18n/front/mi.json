@@ -597,7 +597,6 @@
  "GitHub<1>Code and app builds</1>": "GitHub<1>Waehere me te hanga taupānga</1>",
  "Holds the site's code": "Ka pupuri i te waehere o te pae",
  "Builds the downloadable apps": "Ka hanga i ngā taupānga ka tikiake ai",
- "Nothing from your account or trees.": "Kāore he mea mai i tō pūkete, i ō rākau rānei.",
  "Cloudflare DNS<1>Email check at sign-up</1>": "Cloudflare DNS<1>Tirotiro īmēra i te wā rēhita</1>",
  "Checks if an email's domain can receive mail": "Ka tirotiro mēnā ka whiwhi īmēra te rohe o tētahi īmēra",
  "Turns away fake sign-ups": "Ka whakahē i ngā rēhitatanga tito",
@@ -634,5 +633,6 @@
  "Short, plain guides to building and sharing your family tree.": "He aratohu poto, māmā hei hanga, hei tohatoha hoki i tō rākau whānau.",
  "What we keep, who can see it, and how to remove it.": "Ngā mea e pupuri ana mātou, ko wai e kite ai, me te tango atu.",
  "The few outside services we use, and what each one can see.": "Ngā ratonga o waho e whakamahia ana e mātou, me ā rātou e kite ai.",
- "The simple rules for using Family Remnants.": "Ngā ture ngāwari mō te whakamahi i Family Remnants."
+ "The simple rules for using Family Remnants.": "Ngā ture ngāwari mō te whakamahi i Family Remnants.",
+ "Nothing.": "Kāore."
 }

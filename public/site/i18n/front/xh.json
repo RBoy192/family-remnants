@@ -597,7 +597,6 @@
  "GitHub<1>Code and app builds</1>": "GitHub<1>Ikhowudi nokwakhiwa kwee-app</1>",
  "Holds the site's code": "Igcina ikhowudi yesayithi",
  "Builds the downloadable apps": "Yakha ii-app ezikhutshelwayo",
- "Nothing from your account or trees.": "Akukho nto evela kwi-akhawunti okanye kwimithi yakho.",
  "Cloudflare DNS<1>Email check at sign-up</1>": "Cloudflare DNS<1>Ukukhangela i-imeyile ekubhaliseni</1>",
  "Checks if an email's domain can receive mail": "Ihlola ukuba isizinda se-imeyile sinokwamkela iileta ngeposi",
  "Turns away fake sign-ups": "Iyala ukubhaliswa okungeyonyani",
@@ -634,5 +633,6 @@
  "Short, plain guides to building and sharing your family tree.": "Izikhokelo ezimfutshane nezilula zokwakha nokwabelana ngomthi wosapho lwakho.",
  "What we keep, who can see it, and how to remove it.": "Into esiyigcinayo, ababona kuyo, nendlela yokuyisusa.",
  "The few outside services we use, and what each one can see.": "Iinkonzo ezimbalwa zangaphandle esizisebenzisayo, nento ebonwa nguye wonke omnye.",
- "The simple rules for using Family Remnants.": "Imithetho elula yokusebenzisa iFamily Remnants."
+ "The simple rules for using Family Remnants.": "Imithetho elula yokusebenzisa iFamily Remnants.",
+ "Nothing.": "Akukho nto."
 }

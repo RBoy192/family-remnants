@@ -597,7 +597,6 @@
  "GitHub<1>Code and app builds</1>": "GitHub<1>Kòd ak konstriksyon aplikasyon</1>",
  "Holds the site's code": "Kenbe kòd sit la",
  "Builds the downloadable apps": "Konstwi aplikasyon yo ou ka telechaje",
- "Nothing from your account or trees.": "Anyen nan kont ou oswa nan pyébwa ou yo.",
  "Cloudflare DNS<1>Email check at sign-up</1>": "Cloudflare DNS<1>Verifikasyon imèl lè w enskri</1>",
  "Checks if an email's domain can receive mail": "Verifye si domèn yon imèl ka resevwa mesaj",
  "Turns away fake sign-ups": "Refize enskripsyon fo",
@@ -634,5 +633,6 @@
  "Short, plain guides to building and sharing your family tree.": "Gid kout ak senp pou bati ak pataje pyebwa fanmi ou.",
  "What we keep, who can see it, and how to remove it.": "Sa nou kenbe, ki moun ki ka wè l, ak ki jan pou efase l.",
  "The few outside services we use, and what each one can see.": "Kèk sèvis ekstèn nou itilize, ak sa chak youn ka wè.",
- "The simple rules for using Family Remnants.": "Règ senp pou itilize Family Remnants."
+ "The simple rules for using Family Remnants.": "Règ senp pou itilize Family Remnants.",
+ "Nothing.": "Anyen."
 }

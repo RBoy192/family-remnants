@@ -597,7 +597,6 @@
  "GitHub<1>Code and app builds</1>": "GitHub<1>Code et création des applications</1>",
  "Holds the site's code": "Conserve le code du site",
  "Builds the downloadable apps": "Crée les applications à télécharger",
- "Nothing from your account or trees.": "Rien de votre compte ni de vos arbres.",
  "Cloudflare DNS<1>Email check at sign-up</1>": "Cloudflare DNS<1>Vérification de l’e-mail à l’inscription</1>",
  "Checks if an email's domain can receive mail": "Vérifie si le domaine d’un e-mail peut recevoir du courrier",
  "Turns away fake sign-ups": "Écarte les fausses inscriptions",
@@ -634,5 +633,6 @@
  "Short, plain guides to building and sharing your family tree.": "Des guides courts et simples pour créer et partager votre arbre généalogique.",
  "What we keep, who can see it, and how to remove it.": "Ce que nous conservons, qui peut le voir et comment le supprimer.",
  "The few outside services we use, and what each one can see.": "Les quelques services extérieurs que nous utilisons, et ce que chacun peut voir.",
- "The simple rules for using Family Remnants.": "Les règles simples pour utiliser Family Remnants."
+ "The simple rules for using Family Remnants.": "Les règles simples pour utiliser Family Remnants.",
+ "Nothing.": "Rien."
 }

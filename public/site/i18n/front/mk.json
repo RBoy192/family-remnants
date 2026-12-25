@@ -597,7 +597,6 @@
  "GitHub<1>Code and app builds</1>": "GitHub<1>Код и градење апликации</1>",
  "Holds the site's code": "Го чува кодот на страницата",
  "Builds the downloadable apps": "Ги гради апликациите што може да се преземат",
- "Nothing from your account or trees.": "Ништо од вашата сметка или од дрвата.",
  "Cloudflare DNS<1>Email check at sign-up</1>": "Cloudflare DNS<1>Проверка на е-пошта при регистрација</1>",
  "Checks if an email's domain can receive mail": "Проверува дали доменот на е-поштата може да прима пошта",
  "Turns away fake sign-ups": "Одбива лажни регистрации",
@@ -634,5 +633,6 @@
  "Short, plain guides to building and sharing your family tree.": "Кратки и јасни водичи за градење и споделување на твоето семејно дрво.",
  "What we keep, who can see it, and how to remove it.": "Што чуваме, кој може да го гледа и како да го избришеш.",
  "The few outside services we use, and what each one can see.": "Малкуте надворешни услуги што ги користиме и што може да гледа секоја од нив.",
- "The simple rules for using Family Remnants.": "Едноставните правила за користење на Family Remnants."
+ "The simple rules for using Family Remnants.": "Едноставните правила за користење на Family Remnants.",
+ "Nothing.": "Ништо."
 }

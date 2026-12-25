@@ -597,7 +597,6 @@
  "GitHub<1>Code and app builds</1>": "GitHub<1>Kód és alkalmazás-buildek</1>",
  "Holds the site's code": "Tárolja az oldal kódját",
  "Builds the downloadable apps": "Elkészíti a letölthető alkalmazásokat",
- "Nothing from your account or trees.": "Semmit a fiókodból vagy a családfáidból.",
  "Cloudflare DNS<1>Email check at sign-up</1>": "Cloudflare DNS<1>E-mail-ellenőrzés regisztrációkor</1>",
  "Checks if an email's domain can receive mail": "Ellenőrzi, hogy az e-mail tartománya fogadhat-e levelet",
  "Turns away fake sign-ups": "Elhárítja a hamis regisztrációkat",
@@ -634,5 +633,6 @@
  "Short, plain guides to building and sharing your family tree.": "Rövid, közérthető útmutatók a családfa elkészítéséhez és megosztásához.",
  "What we keep, who can see it, and how to remove it.": "Mit őrzünk meg, ki láthatja, és hogyan törölheti.",
  "The few outside services we use, and what each one can see.": "A néhány külső szolgáltatás, amelyet használunk, és hogy mit lát belőle.",
- "The simple rules for using Family Remnants.": "Egyszerű szabályok a Family Remnants használatához."
+ "The simple rules for using Family Remnants.": "Egyszerű szabályok a Family Remnants használatához.",
+ "Nothing.": "Semmi."
 }

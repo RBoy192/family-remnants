@@ -597,7 +597,6 @@
  "GitHub<1>Code and app builds</1>": "GitHub<1>Kod va ilovalarni yigʻish</1>",
  "Holds the site's code": "Saytning kodini saqlaydi",
  "Builds the downloadable apps": "Yuklab olinadigan ilovalarni yigʻadi",
- "Nothing from your account or trees.": "Hisobingiz yoki daraxtlaringizdan hech narsa yoʻq.",
  "Cloudflare DNS<1>Email check at sign-up</1>": "Cloudflare DNS<1>Roʻyxatdan oʻtishda email tekshiruvi</1>",
  "Checks if an email's domain can receive mail": "Email domeni pochta qabul qila olishini tekshiradi",
  "Turns away fake sign-ups": "Soxta roʻyxatdan oʻtishlarni toʻxtatadi",
@@ -634,5 +633,6 @@
  "Short, plain guides to building and sharing your family tree.": "Oila daraxtingizni yaratish va ulashish boʻyicha qisqa va oddiy qoʻllanmalar.",
  "What we keep, who can see it, and how to remove it.": "Biz nimani saqlaymiz, kim koʻra oladi va uni qanday oʻchirish mumkin.",
  "The few outside services we use, and what each one can see.": "Biz foydalanadigan bir nechta tashqi xizmatlar va ularning har biri nimani koʻra oladi.",
- "The simple rules for using Family Remnants.": "Family Remnants’dan foydalanishning oddiy qoidalari."
+ "The simple rules for using Family Remnants.": "Family Remnants’dan foydalanishning oddiy qoidalari.",
+ "Nothing.": "Hech narsa."
 }

@@ -597,7 +597,6 @@
  "GitHub<1>Code and app builds</1>": "GitHub<1>කේතය සහ යෙදුම් ගොඩනැගීම</1>",
  "Holds the site's code": "අඩවියේ කේතය තබා ගනී",
  "Builds the downloadable apps": "බාගත කළ හැකි යෙදුම් ගොඩනඟයි",
- "Nothing from your account or trees.": "ඔබේ ගිණුමෙන් හෝ ගස්වලින් කිසිවක් නැත.",
  "Cloudflare DNS<1>Email check at sign-up</1>": "Cloudflare DNS<1>ලියාපදිංචි වීමේදී ඊමේල් පරීක්ෂාව</1>",
  "Checks if an email's domain can receive mail": "ඊමේලයක ඩොමේනයට තැපැල් ලබා ගත හැකිදැයි පරීක්ෂා කරයි",
  "Turns away fake sign-ups": "ව්‍යාජ ලියාපදිංචි වීම් ප්‍රතික්ෂේප කරයි",
@@ -634,5 +633,6 @@
  "Short, plain guides to building and sharing your family tree.": "ඔබේ පවුල් වෘක්ෂය සාදා බෙදා ගැනීමට කෙටි, සරල මාර්ගෝපදේශ.",
  "What we keep, who can see it, and how to remove it.": "අපි තබා ගන්නේ කුමක්ද, එය දැකිය හැක්කේ කාටද, සහ එය ඉවත් කරන ආකාරය.",
  "The few outside services we use, and what each one can see.": "අප භාවිත කරන බාහිර සේවා කිහිපය, සහ ඒ සෑම එකකටම දැකිය හැක්කේ කුමක්ද.",
- "The simple rules for using Family Remnants.": "Family Remnants භාවිත කිරීමේ සරල නීති."
+ "The simple rules for using Family Remnants.": "Family Remnants භාවිත කිරීමේ සරල නීති.",
+ "Nothing.": "කිසිවක් නැත."
 }

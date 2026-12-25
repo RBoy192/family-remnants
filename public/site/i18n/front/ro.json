@@ -597,7 +597,6 @@
  "GitHub<1>Code and app builds</1>": "GitHub<1>Cod și compilarea aplicațiilor</1>",
  "Holds the site's code": "Păstrează codul site-ului",
  "Builds the downloadable apps": "Construiește aplicațiile descărcabile",
- "Nothing from your account or trees.": "Nimic din contul sau din arborii tăi.",
  "Cloudflare DNS<1>Email check at sign-up</1>": "Cloudflare DNS<1>Verificarea e-mailului la înregistrare</1>",
  "Checks if an email's domain can receive mail": "Verifică dacă domeniul unui e-mail poate primi mesaje",
  "Turns away fake sign-ups": "Respinge înregistrările false",
@@ -634,5 +633,6 @@
  "Short, plain guides to building and sharing your family tree.": "Ghiduri scurte și simple pentru a construi și a distribui arborele tău genealogic.",
  "What we keep, who can see it, and how to remove it.": "Ce păstrăm, cine poate vedea și cum se șterge.",
  "The few outside services we use, and what each one can see.": "Puținele servicii externe pe care le folosim și ce poate vedea fiecare.",
- "The simple rules for using Family Remnants.": "Regulile simple pentru utilizarea Family Remnants."
+ "The simple rules for using Family Remnants.": "Regulile simple pentru utilizarea Family Remnants.",
+ "Nothing.": "Nimic."
 }

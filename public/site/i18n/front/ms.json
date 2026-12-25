@@ -597,7 +597,6 @@
  "GitHub<1>Code and app builds</1>": "GitHub<1>Kod dan binaan aplikasi</1>",
  "Holds the site's code": "Menyimpan kod tapak",
  "Builds the downloadable apps": "Membina aplikasi yang boleh dimuat turun",
- "Nothing from your account or trees.": "Tiada apa-apa daripada akaun atau salasilah anda.",
  "Cloudflare DNS<1>Email check at sign-up</1>": "Cloudflare DNS<1>Semakan e-mel semasa mendaftar</1>",
  "Checks if an email's domain can receive mail": "Menyemak sama ada domain e-mel boleh menerima mel",
  "Turns away fake sign-ups": "Menolak pendaftaran palsu",
@@ -634,5 +633,6 @@
  "Short, plain guides to building and sharing your family tree.": "Panduan ringkas dan mudah untuk membina dan berkongsi pokok keluarga anda.",
  "What we keep, who can see it, and how to remove it.": "Apa yang kami simpan, siapa boleh melihatnya dan cara memadamkannya.",
  "The few outside services we use, and what each one can see.": "Beberapa perkhidmatan luar yang kami gunakan dan apa yang boleh dilihat oleh setiap satu.",
- "The simple rules for using Family Remnants.": "Peraturan mudah untuk menggunakan Family Remnants."
+ "The simple rules for using Family Remnants.": "Peraturan mudah untuk menggunakan Family Remnants.",
+ "Nothing.": "Tiada."
 }

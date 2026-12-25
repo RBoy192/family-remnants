@@ -597,7 +597,6 @@
  "GitHub<1>Code and app builds</1>": "GitHub<1>კოდი და აპების აწყობა</1>",
  "Holds the site's code": "ინახავს საიტის კოდს",
  "Builds the downloadable apps": "აგებს გადმოსაწერ აპებს",
- "Nothing from your account or trees.": "არაფერი თქვენი ანგარიშიდან ან ხეებიდან.",
  "Cloudflare DNS<1>Email check at sign-up</1>": "Cloudflare DNS<1>ელფოსტის შემოწმება რეგისტრაციისას</1>",
  "Checks if an email's domain can receive mail": "ამოწმებს, შეუძლია თუ არა ელფოსტის დომენს წერილების მიღება",
  "Turns away fake sign-ups": "აგდებს ყალბ რეგისტრაციებს",
@@ -634,5 +633,6 @@
  "Short, plain guides to building and sharing your family tree.": "მოკლე და მარტივი გზამკვლევები საგვარეულო ხის ასაგებად და გასაზიარებლად.",
  "What we keep, who can see it, and how to remove it.": "რას ვინახავთ, ვის შეუძლია მისი ნახვა და როგორ წაშალოთ.",
  "The few outside services we use, and what each one can see.": "რამდენიმე გარე სერვისი, რომელსაც ვიყენებთ, და რის დანახვა შეუძლია თითოეულს.",
- "The simple rules for using Family Remnants.": "Family Remnants-ის გამოყენების მარტივი წესები."
+ "The simple rules for using Family Remnants.": "Family Remnants-ის გამოყენების მარტივი წესები.",
+ "Nothing.": "არაფერი."
 }

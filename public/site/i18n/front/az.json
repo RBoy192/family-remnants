@@ -597,7 +597,6 @@
  "GitHub<1>Code and app builds</1>": "GitHub<1>Kod və tətbiq yığımı</1>",
  "Holds the site's code": "Saytın kodunu saxlayır",
  "Builds the downloadable apps": "Yüklənə bilən tətbiqləri hazırlayır",
- "Nothing from your account or trees.": "Hesabınızdan və ya ağaclarınızdan heç nə.",
  "Cloudflare DNS<1>Email check at sign-up</1>": "Cloudflare DNS<1>Qeydiyyat zamanı e-poçt yoxlanışı</1>",
  "Checks if an email's domain can receive mail": "E-poçtun domeninin məktub qəbul edə bildiyini yoxlayır",
  "Turns away fake sign-ups": "Saxta qeydiyyatları rədd edir",
@@ -634,5 +633,6 @@
  "Short, plain guides to building and sharing your family tree.": "Ailə ağacınızı qurmaq və paylaşmaq üçün qısa, sadə bələdçilər.",
  "What we keep, who can see it, and how to remove it.": "Nəyi saxlayırıq, kim görə bilər və necə silmək olar.",
  "The few outside services we use, and what each one can see.": "İstifadə etdiyimiz az sayda kənar xidmət və hər birinin nəyi görə bildiyi.",
- "The simple rules for using Family Remnants.": "Family Remnants istifadəsinin sadə qaydaları."
+ "The simple rules for using Family Remnants.": "Family Remnants istifadəsinin sadə qaydaları.",
+ "Nothing.": "Heç nə."
 }

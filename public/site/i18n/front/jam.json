@@ -597,7 +597,6 @@
  "GitHub<1>Code and app builds</1>": "GitHub<1>Kuod an app bil</1>",
  "Holds the site's code": "Hol di sait kuod",
  "Builds the downloadable apps": "Bil di app dem we yuh can dongload",
- "Nothing from your account or trees.": "Notn from yuh akount or chrii.",
  "Cloudflare DNS<1>Email check at sign-up</1>": "Cloudflare DNS<1>Imiel chek wen yuh sain op</1>",
  "Checks if an email's domain can receive mail": "Chek if an imiel domien can get mail",
  "Turns away fake sign-ups": "Tun weh fiek sain-op",
@@ -634,5 +633,6 @@
  "Short, plain guides to building and sharing your family tree.": "Shaat, plien gaid dem fi bil an shier yuh fambily tree.",
  "What we keep, who can see it, and how to remove it.": "Wah wi kiip, uu kyaan si it, an how fi tek it aaf.",
  "The few outside services we use, and what each one can see.": "Di few outsaid sorvis dem wi yuus, an wah iich wan kyaan si.",
- "The simple rules for using Family Remnants.": "Di simpl ruul dem fi yuus Family Remnants."
+ "The simple rules for using Family Remnants.": "Di simpl ruul dem fi yuus Family Remnants.",
+ "Nothing.": "Nutn."
 }

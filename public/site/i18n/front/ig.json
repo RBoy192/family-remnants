@@ -597,7 +597,6 @@
  "GitHub<1>Code and app builds</1>": "GitHub<1>Koodu na ewubere ngwa</1>",
  "Holds the site's code": "Na-ejide koodu saịtị",
  "Builds the downloadable apps": "Na-ewu ngwa ndị a pụrụ ibudata",
- "Nothing from your account or trees.": "Ọ dịghị ihe sitere n'akaụntụ gị ma ọ bụ osisi ezinụlọ gị.",
  "Cloudflare DNS<1>Email check at sign-up</1>": "Cloudflare DNS<1>Nyocha email mgbe ịbanye</1>",
  "Checks if an email's domain can receive mail": "Na-enyocha ma ngalaba email nwere ike ịnata ozi",
  "Turns away fake sign-ups": "Na-ajụ ndebanye aha ụgha",
@@ -634,5 +633,6 @@
  "Short, plain guides to building and sharing your family tree.": "Nduzi dị mkpirikpi na nke dị mfe maka iwu na ikere osisi ezinụlọ gị.",
  "What we keep, who can see it, and how to remove it.": "Ihe anyị na-edebe, onye pụrụ ịhụ ya, na otú e si ewepụ ya.",
  "The few outside services we use, and what each one can see.": "Ọrụ ole na ole sitere n'èzí anyị na-eji, na ihe nke ọ bụla pụrụ ịhụ.",
- "The simple rules for using Family Remnants.": "Iwu dị mfe maka iji Family Remnants."
+ "The simple rules for using Family Remnants.": "Iwu dị mfe maka iji Family Remnants.",
+ "Nothing.": "Ọ dịghị."
 }

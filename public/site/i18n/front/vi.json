@@ -597,7 +597,6 @@
  "GitHub<1>Code and app builds</1>": "GitHub<1>Mã nguồn và bản dựng ứng dụng</1>",
  "Holds the site's code": "Lưu giữ mã nguồn của trang",
  "Builds the downloadable apps": "Tạo các ứng dụng có thể tải về",
- "Nothing from your account or trees.": "Không thấy gì từ tài khoản hay cây gia phả của bạn.",
  "Cloudflare DNS<1>Email check at sign-up</1>": "Cloudflare DNS<1>Kiểm tra email khi đăng ký</1>",
  "Checks if an email's domain can receive mail": "Kiểm tra xem tên miền của email có nhận được thư không",
  "Turns away fake sign-ups": "Chặn các lượt đăng ký giả",
@@ -634,5 +633,6 @@
  "Short, plain guides to building and sharing your family tree.": "Hướng dẫn ngắn gọn, dễ hiểu để xây dựng và chia sẻ cây gia phả của bạn.",
  "What we keep, who can see it, and how to remove it.": "Chúng tôi lưu những gì, ai xem được và cách xóa đi.",
  "The few outside services we use, and what each one can see.": "Một vài dịch vụ bên ngoài chúng tôi dùng, và mỗi dịch vụ xem được gì.",
- "The simple rules for using Family Remnants.": "Những quy tắc đơn giản khi dùng Family Remnants."
+ "The simple rules for using Family Remnants.": "Những quy tắc đơn giản khi dùng Family Remnants.",
+ "Nothing.": "Không gì cả."
 }

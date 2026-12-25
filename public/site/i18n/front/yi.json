@@ -597,7 +597,6 @@
  "GitHub<1>Code and app builds</1>": "GitHub<1>קאָד און בױען אַפּס</1>",
  "Holds the site's code": "האַלט דעם קאָד פֿון דער זײַט",
  "Builds the downloadable apps": "בױט די אַפּס װאָס מען קען אַראָפּלאָדן",
- "Nothing from your account or trees.": "גאָרנישט פֿון אײַער חשבון אָדער בײמער.",
  "Cloudflare DNS<1>Email check at sign-up</1>": "Cloudflare DNS<1>אימייל־קאָנטראָל בײַם אײַנשרײַבן</1>",
  "Checks if an email's domain can receive mail": "קאָנטראָלירט צי דער דאָמען פֿון אַן אימייל קען באַקומען פּאָסט",
  "Turns away fake sign-ups": "װײַזט אָפּ פֿאַלשע אײַנשרײַבונגען",
@@ -634,5 +633,6 @@
  "Short, plain guides to building and sharing your family tree.": "קורצע, פּשוטע גיידס צו בויען און טיילן דײַן שטאַמבוים.",
  "What we keep, who can see it, and how to remove it.": "וואָס מיר היטן, ווער קען עס זען, און ווי אַזוי עס אַראָפּנעמען.",
  "The few outside services we use, and what each one can see.": "די ווינציקע דרויסנדיקע סערוויסעס וואָס מיר נוצן, און וואָס יעדער איינער קען זען.",
- "The simple rules for using Family Remnants.": "די פּשוטע כּללים פֿון נוצן Family Remnants."
+ "The simple rules for using Family Remnants.": "די פּשוטע כּללים פֿון נוצן Family Remnants.",
+ "Nothing.": "גאָרנישט."
 }

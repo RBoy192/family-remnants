@@ -597,7 +597,6 @@
  "GitHub<1>Code and app builds</1>": "GitHub<1>ኮድ እና የመተግበሪያ ግንባታዎች</1>",
  "Holds the site's code": "የጣቢያውን ኮድ ይይዛል",
  "Builds the downloadable apps": "ሊወርዱ የሚችሉ መተግበሪያዎችን ይገነባል",
- "Nothing from your account or trees.": "ከመለያዎ ወይም ከዛፎችዎ ምንም የለም።",
  "Cloudflare DNS<1>Email check at sign-up</1>": "Cloudflare DNS<1>በምዝገባ ጊዜ የኢሜይል ምርመራ</1>",
  "Checks if an email's domain can receive mail": "የኢሜይል ዶሜይን ደብዳቤ መቀበል ይችል እንደሆነ ይመረምራል",
  "Turns away fake sign-ups": "የሐሰት ምዝገባዎችን ይመልሳል",
@@ -634,5 +633,6 @@
  "Short, plain guides to building and sharing your family tree.": "የቤተሰብዎን ዛፍ ለመገንባትና ለማጋራት አጫጭርና ግልጽ መመሪያዎች።",
  "What we keep, who can see it, and how to remove it.": "ምን እንደምንይዝ፣ ማን ማየት እንደሚችል እና እንዴት ማስወገድ እንደሚቻል።",
  "The few outside services we use, and what each one can see.": "የምንጠቀምባቸው ጥቂት የውጭ አገልግሎቶች፣ እና እያንዳንዳቸው ምን ማየት እንደሚችሉ።",
- "The simple rules for using Family Remnants.": "Family Remnantsን ለመጠቀም ቀላል ደንቦች።"
+ "The simple rules for using Family Remnants.": "Family Remnantsን ለመጠቀም ቀላል ደንቦች።",
+ "Nothing.": "ምንም።"
 }

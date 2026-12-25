@@ -597,7 +597,6 @@
  "GitHub<1>Code and app builds</1>": "GitHub<1>Kod ak defar app yi</1>",
  "Holds the site's code": "Mooy denc kod bu site bi",
  "Builds the downloadable apps": "Mooy defar app yi ñuy mën a yoot",
- "Nothing from your account or trees.": "Dara ci sa kont wala sa garab yi.",
  "Cloudflare DNS<1>Email check at sign-up</1>": "Cloudflare DNS<1>Seetlu imeel ci bind</1>",
  "Checks if an email's domain can receive mail": "Mooy seet bu domen bu imeel mën na jot ay bataaxal",
  "Turns away fake sign-ups": "Mooy gàntal bind yu fen",
@@ -634,5 +633,6 @@
  "Short, plain guides to building and sharing your family tree.": "Tur yu gàtt te yomb ngir defar ak xaajale sa garabu njaboot.",
  "What we keep, who can see it, and how to remove it.": "Li nu denc, ku ko man a gis, ak naka nga ko mën a jële.",
  "The few outside services we use, and what each one can see.": "Ay serwis yu néew yu nu jëfandikoo ci biti, ak li ku nekk man a gis.",
- "The simple rules for using Family Remnants.": "Ndigal yu yomb ngir jëfandikoo Family Remnants."
+ "The simple rules for using Family Remnants.": "Ndigal yu yomb ngir jëfandikoo Family Remnants.",
+ "Nothing.": "Dara."
 }

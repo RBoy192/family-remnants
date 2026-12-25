@@ -597,7 +597,6 @@
  "GitHub<1>Code and app builds</1>": "GitHub<1>Kódigo ha app ñemopu'ã</1>",
  "Holds the site's code": "Okuaa ko site kódigo",
  "Builds the downloadable apps": "Omopu'ã app ikatúva ojegueru",
- "Nothing from your account or trees.": "Mba'eve nde kuenta térã yvyragui.",
  "Cloudflare DNS<1>Email check at sign-up</1>": "Cloudflare DNS<1>Email jehecha eñemoheraguapy jave</1>",
  "Checks if an email's domain can receive mail": "Ohecha ikatu hag̃uáicha email domínio ohupyty marandu",
  "Turns away fake sign-ups": "Ojoko ñemboheraguapy japu",
@@ -634,5 +633,6 @@
  "Short, plain guides to building and sharing your family tree.": "Tape moherakuã mbykymi ha ndahasýiva emopu'ã ha emoherakuã hag̃ua nde yvyra ogaygua.",
  "What we keep, who can see it, and how to remove it.": "Mba'e roñongatu, mávapa ohecha ikatu ha mba'éichapa ojeguenohẽ.",
  "The few outside services we use, and what each one can see.": "Mbovy servicio okápe guarã roipuru, ha mba'e ohecha ikatúva peteĩteĩ.",
- "The simple rules for using Family Remnants.": "Ñemboheko ndahasýiva Family Remnants jeporu rehegua."
+ "The simple rules for using Family Remnants.": "Ñemboheko ndahasýiva Family Remnants jeporu rehegua.",
+ "Nothing.": "Mba'eve."
 }

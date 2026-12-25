@@ -597,7 +597,6 @@
  "GitHub<1>Code and app builds</1>": "GitHub<1>Kodiċi u bini tal-apps</1>",
  "Holds the site's code": "Iżomm il-kodiċi tas-sit",
  "Builds the downloadable apps": "Jibni l-apps li jistgħu jitniżżlu",
- "Nothing from your account or trees.": "Xejn mill-kont jew mis-siġar tiegħek.",
  "Cloudflare DNS<1>Email check at sign-up</1>": "Cloudflare DNS<1>Kontroll tal-email meta tirreġistra</1>",
  "Checks if an email's domain can receive mail": "Jiċċekkja jekk id-dominju ta' email jistax jirċievi l-posta",
  "Turns away fake sign-ups": "Jiċħad reġistrazzjonijiet foloz",
@@ -634,5 +633,6 @@
  "Short, plain guides to building and sharing your family tree.": "Gwidi qosra u sempliċi biex tibni u taqsam is-siġra tal-familja tiegħek.",
  "What we keep, who can see it, and how to remove it.": "X'inżommu, min jista' jarah, u kif tneħħih.",
  "The few outside services we use, and what each one can see.": "Il-ftit servizzi esterni li nużaw, u x'jista' jara kull wieħed.",
- "The simple rules for using Family Remnants.": "Ir-regoli sempliċi għall-użu ta' Family Remnants."
+ "The simple rules for using Family Remnants.": "Ir-regoli sempliċi għall-użu ta' Family Remnants.",
+ "Nothing.": "Xejn."
 }

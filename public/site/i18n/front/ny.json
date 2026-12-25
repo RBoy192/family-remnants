@@ -597,7 +597,6 @@
  "GitHub<1>Code and app builds</1>": "GitHub<1>Khodi ndi kupanga mapulogalamu</1>",
  "Holds the site's code": "Amasunga khodi ya tsambalo",
  "Builds the downloadable apps": "Amapanga mapulogalamu otsitsa",
- "Nothing from your account or trees.": "Palibe chochokera ku akaunti yanu kapena mitengo yanu.",
  "Cloudflare DNS<1>Email check at sign-up</1>": "Cloudflare DNS<1>Kuyang'ana imelo polembetsa</1>",
  "Checks if an email's domain can receive mail": "Amayang'ana ngati domeni ya imelo ingalandire makalata",
  "Turns away fake sign-ups": "Amakana kulembetsa konyenga",
@@ -634,5 +633,6 @@
  "Short, plain guides to building and sharing your family tree.": "Maupangiri achidule komanso omveka othandiza kupanga ndi kugawana mtengo wa banja lanu.",
  "What we keep, who can see it, and how to remove it.": "Zomwe timasunga, amene angaziwone, ndi momwe mungazichotsere.",
  "The few outside services we use, and what each one can see.": "Ntchito zochepa zakunja zomwe timagwiritsa ntchito, ndi zomwe iliyonse imatha kuwona.",
- "The simple rules for using Family Remnants.": "Malamulo osavuta ogwiritsira ntchito Family Remnants."
+ "The simple rules for using Family Remnants.": "Malamulo osavuta ogwiritsira ntchito Family Remnants.",
+ "Nothing.": "Palibe."
 }
