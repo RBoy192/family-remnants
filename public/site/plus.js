@@ -33,7 +33,7 @@
     ['.side .nav[data-page="research"]', "research"],
     ['[data-rcadd]', "recipes"],
     ['#pmB, .side .nav[data-page="kids"]', "present"],
-    ["#repB", "book"],
+    ["#repB, #shajB", "book"],
     ["#scanB", "scanner"],
     ["#bulkB", "bulk"],
     ["#bkB, #verB", "backups"],

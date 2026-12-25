@@ -3882,8 +3882,17 @@ function bookIds(sc, id) {
   else ids = state.people.filter(p => sc === 'all' || p.sd === sc || p.sd === 'b').map(p => p.id).sort((a, b) => label(P.get(a)).localeCompare(label(P.get(b))));
   return ids.filter(x => P.has(x) && !P.get(x).u && !P.get(x).c);
 }
+/* the book follows the site language: its words go through the same dictionary as the app, and right-to-left languages print right to left */
+function bookLang() { const de = document.documentElement; return { lang: de.lang || 'en', rtl: de.classList.contains('i18n-rtl') || de.dir === 'rtl' }; }
+function bookTr(html) {
+  const T = window.__i18n && window.__i18n.t; if (!T) return html;
+  const d = new DOMParser().parseFromString(html, 'text/html'), w = d.createTreeWalker(d.body, NodeFilter.SHOW_TEXT), L = [];
+  while (w.nextNode()) L.push(w.currentNode);
+  for (const n of L) { const m = /^(\s*)([\s\S]*?)(\s*)$/.exec(n.data); if (!m[2]) continue; const o = T(m[2]); if (o && o !== m[2]) n.data = m[1] + o + m[3]; }
+  return '<!DOCTYPE html>' + d.documentElement.outerHTML;
+}
 function bookHTML(ids, st, title) {
-  const num = new Map(ids.map((x, i) => [x, i + 1])), when0 = new Date().toLocaleDateString(undefined, { day: 'numeric', month: 'long', year: 'numeric' });
+  const num = new Map(ids.map((x, i) => [x, i + 1])), BL = bookLang(), when0 = new Date().toLocaleDateString(BL.lang === 'en' ? undefined : BL.lang, { day: 'numeric', month: 'long', year: 'numeric' });
   const ref = q => { const Q = P.get(q); if (!Q || Q.c) return ''; return (Q.u ? '<i>Name not recorded</i>' : esc(Q.n)) + (num.has(q) ? ` <span class="ref">${num.get(q)}</span>` : ''); };
   const rel = (t, a) => a.length ? `<div class="rl"><h4>${t}</h4><p>${a.join(', ')}</p></div>` : '';
   const pages = ids.map((x, i) => {
@@ -3893,9 +3902,11 @@ function bookHTML(ids, st, title) {
     return `<section class="pg"><div class="no">${i + 1}</div>${img ? `<img src="${esc(fileUrl(img))}" alt="">` : ''}<h2>${esc(p.n)}</h2><p class="rt">${esc(relTo(x))}</p>${facts.length ? `<dl>${facts.map(([k, v]) => `<dt>${k}</dt><dd>${esc(v)}</dd>`).join('')}</dl>` : ''}${p.nt ? `<p class="nt">${esc(p.nt).replace(/\n/g, '<br>')}</p>` : ''}${stories}
     <div class="rels">${rel('Parents', parents(x).map(q => ref(q) + (parentWord(x, q) ? ` (${parentWord(x, q)})` : '')))}${rel(partners(x).length > 1 ? 'Husbands and wives' : 'Husband or wife', partners(x).map(([q]) => ref(q) + (stNote(x, q) ? ` (${stNote(x, q)})` : '')))}${rel('Children', children(x).sort(byYr).map(q => ref(q) + (childWord(q, x) ? ` (${childWord(q, x)})` : '')))}${rel('Siblings', siblings(x).sort(byYr).map(ref))}</div></section>`;
   }).join('');
-  return `<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><title>${esc(title)}</title><style>
+  const T = x => window.__i18n && window.__i18n.t ? window.__i18n.t(x) : x;
+  const RTL = BL.rtl ? 'html[dir=rtl] .no{right:auto;left:0}html[dir=rtl] .pg img{float:left;margin:34px 14px 10px 0}html[dir=rtl] .st{border-left:0;border-right:2px solid #d8cdb9;padding-left:0;padding-right:12px}html[dir=rtl] .toc ol{padding-left:0;padding-right:22px}html[dir=rtl] .rt{font-style:normal}' : '';
+  const out = `<!DOCTYPE html><html lang="${esc(BL.lang)}" dir="${BL.rtl ? 'rtl' : 'ltr'}"><head><meta charset="utf-8"><title>${esc(T(title))}</title><style>
 @page{size:A4;margin:18mm 16mm}
-html,body{margin:0;background:#fff;color:#2b2722;font:11.5pt/1.5 Georgia,"Source Serif 4",serif}
+html,body{margin:0;background:#fff;color:#2b2722;font:11.5pt/1.5 Georgia,"Source Serif 4","Noto Naskh Arabic","Amiri","Geeza Pro","Segoe UI",Tahoma,serif}
 section{break-after:page;page-break-after:always;position:relative}
 .cover{height:240mm;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center}
 .cover h1{font-size:34pt;font-weight:600;margin:18px 0 6px;line-height:1.15}
@@ -3912,11 +3923,13 @@ dl{display:grid;grid-template-columns:max-content 1fr;gap:4px 16px;margin:0 0 14
 .rels{clear:both;border-top:1px solid #e3dccf;padding-top:10px;margin-top:10px}.rl h4{margin:8px 0 0;font-size:9.5pt;color:#8a8175;font-weight:400;text-transform:uppercase;letter-spacing:.06em}.rl p{margin:2px 0 0}
 .ref{font-size:8pt;color:#8a8175;border:1px solid #d8cdb9;border-radius:8px;padding:0 4px;vertical-align:1px}
 .how{font-size:9.5pt;color:#8a8175;margin-top:16px}
+@media (max-width:520px){.toc ol{columns:1}}
 @media screen{body{max-width:190mm;margin:0 auto;padding:16mm 12mm}section{border-bottom:1px dashed #d8cdb9;padding-bottom:20mm;margin-bottom:16mm}}
-</style></head><body>
-<section class="cover"><div class="orn"></div><h1>${esc(title)}</h1><p class="sub">A family book</p><div class="orn" style="margin-top:22px"></div><p class="sm">${ids.length} ${ids.length === 1 ? 'person' : 'people'} · made ${esc(when0)}</p></section>
+${RTL}</style></head><body>
+<section class="cover"><div class="orn"></div><h1>${esc(title)}</h1><p class="sub">A family book</p><div class="orn" style="margin-top:22px"></div><p class="sm"><span>${ids.length} ${ids.length === 1 ? 'person' : 'people'}</span> · <span>made ${esc(when0)}</span></p></section>
 <section class="toc"><h2>Contents</h2><p class="how">Each person has a numbered page. The small numbers beside a relative's name point to their page.</p><ol>${ids.map(x => `<li>${esc(P.get(x).n)}${yr(P.get(x).b) ? ` <span>${yr(P.get(x).b)}</span>` : ''}</li>`).join('')}</ol></section>
 ${pages}<script>addEventListener('load',()=>setTimeout(()=>print(),400))<\/script></body></html>`;
+  return BL.lang === 'en' ? out : bookTr(out);
 }
 document.addEventListener('submit', async e => {
   const f = e.target;
@@ -4478,11 +4491,13 @@ function bookPreview(html, title) {
   const host = $('bkPv'); if (!host) return;
   const css = (html.match(/<style>([\s\S]*?)<\/style>/) || [])[1] || '', body = (html.match(/<body>([\s\S]*?)<script/) || [])[1] || '';
   const sr = host.attachShadow ? host.attachShadow({ mode: 'open' }) : host;
-  sr.innerHTML = `<style>${css.replace(/@page\{[^}]*\}/, '').replace('html,body{', '.doc{').replace('@media screen{body{', '@media screen{.doc{')}
+  const rtl = /<html[^>]*dir="rtl"/.test(html);
+  sr.innerHTML = `<style>${css.replace(/@page\{[^}]*\}/, '').replace(/html\[dir=rtl\]/g, '.doc[dir=rtl]').replace('html,body{', '.doc{').replace('@media screen{body{', '@media screen{.doc{')}
 .doc{max-width:none!important;margin:0!important;padding:18px 0!important;background:transparent;font-size:10.5pt}
 section{background:#fff;max-width:150mm;margin:0 auto 16px!important;padding:12mm 13mm!important;border:0!important;box-shadow:0 1px 3px rgba(40,30,20,.18),0 6px 18px rgba(40,30,20,.08);border-radius:2px;box-sizing:border-box}
 section .no{right:13mm;top:12mm}
-.cover{height:170mm!important}</style><div class="doc">${body}</div>`;
+.doc[dir=rtl] section .no{right:auto;left:13mm}
+.cover{height:170mm!important}</style><div class="doc"${rtl ? ' dir="rtl"' : ''}>${body}</div>`;
 }
 // the downloaded book opens away from the website, so pictures from online storage go inside it
 async function inlineFiles(html) {
