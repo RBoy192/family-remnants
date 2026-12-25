@@ -61,8 +61,8 @@ const PAGES = {
     body: () => `
 <h3>Always in use</h3>
 <table class="sp"><thead><tr><th>Service</th><th>What it does for us</th><th>What it can see</th></tr></thead><tbody>
-<tr><td>Cloudflare<small>Hosting, database, file storage, backups</small></td><td data-l="What it does for us"><ul><li>Runs the website</li></ul></td><td data-l="What it can see">The website code from GitHub, and basic information such as your IP address, used to load pages and to prevent DDoS attacks, identity theft and other abuse.</td></tr>
 <tr><td>GitHub<small>Code and app builds</small></td><td data-l="What it does for us"><ul><li>Holds the site's code</li><li>Builds the downloadable apps</li></ul></td><td data-l="What it can see">Nothing from your account or trees.</td></tr>
+<tr><td>Cloudflare<small>Hosting, database, file storage, backups</small></td><td data-l="What it does for us"><ul><li>Runs the website</li></ul></td><td data-l="What it can see">The website code from GitHub, and basic information such as your IP address, used to load pages and to prevent DDoS attacks, identity theft and other abuse.</td></tr>
 <tr><td>Cloudflare DNS<small>Email check at sign-up</small></td><td data-l="What it does for us"><ul><li>Checks if an email's domain can receive mail</li><li>Turns away fake sign-ups</li></ul></td><td data-l="What it can see">Only the part after the @ sign, never the username.</td></tr>
 </tbody></table>
 
