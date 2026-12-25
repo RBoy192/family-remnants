@@ -246,11 +246,12 @@ const LEADS = {
   "family-stories-and-photos": "Keep memories, photos and documents with each person.",
 };
 
-export const GUIDE_PATHS = ["/how-it-works", "/download", "/guides", ...GUIDE_LINKS.map(([slug]) => "/guides/" + slug)];
+export const GUIDE_PATHS = ["/how-it-works", "/download", "/guides", "/learn", ...GUIDE_LINKS.map(([slug]) => "/guides/" + slug)];
 
 // path is already lower-cased and has no trailing slash
 export function guideHtml(path, parts) {
   if (path === "/guides") return indexHtml(parts);
+  if (path === "/learn") return learnHtml(parts);
   const slug = path === "/how-it-works" ? "how-it-works" : path === "/download" ? "download" : path.startsWith("/guides/") ? path.slice(8) : "";
   const pg = Object.prototype.hasOwnProperty.call(PAGES, slug) ? PAGES[slug] : null;
   if (!pg) return null;
@@ -292,6 +293,32 @@ function indexHtml(parts) {
 <p class="lead">Short, plain guides to building, sharing and privately keeping your family tree. New here? Start with <a href="/how-it-works">how Family Remnants works</a>.</p>
 <ul class="glist">${GUIDE_LINKS.map(([s, label]) => `<li><a href="/guides/${s}"><b>${label}</b><span>${LEADS[s]}</span></a></li>`).join("")}</ul>
 ${CTA}
+</article>
+</main>
+${footHtml(parts.themeBtn)}`;
+}
+
+// /learn: every link the footer used to list under "Learn", each with a one-line hint (phrases are translated in public/site/i18n/front)
+const LEARN_LINKS = [
+  ["/how-it-works", "How it works", "A walk through Family Remnants from the first person to sharing the tree."],
+  ["/download", "Download the app", "Use Family Remnants on Windows, Mac or Android, even offline."],
+  ["/guides", "All guides", "Short, plain guides to building and sharing your family tree."],
+  ["/privacy", "Privacy policy", "What we keep, who can see it, and how to remove it."],
+  ["/your-data", "Your Data", "The few outside services we use, and what each one can see."],
+  ["/terms", "Terms of use", "The simple rules for using Family Remnants."],
+];
+
+function learnHtml(parts) {
+  const title = "Learn About Family Remnants | Family Remnants";
+  const desc = "Everything to read about Family Remnants in one place: how it works, the apps, guides, privacy and terms.";
+  const ld = [{ "@context": "https://schema.org", "@type": "CollectionPage", name: "Learn", description: desc, url: ORIGIN + "/learn" }];
+  return `${headHtml({ title, desc, path: "/learn", ld, ...parts })}
+<main>
+<nav class="crumbs" aria-label="Breadcrumb"><a href="/">Home</a> › <span>Learn</span></nav>
+<article class="doc" style="max-width:none">
+<h1>Learn</h1>
+<p class="lead">Everything to read about Family Remnants, all in one place.</p>
+<ul class="glist">${LEARN_LINKS.map(([u, label, hint]) => `<li><a href="${u}"><b>${label}</b><span>${hint}</span></a></li>`).join("")}</ul>
 </article>
 </main>
 ${footHtml(parts.themeBtn)}`;

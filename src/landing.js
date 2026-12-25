@@ -19,6 +19,7 @@ Allow: /$
 Allow: /how-it-works
 Allow: /download
 Allow: /guides
+Allow: /learn
 Allow: /privacy
 Allow: /terms
 Allow: /your-data
@@ -131,6 +132,7 @@ footer{border-top:1px solid var(--line);padding:30px 0 40px;color:var(--muted);f
 .fcols{display:grid;grid-template-columns:1fr 1fr 1.6fr;gap:24px}
 .fcols b{display:block;color:var(--ink);font:600 1rem "Source Serif 4",Georgia,serif;margin-bottom:8px}
 .fcols a{display:block;color:var(--muted);text-decoration:none;padding:3px 0}.fcols a:hover{color:var(--fern);text-decoration:underline}
+.fcols b a{display:inline;padding:0;color:inherit;font:inherit}.fcols b a:hover{color:var(--fern);text-decoration:none}
 .copy{margin:24px 0 0}
 .crumbs{font-size:.9rem;color:var(--muted);margin:8px 0 18px}.crumbs a{color:var(--muted)}
 article.doc{max-width:720px;padding:8px 0 56px}
@@ -138,6 +140,7 @@ article.doc h1{font-size:clamp(1.9rem,4vw,2.6rem)}
 article.doc h2{margin:36px 0 10px;font-size:1.5rem}
 article.doc p,article.doc li{font-size:1.05rem}
 article.doc ol,article.doc ul{padding-left:1.3em}article.doc li{margin:0 0 8px}
+article.doc ul.glist{padding-left:0}article.doc ul.glist li{margin:0}
 article.doc .lead{max-width:none}
 article.doc figure.shot{margin:22px 0 8px}article.doc figure.shot img{display:block;width:100%;height:auto;border:1px solid var(--line);border-radius:12px;background:var(--card)}article.doc figure.shot.narrow{max-width:300px;margin-inline:auto}article.doc figcaption{margin-top:8px;font-size:.9rem;color:var(--muted,#5b6270);text-align:center;line-height:1.45}
 .tip{background:var(--card);border:1px solid var(--frame);border-left:4px solid var(--fern);border-radius:6px;padding:14px 18px;margin:22px 0}
@@ -236,9 +239,9 @@ ${icons}
 export function footHtml(themeBtn) {
   return `<footer>
 <div class="fcols">
-<div><b>Family Remnants</b><a href="/start">Open a blank tree</a><a href="/signup">Create free account</a><a href="/login">Log in</a></div>
-<div><b>Learn</b><a href="/how-it-works">How it works</a><a href="/download">Download the app</a><a href="/guides">All guides</a><a href="/privacy">Privacy policy</a><a href="/your-data">Your Data</a><a href="/terms">Terms of use</a></div>
-<div><b>Guides</b>${GUIDE_LINKS.map(([slug, label]) => `<a href="/guides/${slug}">${esc(label)}</a>`).join("")}</div>
+<div><b><a href="/">Family Remnants</a></b><a href="/start">Open a blank tree</a><a href="/signup">Create free account</a><a href="/login">Log in</a></div>
+<div><b><a href="/learn">Learn</a></b><a href="/how-it-works">How it works</a><a href="/download">Download the app</a><a href="/privacy">Privacy policy</a><a href="/your-data">Your Data</a><a href="/terms">Terms of use</a></div>
+<div><b><a href="/guides">Guides</a></b>${GUIDE_LINKS.map(([slug, label]) => `<a href="/guides/${slug}">${esc(label)}</a>`).join("")}</div>
 </div>
 <p class="copy">&copy; ${new Date().getUTCFullYear()} Family Remnants · familyremnants.com</p>
 </footer>
