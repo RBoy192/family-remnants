@@ -296,7 +296,7 @@
         /* Basics */
         if (BASIC_ALL[k]) s.setAttribute("data-bsa", "");
         else if (k === "theme") { mark(h); mark(hint); mark(s.querySelector(".seg")); }
-        else if (k === "boxes") { var tz = $("tzR"); mark(tz && tz.closest("label.stp")); }
+        else if (k === "boxes") { var tz = $("bwR"); mark(tz && tz.closest("label.stp")); tz = $("tzR"); mark(tz && tz.closest("label.stp")); }
         else if (k === "bk") { mark(h); mark(hint); var pb = $("pfBk"); mark(pb && pb.closest("label.stp")); }
       });
       paintOpen(); paintMore();
