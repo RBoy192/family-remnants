@@ -254,7 +254,7 @@ export function landingHtml({ icons, themeHead, themeBtn }) {
   const hero = `<h1>Your family's story, seen only by your family.</h1>
 <p class="lead">Family Remnants is a family tree builder that keeps what you save private. Nothing is public, nothing is sold, and you choose, branch by branch, who sees what. Free to start.</p>`;
   const priv = PRIVACY.map(([h, p]) => `<div class="feat"><h3>${esc(h)}</h3><p>${esc(p)}</p></div>`).join("\n");
-  const plans = PLANS.map(([n, pr, d, l], i) => `<div class="feat plan${i ? " plus" : ""}"><h3>${esc(n)}</h3>${i && saleActive() ? `<p class="price" data-i18n-skip><s class="was">$19</s> ${money(salePrice(1900))} a month, or <s class="was">$199</s> ${money(salePrice(19900))} a year<br><small>${money(SALE.amountOff)} off a month for ${SALE.months} months (yearly: off the first year) until ${SALE.endLabel}</small></p>` : `<p class="price">${esc(pr)}</p>`}<p>${esc(d)}</p><ul>${l.map((x) => `<li>${esc(x)}</li>`).join("")}</ul></div>`).join("\n");
+  const plans = PLANS.map(([n, pr, d, l], i) => `<div class="feat plan${i ? " plus" : ""}"><h3>${esc(n)}</h3>${i && saleActive() ? `<p class="price" data-i18n-skip><s class="was">$19</s> ${money(salePrice(1900, "month"))} a month, or <s class="was">$199</s> ${money(salePrice(19900, "year"))} a year<br><small>Monthly: ${money(SALE.amountOff.month)} off for ${SALE.months} months. Yearly: ${money(SALE.amountOff.year)} off the first year. Until ${SALE.endLabel}</small></p>` : `<p class="price">${esc(pr)}</p>`}<p>${esc(d)}</p><ul>${l.map((x) => `<li>${esc(x)}</li>`).join("")}</ul></div>`).join("\n");
   const feats = FEATURES.map(([h, p]) => `<div class="feat"><h3>${esc(h)}</h3><p>${esc(p)}</p></div>`).join("\n");
   return `${head}
 <main>

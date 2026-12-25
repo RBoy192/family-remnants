@@ -192,11 +192,11 @@ async function customerFor(env, user) {
   return c.id;
 }
 
-async function saleCoupon(env) {
-  const id = saleCouponId();
+async function saleCoupon(env, interval) {
+  const id = saleCouponId(interval);
   try { await stripe(env, "GET", "/coupons/" + id); return id; }
   catch (e) { if (e.status !== 404) throw e; }
-  await stripe(env, "POST", "/coupons", { id, name: SALE.name, amount_off: SALE.amountOff, currency: "usd", duration: "repeating", duration_in_months: SALE.months, redeem_by: Math.floor(Date.parse(SALE.endsAt) / 1000) });
+  await stripe(env, "POST", "/coupons", { id, name: SALE.name, amount_off: SALE.amountOff[interval], currency: "usd", ...(interval === "month" ? { duration: "repeating", duration_in_months: SALE.months } : { duration: "once" }), redeem_by: Math.floor(Date.parse(SALE.endsAt) / 1000) });
   return id;
 }
 
@@ -210,7 +210,7 @@ async function checkout(request, env, url, user, H) {
   const customer = await customerFor(env, user);
   // During the holiday sale the price is discounted with a Stripe coupon (made on first use, expires with the sale).
   // Stripe doesn't allow a coupon and promotion codes together, so codes are off while the sale runs.
-  const sale = saleActive() ? await saleCoupon(env) : null;
+  const sale = saleActive() ? await saleCoupon(env, interval) : null;
   const base = {
     mode: "subscription", customer, client_reference_id: user.id,
     success_url: url.origin + "/plus?done={CHECKOUT_SESSION_ID}", cancel_url: url.origin + "/plus",
@@ -377,8 +377,8 @@ async function page(env, url, user, H) {
     const on = saleActive();
     body = `${founder}<h1 class="gold">Family Remnants Plus</h1>${saleBanner()}${why}
 <div class="opts" role="group" aria-label="Billing">
-<button class="opt" type="button" data-i="month" aria-pressed="true"><b>${on ? `<s class="was">${money(PRICES.month.cents)}</s> ` : ""}${money(on ? salePrice(PRICES.month.cents) : PRICES.month.cents)}<small> / month</small></b><span>${on ? "First " + SALE.months + " months, then " + money(PRICES.month.cents) + " a month. Cancel any time" : "Pay monthly, cancel any time"}</span></button>
-<button class="opt" type="button" data-i="year" aria-pressed="false"><i>${on ? money(SALE.amountOff) + " off" : "Save $29"}</i><b>${on ? `<s class="was">${money(PRICES.year.cents)}</s> ` : ""}${money(on ? salePrice(PRICES.year.cents) : PRICES.year.cents)}<small> / year</small></b><span>${on ? "First year only, then " + money(PRICES.year.cents) + " a year" : "Approx $16.50/mo"}</span></button>
+<button class="opt" type="button" data-i="month" aria-pressed="true"><b>${on ? `<s class="was">${money(PRICES.month.cents)}</s> ` : ""}${money(on ? salePrice(PRICES.month.cents, "month") : PRICES.month.cents)}<small> / month</small></b><span>${on ? "First " + SALE.months + " months, then " + money(PRICES.month.cents) + " a month. Cancel any time" : "Pay monthly, cancel any time"}</span></button>
+<button class="opt" type="button" data-i="year" aria-pressed="false"><i>${on ? money(SALE.amountOff.year) + " off" : "Save $29"}</i><b>${on ? `<s class="was">${money(PRICES.year.cents)}</s> ` : ""}${money(on ? salePrice(PRICES.year.cents, "year") : PRICES.year.cents)}<small> / year</small></b><span>${on ? "First year only, then " + money(PRICES.year.cents) + " a year" : "Approx $16.50/mo"}</span></button>
 </div>
 ${featHtml}${act}
 <p class="err" id="err" role="alert" style="margin-top:10px;text-align:center">${notReady ? "Payments aren't switched on yet." : ""}</p>
