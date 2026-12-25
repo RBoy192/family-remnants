@@ -34,7 +34,7 @@ const PAGES = {
 
 <h2>Who can see your trees</h2>
 <p>Your trees are private. Only you and the people you share a link or invite with can open them, and you can turn sharing off at any time.</p>
-<div class="tip"><p><b>Keep your recovery code safe.</b> When you make an account you get a recovery code. Save it somewhere safe. If you lose both your password and your recovery code, we can't help you get back in.</p></div>
+<div class="tip"><p><b>Keep your recovery code safe.</b> When you make an account you get a recovery code. Save it somewhere safe. We have no way to restore a lost recovery code, because we only keep a scrambled copy of it. If you lose both your password and your recovery code, we can't get your old account back. The only option left is to start over with a new account using the same email, through a link we email you. That doesn't bring back the old account or its code.</p></div>
 
 <h2>Optional Google Drive backups</h2>
 <p>If you choose to connect Google Drive, the site saves backup copies of your trees there.</p>

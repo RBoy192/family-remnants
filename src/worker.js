@@ -3240,7 +3240,7 @@ var w=document.createElement("div");
 w.innerHTML='<h1>Save your recovery code</h1><p class="sub"></p>'
 +'<div class="code" id="cCode"></div><p class="codefor">For <b id="cFor"></b></p>'
 +'<div class="codeacts"><button class="btn" type="button" id="cCopy">Copy</button><button class="btn" type="button" id="cDown">Download</button><button class="btn" type="button" id="cPrint">Print</button></div>'
-+'<div class="warn" role="note"><b>Keep this code safe. If you lose it and forget your password, you will lose your account.</b>We don\'t store any information about you: no phone number, no email, nothing. We have no way of contacting you. There is nothing we can use to check it\'s you. This code is the only way to get back in on your own.</div>'
++'<div class="warn" role="note"><b>Keep this code safe. If you lose it and forget your password, you will lose your account.</b>We have no way to restore a lost recovery code, and we can\'t look it up or show it again, because we only keep a scrambled copy that cannot be turned back into the code. Nothing we hold can prove it\'s you. This code is the only way to get back in on your own.</div>'
 +'<label class="check"><input type="checkbox" id="cOk"><span>I\'ve saved my recovery code somewhere safe</span></label>'
 +'<p class="err" id="cErr" role="alert"></p><button class="btn pri full" type="button" id="cGo" disabled>Continue</button>';
 m.appendChild(w);
@@ -3637,7 +3637,7 @@ function lostCodePage(env) {
   const on = !!env.RESEND_API_KEY;
   const body = `
 <h1>Start over</h1>
-<p class="sub">Lost your recovery code and forgot your password? We can email a link to the address you signed up with. Opening it lets you make a new account with that same email.</p>
+<p class="sub">Lost your recovery code and forgot your password? We have no way to restore a lost recovery code or get your old account back. All we can do is start you fresh: we can email a link to the address you signed up with. Opening it lets you make a new account with that same email.</p>
 <div class="warn" role="note"><b>This removes your old account.</b>Your login, 2 Factor Authentication, recovery code, Plus subscription and your place in other people's trees are all removed. The trees themselves are not deleted: a tree with a co-owner passes to them, and a tree nobody else co-owns stays as it is with no owner, and its share links keep working.</div>
 ${on ? `<form id="f" novalidate>
 <label>Email<input type="email" name="email" autocomplete="email" required></label>
@@ -3745,7 +3745,7 @@ function forgotPage() {
 <button class="btn pri full" type="submit">Set new password</button>
 </form>
 <p class="alt">Remembered it? <a href="/login">Log in</a></p>
-<p class="alt">Lost your recovery code too? <a href="/lost-code">Start over with a new account</a></p>`;
+<p class="alt">Lost your recovery code too? A lost code can't be restored. All you can do is <a href="/lost-code">start over with a new account</a>.</p>`;
   const script = `${POST_JSON}
 ${CODE_JS}
 const f=document.getElementById("f"),err=document.getElementById("err");
@@ -3772,7 +3772,7 @@ post("/api/recovery/new",{}).then(j=>showCode(j.code,${emailJs},${nextJs},"We've
   const when = new Date(user.recovery_ok).toLocaleDateString("en-GB", { day: "numeric", month: "long", year: "numeric" });
   const body = `
 <h1>Your recovery code</h1>
-<p class="sub">You saved a recovery code on ${escHtml(when)}. For safety it can't be shown again. If you've lost it, make a new one. Your old code stops working straight away.</p>
+<p class="sub">You saved a recovery code on ${escHtml(when)}. For safety it can't be shown again, and we have no way to restore a lost code. If you've lost it, make a new one. Your old code stops working straight away.</p>
 <p class="err" id="err" role="alert"></p>
 <button class="btn pri full" type="button" id="mk">Make a new recovery code</button>
 <p class="alt"><a href="${escHtml(next)}">Back</a></p>`;
