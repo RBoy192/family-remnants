@@ -284,7 +284,7 @@ export function translate(html, lang, path, dict, pickerHtml) {
   body = body.replace(/<button class="btn theme" id="themeB"/, (m) => pickerHtml(slug, path) + m);
   body = walk(body, (k) => tr(k));
   // links to the public pages stay in this language; the app (/start, /signup, /login) opens in it too
-  body = body.replace(/href="(\/(?:how-it-works|privacy|terms|guides(?:\/[a-z0-9-]+)?)?)"(?! hreflang)/g, (m, p) => (EN_ONLY_PATHS.includes(p) ? m : `href="${langPath(slug, p || "/")}"`));
+  body = body.replace(/href="(\/(?:how-it-works|privacy|terms|your-data|guides(?:\/[a-z0-9-]+)?)?)"(?! hreflang)/g, (m, p) => (EN_ONLY_PATHS.includes(p) ? m : `href="${langPath(slug, p || "/")}"`));
   return withLangs(head + body, slug, path, null);
 }
 

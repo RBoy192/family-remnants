@@ -622,5 +622,7 @@
  "OpenStreetMap and OpenFreeMap<1>Map pictures</1>": "OpenStreetMap او OpenFreeMap<1>د نقشې انځورونه</1>",
  "Draws the map": "نقشه انځوروي",
  "Used on the Map page and for grave locations": "د نقشې په پاڼه او د قبرونو د ځایونو لپاره کارول کیږي",
- "Your IP address and which part of the map you view, because your browser loads the map directly. Not your tree.": "ستاسو IP پته او د نقشې هغه برخه چې تاسو یې وینئ، ځکه چې ستاسو براوزر نقشه مستقیم لوډوي. ستاسو ونه نه."
+ "Your IP address and which part of the map you view, because your browser loads the map directly. Not your tree.": "ستاسو IP پته او د نقشې هغه برخه چې تاسو یې وینئ، ځکه چې ستاسو براوزر نقشه مستقیم لوډوي. ستاسو ونه نه.",
+ "Your Data": "ستاسو معلومات",
+ "Your Data | Family Remnants": "ستاسو معلومات | Family Remnants"
 }

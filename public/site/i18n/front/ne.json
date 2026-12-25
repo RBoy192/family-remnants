@@ -622,5 +622,7 @@
  "OpenStreetMap and OpenFreeMap<1>Map pictures</1>": "OpenStreetMap and OpenFreeMap<1>नक्साका तस्बिरहरू</1>",
  "Draws the map": "नक्सा कोर्छ",
  "Used on the Map page and for grave locations": "नक्सा पेजमा र चिहानका स्थानहरूका लागि प्रयोग गरिन्छ",
- "Your IP address and which part of the map you view, because your browser loads the map directly. Not your tree.": "तपाईंको IP ठेगाना र तपाईंले नक्साको कुन भाग हेर्नुहुन्छ, किनभने तपाईंको ब्राउजरले नक्सा सिधै लोड गर्छ। तपाईंको रूख होइन।"
+ "Your IP address and which part of the map you view, because your browser loads the map directly. Not your tree.": "तपाईंको IP ठेगाना र तपाईंले नक्साको कुन भाग हेर्नुहुन्छ, किनभने तपाईंको ब्राउजरले नक्सा सिधै लोड गर्छ। तपाईंको रूख होइन।",
+ "Your Data": "तपाईंको डेटा",
+ "Your Data | Family Remnants": "तपाईंको डेटा | Family Remnants"
 }

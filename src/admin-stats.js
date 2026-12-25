@@ -7,7 +7,7 @@
 // referrer address and nothing about who a visitor is is ever stored, and nothing leaves our own database
 // (no third-party analytics).
 
-const PAGES = new Set(["/", "/start", "/signup", "/login", "/download", "/privacy", "/terms", "/how-it-works", "/guides"]);
+const PAGES = new Set(["/", "/start", "/signup", "/login", "/download", "/privacy", "/terms", "/your-data", "/how-it-works", "/guides"]);
 const LOCAL_HOURS = 'document.querySelectorAll("[data-h]").forEach(e=>{const d=new Date(e.dataset.h+":00:00Z");if(!isNaN(d))e.textContent=d.toLocaleTimeString([],{hour:"numeric"})+e.dataset.sfx});';
 const LANDING = new Set(["/", "/start"]);
 
@@ -116,7 +116,7 @@ function hbars(rows, opt = {}) {
 const LANGS = { en: "English", es: "Spanish", fr: "French", de: "German", pt: "Portuguese", it: "Italian", ar: "Arabic", fa: "Persian", ur: "Urdu", hi: "Hindi", bn: "Bengali", tr: "Turkish", ru: "Russian", uk: "Ukrainian", pl: "Polish", nl: "Dutch", zh: "Chinese (variant not recorded)", "zh-cn": "Chinese (Simplified)", "zh-tw": "Chinese (Traditional)", "zh-hk": "Chinese (Traditional, Hong Kong/Macau)", ja: "Japanese", ko: "Korean", vi: "Vietnamese", id: "Indonesian", th: "Thai", he: "Hebrew", sv: "Swedish", el: "Greek", ro: "Romanian", cs: "Czech", hu: "Hungarian", tl: "Filipino", fil: "Filipino", ku: "Kurdish", none: "Not sent" };
 const SRC = { direct: "Typed or bookmarked", search: "Search engine", social: "Social sites", other: "Other websites", internal: "From our own pages" };
 const DEV = { phone: "Phone", tablet: "Tablet", computer: "Computer", bot: "Bots and previews" };
-const PATHN = { "/": "Front page", "/start": "Starter tree (/start)", "/signup": "Sign-up page", "/login": "Log-in page", "/download": "Download page", "/privacy": "Privacy policy", "/terms": "Terms", "/how-it-works": "How it works", "/guides": "Guides index" };
+const PATHN = { "/": "Front page", "/start": "Starter tree (/start)", "/signup": "Sign-up page", "/login": "Log-in page", "/download": "Download page", "/privacy": "Privacy policy", "/terms": "Terms", "/your-data": "Your Data page", "/how-it-works": "How it works", "/guides": "Guides index" };
 
 export async function adminStats(env, ensureSchema) {
   if (ensureSchema) await ensureSchema(env);

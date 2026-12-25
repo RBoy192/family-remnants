@@ -1,4 +1,4 @@
-// Public legal pages: /privacy and /terms. English, plus /<lang>/privacy and /<lang>/terms (worker.js runs front-i18n translate() over it; only pieces found in public/site/i18n/front/<code>.json are translated, the rest stays English; today that is the "Services that help us run" section).
+// Public legal pages: /privacy, /terms and /your-data (the outside-services chart). English, plus /<lang>/privacy and /<lang>/terms (worker.js runs front-i18n translate() over it; only pieces found in public/site/i18n/front/<code>.json are translated, the rest stays English).
 // Google's OAuth consent screen links to /privacy, so keep it true to what the worker and cloud.js actually do.
 // If storage, sign-in or the Google Drive scopes change, update this page in the same pull request.
 
@@ -7,7 +7,7 @@ import { headHtml, footHtml } from "./landing.js";
 const ORIGIN = "https://familyremnants.com";
 const UPDATED = "25 December 2026";
 
-export const LEGAL_PATHS = ["/privacy", "/terms"];
+export const LEGAL_PATHS = ["/privacy", "/terms", "/your-data"];
 
 const PAGES = {
   "/privacy": {
@@ -32,25 +32,6 @@ const PAGES = {
 <h2>If you pay for Plus</h2>
 <p>Payments are handled by Stripe, so your card details go to Stripe and never reach us. We keep your Stripe customer and subscription numbers, the plan you're on and when it renews, so we can switch Plus on and off. Stripe's own <a href="https://stripe.com/privacy" rel="noopener">privacy policy</a> covers what it holds. The people you add to a Plus plan are stored as email addresses until you remove them or delete your account.</p>
 
-<h2>Services that help us run Family Remnants</h2>
-<p>To keep the site running we use a small number of outside services. They only handle your information to do the job described below, on our instructions. We don't sell or share your information with anyone.</p>
-
-<h3>Always in use</h3>
-<table class="sp"><thead><tr><th>Service</th><th>What it does for us</th><th>What it can see</th></tr></thead><tbody>
-<tr><td>Cloudflare<small>Hosting, database, file storage, backups</small></td><td data-l="What it does for us"><ul><li>Runs the website</li></ul></td><td data-l="What it can see">The website code from GitHub, and basic information such as your IP address, used to load pages and to prevent DDoS attacks, identity theft and other abuse.</td></tr>
-<tr><td>GitHub<small>Code and app builds</small></td><td data-l="What it does for us"><ul><li>Holds the site's code</li><li>Builds the downloadable apps</li></ul></td><td data-l="What it can see">Nothing from your account or trees.</td></tr>
-<tr><td>Cloudflare DNS<small>Email check at sign-up</small></td><td data-l="What it does for us"><ul><li>Checks if an email's domain can receive mail</li><li>Turns away fake sign-ups</li></ul></td><td data-l="What it can see">Only the part after the @ sign, never the username.</td></tr>
-</tbody></table>
-
-<h3>Only if you use the feature</h3>
-<table class="sp"><thead><tr><th>Service</th><th>What it does for us</th><th>What it can see</th></tr></thead><tbody>
-<tr class="opt"><td>Resend<small>Email delivery</small></td><td data-l="What it does for us"><ul><li>Sends reminders if you switch it on</li></ul></td><td data-l="What it can see">The recipient's email address and the message being sent.</td></tr>
-<tr class="opt"><td>Stripe<small>Plus payments</small></td><td data-l="What it does for us"><ul><li>Takes payment for Plus</li><li>Manages billing</li></ul></td><td data-l="What it can see">Your card details, billing details and email. Card details never reach us.</td></tr>
-<tr class="opt"><td>Google Drive<small>Backups you connect</small></td><td data-l="What it does for us"><ul><li>Stores backups</li><li>Only if you connect the account</li></ul></td><td data-l="What it can see">Only the backup files the site creates, and your account email to show what's connected.</td></tr>
-<tr class="opt"><td>Photon (Komoot)<small>Place search</small></td><td data-l="What it does for us"><ul><li>Open-source place-search engine using OpenStreetMap data</li><li>Run by Komoot (located in Germany)</li><li>Finds places when you look up where someone was born, lived or is buried</li></ul></td><td data-l="What it can see">Only the place text you type, sent through our server so your IP address isn't shared. Not who it's about or which tree.</td></tr>
-<tr class="opt"><td>OpenStreetMap and OpenFreeMap<small>Map pictures</small></td><td data-l="What it does for us"><ul><li>Draws the map</li><li>Used on the Map page and for grave locations</li></ul></td><td data-l="What it can see">Your IP address and which part of the map you view, because your browser loads the map directly. Not your tree.</td></tr>
-</tbody></table>
-
 <h2>Who can see your trees</h2>
 <p>Your trees are private. Only you and the people you share a link or invite with can open them, and you can turn sharing off at any time.</p>
 <div class="tip"><p><b>Keep your recovery code safe.</b> When you make an account you get a recovery code. Save it somewhere safe. We have no way to restore a lost recovery code, because we only keep a scrambled copy of it. If you lose both your password and your recovery code, we can't get your old account back. There is no emailed link or other way around this, so the old account and its trees stay out of reach unless the site owner can make you a reset link.</p></div>
@@ -70,6 +51,30 @@ const PAGES = {
 
 
 <p class="updated">Last updated ${UPDATED}.</p>`,
+  },
+
+  "/your-data": {
+    title: "Your Data | Family Remnants",
+    desc: "To keep the site running we use a small number of outside services. They only handle your information to do the job described below, on our instructions. We don't sell or share your information with anyone.",
+    h1: "Your Data",
+    lead: "To keep the site running we use a small number of outside services. They only handle your information to do the job described below, on our instructions. We don't sell or share your information with anyone.",
+    body: () => `
+<h3>Always in use</h3>
+<table class="sp"><thead><tr><th>Service</th><th>What it does for us</th><th>What it can see</th></tr></thead><tbody>
+<tr><td>Cloudflare<small>Hosting, database, file storage, backups</small></td><td data-l="What it does for us"><ul><li>Runs the website</li></ul></td><td data-l="What it can see">The website code from GitHub, and basic information such as your IP address, used to load pages and to prevent DDoS attacks, identity theft and other abuse.</td></tr>
+<tr><td>GitHub<small>Code and app builds</small></td><td data-l="What it does for us"><ul><li>Holds the site's code</li><li>Builds the downloadable apps</li></ul></td><td data-l="What it can see">Nothing from your account or trees.</td></tr>
+<tr><td>Cloudflare DNS<small>Email check at sign-up</small></td><td data-l="What it does for us"><ul><li>Checks if an email's domain can receive mail</li><li>Turns away fake sign-ups</li></ul></td><td data-l="What it can see">Only the part after the @ sign, never the username.</td></tr>
+</tbody></table>
+
+<h3>Only if you use the feature</h3>
+<table class="sp"><thead><tr><th>Service</th><th>What it does for us</th><th>What it can see</th></tr></thead><tbody>
+<tr class="opt"><td>Resend<small>Email delivery</small></td><td data-l="What it does for us"><ul><li>Sends reminders if you switch it on</li></ul></td><td data-l="What it can see">The recipient's email address and the message being sent.</td></tr>
+<tr class="opt"><td>Stripe<small>Plus payments</small></td><td data-l="What it does for us"><ul><li>Takes payment for Plus</li><li>Manages billing</li></ul></td><td data-l="What it can see">Your card details, billing details and email. Card details never reach us.</td></tr>
+<tr class="opt"><td>Google Drive<small>Backups you connect</small></td><td data-l="What it does for us"><ul><li>Stores backups</li><li>Only if you connect the account</li></ul></td><td data-l="What it can see">Only the backup files the site creates, and your account email to show what's connected.</td></tr>
+<tr class="opt"><td>Photon (Komoot)<small>Place search</small></td><td data-l="What it does for us"><ul><li>Open-source place-search engine using OpenStreetMap data</li><li>Run by Komoot (located in Germany)</li><li>Finds places when you look up where someone was born, lived or is buried</li></ul></td><td data-l="What it can see">Only the place text you type, sent through our server so your IP address isn't shared. Not who it's about or which tree.</td></tr>
+<tr class="opt"><td>OpenStreetMap and OpenFreeMap<small>Map pictures</small></td><td data-l="What it does for us"><ul><li>Draws the map</li><li>Used on the Map page and for grave locations</li></ul></td><td data-l="What it can see">Your IP address and which part of the map you view, because your browser loads the map directly. Not your tree.</td></tr>
+</tbody></table>
+`,
   },
 
   "/terms": {

@@ -622,5 +622,7 @@
  "OpenStreetMap and OpenFreeMap<1>Map pictures</1>": "OpenStreetMap وOpenFreeMap<1>صور الخريطة</1>",
  "Draws the map": "ترسم الخريطة",
  "Used on the Map page and for grave locations": "تُستخدم في صفحة الخريطة ولمواقع القبور",
- "Your IP address and which part of the map you view, because your browser loads the map directly. Not your tree.": "عنوان IP الخاص بك والجزء الذي تعرضه من الخريطة، لأن متصفحك يحمّل الخريطة مباشرة. وليس شجرتك."
+ "Your IP address and which part of the map you view, because your browser loads the map directly. Not your tree.": "عنوان IP الخاص بك والجزء الذي تعرضه من الخريطة، لأن متصفحك يحمّل الخريطة مباشرة. وليس شجرتك.",
+ "Your Data": "بياناتك",
+ "Your Data | Family Remnants": "بياناتك | Family Remnants"
 }
