@@ -118,6 +118,8 @@
     }).catch(function () {});
   }
   var FONTS = '<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link href="https://fonts.googleapis.com/css2?family=Source+Serif+4:ital,opsz,wght@0,8..60,400;0,8..60,600;1,8..60,400&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">';
+  /* mirrored edges for right-to-left sheets (the name boxes' coloured edge and the cut marks' sides) */
+  var RTL_CSS = "html[dir=rtl] .pb{border-left:.6px solid var(--frame);border-right:3px solid var(--s);padding:5px 9px 5px 8px}html[dir=rtl] footer{direction:rtl}";
   function css(pp, flat) {
     return [
       ":root{--ink:#1f2328;--mute:#5b636e;--line:#e4e7eb;--paper:#f7f4ec;--frame:#b9ab8e;--fern:#2f5a46;--leaf:#8aa07e;--s:#3d5a80;--z:#9b6a2f;--b:#2f5a46;--dot:#b9b3a5}",
@@ -375,11 +377,14 @@
     var job = opt.type === "desc" ? descReport : opt.type === "anc" ? ancReport : groupReport;
     return loadEmblem().then(function () { return job(pp); }).then(function (r) {
       var N = r.pages.length, foot = names(), date = today();
+      /* the printed sheets follow the site language: Arabic and other right-to-left languages print right to left */
+      var tx = function (t) { return window.__i18n && window.__i18n.t ? window.__i18n.t(t) : t; };
+      var docLang = function () { return document.documentElement.lang || "en"; }, docRtl = function () { return document.documentElement.classList.contains("i18n-rtl"); };
       var body = r.pages.map(function (h, i) {
-        return '<section class="sheet">' + h + "<footer><span>" + esc(foot) + " · familyremnants.com</span><span>Printed " + esc(date) + "</span><span>Page " + (i + 1) + " of " + N + "</span></footer></section>";
+        return '<section class="sheet">' + h + "<footer><span>" + esc(foot) + " · familyremnants.com</span><span>" + esc(tx("Printed " + date)) + "</span><span>" + esc(tx("Page " + (i + 1) + " of " + N)) + "</span></footer></section>";
       }).join("");
       r.n = N; r.pp = pp;
-      r.html = '<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><title>' + esc(r.title) + "</title>" + FONTS + "<style>" + css(pp) + "</style></head><body>" + body + "</body></html>";
+      r.html = '<!DOCTYPE html><html lang="' + esc(docLang()) + '" dir="' + (docRtl() ? "rtl" : "ltr") + '"><head><meta charset="utf-8"><title>' + esc(r.title) + "</title>" + FONTS + "<style>" + css(pp) + (docRtl() ? RTL_CSS : "") + "</style></head><body>" + body + "</body></html>";
       return r;
     });
   }

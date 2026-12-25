@@ -1054,6 +1054,7 @@ function toGedcom(v7) {
     if (nm) { if (p.ti) line(2, 'NPFX', p.ti); const gv = givenOf(p), fm = famNameOf(p); if (gv) line(2, 'GIVN', gv); if (fm) line(2, 'SURN', fm); if (p.sx) line(2, 'NSFX', p.sx); }
     if (p.k) line(2, 'NICK', p.k);
     if (nm && p.pat) line(2, '_PATR', p.pat);
+    if (nm && p.lq) line(2, '_LAQB', p.lq); if (nm && p.ku) line(2, '_KUNY', p.ku); if (nm && p.ni) line(2, '_NISB', p.ni);
     if (nm && p.os && v7) { line(2, 'TRAN', p.os); line(3, 'LANG', 'und-' + (scriptOf(p.os) || 'Zyyy')); }
     if (nm && p.os && !v7) { line(1, 'NAME', p.os); line(2, 'TYPE', 'Original script'); }
     if (p.cl) { line(1, 'NATI', p.cl); line(2, 'TYPE', 'Clan or tribe'); }
@@ -1102,6 +1103,7 @@ function fromGedcom(text) {
       else if (cur.ni === 1 && path === 'NAME.NPFX') p.ti = val.trim();
       else if (cur.ni === 1 && path === 'NAME.NSFX') p.sx = val.trim();
       else if (cur.ni === 1 && path === 'NAME._PATR') p.pat = val.trim();
+      else if (cur.ni === 1 && path === 'NAME._LAQB') p.lq = val.trim(); else if (cur.ni === 1 && path === 'NAME._KUNY') p.ku = val.trim(); else if (cur.ni === 1 && path === 'NAME._NISB') p.ni = val.trim();
       else if (path === 'NATI' && !p.cl) p.cl = val.trim();
       else if (path === 'NAME.NICK' || path === 'NICK') p.k = val.trim();
       else if (path === 'SEX') p.s = val.trim().toUpperCase().startsWith('F') ? 'F' : val.trim().toUpperCase().startsWith('M') ? 'M' : '';
@@ -1125,7 +1127,7 @@ function fromGedcom(text) {
     }
   }
   const people = [], idOf = x => 'G' + x.replace(/[^A-Za-z0-9]/g, '');
-  for (const r of recs) if (r.tag === 'INDI') { const p = r.p, o = { id: idOf(r.xref), n: p.n || '', s: p.s || '', sd: '' }; if (!o.n) o.u = 1; for (const k of ['k', 'b', 'pl', 'nt', 'dd', 'dp', 'ti', 'sx', 'pat', 'cl', 'bd', 'bp']) if (p[k]) o[k] = p[k].trim(); if (o.n) gedNameIn(o, p._raw, p._tr); if (p.d) o.d = 1; const g = gedGrave(p._gn, p._ll); if (g) o.gv = g; if (o.bd || o.bp || o.gv) o.d = 1; people.push(o); ind.set(r.xref, o); }
+  for (const r of recs) if (r.tag === 'INDI') { const p = r.p, o = { id: idOf(r.xref), n: p.n || '', s: p.s || '', sd: '' }; if (!o.n) o.u = 1; for (const k of ['k', 'b', 'pl', 'nt', 'dd', 'dp', 'ti', 'sx', 'pat', 'lq', 'ku', 'ni', 'cl', 'bd', 'bp']) if (p[k]) o[k] = p[k].trim(); if (o.n) gedNameIn(o, p._raw, p._tr); if (p.d) o.d = 1; const g = gedGrave(p._gn, p._ll); if (g) o.gv = g; if (o.bd || o.bp || o.gv) o.d = 1; people.push(o); ind.set(r.xref, o); }
   const fams = [];
   for (const r of recs) if (r.tag === 'FAM') {
     const f = r.f, h = ind.get(f.h), w = ind.get(f.w), ks = f.k.map(k => ind.get(k)).filter(Boolean);
@@ -3537,7 +3539,9 @@ function parentAges(id) { const p = P.get(id), b = +yr(p.b); if (!b) return ''; 
 function skel(s) { const w = String(s || '').toLowerCase().normalize('NFKD').replace(/[̀-ͯ]/g, '').replace(/[^a-z]/g, '').replace(/ph/g, 'f').replace(/q/g, 'k').replace(/ou|oo/g, 'u'); if (!w) return ''; return (w[0] + w.slice(1).replace(/[aeiouy]/g, '')).replace(/(.)\1+/g, '$1').replace(/(.)h$/, '$1'); }
 var sIdx = null, sMemo = null;
 const S_TL = {}; for (const e of 'ا a|ب b|ت t|ث th|ج j|ح h|خ kh|د d|ذ dh|ر r|ز z|س s|ش sh|ص s|ض d|ط t|ظ z|ع a|غ gh|ف f|ق q|ك k|ل l|م m|ن n|ه h|و w|ي y|ء  |ئ y|ؤ w|پ p|چ ch|ژ zh|گ g|а a|б b|в v|г g|д d|е e|ж zh|з z|и i|к k|л l|м m|н n|о o|п p|р r|с s|т t|у u|ф f|х kh|ц ts|ч ch|ш sh|щ shch|ы y|э e|ю yu|я ya|ъ  |ь  |є ye|і i|ї yi|ґ g|α a|β v|γ g|δ d|ε e|ζ z|η i|θ th|ι i|κ k|λ l|μ m|ν n|ξ x|ο o|π p|ρ r|σ s|ς s|τ t|υ y|φ f|χ ch|ψ ps|ω o|א a|ב b|ג g|ד d|ה h|ו v|ז z|ח h|ט t|י y|כ k|ך k|ל l|מ m|ם m|נ n|ן n|ס s|ע a|פ p|ף p|צ ts|ץ ts|ק k|ר r|ש sh|ת t'.split('|')) S_TL[e[0]] = e.slice(2).trim();
-function sFold(s) { return String(s || '').toLowerCase().normalize('NFKD').replace(/[\u0300-\u036f\u064b-\u065f\u0670\u0640\u05b0-\u05c7]/g, '').replace(/[أإآٱ]/g, 'ا').replace(/ى|ی/g, 'ي').replace(/ة|ھ/g, 'ه').replace(/ک/g, 'ك').replace(/ß/g, 'ss').replace(/æ/g, 'ae').replace(/œ/g, 'oe').replace(/ø/g, 'o').replace(/đ/g, 'd').replace(/ł/g, 'l').replace(/ı/g, 'i').replace(/þ/g, 'th').replace(/['’`ʻʼ‘.]/g, ''); }
+function sFold(s) { return String(s || '').toLowerCase().normalize('NFKD').replace(/[\u0300-\u036f\u064b-\u065f\u0670\u0640\u05b0-\u05c7]/g, '').replace(/[أإآٱ]/g, 'ا').replace(/ى|ی/g, 'ي').replace(/ة|ھ/g, 'ه').replace(/ک/g, 'ك').replace(/ß/g, 'ss').replace(/æ/g, 'ae').replace(/œ/g, 'oe').replace(/ø/g, 'o').replace(/đ/g, 'd').replace(/ł/g, 'l').replace(/ı/g, 'i').replace(/þ/g, 'th').replace(/['’`ʻʼ‘.]/g, '').replace(/[٠-٩۰-۹]/g, d => String('٠١٢٣٤٥٦٧٨٩'.indexOf(d) >= 0 ? '٠١٢٣٤٥٦٧٨٩'.indexOf(d) : '۰۱۲۳۴۵۶۷۸۹'.indexOf(d))); }
+/* "Abd Allah" / "عبد الله" are one name in many spellings: glue the Abd prefix (and a following al/el/ul) to the next word so "عبدالله", "Abdullah", "Abd al-Rahman" and "Abdulrahman" meet */
+const sGlue = t => String(t || '').replace(/(^|[\s\u2010-\u2015-])(عبد|abd[a-z]{0,3})(?:[\s-]+(al|el|ul))?[\s-]+(?=[^\s-])/gi, '$1$2$3');
 const sLat = w => /[^\u0000-\u024f]/.test(w) ? [...w].map(c => S_TL[c] !== undefined ? S_TL[c] : c).join('') : w;
 const sWord = raw => { const w = sFold(raw).replace(/[^\p{L}\p{N}]/gu, ''); if (!w) return null; const l = sLat(w); return { w, l, s: skel(l) }; };
 const sTerms = t => sFold(t).split(/[\s\u2010-\u2015-]+/).map(sWord).filter(Boolean);
@@ -3557,10 +3561,11 @@ function sBuild() {
   for (const f of state.fams) if (f.md && Y(f.md)) for (const id of f.p) { if (!my.has(id)) my.set(id, []); my.get(id).push(Y(f.md)); }
   for (const p of state.people) {
     if (p.u || p.c) continue;
-    const toks = [], seen = new Set(), add = (txt, lab, fz) => { for (const raw of String(txt || '').split(/[\s\u2010-\u2015-]+/)) { const k = sWord(raw); if (!k || seen.has(k.w)) continue; seen.add(k.w); k.lab = lab; k.fz = fz; toks.push(k); } };
+    const toks = [], seen = new Set(), add = (txt, lab, fz) => { txt = String(txt || ''); const gl = sGlue(txt); if (gl !== txt) txt += ' ' + gl; for (const raw of txt.split(/[\s\u2010-\u2015-]+/)) { const k = sWord(raw); if (!k || seen.has(k.w)) continue; seen.add(k.w); k.lab = lab; k.fz = fz; toks.push(k); } };
     add(p.n, '', 'Similar spelling'); add(p.k, 'Known as ' + p.k, 'Similar to ' + p.k); add(p.mn, '', 'Similar spelling');
     for (const a of String(p.ns || '').split(',').map(x => x.trim()).filter(Boolean)) add(a, 'Also written ' + a, 'Similar to ' + a);
     add(p.os, 'Original script: ' + p.os, 'Similar to ' + p.os); add(p.pat, 'Lineage: ' + p.pat, 'Similar to ' + p.pat); add(p.cl, 'Clan or tribe: ' + p.cl, 'Similar to ' + p.cl);
+    add(p.lq, 'Laqab: ' + p.lq, 'Similar to ' + p.lq); add(p.ku, 'Kunya: ' + p.ku, 'Similar to ' + p.ku); add(p.ni, 'Nisba: ' + p.ni, 'Similar to ' + p.ni);
     const r = { p, toks, bY: Y(p.b), dY: Y(p.dd), dead: !!(p.d || p.dd), pl: sFold(p.pl), dp: sFold(p.dp), my: my.get(p.id) || [] };
     all.push(r); byId.set(p.id, r);
   }
@@ -4049,7 +4054,7 @@ function dispName(p) {
 /* the writing system of a name, for lang="und-Xxxx" (right fonts) and GEDCOM 7 TRAN */
 function scriptOf(s) { const t = String(s || '');
   return /[؀-ۿݐ-ݿﭐ-﷿ﹰ-﻿]/.test(t) ? 'Arab' : /[֐-׿]/.test(t) ? 'Hebr' : /[ऀ-ॿ]/.test(t) ? 'Deva' : /[ঀ-৿]/.test(t) ? 'Beng' : /[਀-੿]/.test(t) ? 'Guru' : /[઀-૿]/.test(t) ? 'Gujr' : /[஀-௿]/.test(t) ? 'Taml' : /[ఀ-౿]/.test(t) ? 'Telu' : /[ಀ-೿]/.test(t) ? 'Knda' : /[ഀ-ൿ]/.test(t) ? 'Mlym' : /[඀-෿]/.test(t) ? 'Sinh' : /[฀-๿]/.test(t) ? 'Thai' : /[က-႟]/.test(t) ? 'Mymr' : /[ሀ-፿]/.test(t) ? 'Ethi' : /[가-힯ᄀ-ᇿ]/.test(t) ? 'Kore' : /[぀-ヿ]/.test(t) ? 'Jpan' : /[一-鿿㐀-䶿]/.test(t) ? 'Hani' : /[Ѐ-ӿ]/.test(t) ? 'Cyrl' : /[Ͱ-Ͽ]/.test(t) ? 'Grek' : /[԰-֏]/.test(t) ? 'Armn' : /[Ⴀ-ჿ]/.test(t) ? 'Geor' : ''; }
-function nameExtra(p) { if (!p || p.u || p.c) return ''; const os = p.os ? `<p class="dos" data-i18n-skip><bdi dir="auto" lang="und-${scriptOf(p.os) || 'Zyyy'}">${esc(p.os)}</bdi></p>` : '', x = [p.pat, p.cl].filter(Boolean).map(esc).join(' · '); return os + (x ? `<p class="dnx" data-i18n-skip>${x}</p>` : ''); }
+function nameExtra(p) { if (!p || p.u || p.c) return ''; const os = p.os ? `<p class="dos" data-i18n-skip><bdi dir="auto" lang="und-${scriptOf(p.os) || 'Zyyy'}">${esc(p.os)}</bdi></p>` : '', x = [p.pat, p.lq, p.ku, p.ni, p.cl].filter(Boolean).map(esc).join(' · '); return os + (x ? `<p class="dnx" data-i18n-skip>${x}</p>` : ''); }
 var NCS = [['', 'Given name first, family name last'], ['ff', 'Family name first'], ['ns', 'No fixed family name']];
 function ncName(k) { const m = NCS.find(x => x[0] === (k || '')); return m && k ? m[1] : ''; }
 function ncSel(p) { return `<label>Naming custom<select name="nc">${NCS.map(([v, t]) => `<option value="${v}"${(p.nc || '') === v ? ' selected' : ''}>${t}</option>`).join('')}</select></label><p class="xnote" style="margin:-4px 0 10px">Family name first: as in Chinese, Korean, Japanese, Vietnamese or Hungarian names. No fixed family name: a single name, or a name made of father's and grandfather's names.</p>`; }
@@ -4119,7 +4124,7 @@ function spouseOfKinExact(a, s, b) { const S = P.get(s), B = P.get(b); if (!S ||
 function fullTitle(p) { return [p.ti, label(p), p.sx].filter(Boolean).join(' '); }
 /* extra person fields */
 var XF = [
-  ['Names', [['ti', 'Title', 'For example Dr, Syed, Haji'], ['mn', 'Middle name', ''], ['sx', 'Suffix', 'For example Jr'], ['sn', 'Family name', 'Only if it is not the last word of the name'], ['nc', 'Naming custom', ''], ['os', 'Name in original script', 'For example in Arabic, Urdu, Chinese or Hindi letters'], ['pat', 'Patronymic or lineage', ''], ['cl', 'Clan, tribe or house', ''], ['bs', 'Birth surname', 'Surname at birth, if it changed']]],
+  ['Names', [['ti', 'Title', 'For example Dr, Syed, Haji'], ['mn', 'Middle name', ''], ['sx', 'Suffix', 'For example Jr'], ['sn', 'Family name', 'Only if it is not the last word of the name'], ['nc', 'Naming custom', ''], ['os', 'Name in original script', 'For example in Arabic, Urdu, Chinese or Hindi letters'], ['pat', 'Patronymic or lineage', ''], ['cl', 'Clan, tribe or house', ''], ['bs', 'Birth surname', 'Surname at birth, if it changed'], ['lq', 'Laqab (epithet)', 'For example al-Rashid, Salah al-Din'], ['ku', 'Kunya (Abu / Umm name)', 'For example Abu Ahmad, Umm Khalid'], ['ni', 'Nisba (place or family)', 'For example al-Baghdadi, al-Tamimi']]],
   ['Life', [['job', 'Job', ''], ['co', 'Company or workplace', ''], ['it', 'Interests', 'Hobbies, causes, what they love'], ['bio', 'Short bio', ''], ['bd', 'Burial date', ''], ['bp', 'Burial place', ''], ['cd', 'Cause of death', '']]],
   ['Contact', [['em', 'Email', ''], ['ph', 'Phone', ''], ['adr', 'Address', ''], ['ws', 'Website', '']]]
 ];

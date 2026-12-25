@@ -287,7 +287,7 @@ export function withLangs(html, slug, path, pickerHtml) {
     + `<link rel="alternate" hreflang="x-default" href="${ORIGIN}${path}">`;
   const code = (BY_SLUG.get(slug) || FRONT_LANGS[0])[1];
   // someone reading the Spanish page gets the site itself in Spanish too (the app keeps its own choice after that)
-  const remember = slug === "en" ? "" : `<script>try{localStorage.getItem("family-archive-lang")||localStorage.setItem("family-archive-lang",${JSON.stringify(code)})}catch(e){}</script>`;
+  const remember = slug === "en" ? (path !== "/" ? "" : `<script>try{if(localStorage.getItem("family-archive-lang")===null&&/^ar(-|$)/i.test((navigator.languages&&navigator.languages[0])||navigator.language||"")&&location.pathname==="/")location.replace("/ar/")}catch(e){}</script>`) : `<script>try{localStorage.getItem("family-archive-lang")||localStorage.setItem("family-archive-lang",${JSON.stringify(code)})}catch(e){}</script>`;
   html = html.replace(/<link rel="canonical"[^>]*>/, (m) => m + alts + remember);
   return pickerHtml ? html.replace(/<button class="btn theme" id="themeB"/, (m) => pickerHtml(slug, path) + m) : html;
 }

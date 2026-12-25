@@ -15,7 +15,7 @@
  */
 (function () {
   "use strict";
-  var V = "97";
+  var V = "98";
   var KEY = "family-archive-lang", DKEY = "family-archive-i18n";
   // [code, name in its own language, name in English, right to left]
   var LANGS = [
@@ -173,7 +173,20 @@
 
   var lang = "en";
   try { lang = localStorage.getItem(KEY) || ""; } catch (e) {}
+  // nobody has chosen yet: a browser set to Arabic gets the Arabic site (a later choice, English included, is stored and wins)
+  if (!lang) { try { if (localStorage.getItem(KEY) === null && /^ar(-|$)/i.test((navigator.languages && navigator.languages[0]) || navigator.language || "")) lang = "ar"; } catch (e) {} }
   if (!byCode[lang]) lang = "en";
+
+  // Arabic "Family words": a dialect swaps only the kin words of the Arabic dictionary (public/site/ar-words.json: {gulf:{English key: word}}).
+  // The person's own choice is in family-archive-arwords ("std" = Standard on purpose); without one the tree owner's default (state.aw, read by arabic.js into window.__frArDefault) applies.
+  var WKEY = "family-archive-arwords", OV = null, WMAP = null;
+  function wordsName() { var n = ""; try { n = localStorage.getItem(WKEY) || ""; } catch (e) {} return n === "std" ? "" : n || window.__frArDefault || ""; }
+  function wordsLoad() {
+    var n = wordsName();
+    if (lang !== "ar" || !n) { OV = null; return Promise.resolve(); }
+    if (WMAP) { OV = WMAP[n] || null; return Promise.resolve(); }
+    return fetch("/site/ar-words.json?v=" + V).then(function (r) { if (!r.ok) throw new Error(r.status); return r.json(); }).then(function (m) { WMAP = m; OV = m[n] || null; }).catch(function () { OV = null; });
+  }
 
   var S = null, P = [], memo = new Map();
   var texts = new WeakMap(), attrs = new WeakMap(), seenText = [], seenEl = [];
@@ -195,6 +208,7 @@
     if (!dict) return;
     var s = dict.s || {};
     for (var k in s) if (s[k]) S.set(k, s[k]);
+    if (OV && lang === "ar") for (var o in OV) if (OV[o]) S.set(o, OV[o]);
     var p = dict.p || {}, list = [];
     for (var q in p) if (p[q]) list.push([q, p[q]]);
     // longer fixed text first, so the most specific pattern wins
@@ -448,12 +462,12 @@
     setDir();
     if (lang === "en") return;
     var d = cached();
-    if (d) { apply(d); return; }
+    if (d && !wordsName()) { apply(d); return; }
     // first visit in this language: hide the page for a moment rather than flash English
     de.classList.add("i18n-wait");
     var show = function () { de.classList.remove("i18n-wait"); };
     var t = setTimeout(show, 2500);
-    fetchDict(lang).then(function (d) {
+    Promise.all([d ? Promise.resolve(d) : fetchDict(lang), wordsLoad()]).then(function (r) { return r[0]; }).then(function (d) {
       var go = function () { apply(d); clearTimeout(t); show(); };
       if (document.readyState === "loading") { apply(d); document.addEventListener("DOMContentLoaded", go); } else go();
     }).catch(function () {
@@ -485,14 +499,15 @@
       unwatch(); restore(); unbake(); S = null;
       lang = code;
       if (code !== "en" && getPins().indexOf(code) < 0) setPins(getPins().concat(code));
-      try { if (code === "en") { localStorage.removeItem(KEY); localStorage.removeItem(DKEY); } else localStorage.setItem(KEY, code); } catch (e) {}
+      try { if (code === "en") { localStorage.setItem(KEY, "en"); localStorage.removeItem(DKEY); } else localStorage.setItem(KEY, code); } catch (e) {}
       setDir();
       if (d) apply(d);
       paintPickers();
       try { window.dispatchEvent(new CustomEvent("fr-lang", { detail: code })); } catch (e) {}
     };
     if (code === "en") { go(null); return Promise.resolve(); }
-    return fetchDict(code).then(go);
+    var old = lang; lang = code; var ready = wordsLoad(); lang = old;
+    return Promise.all([fetchDict(code), ready]).then(function (r) { go(r[0]); });
   }
 
   // ---- picker: a globe button beside light/dark, and a list of languages ----
@@ -545,8 +560,11 @@
     // account pages: left of the round light/dark button in the corner
     ".theme.fr-langt{right:64px}" +
     // right-to-left languages: the tree and its pictures keep their left-to-right geometry
-    "html.i18n-rtl .side,html.i18n-rtl .drawer,html.i18n-rtl .modal,html.i18n-rtl .ctx,html.i18n-rtl .toast,html.i18n-rtl .tourc,html.i18n-rtl .mbar,html.i18n-rtl .fr-langpop,html.i18n-rtl .fr-modal,html.i18n-rtl .fr-box,html.i18n-rtl #view>:not(.stage),html.i18n-rtl .stage>:not(.world){direction:rtl}" +
+    "html.i18n-rtl .side,html.i18n-rtl .drawer,html.i18n-rtl .modal,html.i18n-rtl .ctx,html.i18n-rtl .toast,html.i18n-rtl .tourc,html.i18n-rtl .mbar,html.i18n-rtl .fr-langpop,html.i18n-rtl .fr-modal,html.i18n-rtl .fr-box,html.i18n-rtl .fro,html.i18n-rtl .fro-sc,html.i18n-rtl .pt-tips,html.i18n-rtl body>:not(.app):not(script):not(style),html.i18n-rtl #view>:not(.stage),html.i18n-rtl .stage>:not(.world){direction:rtl}" +
     "@media(min-width:901px){html.i18n-rtl .modeg{right:auto;left:32px}html.i18n-rtl .modeg.fr-langg{left:80px}html.i18n-rtl .view .head:not(:has(.modesp)){padding-right:0;padding-left:52px}html.i18n-rtl:has(#langG) .view .head:not(:has(.modesp)){padding-left:100px}}" +
+    "html.i18n-rtl .side summary.nav,html.i18n-rtl .hits button,html.i18n-rtl .nav,html.i18n-rtl .rel button,html.i18n-rtl table.hh th,html.i18n-rtl #qa .qgh,html.i18n-rtl .thb,html.i18n-rtl .rfh button,html.i18n-rtl .mgt thead th,html.i18n-rtl .mgt .mgh,html.i18n-rtl .mgt tr.mgg th,html.i18n-rtl .mgt tbody th[scope=row],html.i18n-rtl .mgc,html.i18n-rtl .plist button,html.i18n-rtl .nmenu button,html.i18n-rtl .ctx button,html.i18n-rtl .slist li>span>button,html.i18n-rtl .hp,html.i18n-rtl .dupcmp th,html.i18n-rtl .dupcmp td,html.i18n-rtl .gi .gname,html.i18n-rtl .tln,html.i18n-rtl .fr-accgo,html.i18n-rtl.fr-guest .side .fr-more,html.i18n-rtl #setp-acct .fr-setaccs .nav,html.i18n-rtl .fr-hidel>span,html.i18n-rtl .bk-t th,html.i18n-rtl .ld-res button,html.i18n-rtl .fd-hits button,html.i18n-rtl .hm-b,html.i18n-rtl .hm-p,html.i18n-rtl .mp-who,html.i18n-rtl .kd-res button,html.i18n-rtl .pt-opt,html.i18n-rtl #frDm button,html.i18n-rtl .fr-rc .rcr,html.i18n-rtl .rc-in .rcr,html.i18n-rtl .rc-more,html.i18n-rtl .th-l .gname,html.i18n-rtl .rp-ty,html.i18n-rtl .rp-hits button,html.i18n-rtl .src-sec .src-row,html.i18n-rtl .frt-ch button{text-align:start}" +
+    "html.i18n-rtl .modal>.btn.ghost[style*=\"right:10px\"],html.i18n-rtl #sclose{right:auto!important;left:10px}" +
+    "html.i18n-rtl .fr-x{right:auto;left:12px}html.i18n-rtl .fr-invbar .fr-x{right:auto;left:8px}" +
     "html.i18n-rtl .stage,html.i18n-rtl .world,html.i18n-rtl .fr-langpop small{direction:ltr}" +
     "html.i18n-rtl .world .box,html.i18n-rtl input,html.i18n-rtl textarea,html.i18n-rtl [contenteditable]{unicode-bidi:plaintext}";
   function css() {
@@ -793,7 +811,9 @@
   window.__i18n = {
     langs: LANGS, get lang() { return lang; }, set: setLang, v: V,
     // re-read the current language's dictionary (the app downloaded a newer pack)
-    reload: function () { if (lang === "en") return Promise.resolve(); return fetchDict(lang).then(function (d) { unwatch(); restore(); unbake(); S = null; apply(d); try { window.dispatchEvent(new CustomEvent("fr-lang", { detail: lang })); } catch (e) {} }); },
+    words: function () { return wordsName(); },
+    setWords: function (n) { try { if (n === null) localStorage.removeItem(WKEY); else localStorage.setItem(WKEY, n || "std"); } catch (e) {} return window.__i18n.reload(); },
+    reload: function () { if (lang === "en") return Promise.resolve(); return Promise.all([fetchDict(lang), wordsLoad()]).then(function (r) { return r[0]; }).then(function (d) { unwatch(); restore(); unbake(); S = null; apply(d); try { window.dispatchEvent(new CustomEvent("fr-lang", { detail: lang })); } catch (e) {} }); },
     t: function (s) { if (typeof s !== "string") return s; var x = trText(s); return x === null ? s : x; },
     src: function (n) { var r = n && texts.get(n); return r && n.data === r.out ? r.src : n ? n.textContent : ""; },
     button: button, select: select, scan: function (root) { walk(root || de); }
