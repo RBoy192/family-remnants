@@ -1,9 +1,26 @@
 {
-  "build": 1073,
+  "build": 1076,
   "url": "https://familyremnants.com/download",
-  "notes": "Holiday Plus sale: $30 off the first year on yearly; Change holiday Plus sale to $5 off for 3 months; Add Christmas, Boxing Day and New Year Plus sale; and 1 more",
-  "at": "2026-12-25T16:21:46Z",
+  "notes": "Shorten the GitHub row on /your-data to just \"Nothing.\"; Footer: show only the 6 most common guides so the three columns are level; Footer headings become links and a new Learn page (/learn); and 9 more",
+  "at": "2026-12-26T11:37:52Z",
   "log": [
+    {
+      "build": 1076,
+      "changes": [
+        "Shorten the GitHub row on /your-data to just \"Nothing.\"",
+        "Footer: show only the 6 most common guides so the three columns are level",
+        "Footer headings become links and a new Learn page (/learn)",
+        "Your data page: list GitHub before Cloudflare in the Always in use table",
+        "Reword Your Data page intro (all 124 languages)",
+        "Move services chart to a new Your Data page",
+        "Translate privacy page services section into all languages",
+        "Add services section to /privacy",
+        "Remove emailed Start over flow; lost recovery code can't be restored",
+        "Self-host fonts, stop loading Google Fonts",
+        "Show Box width again in Settings > Basics",
+        "Generate the app update note from the latest changes"
+      ]
+    },
     {
       "build": 1073,
       "changes": [
