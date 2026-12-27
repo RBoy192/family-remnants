@@ -1,9 +1,15 @@
 {
-  "build": 1076,
+  "build": 1078,
   "url": "https://familyremnants.com/download",
-  "notes": "Shorten the GitHub row on /your-data to just \"Nothing.\"; Footer: show only the 6 most common guides so the three columns are level; Footer headings become links and a new Learn page (/learn); and 9 more",
-  "at": "2026-12-26T11:37:52Z",
+  "notes": "Rebuilt with the latest improvements",
+  "at": "2026-12-27T19:25:27Z",
   "log": [
+    {
+      "build": 1078,
+      "changes": [
+        "Rebuilt with the latest improvements"
+      ]
+    },
     {
       "build": 1076,
       "changes": [
