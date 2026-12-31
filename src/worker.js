@@ -38,6 +38,7 @@ import IQ from "../public/site/interview-q.json";
 import { BUILD, TREE } from "./build-id.js";
 import LATE from "../public/site/late-list.json";
 import { requestRoute } from "./requests.js";
+import { feedbackSend, feedbackAdmin, ADMIN_FEEDBACK_HTML, ADMIN_FEEDBACK_CSS, ADMIN_FEEDBACK_JS } from "./feedback.js";
 import { notifyOwners, notifyPrefs, saveNotify } from "./notify.js";
 import { reminderRoute, unsubRoute, runReminders } from "./reminders.js";
 import { loadSettings, saveSettings } from "./settings-sync.js";
@@ -205,6 +206,10 @@ async function route(request, env, exec) {
   if (lower === "/api/recovery/new" && method === "POST") return newRecovery(request, env, url, user);
   if (lower === "/api/recovery/confirm" && method === "POST") return confirmRecovery(request, env, url, user);
   if (lower === "/admin") return !user ? toLogin(url) : (await isAdmin(env, user)) ? adminPage(env, user) : messagePage(403, "Site owner only", "This page is only for the site's owner.", user);
+  // Send feedback: anyone may send; only the site owner reads the inbox (src/feedback.js)
+  if (lower === "/feedback" && (method === "GET" || method === "HEAD")) return feedbackPage();
+  if (lower === "/api/feedback" && method === "POST") return feedbackSend(request, env, url, { json, readJson, now, newKey, tooMany, failed, sendMail }, BUILD);
+  if (lower === "/api/admin/feedback" || lower.startsWith("/api/admin/feedback/")) return !user ? json({ error: "signed_out" }, 401) : feedbackAdmin(request, env, url, user, path, method, { json, readJson, now, isAdmin });
   if (lower === "/api/admin/reset" && method === "POST") return makeReset(request, env, url, user);
   if (lower === "/api/admin/delete" && method === "POST") return adminDeleteUser(request, env, url, user);
   if (lower === "/api/admin/art" && method === "POST") return makeArt(request, env, url, user);
@@ -1630,7 +1635,7 @@ async function starterPage(request, env, user) {
 }
 
 // The front page is the only page search engines should list.
-const SITE_UPDATED = "2026-12-25"; // sitemap lastmod: bump when the front page's words change
+const SITE_UPDATED = "2026-12-31"; // sitemap lastmod: bump when the front page's words change
 const pageParts = () => ({ icons: ICONS, themeHead: THEME_HEAD, themeBtn: THEME_BTN });
 // signed in: same indexable page, but the sign-up buttons become "Continue to my tree" (the response varies by cookie)
 function continueButtons(html, cont) {
@@ -3078,6 +3083,7 @@ html.thfade,html.thfade *,html.thfade *::before,html.thfade *::after{transition:
 html.uiz main.card,html.uiz .theme{zoom:var(--uiz)}
 *{box-sizing:border-box}body{margin:0;min-height:100vh;display:grid;place-items:center;background:var(--bg);color:var(--ink);font:16px/1.55 Inter,system-ui,sans-serif;padding:24px}
 .card{position:relative;max-width:440px;width:100%;background:var(--card);border:1px solid var(--frame);border-radius:8px;padding:36px 32px;box-shadow:0 0 0 6px var(--paper),0 0 0 7px color-mix(in srgb,var(--frame) 55%,transparent)}
+.ffb{margin:18px 0 0;text-align:center;font-size:13px}.ffb a{color:var(--muted);text-decoration:underline}
 .theme{position:fixed;top:16px;right:16px;width:40px;height:40px;border-radius:10px;border:1px solid var(--line);background:var(--card);color:var(--ink);display:flex;align-items:center;justify-content:center;cursor:pointer}
 .theme:hover{background:var(--hover)}
 .theme svg{width:18px;height:18px}
@@ -3210,7 +3216,7 @@ ${ICONS}
 <script src="/site/i18n.js?v=${BUILD}"></script><script src="/site/langbar.js?v=${BUILD}" defer></script><script src="/site/install.js?v=${BUILD}" defer></script>
 <style>${PAGE_CSS}</style></head><body><button class="theme" id="themeB" type="button" aria-label="Switch light or dark mode" title="Light or dark mode"></button><main class="card${wide ? " wide" : ""}${auth ? " auth" : ""}">
 <a href="/" aria-label="Family Remnants home"><img class="mark" src="/logo.svg" alt=""></a>
-${body}
+${body}${auth ? '<p class="ffb"><a href="/feedback?from=signin">Send feedback</a></p>' : ""}
 </main><script>${THEME_BTN}${PW_EYE}</script>${extraHead}${script ? `<script>${script}</script>` : ""}</body></html>`;
   return new Response(html, { status, headers: privateHeaders("text/html; charset=utf-8") });
 }
@@ -3840,6 +3846,7 @@ async function adminPage(env, user) {
   const body = `
 <div class="top"><a href="/account">← My trees</a><span>Site owner</span></div>
 ${stats}
+${ADMIN_FEEDBACK_HTML}
 <h1>Password reset links</h1>
 <p class="sub">For someone who forgot their password and lost their recovery code. Make a link and send it to them yourself, by text or in person. It works once, for ${RESET_HOURS} hours. Only make one for someone you're sure is the account's owner.</p>
 <label class="filter">Find an account<input type="search" id="q" autocomplete="off" placeholder="Name or email"></label>
@@ -3847,6 +3854,7 @@ ${stats}
 <p class="err" id="err" role="alert"></p>`;
   const script = `${POST_JSON}
 const err=document.getElementById("err");
+${ADMIN_FEEDBACK_JS}
 document.getElementById("q").oninput=e=>{const v=e.target.value.trim().toLowerCase();document.querySelectorAll("li[data-q]").forEach(li=>{li.hidden=!!v&&!li.dataset.q.includes(v);const n=li.nextElementSibling;if(n&&n.classList.contains("rbox"))n.hidden=li.hidden})};
 document.querySelectorAll("[data-del]").forEach(b=>b.onclick=async()=>{const em=b.dataset.email;
 const v=prompt("This permanently deletes "+em+" and any trees only they own. It can't be undone.\\n\\nType their email to confirm:");
@@ -3863,7 +3871,12 @@ box.querySelector(".rnote").textContent="Send this to "+b.dataset.email+" yourse
 c.onclick=()=>{i.select();(navigator.clipboard?navigator.clipboard.writeText(j.url):Promise.reject()).then(()=>{c.textContent="Copied";setTimeout(()=>c.textContent="Copy",1600)},()=>document.execCommand("copy"))};
 i.focus();i.select();b.textContent="Make a new link";b.disabled=false}
 catch(x){err.textContent=x.message;b.disabled=false}});`;
-  return shell("Password reset links", body, script, true);
+  return shell("Password reset links", body, script, true, 200, false, `<style>${ADMIN_FEEDBACK_CSS}</style>`);
+}
+
+function feedbackPage() {
+  const body = `<h1>Send feedback</h1><p class="sub">Help make Family Remnants better.</p><div id="fbMount"></div>`;
+  return shell("Send feedback", body, "", false, 200, false, '<script src="/site/feedback.js?v=' + BUILD + '"></script>');
 }
 
 function messagePage(status, title, text, user) {

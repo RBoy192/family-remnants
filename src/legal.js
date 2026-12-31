@@ -23,6 +23,7 @@ const PAGES = {
 <li><b>Sign-in cookies:</b> so you stay signed in between visits. The cookie is stored in your own browser.</li>
 <li><b>Backups:</b> so your tree can be restored if something goes wrong. They're stored on encrypted servers, and only you, and any co-owners you add, can restore them from your account.</li>
 <li><b>A log of share link opens:</b> when someone opens a view link, edit link or invite to a tree, we note the time, the kind of device (phone, tablet or computer) and the country, so the tree's owner can see whether a link was used. We don't store the visitor's address, name or account in this log. Entries are deleted after 90 days, and the owner can switch the log off, which also clears it, in Share and Collaborate.</li>
+<li><b>Feedback you send:</b> if you use Send feedback, we keep your message, the kind you picked, the name of the page you were on, the site version, and a reply email only if you typed one. We read it to improve the site. It never includes your tree, and you don't need an account to send it.</li>
 <li><b>Some settings:</b> so the site remembers your choices on that device. These are saved in your own browser, not on our servers.</li>
 </ul>
 
