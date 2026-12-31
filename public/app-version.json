@@ -1,9 +1,16 @@
 {
-  "build": 1078,
+  "build": 1082,
   "url": "https://familyremnants.com/download",
-  "notes": "Rebuilt with the latest improvements",
-  "at": "2026-12-27T19:25:27Z",
+  "notes": "Redesign /admin as a wide, tabbed owner dashboard with more insight; Add Send feedback form and owner inbox",
+  "at": "2026-12-31T13:01:42Z",
   "log": [
+    {
+      "build": 1082,
+      "changes": [
+        "Redesign /admin as a wide, tabbed owner dashboard with more insight",
+        "Add Send feedback form and owner inbox"
+      ]
+    },
     {
       "build": 1078,
       "changes": [
