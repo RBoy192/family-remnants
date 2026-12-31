@@ -113,7 +113,10 @@
     return Promise.resolve(go).then(function () {
       try { var c = JSON.parse(localStorage.getItem("family-archive-i18n") || "null"); if (c && c.lang === code) localStorage.removeItem("family-archive-i18n"); } catch (e) {}
       return tx("readwrite", function (s) { return s.delete(code); }).catch(function () {});
-    }).then(function () { delete idx[code]; saveIdx(); delete failed[code]; refresh(); if (cur) note("Switched to English."); });
+    }).then(function () {
+      // a deleted pack also leaves "Your language": un-star it (the pin list is shared with the language picker)
+      try { var pk = "family-archive-lang-pins", a = JSON.parse(localStorage.getItem(pk) || "null"); if (Array.isArray(a)) localStorage.setItem(pk, JSON.stringify(a.filter(function (x) { return x !== code; }))); } catch (e) {}
+      delete idx[code]; saveIdx(); delete failed[code]; refresh(); if (cur) note("Switched to English."); });
   }
 
   // a short message at the bottom of the screen
