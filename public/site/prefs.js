@@ -291,7 +291,7 @@
   function chk(id, title, small, on) {
     return '<label class="stp" style="cursor:pointer"><div>' + esc(T(title)) + (small ? "<small>" + esc(T(small)) + "</small>" : "") + '</div><input type="checkbox" id="' + id + '" class="stc"' + (on ? " checked" : "") + "></label>";
   }
-  var NORESET = ["df", "nm", "cdel", "sv", "nw", "lv", "snd", "lite", "bk", "hp"]; /* sections that hold one segmented choice need no Reset */
+  var NORESET = ["df", "nm", "cdel", "sv", "nw", "lv", "snd", "lite", "bk", "hp", "fb"]; /* sections that hold one segmented choice need no Reset */
   function sec(k, title, note, body) {
     return '<section data-pfs="' + k + '"><div class="sth' + (NORESET.indexOf(k) < 0 ? " sthr" : "") + '">' + esc(T(title)) + (NORESET.indexOf(k) < 0 ? '<button type="button" class="rsb" data-pr="' + k + '" aria-label="' + esc(T("Reset to default")) + '">' + esc(T("Reset")) + "</button>" : "") + "</div>" + (note ? '<p class="pfn" style="margin:0 0 8px">' + esc(T(note)) + "</p>" : "") + body + "</section>";
   }
@@ -486,6 +486,11 @@
         '<div class="acts" style="margin:8px 0 0"><button class="btn" type="button" data-small="1">' + esc(T("Unpin everything")) + "</button></div>" +
         '<p class="pfn">' + esc(T("Settings stays in the account menu (or press Esc), and the search box stays.")) + "</p>");
     },
+    fb: function () {
+      if (window.__SITE && window.__SITE.offline) return "";
+      return sec("fb", "Send feedback", "Tell us what to improve, what is broken or what you like. Nothing from your tree is sent.",
+        '<div class="acts" style="margin:8px 0 0"><button class="btn" type="button" data-fr-feedback="1">' + esc(T("Send feedback")) + "</button></div>");
+    },
     lite: function () {
       return sec("lite", "Faster, simpler look", "",
         chk("pfLite", "Faster, simpler look", (liteAuto() ? "For older phones and slow computers. Turns off shadows, fades and photos on cards, and holds back the extra tools until you open a menu, so the tree draws and moves faster. It was turned on for you because this device looks slow." : "For older phones and slow computers. Turns off shadows, fades and photos on cards, and holds back the extra tools until you open a menu, so the tree draws and moves faster."), liteOn()));
@@ -509,7 +514,7 @@
         }).join("") + "</div>");
     }
   };
-  var WHERE = { gen: ["sv", "cdel", "nw", "lv", "snd", "nf", "bk", "hp", "sm"], tree: ["df", "nm"], look: ["lite"] };
+  var WHERE = { gen: ["sv", "cdel", "nw", "lv", "snd", "nf", "bk", "hp", "sm", "fb"], tree: ["df", "nm"], look: ["lite"] };
 
   function build() {
     Object.keys(WHERE).forEach(function (tab) {

@@ -33,6 +33,7 @@ Disallow: /admin
 Disallow: /account
 Disallow: /recovery
 Disallow: /start
+Disallow: /feedback
 
 Sitemap: ${ORIGIN}/sitemap.xml
 `;
@@ -239,7 +240,7 @@ ${icons}
 export function footHtml(themeBtn) {
   return `<footer>
 <div class="fcols">
-<div><b><a href="/">Family Remnants</a></b><a href="/start">Open a blank tree</a><a href="/signup">Create free account</a><a href="/login">Log in</a></div>
+<div><b><a href="/">Family Remnants</a></b><a href="/start">Open a blank tree</a><a href="/signup">Create free account</a><a href="/login">Log in</a><a href="/feedback?from=home">Send feedback</a></div>
 <div><b><a href="/learn">Learn</a></b><a href="/how-it-works">How it works</a><a href="/download">Download the app</a><a href="/privacy">Privacy policy</a><a href="/your-data">Your Data</a><a href="/terms">Terms of use</a></div>
 <div><b><a href="/guides">Guides</a></b>${GUIDE_LINKS.slice(0, FOOTER_GUIDES).map(([slug, label]) => `<a href="/guides/${slug}">${esc(label)}</a>`).join("")}</div>
 </div>
