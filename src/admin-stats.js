@@ -118,7 +118,7 @@ const SRC = { direct: "Typed or bookmarked", search: "Search engine", social: "S
 const DEV = { phone: "Phone", tablet: "Tablet", computer: "Computer", bot: "Bots and previews" };
 const PATHN = { "/": "Front page", "/start": "Starter tree (/start)", "/signup": "Sign-up page", "/login": "Log-in page", "/download": "Download page", "/privacy": "Privacy policy", "/terms": "Terms", "/your-data": "Your Data page", "/learn": "Learn page", "/how-it-works": "How it works", "/guides": "Guides index" };
 
-export async function adminStats(env, ensureSchema) {
+export async function adminStats(env, ensureSchema, build = "") {
   if (ensureSchema) await ensureSchema(env);
   await schema(env);
   const DAYS = 30, today = new Date();
@@ -265,25 +265,128 @@ export async function adminStats(env, ensureSchema) {
 .hn{font-variant-numeric:tabular-nums;text-align:right;white-space:nowrap}.hn small,.empty2{color:var(--muted);font-size:.78rem}
 .hints{margin:0;padding:0;list-style:none;display:flex;flex-direction:column;gap:8px}.hints li{border-left:3px solid var(--gold);background:var(--paper);padding:8px 12px;border-radius:0 8px 8px 0;font-size:.9rem}
 .h3{font:600 .9rem Inter,system-ui,sans-serif;margin:0 0 8px;color:var(--muted)}.sm{font-size:.8rem;color:var(--muted);margin:6px 0 0}
-</style>`;
-  return `${css}
-<h1>Site numbers</h1>
-<div class="stats">${tile(nUsers, "Accounts", s7 + " new this week · " + s30 + " in 30 days")}${tile(act7, "Active this week", act1 + " today · " + act30 + " in 30 days")}${tile(subs.c || 0, "Plus subscribers", (shared.c || 0) + " people they share Plus with")}${tile(treeCount, "Trees", fmt(totalPeople) + " people in all · median " + median)}${tile(v7, "Visits, last 7 days", vToday + " today · " + fmt(v30) + " in 30 days")}${tile(pct(s30, v30) + "%", "Visit to account", s30 + " accounts from " + fmt(v30) + " visits, 30 days")}</div>
-${sec("What the numbers suggest", `<ul class="hints">${hints.map((h) => `<li>${esc(h)}</li>`).join("")}</ul>`)}
-${sec("Trends", rangeTabs + ranges.map((r, i) => `<div class="rg" data-rg="${r.id}"${i === 2 ? "" : " hidden"}><div class="grid2">${lineChart("Visits", r.v, "visits", r.vNote, r.rl)}${lineChart("New accounts", r.s, "accounts", "", r.rl)}${lineChart("New trees", r.t, "trees", "", r.rl)}</div></div>`).join("") + `<script>${LOCAL_HOURS}</script>`, "Visits count the front page and /start. A gap in the line means counting hadn't started yet. The 24-hour chart shows hours in your own time zone.")}
-${sec("Where visits come from", `<div class="grid2"><div><h3 class="h3">Device</h3>${hbars(dev.map((r) => ({ label: DEV[r.val] || r.val, n: r.n })), { base: devTot })}</div><div><h3 class="h3">How they arrived</h3>${hbars(src.map((r) => ({ label: SRC[r.val] || r.val, n: r.n })), { base: srcTot })}</div><div><h3 class="h3">Browser language</h3>${hbars(langTop, { base: langTot })}</div></div>`, "Last 30 days, front page and /start. Bots and link previews are left out of the language and arrival numbers.")}
+</style>`;  // ---- extra data for the tabbed page -----------------------------------------------------------------
+  const nowIso = new Date().toISOString();
+  const FREE_CAP = 20 * 1048576, PLUS_CAP = 10 * 1073741824, FREE_PEOPLE = 250;
+  const accSql = `SELECT u.id, u.email, u.name, u.created_at, u.recovery_ok, u.totp_on,
+    COALESCE(u.last_login, (SELECT MAX(s.created_at) FROM sessions s WHERE s.user_id = u.id)) ll,
+    (SELECT COUNT(*) FROM trees t WHERE t.owner_id = u.id AND t.deleted_at IS NULL) nt,
+    (SELECT COALESCE(SUM(json_array_length(json_extract(t.data,'$.people'))),0) FROM trees t WHERE t.owner_id = u.id AND t.deleted_at IS NULL) np,
+    (SELECT COALESCE(SUM(f.size),0) FROM files f WHERE f.tree_id IN (SELECT t.id FROM trees t WHERE t.owner_id = u.id)) fb,
+    (SELECT b.status FROM billing b WHERE b.user_id = u.id) bs,
+    (SELECT b.interval FROM billing b WHERE b.user_id = u.id) bi,
+    (SELECT COUNT(*) FROM plan_members pm WHERE pm.email = u.email) pm
+    FROM users u ORDER BY u.created_at DESC LIMIT 5000`;
+  const accSimple = `SELECT u.id, u.email, u.name, u.created_at, u.recovery_ok, u.totp_on,
+    COALESCE(u.last_login, (SELECT MAX(s.created_at) FROM sessions s WHERE s.user_id = u.id)) ll,
+    (SELECT COUNT(*) FROM trees t WHERE t.owner_id = u.id AND t.deleted_at IS NULL) nt
+    FROM users u ORDER BY u.created_at DESC LIMIT 5000`;
+  const counted = ["users", "trees", "versions", "files", "backups", "comments", "feedback", "link_opens", "sessions"];
+  const [accRaw, fbKinds, billAll, resetsOpen, passkeyRow, lastBackup, ...tcounts] = await Promise.all([
+    all(accSql).then((r) => (r.length ? r : all(accSimple))),
+    all("SELECT kind, COUNT(*) c, SUM(CASE WHEN read_at IS NULL THEN 1 ELSE 0 END) u FROM feedback GROUP BY kind"),
+    all("SELECT status, interval, amount, period_end, cancel_at_end FROM billing"),
+    one("SELECT COUNT(*) c FROM resets WHERE used_at IS NULL AND expires_at > ?", nowIso),
+    one("SELECT COUNT(DISTINCT user_id) c FROM passkeys"),
+    one("SELECT MAX(created_at) m FROM backups"),
+    ...counted.map((t) => one(`SELECT COUNT(*) c FROM ${t}`)),
+  ]);
+  const accounts = accRaw.map((u) => {
+    const own = u.bs && ["active", "trialing", "past_due"].includes(u.bs);
+    const plan = own ? "plus" : Number(u.pm) > 0 ? "seat" : "free";
+    return { id: u.id, name: u.name || "", email: u.email, joined: String(u.created_at || "").slice(0, 10), last: u.ll || "", trees: Number(u.nt) || 0, people: Number(u.np) || 0, bytes: Number(u.fb) || 0, plan, interval: own ? u.bi || "" : "", rec: u.recovery_ok ? 1 : 0, tfa: u.totp_on ? 1 : 0 };
+  });
+  const fbTotal = fbKinds.reduce((a, r) => a + (Number(r.c) || 0), 0), fbUnread = fbKinds.reduce((a, r) => a + (Number(r.u) || 0), 0);
+
+  // Plus numbers
+  const live2 = billAll.filter((r) => ["active", "trialing", "past_due"].includes(r.status));
+  const perMonth = (r) => (Number(r.amount) || (r.interval === "year" ? 19900 : 1900)) / (r.interval === "year" ? 12 : 1) / 100;
+  const mrr = live2.reduce((a, r) => a + perMonth(r), 0);
+  const cancelling = live2.filter((r) => r.cancel_at_end).length;
+  const renew30 = live2.filter((r) => !r.cancel_at_end && r.period_end && r.period_end <= iso(-30) && r.period_end >= nowIso);
+  const monthly = live2.filter((r) => r.interval !== "year").length, yearly = live2.filter((r) => r.interval === "year").length;
+  const plusN = accounts.filter((a) => a.plan === "plus").length, seatN = accounts.filter((a) => a.plan === "seat").length, freeN = accounts.filter((a) => a.plan === "free").length;
+  const capOf = (a) => (a.plan === "free" ? FREE_CAP : PLUS_CAP);
+  const nearLimit = accounts.filter((a) => a.plan === "free" && a.people >= 200 && a.people < FREE_PEOPLE).length;
+  const overLimit = accounts.filter((a) => a.plan === "free" && a.people >= FREE_PEOPLE).length;
+  const storeNear = accounts.filter((a) => a.bytes >= 0.8 * capOf(a)).length;
+  const money = (n) => "$" + Math.round(n).toLocaleString("en-US");
+
+  // storage
+  const totalBytes = accounts.reduce((a, x) => a + x.bytes, 0) || Number(fileRow.b) || 0;
+  const mb = (n) => (n >= 1073741824 ? (n / 1073741824).toFixed(1) + " GB" : (n / 1048576).toFixed(n >= 10485760 ? 0 : 1) + " MB");
+  const useBuckets = [
+    { label: "No files", f: (a) => a.bytes === 0 },
+    { label: "Under a quarter of the allowance", f: (a) => a.bytes > 0 && a.bytes < 0.25 * capOf(a) },
+    { label: "A quarter to half", f: (a) => a.bytes >= 0.25 * capOf(a) && a.bytes < 0.5 * capOf(a) },
+    { label: "Half to 80%", f: (a) => a.bytes >= 0.5 * capOf(a) && a.bytes < 0.8 * capOf(a) },
+    { label: "80% or more", f: (a) => a.bytes >= 0.8 * capOf(a) },
+  ].map((b) => ({ label: b.label, n: accounts.filter(b.f).length }));
+  const topStore = [...accounts].filter((a) => a.bytes > 0).sort((a, b) => b.bytes - a.bytes).slice(0, 8);
+
+  // account growth: running total for 90 days and sign-ups per week for 12 weeks
+  const created = users.map((u) => String(u.created_at || "").slice(0, 10)).filter(Boolean);
+  const cumPts = Array.from({ length: 90 }, (_, i) => { const d = dayStr(89 - i); return { k: d, t: shortDay(d), v: created.filter((c) => c <= d).length }; });
+  const weekPts = Array.from({ length: 12 }, (_, i) => { const a = dayStr((11 - i) * 7 + 6), b = dayStr((11 - i) * 7); return { k: a, t: "Week of " + shortDay(a), v: created.filter((c) => c >= a && c <= b).length }; });
+  const wow = weekPts[10].v ? Math.round(((weekPts[11].v - weekPts[10].v) / weekPts[10].v) * 100) : null;
+
+  if (plusN === 0 && nUsers >= 5) hints.unshift("Nobody is on Plus yet. " + (nearLimit + overLimit ? nearLimit + overLimit + " free account(s) are at or near the 250-person limit, the likeliest first buyers." : "Free accounts are still far from the 250-person limit, so the pressure to upgrade is low."));
+  else if (nearLimit + overLimit) hints.unshift(`${nearLimit + overLimit} free account${nearLimit + overLimit === 1 ? " is" : "s are"} at or near the 250-person limit (${overLimit} over). They're the likeliest to upgrade.`);
+  if (storeNear) hints.push(`${storeNear} account${storeNear === 1 ? " is" : "s are"} using 80% or more of their file space.`);
+  if (cancelling) hints.push(`${cancelling} Plus subscription${cancelling === 1 ? " ends" : "s end"} at the next renewal. Worth a thank-you or a question about why.`);
+  if (fbUnread) hints.push(`${fbUnread} feedback message${fbUnread === 1 ? " is" : "s are"} unread (Feedback tab).`);
+
+  const rangeBlock = ranges.map((r, i) => `<div class="rg" data-rg="${r.id}"${i === 2 ? "" : " hidden"}><div class="grid2">${lineChart("Visits", r.v, "visits", r.vNote, r.rl)}${lineChart("New accounts", r.s, "accounts", "", r.rl)}${lineChart("New trees", r.t, "trees", "", r.rl)}</div></div>`).join("");
+  const hintsHtml = `<ul class="hints">${hints.map((h) => `<li>${esc(h)}</li>`).join("")}</ul>`;
+  const ver = esc(String(build || "").slice(0, 20));
+
+  const panels = {};
+  panels.overview = `<div class="stats">${tile(nUsers, "Accounts", s7 + " new this week · " + s30 + " in 30 days" + (wow == null ? "" : " · " + (wow >= 0 ? "+" : "") + wow + "% vs last week"))}${tile(act7, "Active this week", act1 + " today · " + act30 + " in 30 days")}${tile(plusN + seatN, "On Plus", pct(plusN + seatN, nUsers) + "% of accounts · " + plusN + " paying, " + seatN + " sharing")}${tile(money(mrr), "Estimated monthly revenue", "about " + money(mrr * 12) + " a year")}${tile(treeCount, "Trees", fmt(totalPeople) + " people in all · median " + median)}${tile(mb(totalBytes), "File storage used", fmt(fileRow.c || 0) + " files")}${tile(v7, "Visits, last 7 days", vToday + " today · " + fmt(v30) + " in 30 days")}${tile(pct(s30, v30) + "%", "Visit to account", s30 + " accounts from " + fmt(v30) + " visits, 30 days")}${tile(fbUnread, "Unread feedback", fbTotal + " messages in all")}</div>
+${sec("What the numbers suggest", hintsHtml)}
+${sec("Trends", rangeTabs + rangeBlock + `<script>${LOCAL_HOURS}</script>`, "Visits count the front page and /start. A gap in the line means counting hadn't started yet. The 24-hour chart shows hours in your own time zone.")}
+<div class="grid2">${sec("Total accounts, last 90 days", lineChart("Accounts", cumPts, "accounts", "", ""), "")}${sec("New accounts per week, last 12 weeks", lineChart("Sign-ups", weekPts, "accounts", "", ""), "")}</div>
+<div class="grid2">
+${sec("When accounts last logged in", hbars([{ label: "Today", n: act1 }, { label: "In the last week", n: act7 - act1 }, { label: "In the last month", n: act30 - act7 }, { label: "A month ago or more", n: nUsers - act30 }], { base: nUsers }), "")}
+${sec("Free or Plus", hbars([{ label: "Free", n: freeN }, { label: "Plus, paying", n: plusN }, { label: "Plus, shared seat", n: seatN }], { base: nUsers }), "")}
+</div>`;
+
+  panels.traffic = `${sec("Where visits come from", `<div class="grid2"><div><h3 class="h3">Device</h3>${hbars(dev.map((r) => ({ label: DEV[r.val] || r.val, n: r.n })), { base: devTot })}</div><div><h3 class="h3">How they arrived</h3>${hbars(src.map((r) => ({ label: SRC[r.val] || r.val, n: r.n })), { base: srcTot })}</div><div><h3 class="h3">Browser language</h3>${hbars(langTop, { base: langTot })}</div></div>`, "Last 30 days, front page and /start. Bots and link previews are left out of the language and arrival numbers.")}
 ${sec("Pages people open", hbars(pageBars) + (ev("share-link-opened") || ev("invite-opened") ? `<p class="sm">Also in 30 days: ${fmt(ev("share-link-opened"))} share link${ev("share-link-opened") === 1 ? "" : "s"} opened and ${fmt(ev("invite-opened"))} invite${ev("invite-opened") === 1 ? "" : "s"} opened.</p>` : ""), "Page loads in the last 30 days.")}
-${sec("From visit to account", hbars(funnelWeb, { base: funnelWeb[0].n }), "Last 30 days. Each step counts page loads or accounts, not the same people, so read it as a rough guide.")}
-${sec("What accounts do after joining", hbars(funnelAcc, { base: funnelAcc[0].n }), "All accounts. Each step counts how many reached it.")}
+${sec("From visit to account", hbars(funnelWeb, { base: funnelWeb[0].n }), "Last 30 days. Each step counts page loads or accounts, not the same people, so read it as a rough guide.")}`;
+
+  panels.trees = `<div class="stats">${tile(treeCount, "Trees", "median " + median + " people")}${tile(totalPeople, "People in all trees", "")}${tile(withTree ? (trees / withTree).toFixed(1) : "0", "Trees per account with a tree", noTree + " accounts have none")}${tile(deadRow.c || 0, "Trees in the bin", "waiting for the delete window")}${tile(comments.c || 0, "Comments on people", "")}${tile(reqN("open"), "Suggested changes waiting", "")}</div>
 <div class="grid2">
-${sec("When accounts last logged in", hbars([{ label: "Today", n: act1 }, { label: "In the last week", n: act7 - act1 }, { label: "In the last month", n: act30 - act7 }, { label: "A month ago or more", n: nUsers - act30 }]), "")}
 ${sec("How big the trees are", hbars(sizeBars, { base: treeCount }), noTree ? noTree + " accounts have no tree yet." : "")}
+${sec("What accounts do after joining", hbars(funnelAcc, { base: funnelAcc[0].n }), "All accounts. Each step counts how many reached it.")}
 </div>
-${sec("Sharing and working together", hbars([{ label: "View links on", n: linkMode("view") }, { label: "Edit links on", n: linkMode("edit") }, { label: "Ask-a-relative links on", n: linkMode("ask") }, { label: "Invited, viewing", n: Number(roleN("view").c) || 0 }, { label: "Invited, own details", n: Number(roleN("own").c) || 0 }, { label: "Invited, editing", n: Number(roleN("edit").c) || 0 }, { label: "Comments on people", n: comments.c || 0 }, { label: "Suggested changes waiting", n: reqN("open") }]), memTotal ? `${memJoined} of ${memTotal} invited relatives have joined.` : "")}
+${sec("Sharing and working together", hbars([{ label: "View links on", n: linkMode("view") }, { label: "Edit links on", n: linkMode("edit") }, { label: "Ask-a-relative links on", n: linkMode("ask") }, { label: "Invited, viewing", n: Number(roleN("view").c) || 0 }, { label: "Invited, own details", n: Number(roleN("own").c) || 0 }, { label: "Invited, editing", n: Number(roleN("edit").c) || 0 }]), memTotal ? `${memJoined} of ${memTotal} invited relatives have joined.` : "")}`;
+
+  panels.plans = `<div class="stats">${tile(plusN, "Paying Plus accounts", monthly + " monthly · " + yearly + " yearly")}${tile(seatN, "Shared Plus seats", "people using someone else's plan")}${tile(freeN, "Free accounts", pct(freeN, nUsers) + "% of all")}${tile(money(mrr), "Estimated monthly revenue", "yearly plans counted as a twelfth")}${tile(money(mrr * 12), "Estimated yearly revenue", "if nothing changes")}${tile(cancelling, "Ending at renewal", "subscriptions set to stop")}${tile(renew30.length, "Renewing in 30 days", "")}${tile(pct(plusN, nUsers) + "%", "Paid conversion", plusN + " of " + nUsers + " accounts")}</div>
 <div class="grid2">
-${sec("Safety and keeping things", hbars([{ label: "Recovery code saved", n: recov }, { label: "2 Factor Authentication on", n: totpRow.c || 0 }, { label: "Trees with a passphrase", n: passRow.c || 0 }].map((r) => r), { base: nUsers }), "Out of all accounts, except passphrases, which count trees.")}
-${sec("Files and backups", hbars([{ label: "Attached files", n: fileRow.c || 0, note: ((fileRow.b || 0) / 1048576).toFixed(1) + " MB" }, { label: "Backups kept", n: backupRow.c || 0, note: (backupRow.w || 0) + " this week" }, ...cloudRows.map((r) => ({ label: "Linked to " + r.provider, n: r.c })), { label: "Trees in the bin", n: deadRow.c || 0 }]), "")}
+${sec("Free or Plus", hbars([{ label: "Free", n: freeN }, { label: "Plus, paying", n: plusN }, { label: "Plus, shared seat", n: seatN }], { base: nUsers }), "")}
+${sec("Subscription status", billBars.length ? hbars(billBars) : `<p class="empty2">No subscriptions yet.</p>`, "From the billing table, which Stripe keeps up to date.")}
 </div>
-${billBars.length ? sec("Plus", hbars(billBars)) : ""}
-<p class="sub" style="margin-top:24px">Visits count page loads. Besides one number per page per day, we keep one number per day for the device type (phone, tablet, computer, bot), the browser's main language and whether a visit came from search, a social site or neither. Nothing about who visited is kept, and no outside analytics service is used${vAll.since ? ". Counting of visits began " + vAll.since : ""}. Each account's last login is in the list below.</p>`;
+${sec("Who might upgrade next", hbars([{ label: "Free, 200 to 249 people", n: nearLimit }, { label: "Free, over the 250-person limit", n: overLimit }, { label: "Free, using 80% of file space", n: accounts.filter((a) => a.plan === "free" && a.bytes >= 0.8 * FREE_CAP).length }]), "Free accounts close to a limit. Filter the Accounts tab by Free to see them.")}
+<p class="sm">Revenue figures are estimates from the stored subscription amounts. Stripe is the source of truth, and discounts, tax and failed payments are not reflected.</p>`;
+
+  panels.storage = `<div class="stats">${tile(mb(totalBytes), "Files stored", fmt(fileRow.c || 0) + " files")}${tile(mb(accounts.length ? totalBytes / accounts.length : 0), "Average per account", "")}${tile(storeNear, "Accounts near their limit", "80% or more used")}${tile(backupRow.c || 0, "Backups kept", (backupRow.w || 0) + " made this week")}${tile(lastBackup.m ? agoShort(lastBackup.m) : "none", "Latest backup", lastBackup.m ? String(lastBackup.m).slice(0, 16).replace("T", " ") + " UTC" : "")}${tile(deadRow.c || 0, "Trees in the bin", "")}</div>
+<div class="grid2">
+${sec("How much of their allowance accounts use", hbars(useBuckets, { base: nUsers }), "Free accounts have 20 MB, Plus has 10 GB.")}
+${sec("Biggest users of file space", topStore.length ? `<ul class="hb">${topStore.map((a) => `<li><span class="hl" title="${esc(a.email)}">${esc(a.name || a.email)}</span><span class="hr"><i style="width:${Math.max(2, Math.round((a.bytes / topStore[0].bytes) * 100))}%"></i></span><span class="hn">${esc(mb(a.bytes))} <small>${Math.round((a.bytes / capOf(a)) * 100)}%</small></span></li>`).join("")}</ul>` : `<p class="empty2">Nothing yet.</p>`, "")}
+</div>
+${sec("Linked cloud drives", cloudRows.length ? hbars(cloudRows.map((r) => ({ label: r.provider, n: r.c }))) : `<p class="empty2">None linked.</p>`, "")}
+${sec("Database rows", hbars(counted.map((t, i) => ({ label: t.replace("_", " "), n: Number(tcounts[i].c) || 0 }))), "A quick sense of how big each table has grown.")}`;
+
+  panels.security = `<div class="stats">${tile(pct(recov, nUsers) + "%", "Saved a recovery code", recov + " of " + nUsers)}${tile(pct(totpRow.c || 0, nUsers) + "%", "2 Factor Authentication", (totpRow.c || 0) + " accounts")}${tile(passkeyRow.c || 0, "Accounts with a passkey", "")}${tile(passRow.c || 0, "Trees with a passphrase", "")}${tile(resetsOpen.c || 0, "Reset links waiting", "made but not used yet")}${tile(fbTotal, "Feedback inbox", fbTotal + " of 10,000 kept")}</div>
+${sec("Safety", hbars([{ label: "Recovery code saved", n: recov }, { label: "2 Factor Authentication on", n: totpRow.c || 0 }, { label: "Passkey added", n: passkeyRow.c || 0 }], { base: nUsers }), "Out of all accounts.")}
+${sec("This site", `<ul class="hb kv"><li><span class="hl">Site version</span><span></span><span class="hn">${ver || "unknown"}</span></li><li><span class="hl">Counting visits since</span><span></span><span class="hn">${esc(vAll.since || "not yet")}</span></li><li><span class="hl">Hourly counting since</span><span></span><span class="hn">${esc(hrAll.since ? hrAll.since.replace("T", " ") + ":00 UTC" : "not yet")}</span></li></ul>`, "")}`;
+
+  const seriesOut = { days: vSeries.map((x, i) => ({ day: x.d, visits: x.v, accounts: sSeries[i].v, trees: tSeries[i].v })) };
+  const note = `<p class="sm" style="margin-top:24px">Visits count page loads. Besides one number per page per day, we keep one number per day for the device type (phone, tablet, computer, bot), the browser's main language and whether a visit came from search, a social site or neither. Nothing about who visited is kept, and no outside analytics service is used${vAll.since ? ". Counting of visits began " + vAll.since : ""}.</p>`;
+  return { css, panels, accounts, series: seriesOut, fbUnread, fbTotal, note };
+}
+
+function agoShort(iso0) {
+  const d = Math.floor((Date.now() - Date.parse(iso0)) / 864e5);
+  return d < 1 ? "today" : d === 1 ? "yesterday" : d + " days ago";
 }

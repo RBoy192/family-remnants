@@ -38,7 +38,8 @@ import IQ from "../public/site/interview-q.json";
 import { BUILD, TREE } from "./build-id.js";
 import LATE from "../public/site/late-list.json";
 import { requestRoute } from "./requests.js";
-import { feedbackSend, feedbackAdmin, ADMIN_FEEDBACK_HTML, ADMIN_FEEDBACK_CSS, ADMIN_FEEDBACK_JS } from "./feedback.js";
+import { feedbackSend, feedbackAdmin } from "./feedback.js";
+import { adminPageHtml, ADMIN_CSS, ADMIN_SCRIPT } from "./admin-ui.js";
 import { notifyOwners, notifyPrefs, saveNotify } from "./notify.js";
 import { reminderRoute, unsubRoute, runReminders } from "./reminders.js";
 import { loadSettings, saveSettings } from "./settings-sync.js";
@@ -3205,7 +3206,7 @@ b.addEventListener("mousedown",function(e){e.preventDefault()});
 b.onclick=function(e){e.preventDefault();var on=i.type==="password",s=i.selectionStart,t=i.selectionEnd;show(on);i.focus();try{i.setSelectionRange(s,t)}catch(x){}};
 i.form&&i.form.addEventListener("submit",function(){if(i.type==="text")show(false)},true);show(false)})})();`;
 
-function shell(title, body, script = "", wide = false, status = 200, auth = false, extraHead = "") {
+function shell(title, body, script = "", wide = false, status = 200, auth = false, extraHead = "", cls = "") {
   const html = `<!DOCTYPE html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="robots" content="noindex"><title>${escHtml(title)} · Family Remnants</title>
@@ -3214,7 +3215,7 @@ ${ICONS}
 <link rel="stylesheet" href="/fonts/fonts.css">
 <script>${THEME_HEAD}</script>
 <script src="/site/i18n.js?v=${BUILD}"></script><script src="/site/langbar.js?v=${BUILD}" defer></script><script src="/site/install.js?v=${BUILD}" defer></script>
-<style>${PAGE_CSS}</style></head><body><button class="theme" id="themeB" type="button" aria-label="Switch light or dark mode" title="Light or dark mode"></button><main class="card${wide ? " wide" : ""}${auth ? " auth" : ""}">
+<style>${PAGE_CSS}</style></head><body><button class="theme" id="themeB" type="button" aria-label="Switch light or dark mode" title="Light or dark mode"></button><main class="card${wide ? " wide" : ""}${auth ? " auth" : ""}${cls ? " " + cls : ""}">
 <a href="/" aria-label="Family Remnants home"><img class="mark" src="/logo.svg" alt=""></a>
 ${body}${auth ? '<p class="ffb"><a href="/feedback?from=signin">Send feedback</a></p>' : ""}
 </main><script>${THEME_BTN}${PW_EYE}</script>${extraHead}${script ? `<script>${script}</script>` : ""}</body></html>`;
@@ -3830,48 +3831,10 @@ catch(x){err.textContent=x.message;b.disabled=false}});`;
   return shell("Set a new password", body, script, false, 200, true);
 }
 
-function agoText(iso) {
-  const d = Math.floor((Date.now() - Date.parse(iso)) / 864e5);
-  const n = (k, w) => k + " " + w + (k === 1 ? "" : "s") + " ago";
-  if (!(d >= 1)) return "today";
-  if (d < 31) return n(d, "day");
-  if (d < 365) return n(Math.floor(d / 30), "month");
-  return n(Math.floor(d / 365), "year");
-}
-
 async function adminPage(env, user) {
-  const stats = await adminStats(env, db);
-  const { results } = await env.DB.prepare("SELECT id, email, name, created_at, recovery, recovery_ok, COALESCE(last_login, (SELECT MAX(s.created_at) FROM sessions s WHERE s.user_id = users.id)) AS ll FROM users ORDER BY created_at DESC").all();
-  const items = results.map((u) => `<li data-q="${escHtml((u.name || "") + " " + u.email).toLowerCase()}"><div><b>${escHtml(u.name || u.email)}</b><small>${escHtml(u.email)} · joined ${escHtml(u.created_at.slice(0, 10))} · ${u.ll ? `<span title="${escHtml(u.ll.slice(0, 16).replace("T", " "))} UTC">last logged in ${escHtml(agoText(u.ll))}</span>` : "last login not recorded yet"} · ${u.recovery && u.recovery_ok ? "recovery code saved" : "no recovery code saved yet"}</small></div><span class="acts"><button class="btn" type="button" data-reset="${escHtml(u.id)}" data-email="${escHtml(u.email)}">Make reset link</button>${u.id === user.id ? "" : `<button class="btn ghost danger" type="button" data-del="${escHtml(u.id)}" data-email="${escHtml(u.email)}">Delete account</button>`}</span></li>`).join("");
-  const body = `
-<div class="top"><a href="/account">← My trees</a><span>Site owner</span></div>
-${stats}
-${ADMIN_FEEDBACK_HTML}
-<h1>Password reset links</h1>
-<p class="sub">For someone who forgot their password and lost their recovery code. Make a link and send it to them yourself, by text or in person. It works once, for ${RESET_HOURS} hours. Only make one for someone you're sure is the account's owner.</p>
-<label class="filter">Find an account<input type="search" id="q" autocomplete="off" placeholder="Name or email"></label>
-<ul class="trees">${items}</ul>
-<p class="err" id="err" role="alert"></p>`;
-  const script = `${POST_JSON}
-const err=document.getElementById("err");
-${ADMIN_FEEDBACK_JS}
-document.getElementById("q").oninput=e=>{const v=e.target.value.trim().toLowerCase();document.querySelectorAll("li[data-q]").forEach(li=>{li.hidden=!!v&&!li.dataset.q.includes(v);const n=li.nextElementSibling;if(n&&n.classList.contains("rbox"))n.hidden=li.hidden})};
-document.querySelectorAll("[data-del]").forEach(b=>b.onclick=async()=>{const em=b.dataset.email;
-const v=prompt("This permanently deletes "+em+" and any trees only they own. It can't be undone.\\n\\nType their email to confirm:");
-if(v===null)return;b.disabled=true;err.textContent="";
-try{await post("/api/admin/delete",{user:b.dataset.del,confirm:v});b.closest("li").remove()}
-catch(x){err.textContent=x.message;b.disabled=false}});
-document.querySelectorAll("[data-reset]").forEach(b=>b.onclick=async()=>{b.disabled=true;err.textContent="";
-try{const j=await post("/api/admin/reset",{user:b.dataset.reset});const li=b.closest("li");let box=li.nextElementSibling;
-if(!box||!box.classList.contains("rbox")){box=document.createElement("li");box.className="rbox";box.style.display="block";li.after(box)}
-const until=new Date(j.expires).toLocaleString(undefined,{weekday:"short",hour:"numeric",minute:"2-digit"});
-box.innerHTML='<div class="rlink"><input type="text" readonly aria-label="Reset link"><button class="btn pri" type="button">Copy</button></div><p class="rnote"></p>';
-const i=box.querySelector("input"),c=box.querySelector("button");i.value=j.url;
-box.querySelector(".rnote").textContent="Send this to "+b.dataset.email+" yourself. It works once, until "+until+". Making another link switches this one off.";
-c.onclick=()=>{i.select();(navigator.clipboard?navigator.clipboard.writeText(j.url):Promise.reject()).then(()=>{c.textContent="Copied";setTimeout(()=>c.textContent="Copy",1600)},()=>document.execCommand("copy"))};
-i.focus();i.select();b.textContent="Make a new link";b.disabled=false}
-catch(x){err.textContent=x.message;b.disabled=false}});`;
-  return shell("Password reset links", body, script, true, 200, false, `<style>${ADMIN_FEEDBACK_CSS}</style>`);
+  const stats = await adminStats(env, db, BUILD);
+  const body = adminPageHtml(stats, user, RESET_HOURS);
+  return shell("Site owner", body, ADMIN_SCRIPT(POST_JSON), true, 200, false, `<style>${ADMIN_CSS}</style>`, "adm");
 }
 
 function feedbackPage() {
