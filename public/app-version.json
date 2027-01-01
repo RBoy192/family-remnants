@@ -1,9 +1,16 @@
 {
-  "build": 1082,
+  "build": 1084,
   "url": "https://familyremnants.com/download",
-  "notes": "Redesign /admin as a wide, tabbed owner dashboard with more insight; Add Send feedback form and owner inbox",
-  "at": "2026-12-31T13:01:42Z",
+  "notes": "Fix jumbled Popular list under Settings search; Remove deleted language from Your language",
+  "at": "2027-01-01T13:35:13Z",
   "log": [
+    {
+      "build": 1084,
+      "changes": [
+        "Fix jumbled Popular list under Settings search",
+        "Remove deleted language from Your language"
+      ]
+    },
     {
       "build": 1082,
       "changes": [
